@@ -9,7 +9,7 @@ export type Profile = {
   onboarding_completed_at: string | null;
 };
 
-export type AuthStage = 'loading' | 'signed_out' | 'needs_phone' | 'ready';
+export type AuthStage = 'loading' | 'signed_out' | 'needs_phone' | 'needs_onboarding' | 'ready';
 
 /**
  * Where a user belongs right now. Every account must have a verified mobile
@@ -21,5 +21,6 @@ export function authStage(opts: { loading: boolean; hasSession: boolean; profile
   if (!opts.hasSession) return 'signed_out';
   if (!opts.profile) return 'loading';
   if (!opts.profile.phone || !opts.profile.phone_verified) return 'needs_phone';
+  if (!opts.profile.onboarding_completed_at) return 'needs_onboarding';
   return 'ready';
 }

@@ -44,6 +44,9 @@ function RootNavigator() {
         <Stack.Protected guard={stage === 'needs_phone'}>
           <Stack.Screen name="(setup)" />
         </Stack.Protected>
+        <Stack.Protected guard={stage === 'needs_onboarding'}>
+          <Stack.Screen name="(onboarding)" />
+        </Stack.Protected>
         <Stack.Protected guard={stage === 'ready'}>
           <Stack.Screen name="(app)" />
         </Stack.Protected>
