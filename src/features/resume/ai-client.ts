@@ -9,7 +9,8 @@ import {
 } from '@contracts/ai-api.ts';
 import { LIMITS, type ResumeContent } from '@contracts/resume.ts';
 import { isNetworkError } from '@/lib/errors';
-import { assertConfigured, supabase } from '@/lib/supabase';
+import { assertConfigured } from '@/lib/supabase';
+import { invokeFunction } from '@/lib/functions';
 import { normalizeContent } from './content';
 
 /** Typed client for the resume-ai Edge Function. Every failure becomes an AiError with friendly copy. */
@@ -100,7 +101,7 @@ async function invoke<T>(body: ResumeAiRequest): Promise<T> {
   if (!ResumeAiRequestSchema.safeParse(body).success) throw new AiError('bad_request');
   let result: { data: unknown; error: unknown };
   try {
-    result = await supabase.functions.invoke('resume-ai', { body, timeout: TIMEOUT_MS });
+    result = await invokeFunction('resume-ai', { body, timeout: TIMEOUT_MS });
   } catch (err) {
     throw await toAiError(err);
   }

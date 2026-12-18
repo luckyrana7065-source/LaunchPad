@@ -4,6 +4,7 @@ import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
 import { assertConfigured, supabase } from '@/lib/supabase';
+import { invokeFunction } from '@/lib/functions';
 import { withRetry } from '@/lib/retry';
 
 WebBrowser.maybeCompleteAuthSession();
@@ -134,7 +135,7 @@ export async function signOut() {
 
 export async function deleteAccount() {
   assertConfigured();
-  const { error } = await supabase.functions.invoke('delete-account', { body: { confirm: 'DELETE' } });
+  const { error } = await invokeFunction('delete-account', { body: { confirm: 'DELETE' } });
   if (error) fail(error);
   await supabase.auth.signOut({ scope: 'local' });
 }

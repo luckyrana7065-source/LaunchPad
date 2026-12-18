@@ -41,6 +41,21 @@ export function toOnboardingRow(userId: string, a: SubmitAnswers, riasec: Riasec
 const SKILL_CONCURRENCY = 4;
 
 /**
+ * True when the quiz answers are already saved (the user finished the quiz
+ * but has not picked a path yet). Used to resume on career paths instead of
+ * restarting the quiz after the app is closed. Never throws: on any failure
+ * the quiz simply shows, which is always safe.
+ */
+export async function hasSavedQuizAnswers(): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.from('onboarding_profiles').select('riasec_scores').maybeSingle();
+    return !error && data?.riasec_scores != null;
+  } catch {
+    return false;
+  }
+}
+
+/**
  * OWNER: onboarding workstream (A).
  * Upserts the quiz answers into public.onboarding_profiles, saves the name
  * on public.profiles and adds skills via the add_skill RPC.

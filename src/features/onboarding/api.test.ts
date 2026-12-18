@@ -1,9 +1,10 @@
-import { saveOnboardingAnswers, toOnboardingRow } from './api';
+import { hasSavedQuizAnswers, saveOnboardingAnswers, toOnboardingRow } from './api';
 import { completeAnswers } from './quiz/fixtures';
 import { submitAnswersSchema } from './quiz/schema';
 
 const mockCalls: { table?: string; op: string; args: unknown[] }[] = [];
 let mockFailNext: { message: string; code?: string } | null = null;
+let mockSavedRow: { data: unknown; error: unknown } | Error = { data: null, error: null };
 
 function mockResult() {
   const error = mockFailNext;
@@ -16,6 +17,9 @@ jest.mock('@/lib/supabase', () => ({
   supabase: {
     auth: { getSession: () => Promise.resolve({ data: { session: { user: { id: 'user-1' } } } }) },
     from: (table: string) => ({
+      select: () => ({
+        maybeSingle: () => (mockSavedRow instanceof Error ? Promise.reject(mockSavedRow) : Promise.resolve(mockSavedRow)),
+      }),
       update: (...args: unknown[]) => ({
         eq: (...eqArgs: unknown[]) => {
           mockCalls.push({ table, op: 'update', args: [...args, ...eqArgs] });
@@ -96,5 +100,23 @@ describe('toOnboardingRow', () => {
         'daily_minutes', 'resume_source',
       ].sort(),
     );
+  });
+});
+
+describe('hasSavedQuizAnswers', () => {
+  it('is true only when RIASEC scores were saved', async () => {
+    mockSavedRow = { data: { riasec_scores: RIASEC }, error: null };
+    await expect(hasSavedQuizAnswers()).resolves.toBe(true);
+    mockSavedRow = { data: { riasec_scores: null }, error: null };
+    await expect(hasSavedQuizAnswers()).resolves.toBe(false);
+    mockSavedRow = { data: null, error: null };
+    await expect(hasSavedQuizAnswers()).resolves.toBe(false);
+  });
+
+  it('never throws, so the quiz still shows when offline', async () => {
+    mockSavedRow = { data: null, error: { message: 'boom' } };
+    await expect(hasSavedQuizAnswers()).resolves.toBe(false);
+    mockSavedRow = new Error('network');
+    await expect(hasSavedQuizAnswers()).resolves.toBe(false);
   });
 });

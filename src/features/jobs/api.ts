@@ -1,6 +1,7 @@
 import type { JobFromScreenshotResponse } from '@contracts/ai-api';
 import { withRetry } from '@/lib/retry';
 import { assertConfigured, supabase } from '@/lib/supabase';
+import { invokeFunction } from '@/lib/functions';
 import { JobError, readFunctionError } from './errors';
 import type { PreparedImage } from './image-prep';
 import { mapUserJobDetail, mapUserJobRows, parseFit } from './mappers';
@@ -37,7 +38,7 @@ export const clearJobCache = () => detailCache.clear();
 export async function scanJob(images: PreparedImage[], opts: { resumeId?: string; signal?: AbortSignal } = {}): Promise<JobFromScreenshotResponse> {
   try {
     assertConfigured();
-    const { data, error } = await supabase.functions.invoke<JobFromScreenshotResponse>('job-from-screenshot', {
+    const { data, error } = await invokeFunction<JobFromScreenshotResponse>('job-from-screenshot', {
       body: { images: images.map(({ mediaType, base64 }) => ({ mediaType, base64 })), ...(opts.resumeId ? { resumeId: opts.resumeId } : {}) },
       signal: opts.signal,
       timeout: SCAN_TIMEOUT_MS,
@@ -57,7 +58,7 @@ export async function scanJob(images: PreparedImage[], opts: { resumeId?: string
 export async function rescoreJob(jobId: string, resumeId?: string): Promise<JobRescoreResponse> {
   try {
     assertConfigured();
-    const { data, error } = await supabase.functions.invoke<JobRescoreResponse>('job-rescore', {
+    const { data, error } = await invokeFunction<JobRescoreResponse>('job-rescore', {
       body: { jobId, ...(resumeId ? { resumeId } : {}) },
     });
     if (error) throw error;

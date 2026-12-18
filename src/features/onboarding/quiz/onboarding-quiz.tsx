@@ -13,7 +13,7 @@ import { computeRiasecScores } from '@/features/career/fit';
 import { toFriendlyError } from '@/lib/errors';
 import { maxContentWidth, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { saveOnboardingAnswers } from '../api';
+import { hasSavedQuizAnswers, saveOnboardingAnswers } from '../api';
 import { INTEREST_CARDS } from '../types';
 import { BuildingProfile } from './components/building-profile';
 import { ProgressBar } from './components/progress-bar';
@@ -34,7 +34,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 export function OnboardingQuiz() {
   const { colors } = useTheme();
   const { session, profile } = useAuth();
-  const { state, dispatch, hydrated, clearDraft } = useQuizDraft(session?.user.id, profile?.full_name ?? '');
+  const { state, dispatch, phase, clearDraft } = useQuizDraft(session?.user.id, profile?.full_name ?? '', hasSavedQuizAnswers);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -57,6 +57,11 @@ export function OnboardingQuiz() {
     });
     return () => sub.remove();
   }, [step, saving, dispatch]);
+
+  // Answers already saved (quiz finished, app closed before picking a path): resume on career paths.
+  useEffect(() => {
+    if (phase === 'saved') router.replace('/(onboarding)/career-paths');
+  }, [phase]);
 
   async function finish() {
     setError(null);
@@ -92,7 +97,7 @@ export function OnboardingQuiz() {
     dispatch({ type: 'skip' });
   }
 
-  if (!hydrated) {
+  if (phase !== 'quiz') {
     return (
       <View style={[styles.flex, styles.center, { backgroundColor: colors.background }]}>
         <ActivityIndicator color={colors.primary} accessibilityLabel="Loading your answers" />
