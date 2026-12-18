@@ -1,0 +1,31 @@
+{
+  "id": "bcom-part-time",
+  "description": "B.Com final-year student with a part-time cafe job and a Tally certificate, aiming for accounts roles.",
+  "request": {
+    "action": "structure",
+    "targetRoleTitle": "Accounts Assistant",
+    "source": {
+      "kind": "rough",
+      "text": "Sneha Kulkarni. B.Com final year at Symbiosis College of Arts and Commerce, Pune (2022-2025), 78% till 5th sem.\nPart time job at Cafe Coffee Day, FC Road since Aug 2023 - cashier + billing on POS, closing cash tally every night, train new joinees.\nDid GST return filing practice in Tally Prime course (certificate from NIIT, 2024).\nExcel - vlookup, pivot tables.\nClass 12 Commerce 2022 Maharashtra board 81%.\nWant job in accounts / audit assistant.\nphone 9123456780, email sneha.k.example@gmail.com"
+    }
+  },
+  "expect": {
+    "mustContain": [
+      "Cafe Coffee Day",
+      "Tally",
+      "NIIT",
+      "78%",
+      "81%",
+      "9123456780"
+    ],
+    "mustNotContain": [
+      "Deloitte",
+      "KPMG",
+      "Big 4",
+      "SAP",
+      "QuickBooks"
+    ],
+    "minWarnings": 1,
+    "headline": "Accounts Assistant"
+  }
+}

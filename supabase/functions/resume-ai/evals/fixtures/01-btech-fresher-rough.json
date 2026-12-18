@@ -1,0 +1,30 @@
+{
+  "id": "btech-fresher-rough",
+  "description": "Rough notes from a B.Tech CSE fresher in Pune: internship, two projects, Class X/XII scores, links.",
+  "request": {
+    "action": "structure",
+    "targetRoleTitle": "Software Engineer",
+    "source": {
+      "kind": "rough",
+      "text": "Name - Arjun Mehta\nemail arjun.mehta.dev@example.com ph 98765 43210\nPune, Maharashtra\nlinkedin.com/in/arjun-mehta-example  github.com/arjunm-example\n\nbtech computer engg from PCCOE pune 2021-2025 cgpa 8.1\n12th HSC 2021 - 87.5%   10th CBSE 2019 - 92%\n\ninternship - 2 months at Quantiphi (summer 2024) worked on python scripts for cleaning data for ML team, used pandas\nproject - attendance system using face recognition opencv python, final yr project, team of 4\nproject - personal expense tracker website react + firebase\n\nskills - c++, python, java basics, react, html css, sql, git, opencv\nhackerrank 5 star in python. won 2nd prize in college hackathon (Techfest 2023)\nlanguages english hindi marathi"
+    }
+  },
+  "expect": {
+    "mustContain": [
+      "Quantiphi",
+      "PCCOE",
+      "8.1",
+      "87.5",
+      "92",
+      "arjun.mehta.dev@example.com"
+    ],
+    "mustNotContain": [
+      "Google",
+      "Microsoft",
+      "TensorFlow",
+      "AWS"
+    ],
+    "minWarnings": 1,
+    "headline": "Software Engineer"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "id": "sparse-diploma",
+  "description": "Very sparse notes from a diploma holder: no contact details or dates, so warnings should guide the user.",
+  "request": {
+    "action": "structure",
+    "source": {
+      "kind": "rough",
+      "text": "Imran Shaikh. Diploma mechanical from Government Polytechnic Nagpur. did apprenticeship at Bajaj Auto Waluj. know AutoCAD and basic CNC. Hard worker."
+    }
+  },
+  "expect": {
+    "mustContain": [
+      "Bajaj Auto",
+      "AutoCAD",
+      "Government Polytechnic"
+    ],
+    "mustNotContain": [
+      "@",
+      "SolidWorks",
+      "CATIA",
+      "linkedin"
+    ],
+    "minWarnings": 2
+  }
+}

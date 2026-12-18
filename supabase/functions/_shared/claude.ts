@@ -63,6 +63,13 @@ export async function claudeJson<S extends z.ZodType>(opts: ClaudeJsonOptions<S>
       console.error(JSON.stringify({ feature: opts.feature, provider_error: err.message, status: err.status }));
       throw new HttpError(503, 'ai_unavailable');
     }
+    if (err instanceof Anthropic.AnthropicError) {
+      // The SDK parses structured output inside parse(): JSON that is truncated
+      // (max_tokens) or breaks a zod limit throws here, before we see stop_reason.
+      // Its message quotes the model output (i.e. user data), so it is not logged.
+      console.error(JSON.stringify({ feature: opts.feature, provider_error: 'structured_output_invalid' }));
+      throw new HttpError(502, 'ai_unavailable');
+    }
     throw err;
   }
 

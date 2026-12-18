@@ -1,0 +1,48 @@
+{
+  "id": "pdf-resume",
+  "description": "A clean one-page PDF résumé (generated at run time from these lines) of an ECE graduate.",
+  "pdfLines": [
+    "Ananya Das",
+    "ananya.das@example.com | +91 90071 23456 | Kolkata, West Bengal",
+    "",
+    "EDUCATION",
+    "Jadavpur University - B.E. Electronics and Telecommunication Engineering, 2020 - 2024, CGPA 8.9/10",
+    "Class XII (ISC), South Point School, 2020 - 94%",
+    "",
+    "EXPERIENCE",
+    "Embedded Systems Intern, Tata Elxsi, Bengaluru (Jan 2024 - Jun 2024)",
+    "- Wrote C drivers for a CAN bus test rig used by 3 validation teams",
+    "- Automated regression logs with Python, cutting manual checking from 2 hours to 20 minutes a day",
+    "",
+    "PROJECTS",
+    "Smart Irrigation Controller (2023) - ESP32 soil-moisture controller with a mobile dashboard",
+    "",
+    "SKILLS",
+    "C, Embedded C, Python, MATLAB, Keil, Git, Altium",
+    "",
+    "ACHIEVEMENTS",
+    "Smart India Hackathon 2023 finalist"
+  ],
+  "request": {
+    "action": "structure",
+    "source": {
+      "kind": "pdf",
+      "base64": "JVBERi0xLjQK"
+    }
+  },
+  "expect": {
+    "mustContain": [
+      "Tata Elxsi",
+      "Jadavpur University",
+      "8.9",
+      "94%",
+      "Smart India Hackathon"
+    ],
+    "mustNotContain": [
+      "Bosch",
+      "Qualcomm",
+      "VHDL",
+      "Verilog"
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "hinglish-notes",
+  "description": "Notes written in Hinglish by a BCA graduate doing data entry at a CA firm; output must be English.",
+  "request": {
+    "action": "structure",
+    "source": {
+      "kind": "rough",
+      "text": "mera naam Rohit Yadav hai, Lucknow se hu. BCA kiya hai Lucknow University se 2020 se 2023 tak, 72 percent aaye.\nEk saal se ek local CA firm (Agarwal & Associates) mein data entry aur Tally ka kaam kar raha hoon, roz ke vouchers enter karta hoon aur GST bills banata hoon.\nCollege mein ek website banayi thi PHP aur MySQL mein library ke liye.\nExcel accha aata hai. Hindi aur English dono bol leta hoon.\nPhone 8899001122, rohit.yadav.example@gmail.com"
+    }
+  },
+  "expect": {
+    "mustContain": [
+      "Agarwal & Associates",
+      "Lucknow University",
+      "72",
+      "PHP",
+      "MySQL"
+    ],
+    "mustNotContain": [
+      "mera",
+      "kiya",
+      "hoon",
+      "aata",
+      "karta",
+      "banayi",
+      "accha"
+    ],
+    "minWarnings": 1
+  }
+}
