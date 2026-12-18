@@ -61,3 +61,19 @@ Deno.test('enforceContactFromNotes blanks an invented phone and keeps at most 6 
   assertEquals(out.warnings[0], '1');
   assert(out.warnings[5].includes('phone number'));
 });
+
+Deno.test('sanitizeDates blanks malformed months and keeps Present', async () => {
+  const { sanitizeDates } = await import('./guards.ts');
+  const { EMPTY_RESUME } = await import('../_shared/contracts/resume.ts');
+  const out = sanitizeDates({
+    ...EMPTY_RESUME,
+    experience: [
+      { title: 'Intern', company: 'Acme', location: '', startDate: 'June 2024', endDate: null, bullets: [] },
+      { title: 'Analyst', company: 'Beta', location: '', startDate: '2023-01', endDate: '2023-13', bullets: [] },
+    ],
+    certifications: [{ name: 'SQL', issuer: 'X', date: '2024' }],
+  });
+  if (out.experience[0].startDate !== '' || out.experience[0].endDate !== null) throw new Error('bad start / lost Present');
+  if (out.experience[1].startDate !== '2023-01' || out.experience[1].endDate !== '') throw new Error('valid month lost or bad end kept');
+  if (out.certifications[0].date !== '') throw new Error('year-only cert date kept');
+});

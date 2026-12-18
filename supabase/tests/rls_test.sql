@@ -117,6 +117,12 @@ select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222
 do $$ begin
   assert (select count(*) from public.resumes) = 0, 'user can see another user''s résumés';
 end $$;
+insert into public.resumes (title, content) values ('Owner from session', '{}');
+do $$ begin
+  assert (select user_id = '22222222-2222-2222-2222-222222222222' from public.resumes where title = 'Owner from session'),
+    'résumé owner did not default to the signed-in user';
+  assert not exists (select 1 from public.feature_flags where key = 'ads'), 'ads flag should be removed';
+end $$;
 reset role;
 
 -- Quota: free tier gets 3 screenshots a day, then false; refunds give one back.

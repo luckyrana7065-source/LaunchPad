@@ -1,4 +1,7 @@
 -- Week 3: résumés and AI usage metering.
+-- Product decision: no ads on the free plan, so the unused ads flag is removed.
+delete from public.feature_flags where key = 'ads';
+
 -- Screenshots and uploaded PDFs are never stored: the app sends them straight to an
 -- Edge Function, which reads them once and keeps only the extracted job/résumé data.
 
@@ -7,7 +10,7 @@
 -- ---------------------------------------------------------------------------
 create table public.resumes (
   id             uuid primary key default gen_random_uuid(),
-  user_id        uuid not null references auth.users (id) on delete cascade,
+  user_id        uuid not null default auth.uid() references auth.users (id) on delete cascade,
   title          text not null default 'My résumé' check (char_length(title) between 1 and 80),
   template       text not null default 'classic' check (template in ('classic', 'modern', 'compact')),
   content        jsonb not null check (jsonb_typeof(content) = 'object' and pg_column_size(content) <= 100000),

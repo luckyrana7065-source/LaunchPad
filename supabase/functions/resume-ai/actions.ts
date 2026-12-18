@@ -10,7 +10,7 @@ import type {
 } from '../_shared/contracts/ai-api.ts';
 import { ResumeContentSchema } from '../_shared/contracts/resume.ts';
 import { HttpError } from '../_shared/http.ts';
-import { enforceContactFromNotes } from './guards.ts';
+import { enforceContactFromNotes, sanitizeDates } from './guards.ts';
 import { assertPdf } from './pdf.ts';
 import { REWRITE_SYSTEM, rewriteContent, STRUCTURE_SYSTEM, structureContent, SUMMARY_SYSTEM, summaryContent } from './prompts.ts';
 import {
@@ -56,8 +56,9 @@ export function prepareResumeAi(req: ResumeAiRequest): PreparedCall {
             feature,
             ...settings,
           });
-          if (source.kind === 'rough') return enforceContactFromNotes(out.resume, out.warnings, source.text);
-          return { resume: out.resume, warnings: out.warnings };
+          const resume = sanitizeDates(out.resume);
+          if (source.kind === 'rough') return enforceContactFromNotes(resume, out.warnings, source.text);
+          return { resume, warnings: out.warnings };
         },
       };
     }

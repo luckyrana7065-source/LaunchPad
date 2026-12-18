@@ -1,5 +1,5 @@
 // Deterministic checks on model output, applied after schema validation.
-import type { ResumeContent } from '../_shared/contracts/resume.ts';
+import { MONTH_PATTERN, type ResumeContent } from '../_shared/contracts/resume.ts';
 import { MAX_WARNINGS } from './schemas.ts';
 
 const digits = (s: string) => s.replace(/\D/g, '');
@@ -42,5 +42,18 @@ export function enforceContactFromNotes(
   return {
     resume: { ...resume, contact },
     warnings: [...warnings.slice(0, MAX_WARNINGS - 1), note],
+  };
+}
+
+/** Months must be YYYY-MM or ""; anything else from the model is blanked (null end = Present is kept). */
+export function sanitizeDates(resume: ResumeContent): ResumeContent {
+  const fix = (m: string) => (MONTH_PATTERN.test(m) ? m : '');
+  const fixEnd = (m: string | null) => (m === null ? null : fix(m));
+  return {
+    ...resume,
+    experience: resume.experience.map((e) => ({ ...e, startDate: fix(e.startDate), endDate: fixEnd(e.endDate) })),
+    projects: resume.projects.map((p) => ({ ...p, startDate: fix(p.startDate), endDate: fixEnd(p.endDate) })),
+    education: resume.education.map((e) => ({ ...e, startDate: fix(e.startDate), endDate: fixEnd(e.endDate) })),
+    certifications: resume.certifications.map((c) => ({ ...c, date: fix(c.date) })),
   };
 }
