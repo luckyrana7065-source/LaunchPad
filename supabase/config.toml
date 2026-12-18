@@ -1,0 +1,24 @@
+# Minimal Supabase CLI config, used only to deploy Edge Functions.
+# Database changes are applied by running the files in supabase/migrations in order.
+project_id = "launchpad"
+
+# Every function shares one import map (zod, Anthropic SDK) and requires a signed-in user.
+[functions.delete-account]
+verify_jwt = true
+import_map = "./functions/deno.json"
+
+[functions.employer-verify-email]
+verify_jwt = true
+import_map = "./functions/deno.json"
+
+[functions.resume-ai]
+verify_jwt = true
+import_map = "./functions/deno.json"
+
+[functions.job-from-screenshot]
+verify_jwt = true
+import_map = "./functions/deno.json"
+
+[functions.job-rescore]
+verify_jwt = true
+import_map = "./functions/deno.json"
