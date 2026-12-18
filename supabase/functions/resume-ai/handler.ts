@@ -52,11 +52,12 @@ async function handle(
     if (pre) return pre;
     if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
 
+    // Authenticate before reading up to ~5.6 MB of body, so anonymous callers cost nothing.
+    const user = await deps.authenticate(req);
+
     const body = await readJsonBody(req, MAX_BODY_BYTES);
     const declared = Number(req.headers.get('content-length') ?? '');
     if (Number.isFinite(declared) && declared > 0) onBody(declared);
-
-    const user = await deps.authenticate(req);
 
     const parsed = ResumeAiRequestSchema.safeParse(body);
     if (!parsed.success) throw new HttpError(400, 'bad_request');

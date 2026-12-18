@@ -82,6 +82,16 @@ Deno.test('missing or bad token gives 401', async () => {
   assertEquals(body, { error: 'unauthorized' });
 });
 
+Deno.test('anonymous oversize or malformed body gives 401 before the body is read', async () => {
+  const big = new Blob([JSON.stringify({ action: 'structure', source: { kind: 'pdf', base64: 'A'.repeat(MAX_BODY_BYTES) } })]).stream();
+  const req = new Request('http://localhost/resume-ai', { method: 'POST', headers: { authorization: 'Bearer nope' }, body: big });
+  const { res, body } = await call(req);
+  assertEquals(res.status, 401);
+  assertEquals(body, { error: 'unauthorized' });
+  const { res: res2 } = await call(post('{"action": ', { authorization: 'Bearer nope' }));
+  assertEquals(res2.status, 401);
+});
+
 Deno.test('schema rejections give 400 and spend no quota', async () => {
   const bad = [
     {},
