@@ -59,6 +59,8 @@ do $$ begin
   exception when insufficient_privilege then null; end;
   begin perform public.add_skill('<script>alert(1)</script>'); raise exception 'BROKEN: bad skill accepted';
   exception when invalid_parameter_value then null; end;
+  begin perform public.add_skill('हिन्दी'); raise exception 'BROKEN: empty-slug skill accepted';
+  exception when invalid_parameter_value then null; end;
 end $$;
 
 -- Allowed actions still work.

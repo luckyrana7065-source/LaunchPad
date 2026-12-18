@@ -194,10 +194,12 @@ const FAMILY_CATEGORY_HINTS: Record<string, string[]> = {
   software: ['software', 'programming', 'web', 'mobile', 'development', 'devops', 'cloud', 'database', 'tools'],
   data: ['data', 'analytics', 'statistics', 'database', 'bi'],
   ai: ['ai', 'machine-learning', 'ml', 'data', 'programming'],
-  design: ['design', 'creative', 'ui', 'ux', 'video'],
+  design: ['design', 'creative', 'ui', 'ux', 'video', 'media'],
   business: ['business', 'management', 'finance', 'accounting', 'sales', 'marketing', 'office'],
   marketing: ['marketing', 'content', 'social', 'communication', 'creative'],
   finance: ['finance', 'accounting', 'office', 'business'],
+  people: ['hr', 'operations', 'communication'],
+  operations: ['operations', 'office', 'business'],
 };
 
 function categoryKey(category: string | null): string {
