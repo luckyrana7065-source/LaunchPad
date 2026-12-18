@@ -8,11 +8,15 @@
       ],
       "@/assets/*": [
         "./assets/*"
+      ],
+      "@contracts/*": [
+        "./supabase/functions/_shared/contracts/*"
       ]
     },
     "types": [
       "jest"
-    ]
+    ],
+    "allowImportingTsExtensions": true
   },
   "include": [
     "**/*.ts",

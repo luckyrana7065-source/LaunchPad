@@ -14,14 +14,20 @@
     "expo-constants": "~58.0.16",
     "expo-crypto": "~58.0.9",
     "expo-device": "~58.0.5",
+    "expo-document-picker": "~58.0.5",
+    "expo-file-system": "~58.0.18",
     "expo-font": "~58.0.12",
     "expo-glass-effect": "~58.0.6",
     "expo-haptics": "~58.0.8",
     "expo-image": "~58.0.19",
+    "expo-image-manipulator": "~58.0.16",
+    "expo-image-picker": "~58.0.10",
     "expo-linear-gradient": "~58.0.4",
     "expo-linking": "~58.0.17",
+    "expo-print": "~58.0.9",
     "expo-router": "~58.1.1",
     "expo-secure-store": "~58.0.4",
+    "expo-sharing": "~58.0.24",
     "expo-splash-screen": "~58.0.15",
     "expo-status-bar": "~58.0.6",
     "expo-symbols": "~58.0.5",
@@ -56,7 +62,8 @@
     "lint": "expo lint",
     "typecheck": "tsc --noEmit",
     "test": "jest",
-    "test:db": "bash supabase/tests/run.sh"
+    "test:db": "bash supabase/tests/run.sh",
+    "test:functions": "cd supabase/functions && deno test --allow-env --permit-no-files $(find . -name \"*.deno.test.ts\")"
   },
   "private": true,
   "jest": {
@@ -72,7 +79,10 @@
         ],
         "modulePathIgnorePatterns": [
           "<rootDir>/.claude/"
-        ]
+        ],
+        "moduleNameMapper": {
+          "^@contracts/(.*)$": "<rootDir>/supabase/functions/_shared/contracts/$1"
+        }
       },
       {
         "displayName": "server",
@@ -92,6 +102,13 @@
         },
         "modulePathIgnorePatterns": [
           "<rootDir>/.claude/"
+        ],
+        "moduleNameMapper": {
+          "^@contracts/(.*)$": "<rootDir>/supabase/functions/_shared/contracts/$1"
+        },
+        "testPathIgnorePatterns": [
+          "\\.deno\\.test\\.ts$",
+          "/node_modules/"
         ]
       }
     ]

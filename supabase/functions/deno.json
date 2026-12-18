@@ -1,3 +1,8 @@
 {
-  "nodeModulesDir": "none"
+  "nodeModulesDir": "none",
+  "imports": {
+    "zod": "npm:zod@^4.1.0",
+    "@anthropic-ai/sdk": "npm:@anthropic-ai/sdk@^1.22.0",
+    "@anthropic-ai/sdk/": "npm:/@anthropic-ai/sdk@^1.22.0/"
+  }
 }

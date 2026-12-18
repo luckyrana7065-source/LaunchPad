@@ -87,4 +87,49 @@ do $$ begin
   exception when insufficient_privilege then null; end;
 end $$;
 reset role;
+
+-- Résumés: owners only, capped per plan; AI quota tables are server-only.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+insert into public.resumes (user_id, title, content, is_primary) values
+  ('11111111-1111-1111-1111-111111111111', 'One', '{"contact":{}}', true),
+  ('11111111-1111-1111-1111-111111111111', 'Two', '{}', false),
+  ('11111111-1111-1111-1111-111111111111', 'Three', '{}', false);
+do $$ begin
+  begin insert into public.resumes (user_id, content) values ('11111111-1111-1111-1111-111111111111', '{}');
+        raise exception 'BROKEN: free user saved a 4th résumé';
+  exception when raise_exception then null; end;
+  begin insert into public.resumes (user_id, content) values ('22222222-2222-2222-2222-222222222222', '{}');
+        raise exception 'BROKEN: wrote a résumé for another user';
+  exception when insufficient_privilege then null; end;
+  begin update public.resumes set is_primary = true where title = 'Two'; raise exception 'BROKEN: two primary résumés';
+  exception when unique_violation then null; end;
+  begin insert into public.resumes (user_id, content) values ('11111111-1111-1111-1111-111111111111', '[]');
+        raise exception 'BROKEN: non-object résumé content';
+  exception when check_violation or raise_exception then null; end;
+  begin perform count(*) from public.ai_usage; raise exception 'BROKEN: client read ai_usage';
+  exception when insufficient_privilege then null; end;
+  begin perform public.consume_ai_quota('11111111-1111-1111-1111-111111111111', 'job_screenshot');
+        raise exception 'BROKEN: client consumed quota directly';
+  exception when insufficient_privilege then null; end;
+end $$;
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  assert (select count(*) from public.resumes) = 0, 'user can see another user''s résumés';
+end $$;
+reset role;
+
+-- Quota: free tier gets 3 screenshots a day, then false; refunds give one back.
+set role service_role;
+do $$ begin
+  assert public.consume_ai_quota('22222222-2222-2222-2222-222222222222', 'job_screenshot'), 'quota 1';
+  assert public.consume_ai_quota('22222222-2222-2222-2222-222222222222', 'job_screenshot'), 'quota 2';
+  assert public.consume_ai_quota('22222222-2222-2222-2222-222222222222', 'job_screenshot'), 'quota 3';
+  assert not public.consume_ai_quota('22222222-2222-2222-2222-222222222222', 'job_screenshot'), 'BROKEN: 4th free screenshot allowed';
+  perform public.refund_ai_quota('22222222-2222-2222-2222-222222222222', 'job_screenshot');
+  assert public.consume_ai_quota('22222222-2222-2222-2222-222222222222', 'job_screenshot'), 'refund did not restore quota';
+  begin perform public.consume_ai_quota('22222222-2222-2222-2222-222222222222', 'nope'); raise exception 'BROKEN: unknown feature';
+  exception when invalid_parameter_value then null; end;
+end $$;
+reset role;
 \echo ALL_RLS_TESTS_PASSED

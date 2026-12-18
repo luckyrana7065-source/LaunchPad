@@ -1,0 +1,93 @@
+// Request/response contract for the AI Edge Functions. The app sends exactly these
+// shapes; the functions validate them with these schemas before doing anything.
+import { z } from 'zod';
+import type { ResumeContent } from './resume.ts';
+import type { JobFitResult, JobSummary } from './job.ts';
+
+/** Max decoded upload sizes. Clients must check before sending. */
+export const MAX_PDF_BYTES = 4 * 1024 * 1024;
+export const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // per image, after client-side downscale
+export const MAX_IMAGES_PER_JOB = 3; // one posting often spans several screens
+export const MAX_ROUGH_TEXT_CHARS = 12000;
+export const IMAGE_MAX_EDGE_PX = 1568; // downscale target; larger adds cost without accuracy
+
+const base64 = z.string().regex(/^[A-Za-z0-9+/]+={0,2}$/, 'must be base64');
+
+// ---- resume-ai ------------------------------------------------------------
+
+export const ResumeAiRequestSchema = z.discriminatedUnion('action', [
+  z.object({
+    action: z.literal('structure'),
+    /** 'rough' = free-text notes typed by the user; 'pdf' = uploaded résumé file. */
+    source: z.discriminatedUnion('kind', [
+      z.object({ kind: z.literal('rough'), text: z.string().min(20).max(MAX_ROUGH_TEXT_CHARS) }),
+      z.object({ kind: z.literal('pdf'), base64 }),
+    ]),
+    targetRoleTitle: z.string().max(120).optional(),
+  }),
+  z.object({
+    action: z.literal('rewrite_bullets'),
+    bullets: z.array(z.string().min(3).max(300)).min(1).max(8),
+    context: z.object({
+      title: z.string().max(120),
+      company: z.string().max(120).optional(),
+      targetRoleTitle: z.string().max(120).optional(),
+      jobKeywords: z.array(z.string().max(60)).max(30).optional(),
+    }),
+  }),
+  z.object({
+    action: z.literal('write_summary'),
+    resume: z.unknown(), // validated server-side against ResumeContentSchema
+    targetRoleTitle: z.string().max(120).optional(),
+    jobKeywords: z.array(z.string().max(60)).max(30).optional(),
+  }),
+]);
+export type ResumeAiRequest = z.infer<typeof ResumeAiRequestSchema>;
+
+export type StructureResponse = {
+  resume: ResumeContent;
+  /** Plain-English notes, e.g. "We couldn't find dates for your internship." */
+  warnings: string[];
+};
+export type RewriteBulletsResponse = {
+  bullets: { original: string; improved: string; why: string }[];
+};
+export type WriteSummaryResponse = { summary: string };
+
+// ---- job-from-screenshot ----------------------------------------------------
+
+export const JobFromScreenshotRequestSchema = z.object({
+  images: z
+    .array(z.object({ mediaType: z.enum(['image/jpeg', 'image/png', 'image/webp']), base64 }))
+    .min(1)
+    .max(MAX_IMAGES_PER_JOB),
+  /** Résumé to score against; defaults to the user's primary résumé. */
+  resumeId: z.string().uuid().optional(),
+});
+export type JobFromScreenshotRequest = z.infer<typeof JobFromScreenshotRequestSchema>;
+
+export type JobFromScreenshotResponse = {
+  job: JobSummary;
+  fit: JobFitResult | null; // null when the user has no résumé or skills yet
+  /** true when this posting was already in the jobs table (matched by fingerprint). */
+  duplicate: boolean;
+};
+
+// ---- errors ---------------------------------------------------------------
+
+/** Every AI function error body is { error: AiErrorCode }, plus error_id on 500s. */
+export const AI_ERROR_CODES = [
+  'unauthorized',
+  'bad_request',
+  'payload_too_large',
+  'quota_exceeded', // daily limit for this feature reached
+  'not_a_job_posting',
+  'unreadable', // the file or image couldn't be read
+  'ai_unavailable', // model provider down / overloaded / refused
+  'internal_error',
+] as const;
+export type AiErrorCode = (typeof AI_ERROR_CODES)[number];
+
+/** Features metered in public.ai_usage. */
+export const AI_FEATURES = ['resume_structure', 'resume_rewrite', 'resume_summary', 'job_screenshot'] as const;
+export type AiFeature = (typeof AI_FEATURES)[number];
