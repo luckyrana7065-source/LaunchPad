@@ -23,17 +23,29 @@ insert into public.jobs (id, source, title, company_name, fingerprint, required_
 values ('33333333-3333-3333-3333-333333333333', 'user_screenshot', 'Data Analyst', 'Acme', 'acme|data analyst|pune', '{SQL}');
 insert into public.user_jobs (user_id, job_id, fit_score) values ('11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 72);
 
+-- Logged-out visitors: prices only.
+set role anon;
+do $$ begin
+  assert (select count(*) from public.plans) = 3, 'anon cannot read plans';
+  begin perform count(*) from public.profiles; raise exception 'BROKEN: anon read profiles';
+  exception when insufficient_privilege then null; end;
+  begin perform count(*) from public.jobs; raise exception 'BROKEN: anon read jobs';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+
 set role authenticated;
 select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
 do $$ begin
   assert (select count(*) from public.profiles) = 1, 'user can see other profiles';
   assert (select count(*) from public.jobs) = 0, 'user can see another user''s private job';
   assert (select count(*) from public.user_jobs) = 0, 'user can see another user''s tracker';
-  assert (select count(*) from public.employer_email_verifications) = 0, 'verification table visible';
   assert not public.is_pro(), 'free user reported as pro';
 end $$;
 
 do $$ begin
+  begin perform count(*) from public.employer_email_verifications; raise exception 'BROKEN: OTP table readable';
+  exception when insufficient_privilege then null; end;
   begin update public.profiles set phone_verified = true; raise exception 'BROKEN: client set phone_verified';
   exception when insufficient_privilege then null; end;
   begin insert into public.subscriptions (user_id, plan_id) values ('22222222-2222-2222-2222-222222222222', 'pro_yearly');

@@ -14,5 +14,7 @@ create function auth.uid() returns uuid language sql stable as
 grant usage on schema auth to anon, authenticated;
 grant execute on function auth.uid() to anon, authenticated;
 grant usage on schema public to anon, authenticated, service_role;
-alter default privileges in schema public grant select, insert, update, delete on tables to anon, authenticated, service_role;
-alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+-- Newer Supabase projects do NOT grant table privileges to anon/authenticated
+-- automatically, so this stub doesn't either: every grant must be explicit.
+-- (function EXECUTE is revoked from PUBLIC by default privileges below)
+alter default privileges in schema public revoke execute on functions from public;
