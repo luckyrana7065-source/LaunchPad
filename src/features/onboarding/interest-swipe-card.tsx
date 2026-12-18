@@ -1,0 +1,252 @@
+import { useEffect, useImperativeHandle, type Ref } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import Animated, {
+  Easing,
+  Extrapolation,
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
+import { Text } from '@/components/ui/text';
+import { radius, spacing } from '@/theme/tokens';
+import { useTheme } from '@/theme/use-theme';
+import { decideSwipe, SWIPE_DISTANCE_RATIO, SWIPE_LABELS } from './interest-deck-logic';
+import type { InterestCard, SwipeValue } from './types';
+
+export type SwipeCardHandle = { fling: (value: SwipeValue) => void };
+
+/** Each card behind the top one sits this much lower and smaller. */
+const PEEK_OFFSET = 12;
+const PEEK_SCALE = 0.05;
+const FLY_MS = 240;
+const FADE_MS = 140;
+const MAX_ROTATION_DEG = 12;
+const SNAP_SPRING = { damping: 16, stiffness: 200, mass: 0.8 };
+const RETURN_SPRING = { damping: 18, stiffness: 160 };
+
+type Props = {
+  ref?: Ref<SwipeCardHandle>;
+  card: InterestCard;
+  /** 0 = top (interactive), 1–2 = peeking behind. */
+  position: number;
+  width: number;
+  reduceMotion: boolean;
+  /** Set when Undo brings this card back: it re-enters from where it left. */
+  returningFrom?: SwipeValue;
+  label: string;
+  onDecided: (value: SwipeValue) => void;
+};
+
+export function SwipeCard({ ref, card, position, width, reduceMotion, returningFrom, label, onDecided }: Props) {
+  const { colors, dark } = useTheme();
+  const isTop = position === 0;
+  const offscreenX = width * 1.5;
+  const offscreenY = width * 1.8;
+
+  const tx = useSharedValue(reduceMotion ? 0 : returningFrom === 1 ? offscreenX : returningFrom === 0 ? -offscreenX : 0);
+  const ty = useSharedValue(reduceMotion ? 0 : returningFrom === 2 ? -offscreenY : 0);
+  const opacity = useSharedValue(returningFrom !== undefined && reduceMotion ? 0 : 1);
+  const stackY = useSharedValue(position * PEEK_OFFSET);
+  const stackScale = useSharedValue(1 - position * PEEK_SCALE);
+  const flying = useSharedValue(false);
+
+  // Undo: glide (or fade) back into place.
+  useEffect(() => {
+    if (returningFrom === undefined) return;
+    if (reduceMotion) opacity.set(withTiming(1, { duration: FADE_MS }));
+    else {
+      tx.set(withSpring(0, RETURN_SPRING));
+      ty.set(withSpring(0, RETURN_SPRING));
+    }
+  }, [returningFrom, reduceMotion, opacity, tx, ty]);
+
+  // Move up the stack when the card in front leaves.
+  useEffect(() => {
+    const duration = reduceMotion ? 0 : 200;
+    stackY.set(withTiming(position * PEEK_OFFSET, { duration }));
+    stackScale.set(withTiming(1 - position * PEEK_SCALE, { duration }));
+  }, [position, reduceMotion, stackY, stackScale]);
+
+  const fling = (value: SwipeValue) => {
+    'worklet';
+    if (flying.get()) return;
+    flying.set(true);
+    const done = (finished?: boolean) => {
+      'worklet';
+      if (finished) scheduleOnRN(onDecided, value);
+      else flying.set(false);
+    };
+    if (reduceMotion) {
+      opacity.set(withTiming(0, { duration: FADE_MS }, done));
+      return;
+    }
+    const easing = Easing.out(Easing.quad);
+    if (value === 2) {
+      tx.set(withTiming(tx.get() * 0.5, { duration: FLY_MS, easing }));
+      ty.set(withTiming(-offscreenY, { duration: FLY_MS, easing }, done));
+    } else {
+      tx.set(withTiming(value === 1 ? offscreenX : -offscreenX, { duration: FLY_MS, easing }, done));
+      ty.set(withTiming(ty.get() + 40, { duration: FLY_MS, easing }));
+    }
+  };
+
+  useImperativeHandle(ref, () => ({ fling: (v: SwipeValue) => scheduleOnUI(fling, v) }));
+
+  const pan = usePanGesture({
+    enabled: isTop,
+    activeOffsetX: [-10, 10],
+    activeOffsetY: -10, // upward drags start the gesture...
+    failOffsetY: 24, // ...downward ones hand over to the page scroll
+    onUpdate: (e) => {
+      'worklet';
+      if (flying.get()) return;
+      tx.set(e.translationX);
+      ty.set(e.translationY > 0 ? e.translationY * 0.3 : e.translationY);
+    },
+    onDeactivate: (e) => {
+      'worklet';
+      if (flying.get()) return;
+      const decision = decideSwipe(e.translationX, e.translationY, e.velocityX, e.velocityY, width);
+      if (decision !== null) fling(decision);
+      else {
+        tx.set(withSpring(0, SNAP_SPRING));
+        ty.set(withSpring(0, SNAP_SPRING));
+      }
+    },
+  });
+
+  const cardStyle = useAnimatedStyle(() => {
+    const rotate = reduceMotion
+      ? 0
+      : interpolate(tx.value, [-width, 0, width], [-MAX_ROTATION_DEG, 0, MAX_ROTATION_DEG], Extrapolation.CLAMP);
+    return {
+      opacity: opacity.value,
+      transform: [
+        { translateX: tx.value },
+        { translateY: ty.value + stackY.value },
+        { rotate: `${rotate}deg` },
+        { scale: stackScale.value },
+      ],
+    };
+  });
+
+  const threshold = width * SWIPE_DISTANCE_RATIO;
+  const likeStyle = useAnimatedStyle(() => ({
+    opacity: Math.abs(tx.value) >= Math.abs(ty.value) ? interpolate(tx.value, [12, threshold], [0, 1], Extrapolation.CLAMP) : 0,
+  }));
+  const nopeStyle = useAnimatedStyle(() => ({
+    opacity: Math.abs(tx.value) >= Math.abs(ty.value) ? interpolate(-tx.value, [12, threshold], [0, 1], Extrapolation.CLAMP) : 0,
+  }));
+  const loveStyle = useAnimatedStyle(() => ({
+    opacity: -ty.value > Math.abs(tx.value) ? interpolate(-ty.value, [12, threshold * 0.85], [0, 1], Extrapolation.CLAMP) : 0,
+  }));
+
+  const like = '#16A34A';
+  const nope = '#E11D48';
+  const love = '#DB2777';
+
+  const body = (
+    <Animated.View
+      style={[
+        styles.card,
+        isTop ? styles.top : styles.behind,
+        {
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
+          shadowOpacity: dark ? 0 : isTop ? 0.12 : 0.06,
+          zIndex: 10 - position,
+        },
+        cardStyle,
+      ]}
+      pointerEvents={isTop ? 'auto' : 'none'}
+      accessible={isTop}
+      accessibilityElementsHidden={!isTop}
+      importantForAccessibility={isTop ? 'yes' : 'no-hide-descendants'}
+      accessibilityLabel={label}
+      accessibilityHint="Swipe right if it sounds fun, left if not, up if you love it. Or use the buttons below."
+      accessibilityActions={[
+        { name: 'like', label: SWIPE_LABELS[1].button },
+        { name: 'dislike', label: SWIPE_LABELS[0].button },
+        { name: 'love', label: SWIPE_LABELS[2].button },
+      ]}
+      onAccessibilityAction={(e) => {
+        const v: SwipeValue | undefined = ({ like: 1, dislike: 0, love: 2 } as const)[e.nativeEvent.actionName as 'like'];
+        if (v !== undefined) scheduleOnUI(fling, v);
+      }}
+      testID={isTop ? 'interest-card-top' : undefined}
+    >
+      <View style={styles.content}>
+        <Text style={styles.emoji} maxFontSizeMultiplier={1.3} importantForAccessibility="no">
+          {card.emoji}
+        </Text>
+        <Text variant="heading" center style={styles.activity}>
+          {card.text}
+        </Text>
+      </View>
+      <Text variant="caption" muted center>
+        Swipe right if it sounds fun
+      </Text>
+
+      {isTop ? (
+        <>
+          <Stamp text={SWIPE_LABELS[1].stamp} color={like} style={[styles.stampLeft, likeStyle]} rotate="-14deg" />
+          <Stamp text={SWIPE_LABELS[0].stamp} color={nope} style={[styles.stampRight, nopeStyle]} rotate="14deg" />
+          <Stamp text={`${SWIPE_LABELS[2].stamp} ❤️`} color={love} style={[styles.stampBottom, loveStyle]} rotate="-6deg" />
+        </>
+      ) : null}
+    </Animated.View>
+  );
+
+  return isTop ? (
+    <GestureDetector gesture={pan} userSelect="none" touchAction="pan-y">
+      {body}
+    </GestureDetector>
+  ) : (
+    body
+  );
+}
+
+function Stamp({ text, color, style, rotate }: { text: string; color: string; style: object; rotate: string }) {
+  return (
+    <Animated.View
+      pointerEvents="none"
+      importantForAccessibility="no-hide-descendants"
+      style={[styles.stamp, { borderColor: color, transform: [{ rotate }] }, style]}
+    >
+      <Text variant="heading" color={color} style={styles.stampText} maxFontSizeMultiplier={1.2}>
+        {text}
+      </Text>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  card: {
+    borderRadius: radius.xl,
+    borderWidth: 1,
+    padding: spacing.xl,
+    paddingTop: spacing.xxxl,
+    gap: spacing.lg,
+    shadowColor: '#0F172A',
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 4,
+    transformOrigin: 'bottom',
+    ...(Platform.OS === 'web' ? { cursor: 'grab' } : null),
+  } as object,
+  top: { minHeight: 340 },
+  // Same box as the top card (the deck's stack padding is xs top, xl bottom).
+  behind: { position: 'absolute', left: 0, right: 0, top: spacing.xs, bottom: spacing.xl, overflow: 'hidden' },
+  content: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
+  emoji: { fontSize: 72, lineHeight: 88 },
+  activity: { fontSize: 22, lineHeight: 30 },
+  stamp: { position: 'absolute', borderWidth: 3, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 2 },
+  stampText: { fontSize: 26, lineHeight: 34, fontWeight: '900', letterSpacing: 2 },
+  stampLeft: { top: spacing.xl, left: spacing.xl },
+  stampRight: { top: spacing.xl, right: spacing.xl },
+  stampBottom: { bottom: spacing.xxxl + spacing.lg, alignSelf: 'center' },
+});
