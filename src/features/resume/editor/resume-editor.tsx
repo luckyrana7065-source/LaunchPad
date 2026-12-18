@@ -1,0 +1,235 @@
+import { yearsOfExperience } from '@contracts/resume-text.ts';
+import type { ResumeRow, ResumeTemplate } from '@contracts/resume.ts';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ComponentRef } from 'react';
+import { ScrollView, StyleSheet, View } from 'react-native';
+import Animated, { FadeIn } from 'react-native-reanimated';
+import { Button } from '@/components/ui/button';
+import { ErrorBanner } from '@/components/ui/error-banner';
+import { haptic } from '@/components/ui/haptics';
+import { Text } from '@/components/ui/text';
+import { spacing } from '@/theme/tokens';
+import { updateResume } from '../api';
+import { AtsPanel, scoreResume, type AtsFixAction } from '../ats';
+import { ConfirmSheet } from '../components/confirm-sheet';
+import { Notice, useNotice } from '../components/notice';
+import { Page } from '../components/page';
+import { compactContent } from '../content';
+import { countPlaceholders } from '../placeholders';
+import { exportResumePdf } from '../render/export';
+import { EditorContext, type EditorContextValue } from './editor-context';
+import { EditorTabs, type EditorTab } from './editor-tabs';
+import { initEditorState, keyedReducer } from './keyed';
+import { PreviewPane } from './preview-pane';
+import { SaveIndicator } from './save-indicator';
+import { SectionBody } from './section-body';
+import { SectionCard } from './section-card';
+import { firstIncomplete, missingSkillKeywords, SECTION_IDS, SECTION_META, sectionForFix, sectionStatus, type SectionId } from './section-status';
+import { useAiAssist } from './use-ai-assist';
+import { useAutosave } from './use-autosave';
+import { useTargetKeywords } from './use-target-keywords';
+
+type Props = { row: ResumeRow; jobId: string | null };
+
+export function ResumeEditor({ row, jobId }: Props) {
+  const [state, dispatch] = useReducer(keyedReducer, row.content, initEditorState);
+  const content = state.content;
+  const [template, setTemplate] = useState<ResumeTemplate>(row.template);
+  const [tab, setTab] = useState<EditorTab>('edit');
+  const [open, setOpen] = useState<ReadonlySet<SectionId>>(() => new Set([firstIncomplete(row.content)]));
+  const [fixKeywords, setFixKeywords] = useState<string[]>([]);
+  const [exporting, setExporting] = useState(false);
+  const [confirmExport, setConfirmExport] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const { notice, show } = useNotice();
+
+  const scrollRef = useRef<ComponentRef<typeof ScrollView>>(null);
+  const positions = useRef<Partial<Record<SectionId, number>>>({});
+  const pendingScroll = useRef<SectionId | null>(null);
+  const stackY = useRef(0);
+
+  const effectiveJobId = jobId ?? row.target_job_id;
+  const target = useTargetKeywords(row.target_role_id, effectiveJobId);
+  const years = useMemo(() => yearsOfExperience(content), [content]);
+  const report = useMemo(
+    () => scoreResume(content, { targetKeywords: target.keywords, yearsExperience: years }),
+    [content, target.keywords, years],
+  );
+
+  // Autosave content, template and score together, so the list always shows the latest score.
+  const snapshot = useMemo(() => ({ content, template, ats_score: report.score }), [content, template, report.score]);
+  const { status, flush } = useAutosave(snapshot, async (s) => {
+    await updateResume(row.id, s);
+  });
+  useFocusEffect(
+    useCallback(
+      () => () => {
+        flush();
+      },
+      [flush],
+    ),
+  );
+
+  // A job opened from the jobs screens becomes this résumé's target job.
+  useEffect(() => {
+    if (jobId && jobId !== row.target_job_id) updateResume(row.id, { target_job_id: jobId }).catch(() => {});
+  }, [jobId, row.id, row.target_job_id]);
+
+  const ai = useAiAssist({ dispatch, roleTitle: target.job?.title ?? target.roleTitle, keywords: target.keywords });
+  const missingKeywords = useMemo(
+    () => missingSkillKeywords(content, [...fixKeywords, ...target.keywords]),
+    [content, fixKeywords, target.keywords],
+  );
+  const ctx: EditorContextValue = { dispatch, keys: state.keys, ai, missingKeywords };
+
+  // Section y is relative to the edit stack; the stack sits below the banner and target line.
+  const scrollToY = (y: number) => scrollRef.current?.scrollTo({ y: Math.max(0, stackY.current + y), animated: true });
+
+  const goTo = (id: SectionId) => {
+    setOpen((prev) => new Set(prev).add(id));
+    if (tab !== 'edit') {
+      pendingScroll.current = id;
+      setTab('edit');
+      return;
+    }
+    const y = positions.current[id];
+    if (y !== undefined) scrollToY(y);
+  };
+
+  const onSectionLayout = (id: SectionId, y: number) => {
+    positions.current[id] = y;
+    if (pendingScroll.current === id) {
+      pendingScroll.current = null;
+      setTimeout(() => scrollToY(y), 60);
+    }
+  };
+
+  const onFix = (fix: AtsFixAction) => {
+    haptic.tap();
+    goTo(sectionForFix(fix));
+    if (fix.kind === 'rewrite_bullets') {
+      const item = fix.section === 'experience' ? content.experience[fix.index] : content.projects[fix.index];
+      if (item) {
+        const title = 'title' in item ? item.title : item.name;
+        ai.startImprove(fix.section, fix.index, { title, company: 'company' in item ? item.company : undefined, bullets: item.bullets });
+      }
+    } else if (fix.kind === 'write_summary') {
+      ai.startSummary(content);
+    } else if (fix.kind === 'add_keywords') {
+      setFixKeywords(fix.keywords);
+    }
+  };
+
+  const toggle = (id: SectionId) =>
+    setOpen((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+
+  const placeholders = countPlaceholders(content);
+  const doExport = async () => {
+    setConfirmExport(false);
+    setExporting(true);
+    setError(null);
+    try {
+      await flush();
+      const result = await exportResumePdf(compactContent(content), template);
+      haptic.success();
+      show(result === 'printed' ? 'Choose “Save as PDF” to download' : 'PDF ready ✓');
+    } catch {
+      haptic.error();
+      setError('We couldn’t create the PDF. Please try again.');
+    } finally {
+      setExporting(false);
+    }
+  };
+  const onExport = () => (placeholders > 0 ? setConfirmExport(true) : doExport());
+
+  return (
+    <EditorContext.Provider value={ctx}>
+      <Page
+        title={row.title}
+        scrollRef={scrollRef}
+        right={<SaveIndicator status={status} onRetry={() => flush()} />}
+        subheader={<EditorTabs value={tab} onChange={setTab} score={report.score} />}
+        overlay={<Notice notice={notice} />}
+        footer={tab === 'preview' ? <Button title="Export PDF" onPress={onExport} loading={exporting} testID="export-pdf" /> : undefined}
+      >
+        <ErrorBanner message={error} />
+        {target.job ? (
+          <Text variant="caption" muted>
+            🎯 Tailoring for {target.job.title}
+            {target.job.company ? ` at ${target.job.company}` : ''}
+          </Text>
+        ) : target.roleTitle ? (
+          <Text variant="caption" muted>
+            🎯 Target role: {target.roleTitle}
+          </Text>
+        ) : null}
+
+        {tab === 'edit' ? (
+          <Animated.View
+            entering={FadeIn.duration(200)}
+            style={styles.stack}
+            onLayout={(e) => {
+              stackY.current = e.nativeEvent.layout.y;
+            }}
+          >
+            <AtsPanel report={report} onFix={onFix} compact />
+            {SECTION_IDS.map((id) => {
+              const s = sectionStatus(content, id);
+              return (
+                <SectionCard
+                  key={id}
+                  title={SECTION_META[id].title}
+                  emoji={SECTION_META[id].emoji}
+                  summary={s.summary}
+                  done={s.done}
+                  open={open.has(id)}
+                  onToggle={() => toggle(id)}
+                  onLayout={(y) => onSectionLayout(id, y)}
+                  testID={`section-${id}`}
+                >
+                  <SectionBody id={id} content={content} />
+                </SectionCard>
+              );
+            })}
+            <View style={styles.tail}>
+              <Text variant="caption" muted center>
+                Changes save automatically.
+              </Text>
+            </View>
+          </Animated.View>
+        ) : null}
+
+        {tab === 'score' ? (
+          <Animated.View entering={FadeIn.duration(200)} style={styles.stack}>
+            <AtsPanel report={report} onFix={onFix} />
+          </Animated.View>
+        ) : null}
+
+        {tab === 'preview' ? (
+          <Animated.View entering={FadeIn.duration(200)}>
+            <PreviewPane content={content} template={template} onTemplate={setTemplate} />
+          </Animated.View>
+        ) : null}
+      </Page>
+      <ConfirmSheet
+        visible={confirmExport}
+        title="Fill in the blanks first?"
+        message={`Your résumé still has ${placeholders} placeholder${placeholders === 1 ? '' : 's'} like [number]. Recruiters will see them as-is.`}
+        confirmLabel="Export anyway"
+        cancelLabel="Go back and fix"
+        onConfirm={doExport}
+        onCancel={() => setConfirmExport(false)}
+      />
+    </EditorContext.Provider>
+  );
+}
+
+const styles = StyleSheet.create({
+  stack: { gap: spacing.md },
+  tail: { paddingVertical: spacing.lg },
+});

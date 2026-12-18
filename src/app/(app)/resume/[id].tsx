@@ -1,11 +1,3 @@
-import { Screen } from '@/components/ui/screen';
-import { Text } from '@/components/ui/text';
+import { ResumeEditorScreen } from '@/features/resume/editor/resume-editor-screen';
 
-/** Placeholder: résumé editor + ATS panel (workstreams E + F) */
-export default function Placeholder() {
-  return (
-    <Screen>
-      <Text variant="title">Coming soon</Text>
-    </Screen>
-  );
-}
+export default ResumeEditorScreen;
