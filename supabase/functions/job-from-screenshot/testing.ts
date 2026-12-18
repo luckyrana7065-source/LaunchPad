@@ -1,0 +1,229 @@
+// Test doubles shared by the job function tests: an in-memory Store, a fake
+// Anthropic client and tiny image fixtures. Never imported by index.ts.
+import type Anthropic from '@anthropic-ai/sdk';
+import type { AiFeature } from '../_shared/contracts/ai-api.ts';
+import type { ExtractedJob, JobFitResult, JobSummary } from '../_shared/contracts/job.ts';
+import { setClaudeClientForTests } from '../_shared/claude.ts';
+import { HttpError } from '../_shared/http.ts';
+import type { JobInsert, OnboardingFitRow, ResumeFitRow, Store } from './store.ts';
+
+export const USER = '11111111-1111-4111-8111-111111111111';
+export const OTHER_USER = '22222222-2222-4222-8222-222222222222';
+export const TOKEN = 'test-token';
+
+export const toBase64 = (bytes: number[]) => btoa(String.fromCharCode(...bytes));
+const pad = (head: number[], size = 64) => [...head, ...Array.from({ length: Math.max(0, size - head.length) }, (_, i) => i % 251)];
+
+export const JPEG = toBase64(pad([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10, 0x4a, 0x46, 0x49, 0x46]));
+export const PNG = toBase64(pad([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]));
+export const WEBP = toBase64(pad([0x52, 0x49, 0x46, 0x46, 0x24, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50, 0x56, 0x50, 0x38]));
+
+export const DESCRIPTION =
+  'We are hiring a Data Analyst to join our Bengaluru team.\n\nResponsibilities:\n- Build dashboards in Power BI\n- Write SQL queries\n\nMust have: SQL, Excel. Good to have: Python.';
+
+export function extracted(overrides: Partial<ExtractedJob> = {}): ExtractedJob {
+  return {
+    isJobPosting: true,
+    title: 'Data Analyst',
+    companyName: 'Acme Analytics',
+    location: 'Bengaluru, Karnataka',
+    workMode: 'hybrid',
+    employmentType: 'full_time',
+    requiredSkills: ['SQL', 'MS Excel', 'sql'],
+    preferredSkills: ['Python', 'Excel'],
+    experienceMin: 0,
+    experienceMax: 2,
+    education: 'Any graduate',
+    salaryMin: 500000,
+    salaryMax: 800000,
+    salaryCurrency: 'inr',
+    salaryPeriod: 'year',
+    descriptionText: DESCRIPTION,
+    applyUrl: 'https://acme.example.com/careers/123',
+    deadline: null,
+    ...overrides,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Fake Anthropic client
+// ---------------------------------------------------------------------------
+
+export type FakeClaude = { calls: Record<string, unknown>[] };
+
+/** Installs a fake client whose parse() returns `reply` (or throws it if it's an Error). */
+export function installFakeClaude(
+  reply: ExtractedJob | Error | ((params: Record<string, unknown>) => ExtractedJob),
+  stopReason = 'end_turn',
+): FakeClaude {
+  const fake: FakeClaude = { calls: [] };
+  const client = {
+    beta: {
+      messages: {
+        parse: (params: Record<string, unknown>) => {
+          fake.calls.push(params);
+          if (reply instanceof Error) return Promise.reject(reply);
+          const parsed = typeof reply === 'function' ? reply(params) : reply;
+          return Promise.resolve({
+            model: 'test-model',
+            stop_reason: stopReason,
+            usage: { input_tokens: 1200, output_tokens: 300, cache_read_input_tokens: 0 },
+            parsed_output: parsed,
+          });
+        },
+      },
+    },
+  };
+  setClaudeClientForTests(client as unknown as Anthropic);
+  return fake;
+}
+
+// ---------------------------------------------------------------------------
+// In-memory store
+// ---------------------------------------------------------------------------
+
+type StoredJob = JobSummary & { fingerprint: string | null; source: string; submitted_by: string | null };
+type UserJob = { user_id: string; job_id: string; fit_score: number | null; fit_breakdown: JobFitResult | null; tracker_status: string };
+
+export class FakeStore implements Store {
+  jobs: StoredJob[] = [];
+  userJobs: UserJob[] = [];
+  resumes: (ResumeFitRow & { user_id: string; is_primary: boolean; updated_at: string })[] = [];
+  skills: Record<string, string[]> = {};
+  onboarding: Record<string, OnboardingFitRow> = {};
+  quotaLeft = 3;
+  consumed = 0;
+  refunded = 0;
+  inserts = 0;
+  /** Simulates another request inserting the same fingerprint between our lookup and insert. */
+  raceOnInsert = false;
+  failUpsert = false;
+  private seq = 0;
+
+  private summary(j: StoredJob): JobSummary {
+    const { fingerprint: _f, source: _s, submitted_by: _b, ...rest } = j;
+    return { ...rest };
+  }
+
+  addJob(fields: Partial<StoredJob> & { fingerprint: string | null }): StoredJob {
+    const job: StoredJob = {
+      id: `00000000-0000-4000-8000-${String(++this.seq).padStart(12, '0')}`,
+      title: 'Existing job',
+      company_name: null,
+      location: null,
+      work_mode: 'unknown',
+      employment_type: 'unknown',
+      required_skills: [],
+      preferred_skills: [],
+      experience_min: null,
+      experience_max: null,
+      education: null,
+      salary_min: null,
+      salary_max: null,
+      salary_currency: null,
+      salary_period: null,
+      description_text: null,
+      apply_url: null,
+      deadline: null,
+      created_at: '2026-12-01T00:00:00Z',
+      source: 'user_screenshot',
+      submitted_by: OTHER_USER,
+      ...fields,
+    };
+    this.jobs.push(job);
+    return job;
+  }
+
+  findJobByFingerprint(fp: string) {
+    const j = this.jobs.find((x) => x.fingerprint === fp && x.source !== 'employer_posted');
+    return Promise.resolve(j ? this.summary(j) : null);
+  }
+
+  insertJob(row: JobInsert) {
+    this.inserts++;
+    if (this.raceOnInsert && row.fingerprint) {
+      this.raceOnInsert = false;
+      this.addJob({ ...row, title: 'Winner of the race', fingerprint: row.fingerprint });
+    }
+    if (row.fingerprint && this.jobs.some((x) => x.fingerprint === row.fingerprint && x.source !== 'employer_posted')) {
+      return Promise.resolve({ kind: 'conflict' as const });
+    }
+    const job = this.addJob({ ...row, created_at: '2026-12-18T10:00:00Z' });
+    return Promise.resolve({ kind: 'inserted' as const, job: this.summary(job) });
+  }
+
+  findLinkedJob(userId: string, jobId: string) {
+    const linked = this.userJobs.some((u) => u.user_id === userId && u.job_id === jobId);
+    const j = linked ? this.jobs.find((x) => x.id === jobId) : undefined;
+    return Promise.resolve(j ? this.summary(j) : null);
+  }
+
+  upsertUserJob(userId: string, jobId: string, fit: JobFitResult | null) {
+    if (this.failUpsert) return Promise.reject(new Error('db down'));
+    const existing = this.userJobs.find((u) => u.user_id === userId && u.job_id === jobId);
+    const fit_score = fit ? Math.round(fit.score) : null;
+    if (existing) Object.assign(existing, { fit_score, fit_breakdown: fit });
+    else this.userJobs.push({ user_id: userId, job_id: jobId, fit_score, fit_breakdown: fit, tracker_status: 'saved' });
+    return Promise.resolve();
+  }
+
+  findResume(userId: string, resumeId?: string) {
+    const mine = this.resumes.filter((r) => r.user_id === userId);
+    const pick = resumeId
+      ? mine.find((r) => r.id === resumeId)
+      : [...mine].sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || b.updated_at.localeCompare(a.updated_at))[0];
+    return Promise.resolve(pick ? { id: pick.id, content: pick.content } : null);
+  }
+
+  listSkillNames(userId: string) {
+    return Promise.resolve(this.skills[userId] ?? []);
+  }
+
+  findOnboarding(userId: string) {
+    return Promise.resolve(this.onboarding[userId] ?? null);
+  }
+
+  consume(_userId: string, _feature: AiFeature) {
+    if (this.quotaLeft <= 0) return Promise.resolve(false);
+    this.quotaLeft--;
+    this.consumed++;
+    return Promise.resolve(true);
+  }
+
+  refund(_userId: string, _feature: AiFeature) {
+    this.quotaLeft++;
+    this.refunded++;
+    return Promise.resolve();
+  }
+}
+
+export const authenticate = (req: Request) => {
+  if (req.headers.get('Authorization') !== `Bearer ${TOKEN}`) return Promise.reject(new HttpError(401, 'unauthorized'));
+  return Promise.resolve(USER);
+};
+
+export function post(body: unknown, init: { token?: string | null; method?: string } = {}): Request {
+  const headers = new Headers({ 'Content-Type': 'application/json' });
+  if (init.token !== null) headers.set('Authorization', `Bearer ${init.token ?? TOKEN}`);
+  return new Request('http://localhost/job', {
+    method: init.method ?? 'POST',
+    headers,
+    body: init.method === 'GET' || init.method === 'OPTIONS' ? undefined : typeof body === 'string' ? body : JSON.stringify(body),
+  });
+}
+
+/** Captures console output during `fn`, so tests can assert what was (not) logged. */
+export async function captureConsole<T>(fn: () => Promise<T>): Promise<{ result: T; output: string }> {
+  const lines: string[] = [];
+  const orig = { log: console.log, error: console.error, warn: console.warn };
+  const sink = (...args: unknown[]) => lines.push(args.map(String).join(' '));
+  console.log = sink;
+  console.error = sink;
+  console.warn = sink;
+  try {
+    const result = await fn();
+    return { result, output: lines.join('\n') };
+  } finally {
+    Object.assign(console, orig);
+  }
+}

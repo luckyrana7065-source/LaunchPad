@@ -1,0 +1,109 @@
+// Store backed by a service-role Supabase client. RLS is bypassed here, so
+// every query that touches user data filters by user_id explicitly.
+import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import type { JobSummary } from '../_shared/contracts/job.ts';
+import { fitScoreColumn } from './candidate.ts';
+import { JOB_SUMMARY_COLUMNS, type Store } from './store.ts';
+
+const UNIQUE_VIOLATION = '23505';
+
+const num = (v: unknown): number | null => (v == null || v === '' ? null : Number.isFinite(Number(v)) ? Number(v) : null);
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string') : []);
+
+/** numeric columns can arrive as strings depending on PostgREST settings. */
+export function toJobSummary(row: Record<string, unknown>): JobSummary {
+  return {
+    ...(row as unknown as JobSummary),
+    required_skills: strings(row.required_skills),
+    preferred_skills: strings(row.preferred_skills),
+    experience_min: num(row.experience_min),
+    experience_max: num(row.experience_max),
+    salary_min: num(row.salary_min),
+    salary_max: num(row.salary_max),
+    salary_currency: typeof row.salary_currency === 'string' ? row.salary_currency.trim() || null : null,
+  };
+}
+
+export function supabaseStore(admin: SupabaseClient): Store {
+  return {
+    async findJobByFingerprint(fingerprint) {
+      const { data, error } = await admin
+        .from('jobs')
+        .select(JOB_SUMMARY_COLUMNS)
+        .eq('fingerprint', fingerprint)
+        .neq('source', 'employer_posted')
+        .maybeSingle();
+      if (error) throw error;
+      return data ? toJobSummary(data) : null;
+    },
+
+    async insertJob(row) {
+      const { data, error } = await admin.from('jobs').insert(row).select(JOB_SUMMARY_COLUMNS).single();
+      if (error?.code === UNIQUE_VIOLATION) return { kind: 'conflict' };
+      if (error) throw error;
+      return { kind: 'inserted', job: toJobSummary(data) };
+    },
+
+    async findLinkedJob(userId, jobId) {
+      const { data, error } = await admin
+        .from('user_jobs')
+        .select(`jobs!inner(${JOB_SUMMARY_COLUMNS})`)
+        .eq('user_id', userId)
+        .eq('job_id', jobId)
+        .maybeSingle();
+      if (error) throw error;
+      const job = (data as { jobs?: unknown } | null)?.jobs;
+      const row = Array.isArray(job) ? job[0] : job;
+      return row && typeof row === 'object' ? toJobSummary(row as Record<string, unknown>) : null;
+    },
+
+    async upsertUserJob(userId, jobId, fit) {
+      // Only these columns are written, so an existing link keeps its tracker fields.
+      const { error } = await admin
+        .from('user_jobs')
+        .upsert({ user_id: userId, job_id: jobId, fit_score: fitScoreColumn(fit), fit_breakdown: fit }, { onConflict: 'user_id,job_id' });
+      if (error) throw error;
+    },
+
+    async findResume(userId, resumeId) {
+      let query = admin.from('resumes').select('id, content').eq('user_id', userId);
+      query = resumeId
+        ? query.eq('id', resumeId)
+        : query.order('is_primary', { ascending: false }).order('updated_at', { ascending: false });
+      const { data, error } = await query.limit(1).maybeSingle();
+      if (error) throw error;
+      return data ? { id: data.id as string, content: data.content } : null;
+    },
+
+    async listSkillNames(userId) {
+      const { data, error } = await admin.from('user_skills').select('skills(name)').eq('user_id', userId);
+      if (error) throw error;
+      return (data ?? []).flatMap((row) => {
+        const s = (row as { skills?: unknown }).skills;
+        const list = Array.isArray(s) ? s : s ? [s] : [];
+        return list.map((x) => (x as { name?: unknown }).name).filter((n): n is string => typeof n === 'string');
+      });
+    },
+
+    async findOnboarding(userId) {
+      const { data, error } = await admin
+        .from('onboarding_profiles')
+        .select('education_level, experience_level, preferred_city, open_to_relocate, remote_preferred')
+        .eq('user_id', userId)
+        .maybeSingle();
+      if (error) throw error;
+      return data;
+    },
+
+    async consume(userId, feature) {
+      const { data, error } = await admin.rpc('consume_ai_quota', { uid: userId, feat: feature });
+      if (error) throw error;
+      return data === true;
+    },
+
+    async refund(userId, feature) {
+      const { error } = await admin.rpc('refund_ai_quota', { uid: userId, feat: feature });
+      if (error) throw error;
+    },
+  };
+}
