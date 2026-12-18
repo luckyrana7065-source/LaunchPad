@@ -1,11 +1,3 @@
-import { Screen } from '@/components/ui/screen';
-import { Text } from '@/components/ui/text';
+import { JobsListScreen } from '@/features/jobs/jobs-list-screen';
 
-/** Placeholder: matched jobs list (workstream H) */
-export default function Placeholder() {
-  return (
-    <Screen>
-      <Text variant="title">Coming soon</Text>
-    </Screen>
-  );
-}
+export default JobsListScreen;

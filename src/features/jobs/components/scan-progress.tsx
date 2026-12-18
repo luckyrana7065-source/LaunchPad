@@ -1,0 +1,138 @@
+import { Image } from 'expo-image';
+import { LinearGradient } from 'expo-linear-gradient';
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+import Animated, {
+  Easing,
+  FadeIn,
+  FadeInDown,
+  FadeOutUp,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
+import { Text } from '@/components/ui/text';
+import { radius, spacing } from '@/theme/tokens';
+import { useTheme } from '@/theme/use-theme';
+import { scanMessageAt } from './scan-progress-logic';
+
+const FRAME_W = 210;
+const FRAME_H = 300;
+
+function useElapsed(stepMs: number): number {
+  const [elapsed, setElapsed] = useState(0);
+  useEffect(() => {
+    const start = Date.now();
+    const id = setInterval(() => setElapsed(Date.now() - start), stepMs);
+    return () => clearInterval(id);
+  }, [stepMs]);
+  return elapsed;
+}
+
+function Corner({ style, color }: { style: object; color: string }) {
+  return <View style={[styles.corner, { borderColor: color }, style]} />;
+}
+
+/**
+ * "Reading your screenshot" state: the screenshots fanned out, a glowing scan
+ * line sweeping over the top one, rotating friendly status lines and a
+ * progress bar that eases toward done over the usual 10-30 s.
+ */
+export function ScanProgress({ uris }: { uris: string[] }) {
+  const { colors } = useTheme();
+  const reduceMotion = useReducedMotion();
+  const elapsed = useElapsed(400);
+  const message = scanMessageAt(elapsed);
+
+  const sweep = useSharedValue(0);
+  const progress = useSharedValue(0);
+  const pulse = useSharedValue(1);
+  useEffect(() => {
+    if (!reduceMotion) {
+      sweep.set(
+        withRepeat(
+          withSequence(
+            withTiming(1, { duration: 1700, easing: Easing.inOut(Easing.cubic) }),
+            withTiming(0, { duration: 1700, easing: Easing.inOut(Easing.cubic) }),
+          ),
+          -1,
+        ),
+      );
+      pulse.set(withRepeat(withSequence(withTiming(1.03, { duration: 900 }), withTiming(1, { duration: 900 })), -1));
+    }
+    progress.set(withTiming(0.92, { duration: 26_000, easing: Easing.out(Easing.quad) }));
+  }, [reduceMotion, sweep, progress, pulse]);
+
+  const lineStyle = useAnimatedStyle(() => ({ transform: [{ translateY: sweep.value * (FRAME_H - 56) }] }));
+  const glowStyle = useAnimatedStyle(() => ({ height: 28 + sweep.value * (FRAME_H - 56), opacity: 0.18 }));
+  const frameStyle = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }] }));
+  const barStyle = useAnimatedStyle(() => ({ width: `${Math.round(progress.value * 100)}%` }));
+
+  const back = uris.slice(1, 3);
+  return (
+    <View style={styles.wrap} accessibilityLiveRegion="polite" accessible accessibilityLabel={`${message} This usually takes 10 to 30 seconds.`}>
+      <Animated.View style={[styles.stage, frameStyle]}>
+        {back.map((uri, i) => (
+          <Animated.View
+            key={uri}
+            entering={FadeIn.delay(100 * i)}
+            style={[styles.card, styles.backCard, { borderColor: colors.border, transform: [{ rotate: i === 0 ? '-7deg' : '7deg' }, { translateX: i === 0 ? -22 : 22 }] }]}
+          >
+            <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
+          </Animated.View>
+        ))}
+        <View style={[styles.card, { borderColor: colors.primary, backgroundColor: colors.surfaceAlt }]}>
+          {uris[0] ? <Image source={{ uri: uris[0] }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+          <Animated.View style={[styles.glow, { backgroundColor: colors.primary }, glowStyle]} />
+          <Animated.View style={[styles.line, lineStyle]}>
+            <LinearGradient
+              colors={['transparent', colors.primary, colors.accent, colors.primary, 'transparent']}
+              start={{ x: 0, y: 0.5 }}
+              end={{ x: 1, y: 0.5 }}
+              style={styles.lineInner}
+            />
+          </Animated.View>
+          <Corner color={colors.primaryText} style={styles.tl} />
+          <Corner color={colors.primaryText} style={styles.tr} />
+          <Corner color={colors.primaryText} style={styles.bl} />
+          <Corner color={colors.primaryText} style={styles.br} />
+        </View>
+      </Animated.View>
+
+      <View style={styles.messageBox}>
+        <Animated.View key={message} entering={FadeInDown.duration(320)} exiting={FadeOutUp.duration(220)}>
+          <Text variant="heading" center>
+            {message}
+          </Text>
+        </Animated.View>
+      </View>
+      <View style={[styles.track, { backgroundColor: colors.surfaceAlt }]}>
+        <Animated.View style={[styles.bar, { backgroundColor: colors.primary }, barStyle]} />
+      </View>
+      <Text variant="caption" muted center>
+        Usually 10–30 seconds. Your screenshots are read once and never stored.
+      </Text>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { alignItems: 'center', gap: spacing.xl, paddingVertical: spacing.xl },
+  stage: { width: FRAME_W + 60, height: FRAME_H + 20, alignItems: 'center', justifyContent: 'center' },
+  card: { position: 'absolute', width: FRAME_W, height: FRAME_H, borderRadius: radius.lg, borderWidth: 2, overflow: 'hidden' },
+  backCard: { opacity: 0.55 },
+  glow: { position: 'absolute', left: 0, right: 0, top: 0 },
+  line: { position: 'absolute', left: 0, right: 0, top: 14, height: 28, justifyContent: 'center' },
+  lineInner: { height: 3, borderRadius: 2, shadowColor: '#7C83F7', shadowOpacity: 0.9, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } },
+  corner: { position: 'absolute', width: 22, height: 22, borderWidth: 0 },
+  tl: { top: 10, left: 10, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 6 },
+  tr: { top: 10, right: 10, borderTopWidth: 3, borderRightWidth: 3, borderTopRightRadius: 6 },
+  bl: { bottom: 10, left: 10, borderBottomWidth: 3, borderLeftWidth: 3, borderBottomLeftRadius: 6 },
+  br: { bottom: 10, right: 10, borderBottomWidth: 3, borderRightWidth: 3, borderBottomRightRadius: 6 },
+  messageBox: { minHeight: 56, justifyContent: 'center', alignSelf: 'stretch' },
+  track: { alignSelf: 'stretch', height: 6, borderRadius: radius.pill, overflow: 'hidden' },
+  bar: { height: '100%', borderRadius: radius.pill },
+});

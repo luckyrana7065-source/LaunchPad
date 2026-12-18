@@ -1,0 +1,127 @@
+import { EMPLOYMENT_TYPES, type JobFitComponent, type JobFitResult, type JobSummary, JOB_FIT_WEIGHTS, SALARY_PERIODS, WORK_MODES } from '@contracts/job';
+import { type JobListItem, TRACKER_STATUSES, type TrackerStatus, type UserJobDetail } from './types';
+
+// Rows come from the database (jsonb, joins, numeric strings). Nothing here
+// trusts their shape: anything missing or odd becomes a safe default.
+
+type Row = Record<string, unknown>;
+
+const isRow = (v: unknown): v is Row => !!v && typeof v === 'object' && !Array.isArray(v);
+const str = (v: unknown): string | null => (typeof v === 'string' && v.trim() ? v : null);
+const num = (v: unknown): number | null => {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  if (typeof v === 'string' && v.trim() && Number.isFinite(Number(v))) return Number(v);
+  return null;
+};
+const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string' && s.trim() !== '') : []);
+const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);
+const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+
+/** A Supabase to-one join can come back as an object or a one-element array. */
+export function joined(v: unknown): Row | null {
+  const one = Array.isArray(v) ? v[0] : v;
+  return isRow(one) ? one : null;
+}
+
+export function toTrackerStatus(v: unknown): TrackerStatus {
+  return oneOf(v, TRACKER_STATUSES, 'saved');
+}
+
+export function toFitScore(v: unknown): number | null {
+  const n = num(v);
+  return n == null ? null : Math.round(Math.max(0, Math.min(100, n)));
+}
+
+/** "Your jobs" row from user_jobs + jobs(...). null if the job itself is missing. */
+export function mapUserJobRow(row: unknown): JobListItem | null {
+  if (!isRow(row)) return null;
+  const job = joined(row.jobs);
+  const jobId = str(job?.id) ?? str(row.job_id);
+  if (!job || !jobId) return null;
+  return {
+    jobId,
+    title: str(job.title)?.trim() ?? 'Untitled role',
+    company: str(job.company_name)?.trim() ?? null,
+    location: str(job.location)?.trim() ?? null,
+    fitScore: toFitScore(row.fit_score),
+    trackerStatus: toTrackerStatus(row.tracker_status),
+    addedAt: str(row.created_at) ?? str(job.created_at) ?? '',
+  };
+}
+
+/** Newest first, rows without a job dropped. */
+export function mapUserJobRows(rows: unknown): JobListItem[] {
+  if (!Array.isArray(rows)) return [];
+  return rows
+    .map(mapUserJobRow)
+    .filter((r): r is JobListItem => r !== null)
+    .sort((a, b) => (Date.parse(b.addedAt) || 0) - (Date.parse(a.addedAt) || 0));
+}
+
+export function toJobSummary(v: unknown): JobSummary | null {
+  const job = joined(v);
+  const id = str(job?.id);
+  if (!job || !id) return null;
+  return {
+    id,
+    title: str(job.title)?.trim() ?? 'Untitled role',
+    company_name: str(job.company_name),
+    location: str(job.location),
+    work_mode: oneOf(job.work_mode, WORK_MODES, 'unknown'),
+    employment_type: job.employment_type == null ? null : oneOf(job.employment_type, EMPLOYMENT_TYPES, 'unknown'),
+    required_skills: strings(job.required_skills),
+    preferred_skills: strings(job.preferred_skills),
+    experience_min: num(job.experience_min),
+    experience_max: num(job.experience_max),
+    education: str(job.education),
+    salary_min: num(job.salary_min),
+    salary_max: num(job.salary_max),
+    salary_currency: str(job.salary_currency)?.trim() ?? null,
+    salary_period: job.salary_period == null ? null : oneOf(job.salary_period, SALARY_PERIODS, 'unknown'),
+    description_text: str(job.description_text),
+    apply_url: str(job.apply_url)?.startsWith('https://') ? str(job.apply_url) : null,
+    deadline: str(job.deadline),
+    created_at: str(job.created_at) ?? '',
+  };
+}
+
+const KNOCKOUT_IDS = ['experience_gap', 'education_below_minimum', 'location_mismatch', 'missing_core_skills'] as const;
+
+/** user_jobs.fit_breakdown (jsonb) → JobFitResult, or null if it isn't one. */
+export function parseFit(v: unknown): JobFitResult | null {
+  if (!isRow(v)) return null;
+  const score = toFitScore(v.score);
+  if (score == null) return null;
+  const comps = isRow(v.components) ? v.components : {};
+  const components = Object.fromEntries(
+    (Object.keys(JOB_FIT_WEIGHTS) as JobFitComponent[]).map((k) => [k, clamp01(num(comps[k]) ?? 0)]),
+  ) as Record<JobFitComponent, number>;
+  const knockouts = (Array.isArray(v.knockouts) ? v.knockouts : []).flatMap((k) => {
+    if (!isRow(k) || !KNOCKOUT_IDS.includes(k.id as (typeof KNOCKOUT_IDS)[number])) return [];
+    const message = str(k.message);
+    if (!message) return [];
+    return [{ id: k.id as (typeof KNOCKOUT_IDS)[number], penalty: num(k.penalty) ?? 0, message }];
+  });
+  return {
+    score,
+    components,
+    matchedSkills: strings(v.matchedSkills),
+    missingRequiredSkills: strings(v.missingRequiredSkills),
+    missingPreferredSkills: strings(v.missingPreferredSkills),
+    knockouts,
+    formulaVersion: 1,
+  };
+}
+
+/** user_jobs row with jobs(...) joined → the detail screen's data. */
+export function mapUserJobDetail(row: unknown): UserJobDetail | null {
+  if (!isRow(row)) return null;
+  const job = toJobSummary(row.jobs);
+  if (!job) return null;
+  return {
+    job,
+    fit: parseFit(row.fit_breakdown),
+    trackerStatus: toTrackerStatus(row.tracker_status),
+    appliedAt: str(row.applied_at),
+  };
+}
