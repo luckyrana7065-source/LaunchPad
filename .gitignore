@@ -49,3 +49,7 @@ example
 
 # agent worktrees
 .claude/worktrees/
+
+# Supabase CLI local state
+supabase/.temp/
+supabase/.branches/
