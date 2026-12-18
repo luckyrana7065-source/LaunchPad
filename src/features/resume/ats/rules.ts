@@ -124,7 +124,10 @@ export const CLICHES = [
 /** Contains a number, %, ₹/Rs/$ amount, or a number word: the result is measurable. */
 const NUMBER_WORDS =
   /\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|forty|fifty|hundred|hundreds|thousand|thousands|lakh|lakhs|crore|crores|million|billion|dozen|dozens|half|double|doubled|tripled|twice|thrice)\b/i;
-export function isQuantified(text: string): boolean {
+// An AI placeholder like "[X]%" or "₹[amount]" is a gap to fill, not a result: ignore it.
+const PLACEHOLDER = /\[[^\][\n]{1,40}\][%₹$€£]?|[₹$€£]\[[^\][\n]{1,40}\]/g;
+export function isQuantified(raw: string): boolean {
+  const text = raw.replace(PLACEHOLDER, ' ');
   return /\d/.test(text) || /[%₹$€£]/.test(text) || /\bRs\.?\b|\bINR\b/i.test(text) || NUMBER_WORDS.test(text);
 }
 

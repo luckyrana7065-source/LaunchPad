@@ -31,6 +31,14 @@ describe('ATS rules', () => {
     expect(isQuantified('Built a website for the college fest')).toBe(false);
   });
 
+  it('does not count unfilled AI placeholders as numbers', () => {
+    expect(isQuantified('Cleaned sales data, cutting prep time by [X]%')).toBe(false);
+    expect(isQuantified('Supported recovery of ₹[amount] in overdue dues')).toBe(false);
+    expect(isQuantified('Grew sign-ups by [number] in [time period]')).toBe(false);
+    expect(isQuantified('Flagged 300 accounts, saving ₹[amount]')).toBe(true);
+    expect(isQuantified('Cut prep time by 40% [verify]')).toBe(true);
+  });
+
   it('detects first person but not I/O', () => {
     expect(hasFirstPerson('I built it')).toBe(true);
     expect(hasFirstPerson('Built my portfolio')).toBe(true);
