@@ -1,4 +1,5 @@
-// Public surface of the ATS engine. Workstream F replaces the stub implementations.
+// Public surface of the ATS engine.
 export * from './types';
-export { scoreResume } from './score';
-export { AtsPanel } from './ats-panel';
+export { scoreResume, topFixes, ATS_WEIGHTS, ATS_LIMITS } from './score';
+export { AtsPanel, AtsScoreBadge } from './ats-panel';
+export { gradeFor, gradeColor, GRADE_LABELS } from './grade';

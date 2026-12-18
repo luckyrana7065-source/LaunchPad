@@ -77,6 +77,14 @@ export const ATS_LIMITS = {
   groupSkillsAbove: 8,
   /** Full keyword credit at 80% coverage of the target terms. */
   keywordFullCoverage: 0.8,
+  /**
+   * Credit = (coverage / 0.8) ^ 1.5. Below full coverage, credit falls a bit
+   * faster than linearly: ATSs rank candidates by match, so missing half the
+   * job's keywords costs more than half the points (50% coverage → 49% credit,
+   * 70% → 82%). This is what stops a well-written but untailored résumé from
+   * reading as ATS-ready for a job it barely matches.
+   */
+  keywordCurve: 1.5,
   /** With no target job/role: full credit for 12+ distinct recognized skills and tools. */
   keywordsWithoutTarget: 12,
   /** Body text needed before parse checks can award points. */
@@ -509,7 +517,7 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
     checks.push(
       makeCheck(
         'keywords.coverage',
-        coverage / ATS_LIMITS.keywordFullCoverage,
+        Math.min(1, coverage / ATS_LIMITS.keywordFullCoverage) ** ATS_LIMITS.keywordCurve,
         `Your résumé has ${matchedKeywords.length} of ${targets.length} keywords for this job. Add the ones you genuinely have, such as ${missingKeywords
           .slice(0, 4)
           .join(', ')}, to your skills and bullets.`,
