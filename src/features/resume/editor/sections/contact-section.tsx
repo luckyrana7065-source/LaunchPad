@@ -88,6 +88,6 @@ const styles = StyleSheet.create({
   wrap: { gap: spacing.md },
   link: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
   linkLabel: { width: 110 },
-  linkUrl: { flex: 1 },
+  linkUrl: { flex: 1, minWidth: 0 },
   remove: { paddingTop: 24 },
 });

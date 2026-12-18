@@ -153,7 +153,16 @@ export function ResumeEditor({ row, jobId }: Props) {
         title={row.title}
         scrollRef={scrollRef}
         right={<SaveIndicator status={status} onRetry={() => flush()} />}
-        subheader={<EditorTabs value={tab} onChange={setTab} score={report.score} />}
+        subheader={
+          <EditorTabs
+            value={tab}
+            onChange={(t) => {
+              setTab(t);
+              scrollRef.current?.scrollTo({ y: 0, animated: false });
+            }}
+            score={report.score}
+          />
+        }
         overlay={<Notice notice={notice} />}
         footer={tab === 'preview' ? <Button title="Export PDF" onPress={onExport} loading={exporting} testID="export-pdf" /> : undefined}
       >

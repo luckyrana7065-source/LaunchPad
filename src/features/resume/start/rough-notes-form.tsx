@@ -77,7 +77,7 @@ export function RoughNotesForm({ value, onChange }: Props) {
         />
       </Animated.View>
       <View style={styles.meta}>
-        <Text variant="caption" muted>
+        <Text variant="caption" muted style={styles.flex}>
           {tooShort ? `Write at least ${MIN_ROUGH_CHARS} characters.` : 'Looks good! Add more detail for a stronger résumé.'}
         </Text>
         <Text
@@ -100,4 +100,5 @@ const styles = StyleSheet.create({
   box: { borderWidth: 1.5, borderRadius: radius.lg, padding: spacing.lg },
   input: { minHeight: 260, fontSize: 16, lineHeight: 23, outlineStyle: 'none' } as object,
   meta: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
+  flex: { flex: 1 },
 });

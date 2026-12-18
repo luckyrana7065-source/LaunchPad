@@ -108,7 +108,6 @@ const styles = StyleSheet.create({
   paper: {
     backgroundColor: '#FFFFFF',
     borderRadius: 6,
-    aspectRatio: undefined,
     minHeight: 420,
     shadowColor: '#000',
     shadowOpacity: 0.12,

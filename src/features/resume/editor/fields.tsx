@@ -176,8 +176,8 @@ export function Row({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   field: { gap: 4 },
   label: { fontWeight: '600' },
-  box: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderRadius: radius.md, paddingHorizontal: spacing.md },
-  input: { flex: 1, minHeight: 44, fontSize: 15, paddingVertical: spacing.sm, outlineStyle: 'none' } as object,
+  box: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderRadius: radius.md, paddingHorizontal: spacing.md, overflow: 'hidden' },
+  input: { flex: 1, minWidth: 0, minHeight: 44, fontSize: 15, paddingVertical: spacing.sm, outlineStyle: 'none' } as object,
   multiline: { minHeight: 96, lineHeight: 21 },
   below: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
   flex: { flex: 1 },

@@ -64,12 +64,12 @@ export function ResumeCard({ row, index, onOpen, onMore }: Props) {
             <Text variant="caption" muted>
               {TEMPLATE_INFO[row.template].label}
             </Text>
-            {edited ? (
-              <Text variant="caption" muted>
-                · {edited}
-              </Text>
-            ) : null}
           </View>
+          {edited ? (
+            <Text variant="caption" muted>
+              {edited}
+            </Text>
+          ) : null}
           {row.is_primary ? (
             <Text variant="caption" color={colors.accent} style={styles.primary}>
               ★ Primary: used for job matching
