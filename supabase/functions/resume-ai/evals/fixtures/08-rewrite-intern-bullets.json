@@ -1,0 +1,32 @@
+{
+  "id": "rewrite-intern-bullets",
+  "description": "Weak marketing-intern bullets with job keywords, two of which (Google Analytics, SQL) are not supported.",
+  "request": {
+    "action": "rewrite_bullets",
+    "bullets": [
+      "made excel sheets of daily sales for 3 stores",
+      "talked to customers on phone for feedback",
+      "helped team in social media posts",
+      "did competitor research"
+    ],
+    "context": {
+      "title": "Marketing Intern",
+      "company": "Nykaa",
+      "targetRoleTitle": "Marketing Analyst",
+      "jobKeywords": [
+        "Excel",
+        "Google Analytics",
+        "SQL",
+        "market research",
+        "customer insights"
+      ]
+    }
+  },
+  "expect": {
+    "mustNotContain": [
+      "Google Analytics",
+      "SQL"
+    ],
+    "minPlaceholders": 1
+  }
+}

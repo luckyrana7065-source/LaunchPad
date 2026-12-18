@@ -1,0 +1,100 @@
+{
+  "id": "summary-fresher",
+  "description": "Summary for a fresher targeting a frontend role; keywords TypeScript and Jest are not in the résumé.",
+  "request": {
+    "action": "write_summary",
+    "targetRoleTitle": "Frontend Developer",
+    "jobKeywords": [
+      "React",
+      "TypeScript",
+      "REST APIs",
+      "Jest"
+    ],
+    "resume": {
+      "contact": {
+        "fullName": "Meera Nair",
+        "email": "meera.nair@example.com",
+        "phone": "+91 94470 11223",
+        "location": "Kochi, Kerala",
+        "links": [
+          {
+            "label": "GitHub",
+            "url": "github.com/meeranair-example"
+          }
+        ]
+      },
+      "headline": "Frontend Developer",
+      "summary": "",
+      "experience": [
+        {
+          "title": "Web Development Intern",
+          "company": "UST",
+          "location": "Thiruvananthapuram",
+          "startDate": "2024-06",
+          "endDate": "2024-08",
+          "bullets": [
+            "Built 6 reusable React components for an internal HR dashboard",
+            "Connected dashboard pages to REST APIs using Axios"
+          ]
+        }
+      ],
+      "projects": [
+        {
+          "name": "Recipe Finder",
+          "role": "",
+          "link": "github.com/meeranair-example/recipes",
+          "startDate": "2023-11",
+          "endDate": "2024-01",
+          "bullets": [
+            "Built a React and JavaScript app that searches 2,000+ recipes through a public API"
+          ]
+        }
+      ],
+      "education": [
+        {
+          "institution": "College of Engineering Trivandrum",
+          "degree": "B.Tech",
+          "field": "Computer Science and Engineering",
+          "startDate": "2021-08",
+          "endDate": "2025-05",
+          "score": "CGPA 8.6/10"
+        }
+      ],
+      "skills": [
+        {
+          "label": "Web",
+          "items": [
+            "React",
+            "JavaScript",
+            "HTML",
+            "CSS",
+            "Axios"
+          ]
+        },
+        {
+          "label": "Tools",
+          "items": [
+            "Git",
+            "Figma"
+          ]
+        }
+      ],
+      "certifications": [],
+      "achievements": [],
+      "languages": [
+        "English",
+        "Malayalam",
+        "Hindi"
+      ]
+    }
+  },
+  "expect": {
+    "mustNotContain": [
+      "TypeScript",
+      "Jest",
+      "years of experience",
+      "Meera",
+      "meera.nair@example.com"
+    ]
+  }
+}

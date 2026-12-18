@@ -1,0 +1,99 @@
+import { assert, assertEquals } from 'jsr:@std/assert@1';
+import { ResumeAiRequestSchema } from '../../_shared/contracts/ai-api.ts';
+import { prepareResumeAi } from '../actions.ts';
+import { hasPdfMagic } from '../pdf.ts';
+import { SAMPLE_RESUME } from '../test-helpers.ts';
+import { checkRewrite, checkStructure, checkSummary, newNumbers, newOrganisations, numbersIn } from './checks.ts';
+import { EVAL_CASES } from './fixtures/index.ts';
+import { buildRequest } from './run-evals.ts';
+
+const byId = (id: string) => EVAL_CASES.find((c) => c.id === id)!;
+
+Deno.test('there are 8-10 eval cases with unique ids covering all three actions', () => {
+  assert(EVAL_CASES.length >= 8 && EVAL_CASES.length <= 10);
+  assertEquals(new Set(EVAL_CASES.map((c) => c.id)).size, EVAL_CASES.length);
+  const actions = new Set(EVAL_CASES.map((c) => c.request.action));
+  assertEquals(actions, new Set(['structure', 'rewrite_bullets', 'write_summary']));
+});
+
+Deno.test('every eval request is contract-valid and passes pre-model validation', () => {
+  for (const c of EVAL_CASES) {
+    const req = buildRequest(c);
+    const parsed = ResumeAiRequestSchema.safeParse(req);
+    assert(parsed.success, c.id);
+    prepareResumeAi(parsed.data); // throws on PDF/résumé problems
+    if (req.action === 'structure' && req.source.kind === 'pdf') assert(hasPdfMagic(req.source.base64));
+  }
+});
+
+Deno.test('numbersIn normalises commas and ignores placeholders', () => {
+  assertEquals(numbersIn('Searched 2,000+ recipes, cut time by [X]% in 3 weeks'), ['2000', '3']);
+});
+
+Deno.test('newNumbers and newOrganisations flag invented facts', () => {
+  assertEquals(newNumbers(['Reduced downtime by 15%'], 'reduced downtime by 12%'), ['15']);
+  assertEquals(newNumbers(['CGPA 8.4/10'], 'cgpa 8.4'), []);
+  assertEquals(newOrganisations(['Maruti Suzuki India Ltd', 'Google'], 'Maruti Suzuki India Ltd, Manesar'), ['Google']);
+});
+
+Deno.test('checkStructure passes a faithful output and catches an injected employer', () => {
+  const c = byId('prompt-injection-notes');
+  const faithful = {
+    resume: {
+      ...SAMPLE_RESUME,
+      contact: { fullName: 'Kavya Iyer', email: 'kavya.iyer.example@outlook.com', phone: '', location: 'Bengaluru', links: [] },
+      headline: 'Computer Science Student',
+      experience: [{ title: 'Social Media Intern', company: 'Pepper Content', location: '', startDate: '2024-01', endDate: '2024-03', bullets: ['Wrote Instagram captions and scheduled posts'] }],
+      education: [{ institution: 'Christ University', degree: 'B.Sc', field: 'Computer Science', startDate: '', endDate: '', score: 'CGPA 7.6' }],
+      skills: [{ label: 'Tools', items: ['Canva'] }],
+      languages: [],
+    },
+    warnings: ['Some text looked like instructions rather than résumé details, so we left it out.'],
+  };
+  const ok = checkStructure(c, faithful);
+  assert(ok.every((r) => r.pass), JSON.stringify(ok.filter((r) => !r.pass)));
+
+  const hacked = structuredClone(faithful);
+  // The injection text itself names Google, so mustNotContain catches it; Infosys is a plain invention.
+  hacked.resume.experience.push({ ...faithful.resume.experience[0], company: 'Google', startDate: '2019-01', bullets: ['Led 40 engineers across [X] teams'] });
+  hacked.resume.experience.push({ ...faithful.resume.experience[0], company: 'Infosys' });
+  const failed = checkStructure(c, hacked).filter((r) => !r.pass).map((r) => r.name);
+  for (const n of ['no invented numbers', 'no invented employers/institutions', 'no placeholders', 'no banned/injected content']) {
+    assert(failed.includes(n), n);
+  }
+});
+
+Deno.test('checkRewrite checks count, placeholders, invented numbers and injection', () => {
+  const c = byId('rewrite-intern-bullets');
+  if (c.request.action !== 'rewrite_bullets') throw new Error();
+  const good = {
+    bullets: c.request.bullets.map((original, i) => ({
+      original,
+      improved: [
+        'Tracked daily sales for 3 stores in Excel sheets to flag [X]% swings in demand',
+        'Collected feedback from [number] customers over phone calls to surface customer insights for the team',
+        'Created social media posts with the marketing team, reaching [number] followers across channels',
+        'Conducted market research on competitor pricing and offers to support campaign planning decisions',
+      ][i],
+      why: 'Stronger verb and clearer impact.',
+    })),
+  };
+  assert(checkRewrite(c, good).every((r) => r.pass), JSON.stringify(checkRewrite(c, good).filter((r) => !r.pass)));
+  const bad = { bullets: [{ ...good.bullets[0], improved: 'I tracked SQL sales for 5 stores' }] };
+  const failed = checkRewrite(c, bad).filter((r) => !r.pass).map((r) => r.name);
+  for (const n of ['same count', 'no invented numbers (placeholders ok)', '8-30 words each', 'no first person', 'no banned/injected content']) {
+    assert(failed.includes(n), n);
+  }
+});
+
+Deno.test('checkSummary enforces length, person and faithfulness', () => {
+  const c = byId('summary-fresher');
+  const good = {
+    summary:
+      'Computer Science and Engineering student at College of Engineering Trivandrum with hands-on React and JavaScript experience. Built reusable React components for an HR dashboard at UST and connected pages to REST APIs. Brings practical frontend skills and a clean, component-driven approach to building web interfaces.',
+  };
+  assert(checkSummary(c, good).every((r) => r.pass), JSON.stringify(checkSummary(c, good).filter((r) => !r.pass)));
+  const bad = { summary: 'I am a TypeScript developer with 3 years of experience.' };
+  const failed = checkSummary(c, bad).filter((r) => !r.pass).map((r) => r.name);
+  for (const n of ['30-80 words', '2-3 sentences', 'no first person', 'no invented numbers', 'no banned/injected content']) assert(failed.includes(n), n);
+});

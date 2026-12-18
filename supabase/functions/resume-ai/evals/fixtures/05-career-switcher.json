@@ -1,0 +1,30 @@
+{
+  "id": "career-switcher",
+  "description": "Mechanical production engineer moving into data analytics; real metrics that must be kept, none added.",
+  "request": {
+    "action": "structure",
+    "targetRoleTitle": "Data Analyst",
+    "source": {
+      "kind": "rough",
+      "text": "Vikram Singh | vikram.singh.example@gmail.com | +91 99887 76655 | Gurugram\nWant to move from mechanical to data analytics.\nExperience: Production Engineer, Maruti Suzuki India Ltd, Manesar - July 2019 to present. Handling shift production of 400 cars per shift, monitoring OEE, preparing daily MIS reports in Excel, did a kaizen project which reduced line downtime by 12%.\nBefore that Graduate Engineer Trainee at Hero MotoCorp, Jun 2018 - Jun 2019.\nEducation: B.Tech Mechanical, NIT Kurukshetra 2014-2018, 7.2 CGPA\nLearning: Google Data Analytics Certificate (Coursera, 2024), SQL, Power BI dashboards for my plant data, Python (pandas) basics\nProject: built a Power BI dashboard tracking downtime reasons across 3 lines"
+    }
+  },
+  "expect": {
+    "mustContain": [
+      "Maruti Suzuki",
+      "Hero MotoCorp",
+      "12%",
+      "400",
+      "NIT Kurukshetra",
+      "+91 99887 76655"
+    ],
+    "mustNotContain": [
+      "Tableau",
+      "Machine Learning",
+      "Amazon",
+      "Six Sigma"
+    ],
+    "allowedNumbers": [],
+    "headline": "Data Analyst"
+  }
+}
