@@ -1,11 +1,3 @@
-import { Screen } from '@/components/ui/screen';
-import { Text } from '@/components/ui/text';
+import { ResumeList } from '@/features/resume/list/resume-list';
 
-/** Placeholder: résumé list (workstream E) */
-export default function Placeholder() {
-  return (
-    <Screen>
-      <Text variant="title">Coming soon</Text>
-    </Screen>
-  );
-}
+export default ResumeList;
