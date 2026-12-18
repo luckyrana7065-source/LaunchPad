@@ -2,7 +2,7 @@
 // the App Store and Google Play). Every user table cascades from auth.users.
 // POST { confirm: "DELETE" }
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { errorResponse, json, requireUser } from '../_shared/http.ts';
+import { errorResponse, json, preflight, requireUser } from '../_shared/http.ts';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
@@ -10,6 +10,8 @@ const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE
 
 Deno.serve(async (req) => {
   try {
+    const pre = preflight(req);
+    if (pre) return pre;
     if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
     const user = await requireUser(req, admin);
     const body = await req.json().catch(() => ({}));

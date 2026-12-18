@@ -12,7 +12,7 @@ import {
   OTP_TTL_MINUTES,
   timingSafeEqual,
 } from '../_shared/employer-otp.ts';
-import { errorResponse, json, requireUser } from '../_shared/http.ts';
+import { errorResponse, json, preflight, requireUser } from '../_shared/http.ts';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
@@ -23,6 +23,8 @@ const FROM = Deno.env.get('EMAIL_FROM') ?? 'LaunchPad <verify@launchpad.app>';
 
 Deno.serve(async (req) => {
   try {
+    const pre = preflight(req);
+    if (pre) return pre;
     if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
     const user = await requireUser(req, admin);
 
