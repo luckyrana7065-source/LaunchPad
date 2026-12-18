@@ -57,7 +57,9 @@ export function ResumeEditor({ row, jobId }: Props) {
   );
 
   // Autosave content, template and score together, so the list always shows the latest score.
-  const snapshot = useMemo(() => ({ content, template, ats_score: report.score }), [content, template, report.score]);
+  // Until the target keywords load, keep the stored score rather than save one computed without them.
+  const atsScore = target.ready ? report.score : row.ats_score;
+  const snapshot = useMemo(() => ({ content, template, ats_score: atsScore }), [content, template, atsScore]);
   const { status, flush } = useAutosave(snapshot, async (s) => {
     await updateResume(row.id, s);
   });
@@ -160,7 +162,7 @@ export function ResumeEditor({ row, jobId }: Props) {
               setTab(t);
               scrollRef.current?.scrollTo({ y: 0, animated: false });
             }}
-            score={report.score}
+            score={target.ready ? report.score : null}
           />
         }
         overlay={<Notice notice={notice} />}
@@ -186,7 +188,7 @@ export function ResumeEditor({ row, jobId }: Props) {
               stackY.current = e.nativeEvent.layout.y;
             }}
           >
-            <AtsPanel report={report} onFix={onFix} compact />
+            <AtsPanel report={report} onFix={onFix} compact pending={!target.ready} />
             {SECTION_IDS.map((id) => {
               const s = sectionStatus(content, id);
               return (
@@ -215,7 +217,7 @@ export function ResumeEditor({ row, jobId }: Props) {
 
         {tab === 'score' ? (
           <Animated.View entering={FadeIn.duration(200)} style={styles.stack}>
-            <AtsPanel report={report} onFix={onFix} />
+            <AtsPanel report={report} onFix={onFix} pending={!target.ready} />
           </Animated.View>
         ) : null}
 

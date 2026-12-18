@@ -94,40 +94,32 @@ function dedupe(xs: string[]): string[] {
  */
 export async function loadTargetKeywords(opts: { roleId: string | null; jobId: string | null }): Promise<TargetKeywords> {
   assertConfigured();
-  let job: TargetKeywords['job'] = null;
-  let jobSkills: string[] = [];
-  if (opts.jobId) {
-    const { data } = await supabase
-      .from('jobs')
-      .select('id, title, company_name, required_skills, preferred_skills')
-      .eq('id', opts.jobId)
-      .maybeSingle();
-    const j = data as { id: string; title: string; company_name: string | null; required_skills: string[] | null; preferred_skills: string[] | null } | null;
-    if (j) {
-      job = { id: j.id, title: j.title, company: j.company_name };
-      jobSkills = [...(j.required_skills ?? []), ...(j.preferred_skills ?? [])];
-    }
-  }
+  // The job and the role are independent: fetch them in parallel (one round trip less on slow networks).
+  const [jobPart, rolePart] = await Promise.all([loadJobKeywords(opts.jobId), loadRoleKeywords(opts.roleId)]);
+  const job = jobPart?.job ?? null;
+  const keywords = job ? (jobPart?.skills ?? []) : (rolePart?.skills ?? []);
+  return { keywords: dedupe(keywords).slice(0, 30), roleTitle: rolePart?.title ?? null, job };
+}
 
-  let roleTitle: string | null = null;
-  let roleSkills: string[] = [];
-  if (opts.roleId) {
-    const { data } = await supabase
-      .from('roles')
-      .select('title, role_skills(skill_slug, importance, required)')
-      .eq('id', opts.roleId)
-      .maybeSingle();
-    const r = data as { title: string; role_skills: { skill_slug: string; importance: number | string; required: boolean }[] | null } | null;
-    if (r) {
-      roleTitle = r.title;
-      const sorted = [...(r.role_skills ?? [])].sort(
-        (a, b) => Number(b.required) - Number(a.required) || Number(b.importance) - Number(a.importance),
-      );
-      const slugs = sorted.map((s) => s.skill_slug);
-      const names = await loadSkillNames(slugs);
-      roleSkills = slugs.map((s) => names[s] ?? s.replace(/-/g, ' '));
-    }
-  }
+async function loadJobKeywords(jobId: string | null): Promise<{ job: NonNullable<TargetKeywords['job']>; skills: string[] } | null> {
+  if (!jobId) return null;
+  const { data } = await supabase
+    .from('jobs')
+    .select('id, title, company_name, required_skills, preferred_skills')
+    .eq('id', jobId)
+    .maybeSingle();
+  const j = data as { id: string; title: string; company_name: string | null; required_skills: string[] | null; preferred_skills: string[] | null } | null;
+  if (!j) return null;
+  return { job: { id: j.id, title: j.title, company: j.company_name }, skills: [...(j.required_skills ?? []), ...(j.preferred_skills ?? [])] };
+}
 
-  return { keywords: dedupe(job ? jobSkills : roleSkills).slice(0, 30), roleTitle, job };
+async function loadRoleKeywords(roleId: string | null): Promise<{ title: string; skills: string[] } | null> {
+  if (!roleId) return null;
+  const { data } = await supabase.from('roles').select('title, role_skills(skill_slug, importance, required)').eq('id', roleId).maybeSingle();
+  const r = data as { title: string; role_skills: { skill_slug: string; importance: number | string; required: boolean }[] | null } | null;
+  if (!r) return null;
+  const sorted = [...(r.role_skills ?? [])].sort((a, b) => Number(b.required) - Number(a.required) || Number(b.importance) - Number(a.importance));
+  const slugs = sorted.map((s) => s.skill_slug);
+  const names = await loadSkillNames(slugs);
+  return { title: r.title, skills: slugs.map((s) => names[s] ?? s.replace(/-/g, ' ')) };
 }

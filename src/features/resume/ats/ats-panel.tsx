@@ -25,6 +25,8 @@ export type AtsPanelProps = {
   onFix?: (fix: AtsFixAction) => void;
   /** Compact = score + top 3 tips, for the editor header. */
   compact?: boolean;
+  /** Target keywords still loading: show a skeleton, never a score that will change. */
+  pending?: boolean;
 };
 
 // ---------------------------------------------------------------------------
@@ -249,8 +251,9 @@ function headline(report: AtsReport): string {
 // ---------------------------------------------------------------------------
 
 /** Score ring, grade, checks grouped by category with tips and Fix buttons, keyword chips. */
-export function AtsPanel({ report, onFix, compact }: AtsPanelProps) {
+export function AtsPanel({ report, onFix, compact, pending }: AtsPanelProps) {
   const { colors } = useTheme();
+  if (pending) return <AtsPanelSkeleton compact={compact} />;
   const color = gradeColor(report.grade, colors);
   const summary = `ATS score ${report.score} out of 100, ${GRADE_LABELS[report.grade]}. ${headline(report)}`;
 
@@ -347,7 +350,34 @@ export function AtsScoreBadge({ score }: { score: number }) {
   );
 }
 
+/** Same footprint as the compact panel, so nothing jumps when the score arrives. */
+function AtsPanelSkeleton({ compact }: { compact?: boolean }) {
+  const { colors } = useTheme();
+  const bar = (width: `${number}%`) => <View style={[styles.skelBar, { width, backgroundColor: colors.surfaceAlt }]} />;
+  return (
+    <View
+      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
+      accessible
+      accessibilityLabel="Checking your ATS score"
+      accessibilityState={{ busy: true }}
+    >
+      <View style={compact ? styles.compactHead : [styles.hero, styles.gapSm]}>
+        <View style={[styles.skelRing, { borderColor: colors.surfaceAlt }]} />
+        <View style={[compact ? styles.flex : styles.skelHeroText, styles.gapSm]}>
+          {bar('45%')}
+          {bar('85%')}
+        </View>
+      </View>
+      {bar('92%')}
+      {bar('70%')}
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
+  skelBar: { height: 12, borderRadius: radius.pill },
+  skelRing: { width: 72, height: 72, borderRadius: 36, borderWidth: 8 },
+  skelHeroText: { width: '70%', alignItems: 'center' },
   flex: { flex: 1 },
   gapXs: { gap: spacing.xs },
   gapSm: { gap: spacing.sm },

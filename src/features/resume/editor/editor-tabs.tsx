@@ -14,7 +14,7 @@ const TABS: { id: EditorTab; label: string }[] = [
 ];
 
 /** Segmented control with a sliding thumb. */
-export function EditorTabs({ value, onChange, score }: { value: EditorTab; onChange: (t: EditorTab) => void; score: number }) {
+export function EditorTabs({ value, onChange, score }: { value: EditorTab; onChange: (t: EditorTab) => void; score: number | null }) {
   const { colors } = useTheme();
   const [width, setWidth] = useState(0);
   const index = TABS.findIndex((t) => t.id === value);
@@ -43,12 +43,12 @@ export function EditorTabs({ value, onChange, score }: { value: EditorTab; onCha
               }}
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
-              accessibilityLabel={t.id === 'score' ? `ATS score, ${score} out of 100` : t.label}
+              accessibilityLabel={t.id === 'score' ? (score === null ? 'ATS score, checking' : `ATS score, ${score} out of 100`) : t.label}
               testID={`tab-${t.id}`}
             >
               <Text variant="label" color={active ? colors.text : colors.textMuted}>
                 {t.label}
-                {t.id === 'score' ? ` · ${score}` : ''}
+                {t.id === 'score' && score !== null ? ` · ${score}` : ''}
               </Text>
             </Pressable>
           );
