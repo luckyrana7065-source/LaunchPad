@@ -29,7 +29,7 @@ Built with **React Native + Expo** (iOS, Android, web from one codebase) and **S
 
 ```bash
 npm install
-cp .env.example .env.local   # add your Supabase URL + anon key
+cp .env.example .env.local   # add your Supabase URL + publishable key
 npx expo start
 ```
 

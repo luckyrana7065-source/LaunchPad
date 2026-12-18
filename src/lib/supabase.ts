@@ -2,13 +2,13 @@ import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 import { secureSessionStorage } from './secure-session-storage';
 
-// The anon key is designed to be public: every table is protected by Row
-// Level Security, and privileged work runs in Edge Functions with the
-// service-role key, which never ships in the app.
+// The publishable key (formerly "anon key") is designed to be public: every
+// table is protected by Row Level Security, and privileged work runs in Edge
+// Functions with the secret key, which never ships in the app.
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
-const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
+const anonKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
 
-export const isSupabaseConfigured = /^https:\/\//.test(url) && anonKey.length > 20;
+export const isSupabaseConfigured = /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(url) && anonKey.length > 20;
 
 const isNative = Platform.OS === 'ios' || Platform.OS === 'android';
 
