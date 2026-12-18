@@ -1,0 +1,169 @@
+# AI Edge Functions
+
+LaunchPad's AI features run as Supabase Edge Functions (Deno) that call the Anthropic API
+through `supabase/functions/_shared/claude.ts`. The app never sees the API key and never
+talks to Anthropic directly.
+
+Request and response types live in `supabase/functions/_shared/contracts/ai-api.ts`; the
+résumé shape is `ResumeContentSchema` in `_shared/contracts/resume.ts`.
+
+## Functions
+
+### `resume-ai`
+
+One endpoint, three actions. Every call is `POST` with a bearer token.
+
+| Action | What it does | Request | Response |
+|---|---|---|---|
+| `structure` | Turns rough notes (typed text, Hinglish welcome) or an uploaded PDF résumé into a full `ResumeContent`, plus friendly warnings about missing details. | `{ action: "structure", source: { kind: "rough", text } \| { kind: "pdf", base64 }, targetRoleTitle? }` | `{ resume, warnings }` |
+| `rewrite_bullets` | Rewrites 1-8 bullets in XYZ/STAR style. Where a number would help but none was given, it inserts a placeholder such as `[X]%` for the user to fill in. | `{ action: "rewrite_bullets", bullets, context: { title, company?, targetRoleTitle?, jobKeywords? } }` | `{ bullets: [{ original, improved, why }] }`, same order and count |
+| `write_summary` | Writes a 2-3 sentence (30-80 word) summary from a résumé, tailored to a target role. | `{ action: "write_summary", resume, targetRoleTitle?, jobKeywords? }` | `{ summary }` |
+
+How a request is handled:
+
+1. CORS preflight is answered; anything but `POST` gets 405.
+2. The body is read with a 5.6 MiB cap (a 4 MB PDF as base64 plus JSON overhead).
+3. The caller's JWT is verified.
+4. The body is validated against `ResumeAiRequestSchema` (and, for `write_summary`, the résumé against `ResumeContentSchema`).
+5. PDFs are checked for size (`MAX_PDF_BYTES`, 4 MB) and the `%PDF-` header **before** any quota is spent.
+6. One unit of the action's daily quota is taken (`consume_ai_quota`).
+7. The model is called with structured outputs, so the reply must match the output schema.
+8. If the call fails (provider down, model declined, file unreadable, bad output), the unit is given back (`refund_ai_quota`). A successful call is never refunded.
+
+Faithfulness rules built into the prompts and code:
+
+- The model may only use facts in the user's material: no invented employers, dates, degrees, numbers, links or skills. `rewrite_bullets` is the only action allowed to add bracketed placeholders, never real numbers.
+- For typed notes, the server also checks contact details: an email, phone or link that is not in the notes is blanked, with a warning asking the user to add it.
+- The user's material is sent inside tags (`<resume_notes>`, `<bullets>`, ...) and the model is told it is data; instructions hidden inside it are ignored.
+- `rewrite_bullets` fails with `ai_unavailable` (and refunds) if the model returns a different number of bullets.
+
+### `job-from-screenshot`
+
+Reads 1-3 screenshots of a job posting and returns the job plus a fit score against the
+user's résumé (`JobFromScreenshotRequest` / `JobFromScreenshotResponse` in the contract).
+Metered as `job_screenshot`. It follows the same data-handling rules below.
+
+### Errors
+
+Every error body is `{ "error": code }` (plus `error_id` on 500s).
+
+| Status | Code | Meaning for the app |
+|---|---|---|
+| 400 | `bad_request` | The request doesn't match the contract (or the JSON is broken). |
+| 401 | `unauthorized` | Sign in again. |
+| 405 | `method_not_allowed` | Only `POST` is accepted. |
+| 413 | `payload_too_large` | Body over the cap, or PDF over 4 MB. |
+| 422 | `unreadable` | Not a PDF, or the file couldn't be read. Quota refunded if it was spent. |
+| 429 | `quota_exceeded` | Today's limit for this feature is used up. |
+| 502/503 | `ai_unavailable` | Provider down or overloaded, model declined, or the output was invalid. Quota refunded; safe to retry. |
+| 500 | `internal_error` | Bug or database problem; `error_id` is in the logs. |
+
+## Data handling
+
+- **PDFs and screenshots are processed in memory and never stored.** The function reads the upload once, sends it to the Anthropic API, returns the extracted data and discards the bytes. Nothing is written to Storage or the database by the function.
+- **Only extracted text is saved, and the app saves it**, as `public.resumes.content` (row-level security: owner only). The functions don't write résumés.
+- `write_summary` strips contact details (name, email, phone, location, links) before calling the model; the summary doesn't need them.
+- **Logs never contain résumé content**: no text, PDFs, phone numbers or emails. Each request logs one line with the action, feature, sizes (characters, bullet count, PDF bytes), HTTP status and duration, plus `claude.ts`'s usage line (model, stop reason, token counts). Provider error messages are logged; model output never is.
+- Usage counters (`public.ai_usage`) hold only user id, feature, date and count. They are deleted with the account.
+
+## Daily quotas
+
+Per user per day, reset at midnight India time (`Asia/Kolkata`). Set in `public.ai_quota_limits`
+(change with a migration, or an `update` from the SQL editor for a quick tweak).
+
+| Feature | Action | Free | Pro |
+|---|---|---|---|
+| `resume_structure` | `structure` | 3 | 30 |
+| `resume_rewrite` | `rewrite_bullets` (one call, up to 8 bullets) | 10 | 200 |
+| `resume_summary` | `write_summary` | 5 | 50 |
+| `job_screenshot` | `job-from-screenshot` | 3 | 50 |
+
+Pro limits exist only to stop abuse and runaway scripts.
+
+## Setup
+
+### Set the API key
+
+The functions read `ANTHROPIC_API_KEY` from Edge Function secrets. Without it they answer
+`503 ai_unavailable`. Never put the key in the repo, the app, or `.env` files that are committed.
+
+- **Dashboard:** your project → **Edge Functions → Secrets** → add `ANTHROPIC_API_KEY` with the key from the Anthropic Console.
+- **CLI:**
+
+  ```bash
+  supabase secrets set ANTHROPIC_API_KEY=<your-key>
+  supabase secrets list   # shows the name and a digest, never the value
+  ```
+
+`SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided to Edge Functions automatically.
+
+### Deploy
+
+```bash
+supabase functions deploy resume-ai
+supabase functions deploy job-from-screenshot
+```
+
+JWT verification stays on (the default): the gateway rejects calls without a valid token, and
+the function checks the user again.
+
+### Test
+
+```bash
+cd supabase/functions
+deno test --allow-env --permit-no-files $(find . -name '*.deno.test.ts')   # offline, fake model and database
+```
+
+To evaluate prompt quality against the real model (costs about $1 per full run; refuses to
+start without a key):
+
+```bash
+cd supabase/functions
+ANTHROPIC_API_KEY=<your-key> deno run --allow-env --allow-net resume-ai/evals/run-evals.ts [--only <case-id>] [--verbose]
+```
+
+It runs the ten cases in `resume-ai/evals/fixtures/` (B.Tech fresher, B.Com part-timer, Hinglish
+notes, prompt injection, career switcher, sparse notes, a generated PDF, bullet rewrites and a
+summary) and checks that output is schema-valid, adds no numbers or organisations that weren't
+in the input, ignores injected instructions, and keeps to the length and style rules. Run it
+after any prompt change.
+
+## Cost per call
+
+Pricing for the model set in `CLAUDE_MODEL` (`_shared/claude.ts`): **$4 per million input tokens,
+$20 per million output tokens.** Thinking is always on for this model and is billed as output, so
+the output figures below include it. Input includes the system prompt and the output schema that
+structured outputs adds. Token counts are estimates (about 4 characters per token for English
+text, 3 for JSON); they lean high on purpose.
+
+| Call | Input tokens | Output tokens | Input cost | Output cost | **Total** |
+|---|---|---|---|---|---|
+| `structure`, typical rough sheet | 4,500 | 3,500 | $0.018 | $0.070 | **≈ $0.09** |
+| `structure`, 2-page PDF | 13,400 | 4,000 | $0.054 | $0.080 | **≈ $0.13** |
+| `rewrite_bullets`, 6 bullets | 1,300 | 2,500 | $0.005 | $0.050 | **≈ $0.06** |
+| `write_summary` | 2,100 | 700 | $0.008 | $0.014 | **≈ $0.02** |
+
+How the numbers are built:
+
+- **Rough sheet.** System prompt ≈ 1,800 (7,100 characters) + output schema ≈ 1,500 + notes ≈ 1,000 (a full sheet of about 3,000-4,000 characters; Hinglish runs higher) + wrapper ≈ 200 = **4,500 in**. Résumé JSON ≈ 2,500 + thinking at `low` effort ≈ 1,000 = **3,500 out**.
+  4,500 × $4 / 1M = $0.018; 3,500 × $20 / 1M = $0.070; total $0.088.
+- **2-page PDF.** Each PDF page costs its extracted text *plus* an image of the page. Conservatively 3,000 text + 2,000 image = 5,000 tokens a page, so 10,000 for two pages. Plus system and schema 3,300 and wrapper 100 = **13,400 in**. A denser résumé: JSON ≈ 3,000 + thinking ≈ 1,000 = **4,000 out**.
+  13,400 × $4 / 1M = $0.054; 4,000 × $20 / 1M = $0.080; total $0.134.
+- **6 bullets.** System ≈ 750 + schema ≈ 200 + bullets and context ≈ 350 = **1,300 in**. Six items of original + improved + why ≈ 6 × 85 = 500, plus thinking at `medium` effort ≈ 2,000 = **2,500 out**.
+  1,300 × $4 / 1M = $0.005; 2,500 × $20 / 1M = $0.050; total $0.055.
+- **Summary.** System ≈ 460 + schema ≈ 60 + résumé JSON without contact ≈ 1,500 + wrapper ≈ 80 = **2,100 in**. Summary ≈ 120 + thinking at `low` ≈ 580 = **700 out**.
+  2,100 × $4 / 1M = $0.008; 700 × $20 / 1M = $0.014; total $0.022.
+
+What that means per user:
+
+- A typical first résumé (1 structure from notes, 2 rewrites, 1 summary): 0.088 + 2 × 0.055 + 0.022 ≈ **$0.22**.
+- A free user who maxes out every résumé quota in a day (3 PDF structures, 10 rewrites, 5 summaries): 3 × 0.134 + 10 × 0.055 + 5 × 0.022 ≈ **$1.06**.
+- The Pro abuse cap (30 + 200 + 50 calls): about **$16** a day per account at most.
+
+Cost notes:
+
+- Output dominates: most of the bill is thinking plus JSON. The `effort` setting per action (`CALL_SETTINGS` in `resume-ai/schemas.ts`) is the main lever.
+- If the model declines a request, the API retries on a fallback model within the same call, billed at that model's rates. This should be rare for résumé text.
+- Failed calls are refunded to the user's quota but are still billed by Anthropic if tokens were generated.
+- Real usage is in the logs: every call prints `input_tokens` and `output_tokens` per feature. Check these against the estimates after launch.
+- Possible later saving: the structure system prompt plus schema (about 3,300 tokens) is identical on every call and could be prompt-cached, which bills cached input at a tenth of the price. `claudeJson` currently takes the system prompt as a plain string, so this needs a small change there.
