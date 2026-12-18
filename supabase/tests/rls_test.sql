@@ -1,7 +1,9 @@
 -- Security tests for the RLS policies. Run after auth_stub.sql + migrations.
 -- Each block raises an exception if a rule is broken.
 \set ON_ERROR_STOP 1
-insert into public.skills (name, slug, aliases) values ('JavaScript', 'javascript', '{js}'), ('SQL', 'sql', '{}');
+-- The seed migrations already provide these; insert only if running without seeds.
+insert into public.skills (name, slug, aliases) values ('JavaScript', 'javascript', '{js}'), ('SQL', 'sql', '{}')
+on conflict (slug) do nothing;
 
 insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data) values
   ('11111111-1111-1111-1111-111111111111', 'asha@example.com', now(), '{"providers":["google"]}', '{"full_name":"Asha"}'),
@@ -62,8 +64,8 @@ end $$;
 -- Allowed actions still work.
 update public.profiles set full_name = 'Ravi';
 select public.add_skill('JS', 3::smallint);            -- alias -> standard JavaScript
-select public.add_skill('Prompt Engineering');          -- new custom skill
-select public.add_skill('prompt engineering');          -- same custom skill, no duplicate
+select public.add_skill('Kite Aerial Photography');     -- not in the catalog -> new custom skill
+select public.add_skill('kite aerial  photography');    -- same custom skill, no duplicate
 do $$ begin
   assert (select full_name = 'Ravi' from public.profiles), 'name update failed';
   assert (select count(*) from public.user_skills) = 2, 'expected 2 skills';
