@@ -1,0 +1,39 @@
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { AppState, Platform } from 'react-native';
+import { secureSessionStorage } from './secure-session-storage';
+
+// The anon key is designed to be public: every table is protected by Row
+// Level Security, and privileged work runs in Edge Functions with the
+// service-role key, which never ships in the app.
+const url = process.env.EXPO_PUBLIC_SUPABASE_URL ?? '';
+const anonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY ?? '';
+
+export const isSupabaseConfigured = /^https:\/\//.test(url) && anonKey.length > 20;
+
+const isNative = Platform.OS === 'ios' || Platform.OS === 'android';
+
+export const supabase: SupabaseClient = createClient(
+  isSupabaseConfigured ? url : 'https://not-configured.invalid',
+  isSupabaseConfigured ? anonKey : 'not-configured-anon-key-placeholder',
+  {
+    auth: {
+      storage: isNative ? secureSessionStorage : undefined, // web uses localStorage
+      autoRefreshToken: true,
+      persistSession: true,
+      detectSessionInUrl: Platform.OS === 'web',
+      flowType: 'pkce', // OAuth codes can't be intercepted and reused
+    },
+  },
+);
+
+// Refresh tokens only while the app is in the foreground (Supabase guidance for RN).
+if (isNative) {
+  AppState.addEventListener('change', (state) => {
+    if (state === 'active') supabase.auth.startAutoRefresh();
+    else supabase.auth.stopAutoRefresh();
+  });
+}
+
+export function assertConfigured() {
+  if (!isSupabaseConfigured) throw Object.assign(new Error('Supabase not configured'), { code: 'not_configured' });
+}

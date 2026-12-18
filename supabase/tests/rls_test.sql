@@ -1,0 +1,74 @@
+-- Security tests for the RLS policies. Run after auth_stub.sql + migrations.
+-- Each block raises an exception if a rule is broken.
+\set ON_ERROR_STOP 1
+insert into public.skills (name, slug, aliases) values ('JavaScript', 'javascript', '{js}'), ('SQL', 'sql', '{}');
+
+insert into auth.users (id, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data) values
+  ('11111111-1111-1111-1111-111111111111', 'asha@example.com', now(), '{"providers":["google"]}', '{"full_name":"Asha"}'),
+  ('22222222-2222-2222-2222-222222222222', null, null, '{"providers":["phone"]}', '{}');
+update auth.users set phone = '919876543210', phone_confirmed_at = now() where id = '22222222-2222-2222-2222-222222222222';
+
+-- Google user adds and verifies a phone: both stored on one profile.
+update auth.users set phone = '919812345678', phone_confirmed_at = now(), raw_app_meta_data = '{"providers":["google","phone"]}'
+ where id = '11111111-1111-1111-1111-111111111111';
+do $$ begin
+  assert (select email = 'asha@example.com' and phone = '+919812345678' and phone_verified and email_verified
+            and auth_providers @> '{google,phone}' and full_name = 'Asha'
+          from public.profiles where id = '11111111-1111-1111-1111-111111111111'), 'profile sync failed';
+  assert (select phone = '+919876543210' from public.profiles where id = '22222222-2222-2222-2222-222222222222'), 'phone normalize failed';
+end $$;
+
+-- Seed a job linked only to user 1, and a pro subscription row only via service role.
+insert into public.jobs (id, source, title, company_name, fingerprint, required_skills)
+values ('33333333-3333-3333-3333-333333333333', 'user_screenshot', 'Data Analyst', 'Acme', 'acme|data analyst|pune', '{SQL}');
+insert into public.user_jobs (user_id, job_id, fit_score) values ('11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 72);
+
+set role authenticated;
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
+do $$ begin
+  assert (select count(*) from public.profiles) = 1, 'user can see other profiles';
+  assert (select count(*) from public.jobs) = 0, 'user can see another user''s private job';
+  assert (select count(*) from public.user_jobs) = 0, 'user can see another user''s tracker';
+  assert (select count(*) from public.employer_email_verifications) = 0, 'verification table visible';
+  assert not public.is_pro(), 'free user reported as pro';
+end $$;
+
+do $$ begin
+  begin update public.profiles set phone_verified = true; raise exception 'BROKEN: client set phone_verified';
+  exception when insufficient_privilege then null; end;
+  begin insert into public.subscriptions (user_id, plan_id) values ('22222222-2222-2222-2222-222222222222', 'pro_yearly');
+        raise exception 'BROKEN: client granted itself Pro';
+  exception when insufficient_privilege then null; end;
+  begin insert into public.jobs (source, title) values ('user_manual', 'x'); raise exception 'BROKEN: client inserted job';
+  exception when insufficient_privilege then null; end;
+  begin update public.feature_flags set enabled = true where key = 'employer_portal'; raise exception 'BROKEN: client flipped flag';
+  exception when insufficient_privilege then null; end;
+  begin perform public.add_skill('<script>alert(1)</script>'); raise exception 'BROKEN: bad skill accepted';
+  exception when invalid_parameter_value then null; end;
+end $$;
+
+-- Allowed actions still work.
+update public.profiles set full_name = 'Ravi';
+select public.add_skill('JS', 3::smallint);            -- alias -> standard JavaScript
+select public.add_skill('Prompt Engineering');          -- new custom skill
+select public.add_skill('prompt engineering');          -- same custom skill, no duplicate
+do $$ begin
+  assert (select full_name = 'Ravi' from public.profiles), 'name update failed';
+  assert (select count(*) from public.user_skills) = 2, 'expected 2 skills';
+  assert exists (select 1 from public.user_skills us join public.skills s on s.id = us.skill_id where s.slug = 'javascript'), 'alias match failed';
+  assert (select count(*) from public.skills where source = 'custom') = 1, 'custom skill duplicated or missing';
+end $$;
+
+-- User 1 sees their own job; can't see user 2's custom skill.
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  assert (select count(*) from public.jobs) = 1, 'owner cannot see linked job';
+  assert (select count(*) from public.skills where source = 'custom') = 0, 'other user''s custom skill visible';
+end $$;
+update public.user_jobs set tracker_status = 'applied';
+do $$ begin
+  begin update public.user_jobs set fit_score = 100; raise exception 'BROKEN: client changed fit score';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+\echo ALL_RLS_TESTS_PASSED

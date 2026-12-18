@@ -1,0 +1,140 @@
+import * as AppleAuthentication from 'expo-apple-authentication';
+import { makeRedirectUri } from 'expo-auth-session';
+import * as Crypto from 'expo-crypto';
+import * as WebBrowser from 'expo-web-browser';
+import { Platform } from 'react-native';
+import { assertConfigured, supabase } from '@/lib/supabase';
+import { withRetry } from '@/lib/retry';
+
+WebBrowser.maybeCompleteAuthSession();
+
+const redirectTo = makeRedirectUri({ scheme: 'launchpad', path: 'auth/callback' });
+
+function fail(error: unknown): never {
+  throw error;
+}
+
+// ---------- Phone OTP ----------
+
+/** Sends an SMS code. Creates the account on first use. */
+export async function sendPhoneOtp(phoneE164: string) {
+  assertConfigured();
+  const { error } = await withRetry(() => supabase.auth.signInWithOtp({ phone: phoneE164 }));
+  if (error) fail(error);
+}
+
+export async function verifyPhoneOtp(phoneE164: string, token: string) {
+  assertConfigured();
+  const { error } = await supabase.auth.verifyOtp({ phone: phoneE164, token, type: 'sms' });
+  if (error) fail(error);
+}
+
+/** For users who signed in with Google / Apple / email: attach a phone to the same account. */
+export async function sendLinkPhoneOtp(phoneE164: string) {
+  assertConfigured();
+  const { error } = await withRetry(() => supabase.auth.updateUser({ phone: phoneE164 }));
+  if (error) fail(error);
+}
+
+export async function verifyLinkPhoneOtp(phoneE164: string, token: string) {
+  assertConfigured();
+  const { error } = await supabase.auth.verifyOtp({ phone: phoneE164, token, type: 'phone_change' });
+  if (error) fail(error);
+}
+
+// ---------- Email + password ----------
+
+export async function signUpWithEmail(email: string, password: string, fullName: string) {
+  assertConfigured();
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: { emailRedirectTo: redirectTo, data: { full_name: fullName } },
+  });
+  if (error) fail(error);
+  // Supabase returns a user with no identities when the email is already registered
+  // (it avoids revealing that to attackers, but we can tell the real user politely).
+  return { needsEmailConfirmation: !data.session };
+}
+
+export async function signInWithEmail(email: string, password: string) {
+  assertConfigured();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) fail(error);
+}
+
+export async function sendPasswordReset(email: string) {
+  assertConfigured();
+  const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo });
+  if (error) fail(error);
+}
+
+// ---------- Google / Apple ----------
+
+/** Browser-based OAuth with PKCE. Returns false if the user closed the browser. */
+async function oauth(provider: 'google' | 'apple'): Promise<boolean> {
+  assertConfigured();
+  if (Platform.OS === 'web') {
+    const { error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: window.location.origin } });
+    if (error) fail(error);
+    return true;
+  }
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider,
+    options: { redirectTo, skipBrowserRedirect: true },
+  });
+  if (error) fail(error);
+  const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
+  if (result.type !== 'success') return false;
+
+  const params = new URL(result.url).searchParams;
+  const oauthError = params.get('error_description') ?? params.get('error');
+  if (oauthError) fail(Object.assign(new Error(oauthError), { code: 'provider_disabled' }));
+  const code = params.get('code');
+  if (!code) fail(new Error('missing_oauth_code'));
+  const { error: exErr } = await supabase.auth.exchangeCodeForSession(code);
+  if (exErr) fail(exErr);
+  return true;
+}
+
+export const signInWithGoogle = () => oauth('google');
+
+/**
+ * iOS uses the native Apple sheet with a hashed nonce (prevents token replay);
+ * Android and web fall back to the browser flow.
+ */
+export async function signInWithApple(): Promise<boolean> {
+  if (Platform.OS !== 'ios') return oauth('apple');
+  assertConfigured();
+  const rawNonce = Crypto.randomUUID() + Crypto.randomUUID();
+  const hashedNonce = await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, rawNonce);
+  try {
+    const cred = await AppleAuthentication.signInAsync({
+      requestedScopes: [AppleAuthentication.AppleAuthenticationScope.FULL_NAME, AppleAuthentication.AppleAuthenticationScope.EMAIL],
+      nonce: hashedNonce,
+    });
+    if (!cred.identityToken) fail(new Error('missing_identity_token'));
+    const { error } = await supabase.auth.signInWithIdToken({ provider: 'apple', token: cred.identityToken, nonce: rawNonce });
+    if (error) fail(error);
+    // Apple only shares the name on the very first sign-in, so save it now.
+    const fullName = [cred.fullName?.givenName, cred.fullName?.familyName].filter(Boolean).join(' ');
+    if (fullName) await supabase.auth.updateUser({ data: { full_name: fullName } });
+    return true;
+  } catch (e) {
+    if ((e as { code?: string }).code === 'ERR_REQUEST_CANCELED') return false;
+    throw e;
+  }
+}
+
+// ---------- Session ----------
+
+export async function signOut() {
+  await supabase.auth.signOut();
+}
+
+export async function deleteAccount() {
+  assertConfigured();
+  const { error } = await supabase.functions.invoke('delete-account', { body: { confirm: 'DELETE' } });
+  if (error) fail(error);
+  await supabase.auth.signOut({ scope: 'local' });
+}
