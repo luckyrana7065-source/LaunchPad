@@ -50,6 +50,8 @@ export function JobDetailScreen() {
 
   useEffect(() => {
     let active = true;
+    // With the scan result already on screen, a failed background refresh stays silent.
+    const hasCached = peekJobDetail(id) !== null;
     getMyJob(id)
       .then((d) => {
         if (!active) return;
@@ -61,8 +63,8 @@ export function JobDetailScreen() {
         }
       })
       .catch((err) => {
-        if (!active) return;
-        setLoad((prev) => (prev === 'ready' ? prev : 'error'));
+        if (!active || hasCached) return;
+        setLoad('error');
         setError(messageFor(err));
       });
     return () => {
