@@ -138,4 +138,34 @@ do $$ begin
   exception when invalid_parameter_value then null; end;
 end $$;
 reset role;
+
+-- Edge Functions read user tables as service_role: it must reach every table in public.
+do $$
+declare missing text;
+begin
+  select string_agg(c.relname, ', ') into missing
+  from pg_class c join pg_namespace n on n.oid = c.relnamespace
+  where n.nspname = 'public' and c.relkind in ('r', 'p')
+    and not (has_table_privilege('service_role', c.oid, 'select')
+         and has_table_privilege('service_role', c.oid, 'insert')
+         and has_table_privilege('service_role', c.oid, 'update')
+         and has_table_privilege('service_role', c.oid, 'delete'));
+  assert missing is null, 'BROKEN: service_role cannot fully use: ' || missing;
+end $$;
+
+-- A table created after the migrations inherits the service_role grant (default privileges).
+create table public.zz_default_priv_probe (id int);
+do $$ begin
+  assert has_table_privilege('service_role', 'public.zz_default_priv_probe', 'select'), 'BROKEN: new tables are not granted to service_role';
+  assert not has_table_privilege('authenticated', 'public.zz_default_priv_probe', 'select'), 'BROKEN: new tables are open to authenticated by default';
+end $$;
+drop table public.zz_default_priv_probe;
+
+set role service_role;
+do $$ begin
+  perform count(*) from public.resumes;
+  perform count(*) from public.user_skills;
+  perform count(*) from public.onboarding_profiles;
+end $$;
+reset role;
 \echo ALL_RLS_TESTS_PASSED
