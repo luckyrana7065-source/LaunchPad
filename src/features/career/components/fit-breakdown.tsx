@@ -4,7 +4,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
 import type { CareerFitResult } from '@/features/onboarding/types';
-import { radius, spacing } from '@/theme/tokens';
+import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { FIT_WEIGHTS } from '../fit';
 
@@ -17,7 +17,7 @@ function Bar({ value, delay, color, track }: { value: number; delay: number; col
   const reduceMotion = useReducedMotion();
   const w = useSharedValue(reduceMotion ? value : 0);
   useEffect(() => {
-    w.set(reduceMotion ? value : withDelay(delay, withTiming(value, { duration: 700, easing: Easing.out(Easing.cubic) })));
+    w.set(reduceMotion ? value : withDelay(delay, withTiming(value, { duration: motion.countUp, easing: Easing.out(Easing.cubic) })));
   }, [value, delay, reduceMotion, w]);
   const fill = useAnimatedStyle(() => ({ width: `${Math.round(w.value * 100)}%` }));
   return (
@@ -48,11 +48,11 @@ export function FitBreakdown({ components }: { components: Components }) {
           >
             <View style={styles.labelCol}>
               <Text variant="label">{label}</Text>
-              <Text variant="caption" muted style={styles.weight}>
+              <Text variant="caption" muted>
                 {t('breakdown.weight', { weight })}
               </Text>
             </View>
-            <Bar value={components[key]} delay={i * 70} color={colors.primary} track={colors.surfaceAlt} />
+            <Bar value={components[key]} delay={i * motion.stagger} color={colors.primary} track={colors.surfaceAlt} />
             <Text variant="label" style={styles.pct}>
               {pct}
             </Text>
@@ -66,9 +66,9 @@ export function FitBreakdown({ components }: { components: Components }) {
 const styles = StyleSheet.create({
   wrap: { gap: spacing.md },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  labelCol: { width: 92 },
-  weight: { fontSize: 11, lineHeight: 14 },
-  track: { flex: 1, height: 8, borderRadius: radius.pill, overflow: 'hidden' },
+  // Width only: the label column grows in height when text is scaled up.
+  labelCol: { width: 96 },
+  track: { flex: 1, height: spacing.sm, borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill },
-  pct: { width: 30, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  pct: { minWidth: spacing.xxl, textAlign: 'right', fontVariant: ['tabular-nums'] },
 });

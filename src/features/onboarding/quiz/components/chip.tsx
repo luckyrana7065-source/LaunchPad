@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
-import { radius, spacing } from '@/theme/tokens';
+import { minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -26,8 +26,8 @@ export function Chip({ label, selected, onPress, role = 'checkbox', disabled, te
   const animated = useAnimatedStyle(
     () => ({
       transform: [{ scale: scale.value }],
-      backgroundColor: withTiming(bg, { duration: 150 }),
-      borderColor: withTiming(border, { duration: 150 }),
+      backgroundColor: withTiming(bg, { duration: motion.fast }),
+      borderColor: withTiming(border, { duration: motion.fast }),
     }),
     [bg, border],
   );
@@ -39,8 +39,8 @@ export function Chip({ label, selected, onPress, role = 'checkbox', disabled, te
       accessibilityLabel={label}
       accessibilityState={{ checked: selected, disabled: !!disabled }}
       disabled={disabled}
-      onPressIn={() => scale.set(withSpring(0.94, { damping: 14, stiffness: 420 }))}
-      onPressOut={() => scale.set(withSpring(1, { damping: 14, stiffness: 420 }))}
+      onPressIn={() => scale.set(withSpring(0.94, motion.pressSpring))}
+      onPressOut={() => scale.set(withSpring(1, motion.pressSpring))}
       onPress={() => {
         haptic.tap();
         onPress();
@@ -65,7 +65,7 @@ export function ChipGroup({ children, label }: { children: ReactNode; label?: st
 
 const styles = StyleSheet.create({
   chip: {
-    minHeight: 44,
+    minHeight: minTouch,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,

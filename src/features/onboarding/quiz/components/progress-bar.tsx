@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
-import { radius } from '@/theme/tokens';
+import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 /** Thin bar that eases to the new position whenever `current` changes. */
@@ -14,7 +14,7 @@ export function ProgressBar({ current, total }: { current: number; total: number
   const progress = useSharedValue(ratio);
 
   useEffect(() => {
-    progress.set(reduceMotion ? ratio : withTiming(ratio, { duration: 420, easing: Easing.out(Easing.cubic) }));
+    progress.set(reduceMotion ? ratio : withTiming(ratio, { duration: motion.slow, easing: Easing.out(Easing.cubic) }));
   }, [ratio, progress, reduceMotion]);
 
   const fill = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
@@ -32,6 +32,6 @@ export function ProgressBar({ current, total }: { current: number; total: number
 }
 
 const styles = StyleSheet.create({
-  track: { height: 8, borderRadius: radius.pill, overflow: 'hidden', flex: 1 },
+  track: { height: spacing.sm, borderRadius: radius.pill, overflow: 'hidden', flex: 1 },
   fill: { height: '100%', borderRadius: radius.pill },
 });

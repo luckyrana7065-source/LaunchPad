@@ -4,11 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
-import { ErrorBanner } from '@/components/ui/error-banner';
+import { EmptyState } from '@/components/ui/empty-state';
+import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import type { CareerFitResult, RiasecScores } from '@/features/onboarding/types';
-import { radius, spacing } from '@/theme/tokens';
+import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { riasecLabel, topRiasecLetters } from '../fit';
 import { CareerCard } from './career-card';
@@ -39,8 +40,8 @@ function InterestHeader({ riasec }: { riasec: RiasecScores }) {
   const { t } = useTranslation('career');
   const top = topRiasecLetters(riasec, 2);
   return (
-    <Animated.View entering={FadeInDown.duration(450)} style={styles.header}>
-      <Text variant="caption" color={colors.primary} style={styles.eyebrow}>
+    <Animated.View entering={FadeInDown.duration(motion.slow)} style={styles.header}>
+      <Text variant="overline" color={colors.primary}>
         {t('paths.eyebrow')}
       </Text>
       <Text variant="title" accessibilityRole="header">
@@ -58,14 +59,14 @@ function InterestHeader({ riasec }: { riasec: RiasecScores }) {
                 </View>
                 <Text variant="label">{t(`riasec.${l}.name`)}</Text>
               </View>
-              <Text variant="caption" muted numberOfLines={3}>
+              <Text variant="caption" muted>
                 {t(`riasec.${l}.blurb`)}
               </Text>
             </View>
           ))}
         </View>
       ) : null}
-      <Text muted variant="caption" style={styles.sub}>
+      <Text muted variant="bodySmall">
         {t('paths.rankedBy')}
       </Text>
     </Animated.View>
@@ -83,7 +84,9 @@ export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseEr
     body = (
       <>
         <View style={styles.header}>
-          <Text variant="title">{t('paths.loadingTitle')}</Text>
+          <Text variant="title" accessibilityRole="header">
+            {t('paths.loadingTitle')}
+          </Text>
           <Text muted>{t('paths.loadingBody')}</Text>
         </View>
         <CareerSkeleton />
@@ -91,27 +94,23 @@ export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseEr
     );
   } else if (state.status === 'error') {
     body = (
-      <Animated.View entering={FadeInDown.duration(400)} style={styles.centered}>
-        <Ionicons name="cloud-offline-outline" size={48} color={colors.textMuted} />
-        <Text variant="heading" center>
-          {t('paths.errorTitle')}
-        </Text>
-        <ErrorBanner message={state.message} />
+      <View style={styles.centered}>
+        <ErrorState title={t('paths.errorTitle')} message={state.message} testID="career-error" />
         <Button title={t('common:actions.retry')} onPress={onRetry} testID="career-retry" />
-      </Animated.View>
+      </View>
     );
   } else if (state.results.length === 0) {
     body = (
-      <Animated.View entering={FadeInDown.duration(400)} style={styles.centered}>
-        <Ionicons name="compass-outline" size={48} color={colors.textMuted} />
-        <Text variant="heading" center>
-          {t('paths.emptyTitle')}
-        </Text>
-        <Text muted center>
-          {t('paths.emptyBody')}
-        </Text>
-        <Button title={t('common:actions.retry')} variant="secondary" onPress={onRetry} />
-      </Animated.View>
+      <View style={styles.centered}>
+        <EmptyState
+          art={<Ionicons name="compass-outline" size={iconSize.xl} color={colors.primary} />}
+          title={t('paths.emptyTitle')}
+          body={t('paths.emptyBody')}
+          actionLabel={t('common:actions.retry')}
+          onAction={onRetry}
+          testID="career-empty"
+        />
+      </View>
     );
   } else {
     const top = state.results.slice(0, TOP_COUNT);
@@ -133,27 +132,31 @@ export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseEr
     body = (
       <>
         <InterestHeader riasec={state.riasec} />
-        <View style={styles.list}>{top.map((r, i) => card(r, i, 150 + i * 110))}</View>
+        <View style={styles.list}>{top.map((r, i) => card(r, i, motion.fast + i * motion.stagger * 3))}</View>
         {more.length > 0 ? (
           showMore ? (
             <View style={styles.list}>
-              <Text variant="heading">{t('paths.moreTitle')}</Text>
-              {more.map((r, i) => card(r, TOP_COUNT + i, i * 70))}
+              <Text variant="heading" accessibilityRole="header">
+                {t('paths.moreTitle')}
+              </Text>
+              {more.map((r, i) => card(r, TOP_COUNT + i, i * motion.stagger))}
             </View>
           ) : (
-            <Animated.View entering={FadeInDown.delay(500)}>
+            <Animated.View entering={FadeInDown.delay(motion.slow * 2).duration(motion.base)}>
               <Button
                 title={t('paths.seeMore', { count: more.length })}
                 variant="ghost"
                 onPress={() => setShowMore(true)}
-                icon={<Ionicons name="chevron-down" size={18} color={colors.primary} />}
+                icon={<Ionicons name="chevron-down" size={iconSize.md} color={colors.primary} />}
                 testID="see-more"
               />
             </Animated.View>
           )
         ) : null}
         <View style={[styles.note, { borderColor: colors.border }]}>
-          <Ionicons name="information-circle-outline" size={16} color={colors.textMuted} />
+          <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+            <Ionicons name="information-circle-outline" size={iconSize.sm} color={colors.textMuted} />
+          </View>
           <Text variant="caption" muted style={styles.flex}>
             {t('paths.footnote')}
           </Text>
@@ -173,13 +176,12 @@ export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseEr
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { gap: spacing.sm },
-  eyebrow: { fontWeight: '700', letterSpacing: 1 },
   types: { flexDirection: 'row', gap: spacing.sm, marginVertical: spacing.xs },
-  type: { flex: 1, gap: spacing.xs + 2, borderWidth: 1, borderRadius: radius.lg, padding: spacing.md },
+  type: { flex: 1, gap: spacing.xs, borderWidth: 1, borderRadius: radius.lg, padding: spacing.md },
   typeHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  letter: { width: 26, height: 26, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
-  sub: { fontSize: 14, lineHeight: 20 },
+  // min size, not fixed: the letter grows with the font scale.
+  letter: { minWidth: spacing.xl + spacing.xs, minHeight: spacing.xl + spacing.xs, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
   list: { gap: spacing.lg },
-  centered: { flexGrow: 1, alignItems: 'stretch', justifyContent: 'center', gap: spacing.lg, paddingVertical: spacing.xxxl },
+  centered: { flexGrow: 1, justifyContent: 'center', gap: spacing.lg },
   note: { flexDirection: 'row', gap: spacing.sm, borderTopWidth: 1, paddingTop: spacing.lg },
 });

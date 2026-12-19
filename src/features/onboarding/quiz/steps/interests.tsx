@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
+import { ErrorBanner } from '@/components/ui/error-banner';
+import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { loadRoles } from '@/features/career/api';
 import { SkillPicker } from '@/features/skills/skill-picker';
-import { radius, spacing } from '@/theme/tokens';
+import { toFriendlyError } from '@/lib/errors';
+import { minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { InterestSwipeDeck } from '../../interest-swipe-deck';
 import { INTEREST_CARDS, WORK_VALUES, type InterestCard, type Role } from '../../types';
@@ -82,7 +85,15 @@ export function ValuesStep({ answers, dispatch }: StepProps) {
   );
 }
 
-type RolesState = { status: 'loading' } | { status: 'ready'; roles: Role[] } | { status: 'unavailable' };
+type RolesState =
+  | { status: 'loading' }
+  | { status: 'ready'; roles: Role[] }
+  /** No roles in the catalog yet. */
+  | { status: 'unavailable' }
+  | { status: 'error'; message: string };
+
+/** Chip widths for the loading placeholder. */
+const SKELETON_CHIPS = [120, 96, 140, 88, 112, 132, 100, 76];
 
 // Cached for the session so going Back and forth doesn't refetch.
 let rolesPromise: Promise<Role[]> | null = null;
@@ -99,35 +110,57 @@ export function RolesStep({ answers, dispatch }: StepProps) {
   const { t } = useTranslation('onboarding');
   const [state, setState] = useState<RolesState>({ status: 'loading' });
   const [query, setQuery] = useState('');
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
     getRoles()
       .then((roles) => active && setState(roles.length ? { status: 'ready', roles } : { status: 'unavailable' }))
-      .catch(() => active && setState({ status: 'unavailable' }));
+      .catch((e: unknown) => active && setState({ status: 'error', message: toFriendlyError(e).message }));
     return () => {
       active = false;
     };
-  }, []);
+  }, [attempt]);
+
+  const retry = () => {
+    setState({ status: 'loading' });
+    setAttempt((n) => n + 1);
+  };
 
   if (state.status === 'loading') {
     return (
-      <View style={styles.center}>
-        <ActivityIndicator color={colors.primary} accessibilityLabel={t('roles.loading')} />
+      <Skeleton label={t('roles.loading')} testID="roles-skeleton">
+        <View style={styles.chips}>
+          {SKELETON_CHIPS.map((w, i) => (
+            <SkeletonBlock key={i} width={w} height={minTouch} round />
+          ))}
+        </View>
+      </Skeleton>
+    );
+  }
+
+  // The step is optional, so a failed load never blocks: offer Try again, and say they can go on.
+  const unavailableNote = (
+    <Animated.View entering={FadeIn.duration(motion.base)} style={[styles.note, { backgroundColor: colors.primarySoft }]}>
+      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <Text variant="title">{'🧭'}</Text>
+      </View>
+      <Text variant="label" color={colors.primary} style={styles.noteText}>
+        {t('roles.unavailable')}
+      </Text>
+    </Animated.View>
+  );
+
+  if (state.status === 'error') {
+    return (
+      <View style={styles.section}>
+        <ErrorBanner message={state.message} onRetry={retry} />
+        {unavailableNote}
       </View>
     );
   }
 
-  if (state.status === 'unavailable') {
-    return (
-      <Animated.View entering={FadeIn} style={[styles.note, { backgroundColor: colors.primarySoft }]}>
-        <Text style={styles.noteEmoji}>{'🧭'}</Text>
-        <Text variant="label" color={colors.primary} style={styles.noteText}>
-          {t('roles.unavailable')}
-        </Text>
-      </Animated.View>
-    );
-  }
+  if (state.status === 'unavailable') return unavailableNote;
 
   const picked = answers.interestedRoleIds;
   const full = picked.length >= LIMITS.roles;
@@ -163,7 +196,7 @@ export function RolesStep({ answers, dispatch }: StepProps) {
         })}
       </ChipGroup>
       {roles.length === 0 ? (
-        <Text muted center>
+        <Text muted center accessibilityLiveRegion="polite">
           {t('roles.noMatch', { query: query.trim() })}
         </Text>
       ) : null}
@@ -177,8 +210,7 @@ export function RolesStep({ answers, dispatch }: StepProps) {
 const styles = StyleSheet.create({
   list: { gap: spacing.md },
   section: { gap: spacing.xl },
-  center: { paddingVertical: spacing.xxxl, alignItems: 'center' },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   note: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg },
-  noteEmoji: { fontSize: 28, lineHeight: 34 },
   noteText: { flex: 1 },
 });

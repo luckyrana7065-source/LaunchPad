@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { radius, spacing } from '@/theme/tokens';
+import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import type { ResumeSource } from '../../types';
 import { Chip, ChipGroup } from '../components/chip';
@@ -69,7 +69,7 @@ export function SalaryStep({ answers, dispatch }: StepProps) {
           />
         ))}
       </ChipGroup>
-      <Animated.View entering={FadeIn.delay(200)} style={[styles.tip, { backgroundColor: colors.surfaceAlt }]}>
+      <Animated.View entering={FadeIn.delay(motion.base).duration(motion.base)} style={[styles.tip, { backgroundColor: colors.surfaceAlt }]}>
         <Text variant="caption" muted>
           {t('salary.tip')}
         </Text>
@@ -147,22 +147,22 @@ export function ResumeStep({ answers, dispatch }: StepProps) {
           : null;
   return (
     <View style={styles.section}>
-    <View style={styles.list} accessibilityRole="radiogroup">
-      {RESUME_OPTIONS.map((o, i) => (
-        <ChoiceCard
-          key={o.value}
-          index={i}
-          emoji={o.emoji}
-          label={t(`resume.options.${o.value}.label`)}
-          description={t(`resume.options.${o.value}.description`)}
-          selected={answers.resumeSource === o.value}
-          onPress={() => dispatch({ type: 'patch', patch: { resumeSource: o.value } })}
-          testID={`resume-${o.value}`}
-        />
-      ))}
-    </View>
+      <View style={styles.list} accessibilityRole="radiogroup">
+        {RESUME_OPTIONS.map((o, i) => (
+          <ChoiceCard
+            key={o.value}
+            index={i}
+            emoji={o.emoji}
+            label={t(`resume.options.${o.value}.label`)}
+            description={t(`resume.options.${o.value}.description`)}
+            selected={answers.resumeSource === o.value}
+            onPress={() => dispatch({ type: 'patch', patch: { resumeSource: o.value } })}
+            testID={`resume-${o.value}`}
+          />
+        ))}
+      </View>
       {note ? (
-        <Animated.View key={source} entering={FadeIn.duration(220)} style={[styles.tip, { backgroundColor: colors.primarySoft }]}>
+        <Animated.View key={source} entering={FadeIn.duration(motion.base)} style={[styles.tip, { backgroundColor: colors.primarySoft }]}>
           <Text variant="label" color={colors.primary} accessibilityLiveRegion="polite">
             {note}
           </Text>

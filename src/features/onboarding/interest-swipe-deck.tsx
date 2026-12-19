@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
+import { Card } from '@/components/ui/card';
 import { haptic } from '@/components/ui/haptics';
-import { i18n } from '@/i18n';
 import { Text } from '@/components/ui/text';
-import { radius, spacing } from '@/theme/tokens';
+import { i18n } from '@/i18n';
+import { minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import {
   answeredCount,
@@ -30,6 +31,11 @@ export type InterestSwipeDeckProps = {
 /** Cards rendered at once: the top one plus two peeking behind. */
 const STACK_DEPTH = 3;
 const BUTTON_ORDER: SwipeValue[] = [0, 2, 1];
+/** Choice button circles; the middle (Love it) one is bigger. */
+const CHOICE = 60;
+const CHOICE_BIG = 72;
+/** Review answer buttons: 40pt visual, hitSlop brings them to minTouch. */
+const SEGMENT = 40;
 
 /**
  * Tinder-style deck: swipe left = dislike (0), right = like (1), up = love (2),
@@ -170,7 +176,7 @@ export function InterestSwipeDeck({ cards, value, onChange, onComplete }: Intere
         accessibilityRole="button"
         accessibilityLabel={t('deck.undoA11y')}
         accessibilityState={{ disabled: !undoId }}
-        hitSlop={8}
+        hitSlop={spacing.sm}
         style={({ pressed }) => [styles.undo, { opacity: !undoId ? 0.35 : pressed ? 0.6 : 1 }]}
         testID="deck-undo"
       >
@@ -184,9 +190,9 @@ export function InterestSwipeDeck({ cards, value, onChange, onComplete }: Intere
 
 function ProgressBar({ fraction }: { fraction: number }) {
   const { colors } = useTheme();
-  const fill = useAnimatedStyle(() => ({ width: withTiming(`${Math.round(fraction * 100)}%`, { duration: 250 }) }), [fraction]);
+  const fill = useAnimatedStyle(() => ({ width: withTiming(`${Math.round(fraction * 100)}%`, { duration: motion.slow }) }), [fraction]);
   return (
-    <View style={[styles.bar, { backgroundColor: colors.surfaceAlt }]} importantForAccessibility="no-hide-descendants">
+    <View style={[styles.bar, { backgroundColor: colors.surfaceAlt }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       <Animated.View style={[styles.barFill, { backgroundColor: colors.primary }, fill]} />
     </View>
   );
@@ -197,7 +203,7 @@ function ChoiceButton({ value, onPress, big }: { value: SwipeValue; onPress: () 
   const { t } = useTranslation('onboarding');
   const meta = SWIPE_CHOICES[value];
   const label = t(`deck.choice.${meta.key}.button`);
-  const size = big ? 72 : 60;
+  const size = big ? CHOICE_BIG : CHOICE;
   return (
     <Pressable
       onPress={onPress}
@@ -217,12 +223,14 @@ function ChoiceButton({ value, onPress, big }: { value: SwipeValue; onPress: () 
             borderColor: big ? colors.primary : colors.border,
           },
         ]}
+        importantForAccessibility="no-hide-descendants"
+        accessibilityElementsHidden
       >
-        <Text style={{ fontSize: big ? 32 : 26, lineHeight: big ? 40 : 32 }} maxFontSizeMultiplier={1.2}>
+        <Text variant={big ? 'metric' : 'title'} maxFontSizeMultiplier={1.2}>
           {meta.emoji}
         </Text>
       </View>
-      <Text variant="caption" center numberOfLines={2}>
+      <Text variant="caption" center>
         {label}
       </Text>
     </Pressable>
@@ -246,63 +254,69 @@ function DoneState({
   const { t } = useTranslation('onboarding');
   const loved = cards.filter((c) => answers[c.id] === 2).length;
   return (
-    <Animated.View entering={FadeIn.duration(250)} style={[styles.done, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      <View style={styles.doneHead} accessible accessibilityRole="header">
-        <Text style={styles.doneEmoji} importantForAccessibility="no">
-          {'🎉'}
-        </Text>
-        <Text variant="heading" center>
-          {t('deck.done.title')}
-        </Text>
-        <Text muted center>
-          {loved ? t('deck.done.summaryLoved', { total: cards.length, loved }) : t('deck.done.summary', { total: cards.length })}
-        </Text>
-      </View>
-      <Pressable
-        onPress={onToggleReview}
-        accessibilityRole="button"
-        accessibilityState={{ expanded: reviewOpen }}
-        style={({ pressed }) => [styles.reviewToggle, { borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}
-        testID="deck-review"
-      >
-        <Text variant="label" color={colors.primary}>
-          {reviewOpen ? t('deck.done.hide') : t('deck.done.review')}
-        </Text>
-      </Pressable>
-      {reviewOpen ? (
-        <View style={styles.review}>
-          {cards.map((c, i) => (
-            <Animated.View key={c.id} entering={FadeInDown.delay(i * 20).duration(180)} style={[styles.reviewRow, { borderColor: colors.border }]}>
-              <Text style={styles.reviewEmoji} importantForAccessibility="no">
-                {c.emoji}
-              </Text>
-              <Text variant="caption" style={styles.flex}>
-                {t(`interests.cards.${c.id}`)}
-              </Text>
-              <View style={styles.segment} accessibilityRole="radiogroup" accessibilityLabel={t(`interests.cards.${c.id}`)}>
-                {([0, 1, 2] as SwipeValue[]).map((v) => {
-                  const on = isAnswered(answers, c.id) && answers[c.id] === v;
-                  return (
-                    <Pressable
-                      key={v}
-                      onPress={() => onChangeAnswer(c.id, v)}
-                      accessibilityRole="radio"
-                      accessibilityLabel={t(`deck.choice.${SWIPE_CHOICES[v].key}.button`)}
-                      accessibilityState={{ checked: on }}
-                      hitSlop={4}
-                      style={[styles.segmentBtn, { backgroundColor: on ? colors.primarySoft : 'transparent', borderColor: on ? colors.primary : colors.border }]}
-                    >
-                      <Text maxFontSizeMultiplier={1.2} style={{ opacity: on ? 1 : 0.45 }}>
-                        {SWIPE_CHOICES[v].emoji}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-            </Animated.View>
-          ))}
+    <Animated.View entering={FadeIn.duration(motion.slow)} testID="deck-done">
+      <Card style={styles.done}>
+        <View style={styles.doneHead}>
+          <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+            <Text variant="metric">{'🎉'}</Text>
+          </View>
+          <Text variant="heading" center accessibilityRole="header">
+            {t('deck.done.title')}
+          </Text>
+          <Text muted center accessibilityLiveRegion="polite">
+            {loved ? t('deck.done.summaryLoved', { total: cards.length, loved }) : t('deck.done.summary', { total: cards.length })}
+          </Text>
         </View>
-      ) : null}
+        <Pressable
+          onPress={onToggleReview}
+          accessibilityRole="button"
+          accessibilityState={{ expanded: reviewOpen }}
+          style={({ pressed }) => [styles.reviewToggle, { borderColor: colors.border, opacity: pressed ? 0.7 : 1 }]}
+          testID="deck-review"
+        >
+          <Text variant="label" color={colors.primary}>
+            {reviewOpen ? t('deck.done.hide') : t('deck.done.review')}
+          </Text>
+        </Pressable>
+        {reviewOpen ? (
+          <View style={styles.review}>
+            {cards.map((c, i) => (
+              <Animated.View
+                key={c.id}
+                entering={FadeInDown.delay((i * motion.stagger) / 2).duration(motion.fast)}
+                style={[styles.reviewRow, { borderColor: colors.border }]}
+              >
+                <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                  <Text variant="metricSmall">{c.emoji}</Text>
+                </View>
+                <Text variant="caption" style={styles.flex}>
+                  {t(`interests.cards.${c.id}`)}
+                </Text>
+                <View style={styles.segment} accessibilityRole="radiogroup" accessibilityLabel={t(`interests.cards.${c.id}`)}>
+                  {([0, 1, 2] as SwipeValue[]).map((v) => {
+                    const on = isAnswered(answers, c.id) && answers[c.id] === v;
+                    return (
+                      <Pressable
+                        key={v}
+                        onPress={() => onChangeAnswer(c.id, v)}
+                        accessibilityRole="radio"
+                        accessibilityLabel={t(`deck.choice.${SWIPE_CHOICES[v].key}.button`)}
+                        accessibilityState={{ checked: on }}
+                        hitSlop={(minTouch - SEGMENT) / 2}
+                        style={[styles.segmentBtn, { backgroundColor: on ? colors.primarySoft : 'transparent', borderColor: on ? colors.primary : colors.border }]}
+                      >
+                        <Text maxFontSizeMultiplier={1.2} style={on ? undefined : styles.dim}>
+                          {SWIPE_CHOICES[v].emoji}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </Animated.View>
+            ))}
+          </View>
+        ) : null}
+      </Card>
     </Animated.View>
   );
 }
@@ -311,20 +325,19 @@ const styles = StyleSheet.create({
   wrap: { gap: spacing.lg },
   flex: { flex: 1 },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  bar: { flex: 1, height: 6, borderRadius: radius.pill, overflow: 'hidden' },
+  bar: { flex: 1, height: spacing.sm, borderRadius: radius.pill, overflow: 'hidden' },
   barFill: { height: '100%', borderRadius: radius.pill },
   stack: { paddingBottom: spacing.xl, paddingTop: spacing.xs },
   buttons: { flexDirection: 'row', justifyContent: 'space-evenly', alignItems: 'flex-start' },
   choice: { alignItems: 'center', gap: spacing.xs, width: 96 },
   choiceCircle: { alignItems: 'center', justifyContent: 'center', borderWidth: 1.5 },
-  undo: { alignSelf: 'center', minHeight: 44, paddingHorizontal: spacing.lg, justifyContent: 'center' },
-  done: { borderRadius: radius.xl, borderWidth: 1, padding: spacing.xl, gap: spacing.lg },
+  undo: { alignSelf: 'center', minHeight: minTouch, paddingHorizontal: spacing.lg, justifyContent: 'center' },
+  done: { gap: spacing.lg },
   doneHead: { alignItems: 'center', gap: spacing.sm },
-  doneEmoji: { fontSize: 48, lineHeight: 58 },
-  reviewToggle: { alignSelf: 'center', borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.xl, minHeight: 44, justifyContent: 'center' },
+  reviewToggle: { alignSelf: 'center', borderWidth: 1, borderRadius: radius.pill, paddingHorizontal: spacing.xl, minHeight: minTouch, justifyContent: 'center' },
   review: { gap: spacing.sm },
   reviewRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
-  reviewEmoji: { fontSize: 22, lineHeight: 28 },
-  segment: { flexDirection: 'row', gap: 4 },
-  segmentBtn: { width: 40, height: 40, borderRadius: radius.sm, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  segment: { flexDirection: 'row', gap: spacing.xs },
+  segmentBtn: { width: SEGMENT, height: SEGMENT, borderRadius: radius.sm, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  dim: { opacity: 0.45 },
 });

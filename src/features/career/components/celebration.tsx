@@ -13,12 +13,14 @@ import Animated, {
   withTiming,
   ZoomIn,
 } from 'react-native-reanimated';
+import { announce } from '@/components/ui/announce';
 import { Text } from '@/components/ui/text';
-import { palette, radius, spacing } from '@/theme/tokens';
+import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 const PIECES = 28;
-const COLORS = [palette.indigo500, palette.orange500, palette.green400, palette.indigo400, palette.orange400, '#FACC15'];
+/** Check badge diameter. */
+const BADGE = 96;
 
 /** Deterministic 0..1 "random" so renders stay pure and the burst looks the same every time. */
 const rand = (i: number, salt: number) => {
@@ -26,7 +28,7 @@ const rand = (i: number, salt: number) => {
   return x - Math.floor(x);
 };
 
-function Piece({ i }: { i: number }) {
+function Piece({ i, color }: { i: number; color: string }) {
   const t = useSharedValue(0);
   const angle = (i / PIECES) * Math.PI * 2 + rand(i, 1) * 0.6;
   const dist = 110 + rand(i, 2) * 120;
@@ -37,7 +39,8 @@ function Piece({ i }: { i: number }) {
   const h = rand(i, 5) > 0.5 ? w : w * 0.45;
 
   useEffect(() => {
-    t.set(withDelay(rand(i, 6) * 120, withTiming(1, { duration: 1100, easing: Easing.out(Easing.quad) })));
+    // One burst (not a loop): the count-up duration with a little stagger per piece.
+    t.set(withDelay(rand(i, 6) * motion.stagger * 3, withTiming(1, { duration: motion.countUp, easing: Easing.out(Easing.quad) })));
   }, [i, t]);
 
   const style = useAnimatedStyle(() => ({
@@ -49,39 +52,48 @@ function Piece({ i }: { i: number }) {
       { rotate: `${spin * t.value}deg` },
     ],
   }));
-  return <Animated.View style={[styles.piece, { width: w, height: h, backgroundColor: COLORS[i % COLORS.length] }, style]} />;
+  return <Animated.View style={[styles.piece, { width: w, height: h, backgroundColor: color }, style]} />;
 }
 
-/** A short confetti burst with a check badge, shown after choosing a path. */
+/** A short confetti burst with a check badge, shown after choosing a path. No confetti under Reduce Motion. */
 export function Celebration({ title }: { title: string }) {
   const { colors } = useTheme();
   const { t } = useTranslation('career');
   const reduceMotion = useReducedMotion();
   const scale = useSharedValue(reduceMotion ? 1 : 0.6);
   useEffect(() => {
-    if (!reduceMotion) scale.set(withSpring(1, { damping: 10, stiffness: 180 }));
+    if (!reduceMotion) scale.set(withSpring(1, motion.spring));
   }, [reduceMotion, scale]);
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
+  const heading = t('celebration.title');
+  const body = t('celebration.body', { title });
+  // The live region below speaks on Android; announce() covers iOS.
+  useEffect(() => announce(`${heading} ${body}`), [heading, body]);
+
   return (
     <Animated.View
-      entering={FadeIn.duration(180)}
-      style={[StyleSheet.absoluteFill, styles.overlay, { backgroundColor: colors.background + 'EE' }]}
+      entering={FadeIn.duration(motion.fast)}
+      style={[StyleSheet.absoluteFill, styles.overlay, { backgroundColor: colors.background }]}
       accessibilityViewIsModal
       accessibilityLiveRegion="assertive"
+      testID="career-celebration"
     >
-      <View style={styles.center}>
-        {reduceMotion ? null : Array.from({ length: PIECES }, (_, i) => <Piece key={i} i={i} />)}
+      <View style={styles.center} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        {reduceMotion ? null : Array.from({ length: PIECES }, (_, i) => <Piece key={i} i={i} color={colors.confetti[i % colors.confetti.length]} />)}
         <Animated.View style={[styles.badge, { backgroundColor: colors.success }, pop]}>
-          <Ionicons name="checkmark" size={48} color={palette.white} />
+          <Ionicons name="checkmark" size={iconSize.xl * 1.5} color={colors.surface} />
         </Animated.View>
       </View>
-      <Animated.View entering={reduceMotion ? undefined : ZoomIn.delay(150).springify().damping(14)} style={styles.text}>
+      <Animated.View
+        entering={reduceMotion ? undefined : ZoomIn.delay(motion.fast).springify().damping(motion.spring.damping).stiffness(motion.spring.stiffness)}
+        style={styles.text}
+      >
         <Text variant="title" center accessibilityRole="header">
-          {t('celebration.title')}
+          {heading}
         </Text>
         <Text muted center>
-          {t('celebration.body', { title })}
+          {body}
         </Text>
       </Animated.View>
     </Animated.View>
@@ -90,8 +102,8 @@ export function Celebration({ title }: { title: string }) {
 
 const styles = StyleSheet.create({
   overlay: { alignItems: 'center', justifyContent: 'center', zIndex: 10, padding: spacing.xl, gap: spacing.xl },
-  center: { width: 96, height: 96, alignItems: 'center', justifyContent: 'center' },
-  piece: { position: 'absolute', borderRadius: 2 },
-  badge: { width: 96, height: 96, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  center: { width: BADGE, height: BADGE, alignItems: 'center', justifyContent: 'center' },
+  piece: { position: 'absolute', borderRadius: radius.sm / 4 },
+  badge: { width: BADGE, height: BADGE, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   text: { gap: spacing.sm, maxWidth: 340 },
 });

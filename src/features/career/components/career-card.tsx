@@ -4,11 +4,13 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Chip } from '@/components/ui/chip';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
 import type { CareerFitResult } from '@/features/onboarding/types';
-import { radius, spacing } from '@/theme/tokens';
+import { iconSize, minTouch, motion, radius, spacing, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { familyLabel, formatLpa, humanizeSlug } from './format';
 import { FitBreakdown } from './fit-breakdown';
@@ -28,7 +30,6 @@ type Props = {
 };
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
-const spring = { damping: 15, stiffness: 400 };
 
 export function CareerCard({ result, rank, skillNames, onChoose, busy, error, disabled, enterDelay = 0, initiallyExpanded = false }: Props) {
   const { colors } = useTheme();
@@ -49,169 +50,165 @@ export function CareerCard({ result, rank, skillNames, onChoose, busy, error, di
     haptic.tap();
     const next = !expanded;
     setExpanded(next);
-    chevron.set(withTiming(next ? 1 : 0, { duration: 200 }));
+    chevron.set(withTiming(next ? 1 : 0, { duration: motion.base }));
   }
 
   return (
     <Animated.View
-      entering={FadeInDown.delay(enterDelay).springify().damping(18)}
-      layout={LinearTransition.springify().damping(20)}
-      style={[
-        styles.card,
-        { backgroundColor: colors.surface, borderColor: top ? colors.primary : colors.border },
-        top && styles.topCard,
-        top && { shadowColor: colors.primary },
-      ]}
+      entering={FadeInDown.delay(enterDelay).springify().damping(motion.spring.damping)}
+      layout={LinearTransition.springify().damping(motion.spring.damping)}
       testID={`career-card-${role.id}`}
     >
-      <View
-        style={styles.header}
-        accessible
-        accessibilityLabel={
-          salary
-            ? t('card.a11yWithSalary', { title: role.title, score, salary: salary.replace('–', ' to ') })
-            : t('card.a11y', { title: role.title, score })
-        }
-      >
-        <FitRing score={score} delay={enterDelay + 150} size={top ? 80 : 72} />
-        <View style={styles.headerText}>
-          <View style={styles.badges}>
-            {top ? (
-              <View style={[styles.badge, { backgroundColor: colors.primary }]}>
-                <Text variant="caption" color={colors.primaryText} style={styles.badgeText}>
-                  {t('card.bestMatch')}
+      <Card padding="md" style={top ? [styles.topCard, { borderColor: colors.primary, shadowColor: colors.primary }] : undefined}>
+        <View
+          style={styles.header}
+          accessible
+          accessibilityLabel={
+            salary
+              ? t('card.a11yWithSalary', { title: role.title, score, salary: salary.replace('–', ' to ') })
+              : t('card.a11y', { title: role.title, score })
+          }
+        >
+          <FitRing score={score} delay={enterDelay + motion.fast} size={top ? 80 : 72} />
+          <View style={styles.headerText}>
+            <View style={styles.badges}>
+              {top ? <Chip label={t('card.bestMatch')} selected /> : null}
+              <Chip label={familyLabel(role.family)} tone="brand" />
+            </View>
+            <Text variant="heading">{role.title}</Text>
+            {salary ? (
+              <View style={styles.salaryRow}>
+                <Text variant="label">{salary}</Text>
+                <Text variant="caption" muted>
+                  {t('card.salaryNote')}
                 </Text>
               </View>
             ) : null}
-            <View style={[styles.badge, { backgroundColor: colors.primarySoft }]}>
-              <Text variant="caption" color={colors.primary} style={styles.badgeText}>
-                {familyLabel(role.family)}
-              </Text>
-            </View>
           </View>
-          <Text variant="heading" numberOfLines={2}>
-            {role.title}
+        </View>
+
+        {role.summary ? (
+          <Text muted variant="bodySmall">
+            {role.summary}
           </Text>
-          {salary ? (
-            <View style={styles.salaryRow}>
-              <Text variant="label">{salary}</Text>
-              <Text variant="caption" muted style={styles.indicative}>
-                {t('card.salaryNote')}
-              </Text>
+        ) : null}
+
+        {result.reasons[0] ? (
+          <View style={styles.headline}>
+            <View style={styles.labelIcon} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+              <Ionicons name="sparkles" size={iconSize.sm} color={colors.accentText} />
             </View>
-          ) : null}
-        </View>
-      </View>
+            <Text variant="label" style={styles.flex}>
+              {result.reasons[0]}
+            </Text>
+          </View>
+        ) : null}
 
-      {role.summary ? (
-        <Text muted variant="caption" style={styles.summary}>
-          {role.summary}
-        </Text>
-      ) : null}
-
-      {result.reasons[0] ? (
-        <View style={styles.headline}>
-          <Ionicons name="sparkles" size={14} color={colors.accent} style={styles.iconNudge} />
-          <Text variant="label" style={styles.flex}>
-            {result.reasons[0]}
+        <AnimatedPressable
+          onPress={toggle}
+          onPressIn={() => pressScale.set(withSpring(0.98, motion.pressSpring))}
+          onPressOut={() => pressScale.set(withSpring(1, motion.pressSpring))}
+          accessibilityRole="button"
+          accessibilityLabel={t('card.why')}
+          accessibilityState={{ expanded }}
+          style={[styles.toggle, { backgroundColor: colors.surfaceAlt }, pressStyle]}
+          testID={`why-${role.id}`}
+        >
+          <Text variant="label" color={colors.primary}>
+            {t('card.why')}
           </Text>
-        </View>
-      ) : null}
+          <Animated.View style={chevronStyle}>
+            <Ionicons name="chevron-down" size={iconSize.md} color={colors.primary} />
+          </Animated.View>
+        </AnimatedPressable>
 
-      <AnimatedPressable
-        onPress={toggle}
-        onPressIn={() => pressScale.set(withSpring(0.98, spring))}
-        onPressOut={() => pressScale.set(withSpring(1, spring))}
-        accessibilityRole="button"
-        accessibilityLabel={t('card.why')}
-        accessibilityState={{ expanded }}
-        style={[styles.toggle, { backgroundColor: colors.surfaceAlt }, pressStyle]}
-        testID={`why-${role.id}`}
-      >
-        <Text variant="label" color={colors.primary}>
-          {t('card.why')}
-        </Text>
-        <Animated.View style={chevronStyle}>
-          <Ionicons name="chevron-down" size={18} color={colors.primary} />
-        </Animated.View>
-      </AnimatedPressable>
-
-      {expanded ? (
-        <Animated.View entering={FadeIn.duration(220)} exiting={FadeOut.duration(120)} style={styles.why}>
-          <FitBreakdown components={result.components} />
-          <View style={styles.reasons}>
-            {result.reasons.map((r) => (
-              <View key={r} style={styles.reason}>
-                <Ionicons name="checkmark-circle" size={16} color={colors.success} style={styles.iconNudge} />
-                <Text variant="caption" style={styles.flex}>
-                  {r}
+        {expanded ? (
+          <Animated.View entering={FadeIn.duration(motion.base)} exiting={FadeOut.duration(motion.fast)} style={styles.why}>
+            <FitBreakdown components={result.components} />
+            <View style={styles.reasons}>
+              {result.reasons.map((r) => (
+                <View key={r} style={styles.reason}>
+                  <View style={styles.captionIcon} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+                    <Ionicons name="checkmark-circle" size={iconSize.sm} color={colors.success} />
+                  </View>
+                  <Text variant="caption" style={styles.flex}>
+                    {r}
+                  </Text>
+                </View>
+              ))}
+            </View>
+            {result.matchedSkills.length > 0 ? (
+              <View style={styles.section}>
+                <Text variant="label" muted>
+                  {t('card.skillsHave')}
                 </Text>
+                <SkillChips names={result.matchedSkills.map(name)} variant="have" />
               </View>
-            ))}
-          </View>
-          {result.matchedSkills.length > 0 ? (
-            <View style={styles.section}>
-              <Text variant="label" muted>
-                {t('card.skillsHave')}
-              </Text>
-              <SkillChips names={result.matchedSkills.map(name)} variant="have" />
-            </View>
-          ) : null}
-          {result.missingSkills.length > 0 ? (
-            <View style={styles.section}>
-              <Text variant="label" muted>
-                {t('card.skillsLearn')}
-              </Text>
-              <SkillChips names={result.missingSkills.map(name)} variant="learn" />
-            </View>
-          ) : null}
-        </Animated.View>
-      ) : null}
+            ) : null}
+            {result.missingSkills.length > 0 ? (
+              <View style={styles.section}>
+                <Text variant="label" muted>
+                  {t('card.skillsLearn')}
+                </Text>
+                <SkillChips names={result.missingSkills.map(name)} variant="learn" />
+              </View>
+            ) : null}
+          </Animated.View>
+        ) : null}
 
-      {confirming ? (
-        <Animated.View entering={FadeIn.duration(180)} style={[styles.confirm, { backgroundColor: colors.primarySoft }]}>
-          <Text variant="label">{t('card.confirmTitle', { title: role.title })}</Text>
-          <Text variant="caption" muted>
-            {t('card.confirmBody')}
-          </Text>
-          <ErrorBanner message={error ?? null} />
-          <View style={styles.confirmRow}>
-            <View style={styles.flex}>
-              <Button title={t('card.notNow')} variant="secondary" onPress={() => setConfirming(false)} disabled={busy} />
+        {confirming ? (
+          <Animated.View entering={FadeIn.duration(motion.fast)} style={[styles.confirm, { backgroundColor: colors.primarySoft }]}>
+            <Text variant="label" accessibilityRole="header">
+              {t('card.confirmTitle', { title: role.title })}
+            </Text>
+            {/* Tinted panel: body text uses colors.text, not textMuted. */}
+            <Text variant="caption">
+              {t('card.confirmBody')}
+            </Text>
+            <ErrorBanner message={error ?? null} />
+            <View style={styles.confirmRow}>
+              <View style={styles.flex}>
+                <Button title={t('card.notNow')} variant="secondary" onPress={() => setConfirming(false)} disabled={busy} />
+              </View>
+              <View style={styles.flex}>
+                <Button title={t('card.yesChoose')} onPress={() => onChoose(role.id)} loading={busy} disabled={disabled} testID={`confirm-${role.id}`} />
+              </View>
             </View>
-            <View style={styles.flex}>
-              <Button title={t('card.yesChoose')} onPress={() => onChoose(role.id)} loading={busy} disabled={disabled} testID={`confirm-${role.id}`} />
-            </View>
-          </View>
-        </Animated.View>
-      ) : (
-        <Button
-          title={t('card.choose')}
-          variant={rank < 3 ? 'primary' : 'secondary'}
-          onPress={() => setConfirming(true)}
-          disabled={disabled || busy}
-          testID={`choose-${role.id}`}
-        />
-      )}
+          </Animated.View>
+        ) : (
+          <Button
+            title={t('card.choose')}
+            variant={rank < 3 ? 'primary' : 'secondary'}
+            onPress={() => setConfirming(true)}
+            disabled={disabled || busy}
+            testID={`choose-${role.id}`}
+          />
+        )}
+      </Card>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderWidth: 1, borderRadius: radius.xl, padding: spacing.lg, gap: spacing.md },
   topCard: { borderWidth: 1.5, shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
-  headerText: { flex: 1, gap: 4 },
-  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs + 2 },
-  badge: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill },
-  badgeText: { fontWeight: '700', fontSize: 11, lineHeight: 16 },
-  salaryRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: 6 },
-  indicative: { fontSize: 11, lineHeight: 14 },
-  summary: { fontSize: 14, lineHeight: 20 },
-  headline: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
-  iconNudge: { marginTop: 2 },
+  headerText: { flex: 1, gap: spacing.xs },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  salaryRow: { flexDirection: 'row', alignItems: 'baseline', flexWrap: 'wrap', columnGap: spacing.sm },
+  headline: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  // Icon boxes one text line tall, so the icon sits centred on the first line.
+  labelIcon: { height: typography.label.lineHeight, justifyContent: 'center' },
+  captionIcon: { height: typography.caption.lineHeight, justifyContent: 'center' },
   flex: { flex: 1 },
-  toggle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: spacing.md, paddingVertical: 10, borderRadius: radius.md },
+  toggle: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    minHeight: minTouch,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.sm,
+    borderRadius: radius.md,
+  },
   why: { gap: spacing.lg, paddingTop: spacing.xs },
   reasons: { gap: spacing.sm },
   reason: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },

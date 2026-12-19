@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, withSpring, withTiming } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
-import { radius, spacing } from '@/theme/tokens';
+import { minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 export type ScaleOption<T extends number> = { value: T; emoji: string; label: string };
@@ -51,10 +51,10 @@ function Face<T extends number>({
   const border = selected ? colors.primary : colors.border;
   const animated = useAnimatedStyle(
     () => ({
-      transform: [{ scale: withSpring(scale, { damping: 12, stiffness: 260 }) }],
-      opacity: withTiming(opacity, { duration: 160 }),
-      backgroundColor: withTiming(bg, { duration: 160 }),
-      borderColor: withTiming(border, { duration: 160 }),
+      transform: [{ scale: withSpring(scale, motion.spring) }],
+      opacity: withTiming(opacity, { duration: motion.fast }),
+      backgroundColor: withTiming(bg, { duration: motion.fast }),
+      borderColor: withTiming(border, { duration: motion.fast }),
     }),
     [scale, opacity, bg, border],
   );
@@ -68,9 +68,12 @@ function Face<T extends number>({
       accessibilityLabel={t('confidence.optionA11y', { value: option.value, total: 5, label: option.label })}
       accessibilityState={{ checked: selected }}
       style={styles.facePress}
+      testID={`confidence-${option.value}`}
     >
       <Animated.View style={[styles.face, animated]}>
-        <Text style={styles.emoji}>{option.emoji}</Text>
+        <Text variant="title" maxFontSizeMultiplier={1.2}>
+          {option.emoji}
+        </Text>
       </Animated.View>
       <Text variant="caption" muted center>
         {option.value}
@@ -82,7 +85,7 @@ function Face<T extends number>({
 const styles = StyleSheet.create({
   wrap: { gap: spacing.lg },
   row: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.xs },
-  facePress: { flex: 1, alignItems: 'center', gap: spacing.xs },
+  facePress: { flex: 1, minHeight: minTouch, alignItems: 'center', gap: spacing.xs },
   face: {
     width: '100%',
     maxWidth: 60,
@@ -92,5 +95,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  emoji: { fontSize: 28, lineHeight: 36 },
 });

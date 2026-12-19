@@ -3,10 +3,11 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSpring, withTiming, ZoomIn } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
-import { radius, spacing } from '@/theme/tokens';
+import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+const INDICATOR = 26;
 
 type Props = {
   label: string;
@@ -33,8 +34,8 @@ export function ChoiceCard({ label, description, emoji, selected, onPress, role 
   const animated = useAnimatedStyle(
     () => ({
       transform: [{ scale: scale.value }],
-      borderColor: withTiming(borderColor, { duration: 160 }),
-      backgroundColor: withTiming(backgroundColor, { duration: 160 }),
+      borderColor: withTiming(borderColor, { duration: motion.fast }),
+      backgroundColor: withTiming(backgroundColor, { duration: motion.fast }),
     }),
     [borderColor, backgroundColor],
   );
@@ -42,15 +43,15 @@ export function ChoiceCard({ label, description, emoji, selected, onPress, role 
   const square = role === 'checkbox';
 
   return (
-    <Animated.View entering={FadeInDown.delay(60 + index * 45).duration(320)}>
+    <Animated.View entering={FadeInDown.delay(index * motion.stagger).duration(motion.slow)}>
       <AnimatedPressable
         testID={testID}
         accessibilityRole={role}
         accessibilityLabel={description ? `${label}. ${description}` : label}
         accessibilityState={{ checked: selected, disabled: !!disabled }}
         disabled={disabled}
-        onPressIn={() => scale.set(withSpring(0.98, { damping: 15, stiffness: 400 }))}
-        onPressOut={() => scale.set(withSpring(1, { damping: 15, stiffness: 400 }))}
+        onPressIn={() => scale.set(withSpring(0.98, motion.pressSpring))}
+        onPressOut={() => scale.set(withSpring(1, motion.pressSpring))}
         onPress={() => {
           haptic.tap();
           onPress();
@@ -58,18 +59,19 @@ export function ChoiceCard({ label, description, emoji, selected, onPress, role 
         style={[styles.card, { opacity: disabled ? 0.5 : 1 }, animated]}
       >
         {emoji ? (
-          <View style={[styles.emojiBox, { backgroundColor: selected ? colors.surface : colors.surfaceAlt }]}>
-            <Text style={styles.emoji} accessibilityElementsHidden importantForAccessibility="no">
-              {emoji}
-            </Text>
+          <View
+            style={[styles.emojiBox, { backgroundColor: selected ? colors.surface : colors.surfaceAlt }]}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            <Text variant="metricSmall">{emoji}</Text>
           </View>
         ) : null}
         <View style={styles.texts}>
-          <Text variant="label" style={styles.label}>
-            {label}
-          </Text>
+          <Text variant="button">{label}</Text>
           {description ? (
-            <Text variant="caption" muted>
+            // Selected cards sit on primarySoft, a tinted panel: textMuted isn't AA there.
+            <Text variant="caption" muted={!selected}>
               {description}
             </Text>
           ) : null}
@@ -82,13 +84,13 @@ export function ChoiceCard({ label, description, emoji, selected, onPress, role 
           ]}
         >
           {selected ? (
-            <Animated.View entering={ZoomIn.duration(160)}>
+            <Animated.View entering={ZoomIn.duration(motion.fast)}>
               {badge ? (
-                <Text variant="caption" color={colors.primaryText} style={styles.badge}>
+                <Text variant="label" color={colors.primaryText} maxFontSizeMultiplier={1}>
                   {badge}
                 </Text>
               ) : (
-                <Ionicons name="checkmark" size={16} color={colors.primaryText} />
+                <Ionicons name="checkmark" size={iconSize.sm} color={colors.primaryText} />
               )}
             </Animated.View>
           ) : null}
@@ -109,12 +111,10 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: 1.5,
   },
-  emojiBox: { width: 44, height: 44, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
-  emoji: { fontSize: 22, lineHeight: 28 },
-  texts: { flex: 1, gap: 2 },
-  label: { fontSize: 16, lineHeight: 22 },
-  indicator: { width: 26, height: 26, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  round: { borderRadius: 13 },
-  square: { borderRadius: 7 },
-  badge: { fontWeight: '800', lineHeight: 16 },
+  emojiBox: { width: minTouch, height: minTouch, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
+  texts: { flex: 1 },
+  // The tick/rank dot is a fixed graphic; its rank digit doesn't scale (the card's label carries it).
+  indicator: { width: INDICATOR, height: INDICATOR, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  round: { borderRadius: radius.pill },
+  square: { borderRadius: radius.sm },
 });

@@ -1,18 +1,19 @@
-import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInLeft, FadeInRight, FadeOut } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/auth/auth-provider';
 import { Button } from '@/components/ui/button';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { haptic } from '@/components/ui/haptics';
+import { IconButton } from '@/components/ui/icon-button';
+import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { computeRiasecScores } from '@/features/career/fit';
 import { toFriendlyError } from '@/lib/errors';
-import { maxContentWidth, spacing } from '@/theme/tokens';
+import { maxContentWidth, minTouch, motion, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { hasSavedQuizAnswers, saveOnboardingAnswers } from '../api';
 import { INTEREST_CARDS } from '../types';
@@ -101,16 +102,16 @@ export function OnboardingQuiz() {
 
   if (phase !== 'quiz') {
     return (
-      <View style={[styles.flex, styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator color={colors.primary} accessibilityLabel={t('quiz.loadingAnswers')} />
-      </View>
+      <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
+        <QuizSkeleton label={t('quiz.loadingAnswers')} />
+      </SafeAreaView>
     );
   }
 
   if (saving) {
     return (
       <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]}>
-        <Animated.View entering={FadeIn.duration(300)} style={styles.flex}>
+        <Animated.View entering={FadeIn.duration(motion.slow)} style={styles.flex}>
           <BuildingProfile name={answers.fullName} />
         </Animated.View>
       </SafeAreaView>
@@ -151,7 +152,7 @@ export function OnboardingQuiz() {
     }
   })();
 
-  const entering = (direction === 1 ? FadeInRight : FadeInLeft).duration(280);
+  const entering = (direction === 1 ? FadeInRight : FadeInLeft).duration(motion.slow);
 
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
@@ -159,24 +160,22 @@ export function OnboardingQuiz() {
         <View style={[styles.content, styles.header]}>
           <View style={styles.side}>
             {step > 0 ? (
-              <Animated.View entering={FadeIn} exiting={FadeOut}>
-                <Pressable
-                  onPress={back}
-                  hitSlop={12}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('quiz.backA11y')}
-                  style={[styles.iconButton, { backgroundColor: colors.surfaceAlt }]}
-                  testID="quiz-back"
-                >
-                  <Ionicons name="chevron-back" size={20} color={colors.text} />
-                </Pressable>
+              <Animated.View entering={FadeIn.duration(motion.fast)} exiting={FadeOut.duration(motion.fast)}>
+                <IconButton icon="chevron-back" onPress={back} accessibilityLabel={t('quiz.backA11y')} testID="quiz-back" />
               </Animated.View>
             ) : null}
           </View>
           <ProgressBar current={step + 1} total={STEP_COUNT} />
           <View style={[styles.side, styles.sideRight]}>
             {optional ? (
-              <Pressable onPress={skip} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('quiz.skipA11y')} testID="quiz-skip">
+              <Pressable
+                onPress={skip}
+                hitSlop={spacing.sm}
+                accessibilityRole="button"
+                accessibilityLabel={t('quiz.skipA11y')}
+                style={styles.skip}
+                testID="quiz-skip"
+              >
                 <Text variant="label" color={colors.primary}>
                   {t('common:actions.skip')}
                 </Text>
@@ -217,16 +216,44 @@ export function OnboardingQuiz() {
   );
 }
 
+/** Number of option rows in the loading placeholder. */
+const SKELETON_OPTIONS = 4;
+/** Height of a ChoiceCard option. */
+const OPTION_HEIGHT = 64;
+
+/** Shaped like a quiz question (progress, title, options) while the saved draft loads. */
+function QuizSkeleton({ label }: { label: string }) {
+  return (
+    <View style={[styles.content, styles.skeleton]}>
+      <Skeleton label={label} testID="quiz-skeleton">
+        <View style={styles.skeletonHeader}>
+          <SkeletonBlock height={spacing.sm} round />
+        </View>
+        <View style={styles.skeletonTitle}>
+          <SkeletonBlock width="30%" height={spacing.md} />
+          <SkeletonBlock width="85%" height={spacing.xxl} />
+          <SkeletonBlock width="60%" height={spacing.lg} />
+        </View>
+        {Array.from({ length: SKELETON_OPTIONS }, (_, i) => (
+          <SkeletonBlock key={i} height={OPTION_HEIGHT} />
+        ))}
+      </Skeleton>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  center: { alignItems: 'center', justifyContent: 'center' },
   content: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
-  side: { width: 44, minHeight: 36, justifyContent: 'center' },
+  side: { width: minTouch, minHeight: minTouch, justifyContent: 'center' },
   sideRight: { alignItems: 'flex-end' },
-  iconButton: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
+  skip: { minHeight: minTouch, justifyContent: 'center' },
   scroll: { flexGrow: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing.xl },
   body: { gap: spacing.xl },
   titleBlock: { gap: spacing.xs },
   footer: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.md },
+  skeleton: { paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
+  skeletonHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: minTouch },
+  skeletonTitle: { gap: spacing.sm, paddingTop: spacing.md },
 });
