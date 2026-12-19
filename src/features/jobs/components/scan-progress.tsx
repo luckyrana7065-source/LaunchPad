@@ -1,6 +1,7 @@
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
@@ -43,6 +44,7 @@ function Corner({ style, color }: { style: object; color: string }) {
  */
 export function ScanProgress({ uris }: { uris: string[] }) {
   const { colors } = useTheme();
+  const { t } = useTranslation('jobs');
   const reduceMotion = useReducedMotion();
   const elapsed = useElapsed(400);
   const message = scanMessageAt(elapsed);
@@ -73,7 +75,7 @@ export function ScanProgress({ uris }: { uris: string[] }) {
 
   const back = uris.slice(1, 3);
   return (
-    <View style={styles.wrap} accessibilityLiveRegion="polite" accessible accessibilityLabel={`${message} This usually takes 10 to 30 seconds.`}>
+    <View style={styles.wrap} accessibilityLiveRegion="polite" accessible accessibilityLabel={t('progress.a11y', { message })}>
       <Animated.View style={[styles.stage, frameStyle]}>
         {back.map((uri, i) => (
           <Animated.View
@@ -113,7 +115,7 @@ export function ScanProgress({ uris }: { uris: string[] }) {
         <Animated.View style={[styles.bar, { backgroundColor: colors.primary }, barStyle]} />
       </View>
       <Text variant="caption" muted center>
-        Usually 10–30 seconds. Your screenshots are read once and never stored.
+        {t('progress.note')}
       </Text>
     </View>
   );

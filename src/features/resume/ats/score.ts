@@ -1,6 +1,7 @@
 import type { ResumeContent } from '@contracts/resume.ts';
 import { monthIndex, resumeSkills, resumeToPlainText, yearsOfExperience } from '@contracts/resume-text.ts';
 import { canonicalSkillKey, createSkillMatcher, findCatalogSkills, uniqueSkills } from '@contracts/skill-match.ts';
+import { i18n } from '@/i18n';
 import {
   EMAIL_RE,
   firstWord,
@@ -97,32 +98,6 @@ export const ATS_LIMITS = {
   ] as const,
 } as const;
 
-const LABELS: Record<AtsCheckId, string> = {
-  'contact.name': 'Full name',
-  'contact.email': 'Valid email',
-  'contact.phone': 'Phone number',
-  'contact.location': 'City',
-  'contact.links': 'LinkedIn or portfolio link',
-  'sections.headline': 'Target job title',
-  'sections.summary': 'Short summary (2–4 sentences)',
-  'sections.experience': 'Experience or projects',
-  'sections.education': 'Education',
-  'skills.count': 'Skills list (6+, grouped)',
-  'bullets.count': '2–6 bullets per role',
-  'bullets.verbs': 'Bullets start with action verbs',
-  'bullets.metrics': 'Bullets show numbers',
-  'bullets.length': 'Bullets are 8–35 words',
-  'bullets.pronouns': 'No “I” or “my”',
-  'bullets.weak': 'No “responsible for”',
-  'content.cliches': 'No empty buzzwords',
-  'parse.symbols': 'No emoji or icon symbols',
-  'parse.caps': 'No ALL-CAPS paragraphs',
-  'dates.valid': 'Dates are complete',
-  'dates.order': 'Newest first',
-  'length.words': 'Right length',
-  'keywords.coverage': 'Keywords recruiters search for',
-};
-
 const CATEGORY: Record<AtsCheckId, AtsCheck['category']> = {
   'contact.name': 'contact',
   'contact.email': 'contact',
@@ -156,13 +131,16 @@ const clip = (s: string, n = 48) => {
   const t = s.trim().replace(/\s+/g, ' ');
   return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t;
 };
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-
-function makeCheck(id: AtsCheckId, ratio: number, tip: string, fix: AtsFixAction | null): AtsCheck {
+/**
+ * Builds a check. Text is translated here, at call time (never at module load), so the
+ * report is plain data in the current language. `tip` is only called for failing checks.
+ */
+function makeCheck(id: AtsCheckId, ratio: number, tip: () => string, fix: AtsFixAction | null): AtsCheck {
   const weight = ATS_WEIGHTS[id];
   const points = round1(weight * clamp01(ratio));
   const passed = points >= PASS_SHARE * weight - 1e-9;
-  return { id, category: CATEGORY[id], label: LABELS[id], weight, points, passed, tip: passed ? null : tip, fix: passed ? null : fix };
+  const label = i18n.t(`ats:checks.${id}.label`);
+  return { id, category: CATEGORY[id], label, weight, points, passed, tip: passed ? null : tip(), fix: passed ? null : fix };
 }
 
 type Section = 'experience' | 'projects';
@@ -184,7 +162,7 @@ function bulletCheck(
   items: Item[],
   ok: (bullet: string) => boolean,
   tip: (failing: number, total: number, example: string) => string,
-  emptyTip: string,
+  emptyTip: () => string,
   emptyFix: AtsFixAction,
 ): AtsCheck {
   let total = 0;
@@ -205,7 +183,7 @@ function bulletCheck(
   }
   if (total === 0) return makeCheck(id, 0, emptyTip, emptyFix);
   const fix: AtsFixAction | null = worst ? { kind: 'rewrite_bullets', section: worst.item.section, index: worst.item.index } : null;
-  return makeCheck(id, good / total, tip(total - good, total, worst ? clip(worst.example) : ''), fix);
+  return makeCheck(id, good / total, () => tip(total - good, total, worst ? clip(worst.example) : ''), fix);
 }
 
 /** Deterministic ATS score for a résumé. Same input, same report. */
@@ -218,13 +196,13 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
 
   // ---------------------------------------------------------------- contact
   const nameOk = /[A-Za-z\u0900-\u097F]{2,}/.test(c.fullName) && c.fullName.trim().length >= 3;
-  checks.push(makeCheck('contact.name', nameOk ? 1 : 0, 'Add your full name at the top, as it appears on your documents.', { kind: 'edit_section', section: 'contact' }));
+  checks.push(makeCheck('contact.name', nameOk ? 1 : 0, () => i18n.t('ats:checks.contact.name.tip'), { kind: 'edit_section', section: 'contact' }));
   const email = c.email.trim();
   checks.push(
     makeCheck(
       'contact.email',
       EMAIL_RE.test(email) ? 1 : 0,
-      email ? `“${clip(email, 40)}” doesn’t look like a valid email. Use a simple one like firstname.lastname@gmail.com.` : 'Add an email address. ATS forms and recruiters both need it.',
+      () => (email ? i18n.t('ats:checks.contact.email.tipInvalid', { email: clip(email, 40) }) : i18n.t('ats:checks.contact.email.tipMissing')),
       { kind: 'edit_section', section: 'contact' },
     ),
   );
@@ -233,19 +211,19 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
     makeCheck(
       'contact.phone',
       isValidPhone(phone) ? 1 : 0,
-      phone ? 'Write your phone as a 10-digit mobile number, e.g. +91 98765 43210.' : 'Add a mobile number. Most Indian recruiters call before they email.',
+      () => (phone ? i18n.t('ats:checks.contact.phone.tipInvalid') : i18n.t('ats:checks.contact.phone.tipMissing')),
       { kind: 'edit_section', section: 'contact' },
     ),
   );
   checks.push(
-    makeCheck('contact.location', c.location.trim().length >= 2 ? 1 : 0, 'Add your city (e.g. “Pune, Maharashtra”). Recruiters filter candidates by location.', {
+    makeCheck('contact.location', c.location.trim().length >= 2 ? 1 : 0, () => i18n.t('ats:checks.contact.location.tip'), {
       kind: 'edit_section',
       section: 'contact',
     }),
   );
   const links = c.links.filter((l) => l.url.trim().length > 4);
   checks.push(
-    makeCheck('contact.links', links.length > 0 ? 1 : 0, 'Add your LinkedIn profile, or a GitHub / portfolio link that shows your work.', {
+    makeCheck('contact.links', links.length > 0 ? 1 : 0, () => i18n.t('ats:checks.contact.links.tip'), {
       kind: 'edit_section',
       section: 'contact',
     }),
@@ -258,9 +236,10 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
     makeCheck(
       'sections.headline',
       !headline ? 0 : headlineWords <= ATS_LIMITS.headlineMaxWords ? 1 : 0.5,
-      !headline
-        ? 'Add the job title you are targeting (e.g. “Data Analyst”) under your name. ATS searches match on job titles.'
-        : `Shorten your headline to the job title (${headlineWords} words now; aim for ${ATS_LIMITS.headlineMaxWords} or fewer).`,
+      () =>
+        !headline
+          ? i18n.t('ats:checks.sections.headline.tipMissing')
+          : i18n.t('ats:checks.sections.headline.tipLong', { words: headlineWords, max: ATS_LIMITS.headlineMaxWords }),
       { kind: 'edit_section', section: 'headline' },
     ),
   );
@@ -276,13 +255,14 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
     makeCheck(
       'sections.summary',
       lengthFactor * sentenceFactor,
-      !summary
-        ? 'Add a 2–4 sentence summary: who you are, your strongest skills, and one result you are proud of.'
-        : sWords < minSW
-          ? `Your summary is ${sWords} words. Grow it to ${minSW}–${maxSW} words with your top skills and one result.`
-          : sWords > maxSW
-            ? `Your summary is ${sWords} words. Cut it to ${maxSW} or fewer. Recruiters skim it in seconds.`
-            : `Write your summary as 2–4 full sentences (it has ${sSentences} now).`,
+      () =>
+        !summary
+          ? i18n.t('ats:checks.sections.summary.tipMissing')
+          : sWords < minSW
+            ? i18n.t('ats:checks.sections.summary.tipShort', { words: sWords, min: minSW, max: maxSW })
+            : sWords > maxSW
+              ? i18n.t('ats:checks.sections.summary.tipLong', { words: sWords, max: maxSW })
+              : i18n.t('ats:checks.sections.summary.tipSentences', { sentences: sSentences }),
       { kind: 'write_summary' },
     ),
   );
@@ -299,13 +279,14 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
     makeCheck(
       'sections.experience',
       expRatio,
-      resume.experience.length + resume.projects.length === 0
-        ? fresher
-          ? 'Add at least two projects or an internship. For freshers, projects are your experience.'
-          : 'Add your work experience with what you achieved in each role.'
-        : expWithBullets + projWithBullets === 0
-          ? 'Add bullet points under your roles and projects. An ATS reads the bullets, not just the titles.'
-          : 'Add one more project or internship with 2–4 bullets, so recruiters see a pattern of work.',
+      () =>
+        resume.experience.length + resume.projects.length === 0
+          ? fresher
+            ? i18n.t('ats:checks.sections.experience.tipNoneFresher')
+            : i18n.t('ats:checks.sections.experience.tipNone')
+          : expWithBullets + projWithBullets === 0
+            ? i18n.t('ats:checks.sections.experience.tipNoBullets')
+            : i18n.t('ats:checks.sections.experience.tipMore'),
       { kind: 'edit_section', section: resume.experience.length > 0 || !fresher ? 'experience' : 'projects' },
     ),
   );
@@ -315,9 +296,10 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
     makeCheck(
       'sections.education',
       eduOk > 0 ? 1 : resume.education.length > 0 ? 0.5 : 0,
-      resume.education.length > 0
-        ? 'Fill in both the degree (e.g. B.Tech) and the institution for your education.'
-        : 'Add your education: degree, college and graduation year. Many Indian employers filter on it.',
+      () =>
+        resume.education.length > 0
+          ? i18n.t('ats:checks.sections.education.tipIncomplete')
+          : i18n.t('ats:checks.sections.education.tipMissing'),
       { kind: 'edit_section', section: 'education' },
     ),
   );
@@ -332,18 +314,19 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
     makeCheck(
       'skills.count',
       countFactor * grouped * labelled,
-      skills.length < ATS_LIMITS.minSkills
-        ? `List at least ${ATS_LIMITS.minSkills} skills (you have ${skills.length}): tools, technical skills and a few soft skills.`
-        : grouped < 1
-          ? 'Split your skills into groups such as “Languages”, “Tools” and “Soft skills”, so they are easy to scan.'
-          : 'Give each skills group a short label, like “Tools” or “Languages”.',
+      () =>
+        skills.length < ATS_LIMITS.minSkills
+          ? i18n.t('ats:checks.skills.count.tipFew', { min: ATS_LIMITS.minSkills, have: skills.length })
+          : grouped < 1
+            ? i18n.t('ats:checks.skills.count.tipGroup')
+            : i18n.t('ats:checks.skills.count.tipLabel'),
       { kind: 'edit_section', section: 'skills' },
     ),
   );
 
   // ---------------------------------------------------------------- bullets
   const emptySection: AtsFixAction = { kind: 'edit_section', section: fresher && resume.experience.length === 0 ? 'projects' : 'experience' };
-  const noBullets = 'Add 2–4 bullet points under each role or project first.';
+  const noBullets = () => i18n.t('ats:checks.bullets.tipEmpty');
 
   // bullets.count works per item, not per bullet.
   if (items.length === 0) {
@@ -359,9 +342,12 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
       makeCheck(
         'bullets.count',
         avg,
-        n > hi
-          ? `“${clip(worst.it.name || 'One entry', 32)}” has ${n} bullets. Keep the best ${hi} or fewer.`
-          : `“${clip(worst.it.name || 'One entry', 32)}” has ${plural(n, 'bullet')}. Give every role and project ${lo}–${hi}.`,
+        () => {
+          const name = clip(worst.it.name || i18n.t('ats:checks.bullets.count.unnamed'), 32);
+          return n > hi
+            ? i18n.t('ats:checks.bullets.count.tipTooMany', { name, bullets: n, max: hi })
+            : i18n.t('ats:checks.bullets.count.tipTooFew', { name, count: n, min: lo, max: hi });
+        },
         { kind: 'rewrite_bullets', section: worst.it.section, index: worst.it.index },
       ),
     );
@@ -372,7 +358,7 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
       'bullets.verbs',
       items,
       (b) => isActionVerb(firstWord(b)),
-      (f, t, ex) => `${f} of ${t} bullets don’t start with an action verb. Start with words like Built, Led, Reduced, Analysed. E.g. rewrite “${ex}”.`,
+      (failing, total, example) => i18n.t('ats:checks.bullets.verbs.tip', { failing, total, example }),
       noBullets,
       emptySection,
     ),
@@ -382,7 +368,7 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
       'bullets.metrics',
       items,
       isQuantified,
-      (f, t, ex) => `${f} of ${t} bullets have no number. Add a result: % growth, ₹ saved, time cut, users or records handled. E.g. “${ex}”.`,
+      (failing, total, example) => i18n.t('ats:checks.bullets.metrics.tip', { failing, total, example }),
       noBullets,
       emptySection,
     ),
@@ -396,7 +382,7 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
         const w = wordCount(b);
         return w >= minBW && w <= maxBW;
       },
-      (f, t, ex) => `${f} of ${t} bullets are too short or too long. Aim for ${minBW}–${maxBW} words: action, what you did, result. E.g. “${ex}”.`,
+      (failing, total, example) => i18n.t('ats:checks.bullets.length.tip', { failing, total, example, min: minBW, max: maxBW }),
       noBullets,
       emptySection,
     ),
@@ -406,7 +392,7 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
       'bullets.pronouns',
       items,
       (b) => !hasFirstPerson(b),
-      (f, t, ex) => `${f} of ${t} bullets use “I” or “my”. Drop them and start with the verb. E.g. “${ex}”.`,
+      (failing, total, example) => i18n.t('ats:checks.bullets.pronouns.tip', { failing, total, example }),
       noBullets,
       emptySection,
     ),
@@ -416,7 +402,7 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
       'bullets.weak',
       items,
       (b) => weakPhrase(b) === null,
-      (f, t, ex) => `${f} of ${t} bullets use phrases like “responsible for” or “worked on”. Say what you achieved instead. E.g. “${ex}”.`,
+      (failing, total, example) => i18n.t('ats:checks.bullets.weak.tip', { failing, total, example }),
       noBullets,
       emptySection,
     ),
@@ -432,7 +418,7 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
   ].join('\n');
   const bodyWords = wordCount(prose);
   if (bodyWords < ATS_LIMITS.minBodyWords) {
-    checks.push(makeCheck('content.cliches', 0, 'Add your summary and bullets first, then we can check the wording.', { kind: 'write_summary' }));
+    checks.push(makeCheck('content.cliches', 0, () => i18n.t('ats:checks.content.cliches.tipEmpty'), { kind: 'write_summary' }));
   } else {
     const found = [...new Set(unprovenCliches(prose))];
     const inSummary = unprovenCliches(resume.summary).length > 0 || unprovenCliches(resume.headline).length > 0;
@@ -441,7 +427,8 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
       makeCheck(
         'content.cliches',
         1 - found.length / 2,
-        `Replace “${found.slice(0, 3).join('”, “')}” with proof: a result or example that shows it.`,
+        // The clichés are the user's own words, quoted as a list.
+        () => i18n.t('ats:checks.content.cliches.tip', { cliches: found.slice(0, 3).join('”, “') }),
         inSummary ? { kind: 'write_summary' } : inSkills ? { kind: 'edit_section', section: 'skills' } : firstClicheFix(items),
       ),
     );
@@ -464,9 +451,7 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
     makeCheck(
       'parse.symbols',
       hasBody ? 1 - symbolFields.length / 3 : 0,
-      hasBody
-        ? `Remove emoji and icon symbols (★, ✓, ➤) from ${plural(symbolFields.length, 'place')}. Some ATSs turn them into “?” or drop the line.`
-        : 'Add your summary and bullets first, then we can check how parsers read them.',
+      () => (hasBody ? i18n.t('ats:checks.parse.symbols.tip', { count: symbolFields.length }) : i18n.t('ats:checks.parse.tipEmpty')),
       hasBody ? (symbolFields[0]?.section ?? null) : { kind: 'write_summary' },
     ),
   );
@@ -479,9 +464,7 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
     makeCheck(
       'parse.caps',
       hasBody ? 1 - shouting.length / 3 : 0,
-      hasBody
-        ? `Rewrite ${plural(shouting.length, 'paragraph')} in normal sentence case. ALL CAPS reads as shouting and can confuse section detection.`
-        : 'Add your summary and bullets first, then we can check how parsers read them.',
+      () => (hasBody ? i18n.t('ats:checks.parse.caps.tip', { count: shouting.length }) : i18n.t('ats:checks.parse.tipEmpty')),
       hasBody ? (shouting[0]?.fix ?? null) : { kind: 'write_summary' },
     ),
   );
@@ -499,9 +482,12 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
     makeCheck(
       'length.words',
       lengthRatio,
-      words < minW
-        ? `Your résumé has about ${words} words. Aim for ${minW}–${maxW}: add projects, results and skills.`
-        : `Your résumé has about ${words} words. Trim it to ${maxW} or fewer${years < 3 ? ' so it fits on one page' : ''}: cut older or weaker bullets.`,
+      () =>
+        words < minW
+          ? i18n.t('ats:checks.length.words.tipShort', { words, min: minW, max: maxW })
+          : years < 3
+            ? i18n.t('ats:checks.length.words.tipLongOnePage', { words, max: maxW })
+            : i18n.t('ats:checks.length.words.tipLong', { words, max: maxW }),
       words < minW ? emptySection : firstLongItemFix(items),
     ),
   );
@@ -518,9 +504,12 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
       makeCheck(
         'keywords.coverage',
         Math.min(1, coverage / ATS_LIMITS.keywordFullCoverage) ** ATS_LIMITS.keywordCurve,
-        `Your résumé has ${matchedKeywords.length} of ${targets.length} keywords for this job. Add the ones you genuinely have, such as ${missingKeywords
-          .slice(0, 4)
-          .join(', ')}, to your skills and bullets.`,
+        () =>
+          i18n.t('ats:checks.keywords.coverage.tipTarget', {
+            have: matchedKeywords.length,
+            total: targets.length,
+            examples: missingKeywords.slice(0, 4).join(', '),
+          }),
         { kind: 'add_keywords', keywords: missingKeywords.slice(0, 10) },
       ),
     );
@@ -544,7 +533,7 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
       makeCheck(
         'keywords.coverage',
         names.length / target,
-        `We found ${plural(names.length, 'searchable skill')} in your résumé. Name at least ${target} specific tools and skills (e.g. Excel, SQL, Canva), or pick a target job to check its keywords.`,
+        () => i18n.t('ats:checks.keywords.coverage.tipNoTarget', { count: names.length, target }),
         { kind: 'edit_section', section: 'skills' },
       ),
     );
@@ -587,16 +576,14 @@ function datesValidCheck(resume: ResumeContent): AtsCheck {
       .filter((p) => p.start.trim() !== '' || (p.end !== null && p.end.trim() !== '')),
   ];
   if (dated.length === 0) {
-    return makeCheck('dates.valid', 0, 'Add your roles and education with month and year (e.g. Jun 2024 – Present).', { kind: 'edit_section', section: 'education' });
+    return makeCheck('dates.valid', 0, () => i18n.t('ats:checks.dates.valid.tipEmpty'), { kind: 'edit_section', section: 'education' });
   }
   const bad = dated.filter((d) => !datedOk(d));
   const first = bad[0];
   return makeCheck(
     'dates.valid',
     1 - bad.length / dated.length,
-    first
-      ? `${plural(bad.length, 'entry', 'entries')} ${bad.length === 1 ? 'has' : 'have'} a missing or impossible date (start after end, or no month). Parsers use dates to count your experience.`
-      : '',
+    () => (first ? i18n.t('ats:checks.dates.valid.tip', { count: bad.length }) : ''),
     first ? { kind: 'edit_section', section: first.section } : null,
   );
 }
@@ -630,9 +617,12 @@ function datesOrderCheck(resume: ResumeContent): AtsCheck {
   return makeCheck(
     'dates.order',
     ratio,
-    entries === 0
-      ? 'Add your experience and education, newest first.'
-      : `List your ${firstBad ?? 'experience'} newest first: current or latest at the top.`,
+    () =>
+      entries === 0
+        ? i18n.t('ats:checks.dates.order.tipEmpty')
+        : firstBad === 'education'
+          ? i18n.t('ats:checks.dates.order.tipEducation')
+          : i18n.t('ats:checks.dates.order.tipExperience'),
     { kind: 'edit_section', section: firstBad ?? 'experience' },
   );
 }

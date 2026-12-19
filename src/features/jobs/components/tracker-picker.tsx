@@ -1,21 +1,23 @@
+import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
 import { radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { TRACKER_LABELS, TRACKER_STATUSES, type TrackerStatus } from '../types';
+import { trackerLabel, TRACKER_STATUSES, type TrackerStatus } from '../types';
 
 function Option({ status, selected, disabled, onPress }: { status: TrackerStatus; selected: boolean; disabled: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   const bg = selected ? colors.primary : colors.surface;
   const fg = selected ? colors.primaryText : colors.text;
   const animated = useAnimatedStyle(() => ({ backgroundColor: withTiming(bg, { duration: 180 }) }), [bg]);
+  const label = trackerLabel(status);
   return (
-    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="radio" accessibilityState={{ selected, disabled }} accessibilityLabel={TRACKER_LABELS[status]}>
+    <Pressable onPress={onPress} disabled={disabled} accessibilityRole="radio" accessibilityState={{ selected, disabled }} accessibilityLabel={label}>
       <Animated.View style={[styles.chip, { borderColor: selected ? colors.primary : colors.border }, animated]}>
         <Text variant="label" color={fg}>
-          {TRACKER_LABELS[status]}
+          {label}
         </Text>
       </Animated.View>
     </Pressable>
@@ -24,8 +26,15 @@ function Option({ status, selected, disabled, onPress }: { status: TrackerStatus
 
 /** Horizontal chips for the application stage of this job. */
 export function TrackerPicker({ value, onChange, disabled }: { value: TrackerStatus; onChange: (s: TrackerStatus) => void; disabled?: boolean }) {
+  const { t } = useTranslation('jobs');
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.row} accessibilityRole="radiogroup" accessibilityLabel="Application status">
+    <ScrollView
+      horizontal
+      showsHorizontalScrollIndicator={false}
+      contentContainerStyle={styles.row}
+      accessibilityRole="radiogroup"
+      accessibilityLabel={t('detail.statusTitle')}
+    >
       {TRACKER_STATUSES.map((s) => (
         <Option
           key={s}

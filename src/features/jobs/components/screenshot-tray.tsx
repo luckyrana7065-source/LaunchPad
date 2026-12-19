@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { LinearTransition, ZoomIn, ZoomOut } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
@@ -39,6 +40,7 @@ function IconButton({ icon, label, onPress, disabled }: { icon: keyof typeof Ion
 /** Picked screenshots in reading order, with remove and move left/right controls. */
 export function ScreenshotTray({ images, max, onAdd, onRemove, onMove }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation('jobs');
   return (
     <View style={styles.row}>
       {images.map((img, i) => (
@@ -50,19 +52,19 @@ export function ScreenshotTray({ images, max, onAdd, onRemove, onMove }: Props) 
           style={[styles.thumb, { borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
           accessible={false}
         >
-          <Image source={{ uri: img.uri }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={`Screenshot ${i + 1} of ${images.length}`} />
+          <Image source={{ uri: img.uri }} style={StyleSheet.absoluteFill} contentFit="cover" accessibilityLabel={t('tray.shotA11y', { index: i + 1, total: images.length })} />
           <View style={[styles.badge, { backgroundColor: colors.primary }]}>
             <Text variant="caption" color={colors.primaryText} style={styles.badgeText}>
               {i + 1}
             </Text>
           </View>
           <View style={styles.remove}>
-            <IconButton icon="close" label={`Remove screenshot ${i + 1}`} onPress={() => onRemove(img.id)} />
+            <IconButton icon="close" label={t('tray.removeA11y', { index: i + 1 })} onPress={() => onRemove(img.id)} />
           </View>
           {images.length > 1 ? (
             <View style={styles.moves}>
-              <IconButton icon="chevron-back" label={`Move screenshot ${i + 1} earlier`} onPress={() => onMove(img.id, -1)} disabled={i === 0} />
-              <IconButton icon="chevron-forward" label={`Move screenshot ${i + 1} later`} onPress={() => onMove(img.id, 1)} disabled={i === images.length - 1} />
+              <IconButton icon="chevron-back" label={t('tray.earlierA11y', { index: i + 1 })} onPress={() => onMove(img.id, -1)} disabled={i === 0} />
+              <IconButton icon="chevron-forward" label={t('tray.laterA11y', { index: i + 1 })} onPress={() => onMove(img.id, 1)} disabled={i === images.length - 1} />
             </View>
           ) : null}
         </Animated.View>
@@ -72,12 +74,12 @@ export function ScreenshotTray({ images, max, onAdd, onRemove, onMove }: Props) 
           <Pressable
             onPress={onAdd}
             accessibilityRole="button"
-            accessibilityLabel="Add another screenshot"
+            accessibilityLabel={t('tray.addA11y')}
             style={({ pressed }) => [styles.thumb, styles.add, { borderColor: colors.primary, backgroundColor: colors.primarySoft, opacity: pressed ? 0.8 : 1 }]}
           >
             <Ionicons name="add" size={28} color={colors.primary} />
             <Text variant="caption" color={colors.primary} style={styles.badgeText}>
-              Add
+              {t('tray.add')}
             </Text>
           </Pressable>
         </Animated.View>

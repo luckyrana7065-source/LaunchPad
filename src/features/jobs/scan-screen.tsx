@@ -3,6 +3,7 @@ import { MAX_IMAGES_PER_JOB } from '@contracts/ai-api';
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
@@ -21,10 +22,10 @@ import { addPicked, moveImage } from './tray-logic';
 type Picked = TrayImage & PickedImage;
 type Phase = { kind: 'pick' } | { kind: 'reading' } | { kind: 'error'; code: JobErrorCode };
 
-const TIPS: { icon: keyof typeof Ionicons.glyphMap; text: string }[] = [
-  { icon: 'document-text-outline', text: 'Include the title, company and full description. Scroll and take 2–3 screenshots if it’s long.' },
-  { icon: 'apps-outline', text: 'Works with LinkedIn, Naukri, Instagram, WhatsApp forwards and career sites.' },
-  { icon: 'lock-closed-outline', text: 'Your screenshots are read once to find the job, then thrown away. We never store them.' },
+const TIPS: { icon: keyof typeof Ionicons.glyphMap; key: 'content' | 'sources' | 'privacy' }[] = [
+  { icon: 'document-text-outline', key: 'content' },
+  { icon: 'apps-outline', key: 'sources' },
+  { icon: 'lock-closed-outline', key: 'privacy' },
 ];
 
 let nextId = 0;
@@ -32,6 +33,7 @@ let nextId = 0;
 /** Pick 1–3 screenshots of a job post, read them, and open the matched job. */
 export function ScanJobScreen() {
   const { colors } = useTheme();
+  const { t } = useTranslation(['jobs', 'common']);
   const [images, setImages] = useState<Picked[]>([]);
   const [phase, setPhase] = useState<Phase>({ kind: 'pick' });
   const abortRef = useRef<AbortController | null>(null);
@@ -90,7 +92,7 @@ export function ScanJobScreen() {
   const error = phase.kind === 'error' ? friendlyJobError(phase.code) : null;
 
   const footer = reading ? (
-    <Button title="Cancel" variant="ghost" onPress={cancel} />
+    <Button title={t('common:actions.cancel')} variant="ghost" onPress={cancel} />
   ) : error ? (
     <ErrorActions
       action={error.action}
@@ -101,7 +103,7 @@ export function ScanJobScreen() {
     />
   ) : (
     <Button
-      title={images.length > 1 ? `Find my fit (${images.length} screenshots)` : 'Find my fit'}
+      title={images.length > 1 ? t('scan.submitMany', { n: images.length }) : t('scan.submit')}
       onPress={read}
       disabled={images.length === 0}
       icon={<Ionicons name="sparkles" size={18} color={colors.primaryText} />}
@@ -111,7 +113,7 @@ export function ScanJobScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Scan a job', headerBackVisible: !reading, gestureEnabled: !reading }} />
+      <Stack.Screen options={{ title: t('scan.title'), headerBackVisible: !reading, gestureEnabled: !reading }} />
       <Screen footer={footer}>
         {reading ? (
           <Animated.View entering={FadeIn.duration(250)}>
@@ -121,9 +123,9 @@ export function ScanJobScreen() {
           <>
             <Animated.View entering={FadeInDown.duration(380)} style={styles.intro}>
               <Text variant="title" accessibilityRole="header">
-                Match a job from a screenshot
+                {t('scan.heading')}
               </Text>
-              <Text muted>Snap any job post and see how well you fit, what matches and what’s missing.</Text>
+              <Text muted>{t('scan.intro')}</Text>
             </Animated.View>
 
             {error ? (
@@ -150,8 +152,8 @@ export function ScanJobScreen() {
                 <Pressable
                   onPress={() => pick(false)}
                   accessibilityRole="button"
-                  accessibilityLabel="Choose screenshots of a job post"
-                  accessibilityHint={`Pick up to ${MAX_IMAGES_PER_JOB} screenshots`}
+                  accessibilityLabel={t('scan.chooseA11y')}
+                  accessibilityHint={t('scan.chooseHint', { max: MAX_IMAGES_PER_JOB })}
                   style={({ pressed }) => [styles.drop, { borderColor: colors.primary, backgroundColor: colors.primarySoft, opacity: pressed ? 0.85 : 1 }]}
                   testID="scan-pick"
                 >
@@ -159,10 +161,10 @@ export function ScanJobScreen() {
                     <Ionicons name="images-outline" size={30} color={colors.primaryText} />
                   </View>
                   <Text variant="heading" color={colors.primary}>
-                    Choose screenshots
+                    {t('scan.choose')}
                   </Text>
                   <Text variant="caption" muted center>
-                    Up to {MAX_IMAGES_PER_JOB}, in reading order
+                    {t('scan.upTo', { max: MAX_IMAGES_PER_JOB })}
                   </Text>
                 </Pressable>
               </Animated.View>
@@ -176,18 +178,18 @@ export function ScanJobScreen() {
                   onMove={(id, delta) => setImages((prev) => moveImage(prev, id, delta))}
                 />
                 <Text variant="caption" muted center>
-                  {images.length > 1 ? 'Use the arrows to put them in reading order.' : 'Long post? Add the next screenshot too.'}
+                  {images.length > 1 ? t('scan.orderHint') : t('scan.addMoreHint')}
                 </Text>
               </Animated.View>
             )}
 
             <Animated.View entering={FadeInDown.delay(160).duration(380)} style={[styles.tips, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text variant="label">For the best match</Text>
-              {TIPS.map((t) => (
-                <View key={t.text} style={styles.tip}>
-                  <Ionicons name={t.icon} size={18} color={colors.primary} style={styles.tipIcon} />
+              <Text variant="label">{t('scan.tipsTitle')}</Text>
+              {TIPS.map((tip) => (
+                <View key={tip.key} style={styles.tip}>
+                  <Ionicons name={tip.icon} size={18} color={colors.primary} style={styles.tipIcon} />
                   <Text variant="caption" style={styles.tipText}>
-                    {t.text}
+                    {t(`scan.tips.${tip.key}`)}
                   </Text>
                 </View>
               ))}
@@ -212,28 +214,29 @@ function ErrorActions({
   onDismiss: () => void;
   onBack: () => void;
 }) {
+  const { t } = useTranslation(['jobs', 'common']);
   switch (action) {
     case 'retry':
       return (
         <>
-          <Button title="Try again" onPress={onRetry} />
-          <Button title="Choose other screenshots" variant="ghost" onPress={onPickOther} />
+          <Button title={t('common:actions.retry')} onPress={onRetry} />
+          <Button title={t('scan.chooseOther')} variant="ghost" onPress={onPickOther} />
         </>
       );
     case 'pick_other':
       return (
         <>
-          <Button title="Try other screenshots" onPress={onPickOther} />
-          <Button title="Not now" variant="ghost" onPress={onDismiss} />
+          <Button title={t('scan.tryOther')} onPress={onPickOther} />
+          <Button title={t('scan.notNow')} variant="ghost" onPress={onDismiss} />
         </>
       );
     case 'sign_in':
-      return <Button title="Sign in" onPress={() => router.replace('/(auth)')} />;
+      return <Button title={t('scan.signIn')} onPress={() => router.replace('/(auth)')} />;
     case 'dismiss':
       return (
         <>
-          <Button title="See your jobs" onPress={() => router.replace('/(app)/jobs')} />
-          <Button title="OK" variant="ghost" onPress={onBack} />
+          <Button title={t('scan.seeJobs')} onPress={() => router.replace('/(app)/jobs')} />
+          <Button title={t('scan.ok')} variant="ghost" onPress={onBack} />
         </>
       );
   }

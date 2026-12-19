@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withSpring, ZoomIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -20,6 +21,7 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 function ScanFab() {
   const { colors } = useTheme();
+  const { t } = useTranslation('jobs');
   const scale = useSharedValue(1);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
@@ -32,13 +34,13 @@ function ScanFab() {
         router.push('/(app)/jobs/scan');
       }}
       accessibilityRole="button"
-      accessibilityLabel="Scan a job"
+      accessibilityLabel={t('list.scan')}
       style={[styles.fab, { backgroundColor: colors.primary, shadowColor: colors.primary }, style]}
       testID="jobs-fab"
     >
       <Ionicons name="scan" size={20} color={colors.primaryText} />
       <Text variant="label" color={colors.primaryText} style={styles.fabText}>
-        Scan a job
+        {t('list.scan')}
       </Text>
     </AnimatedPressable>
   );
@@ -46,19 +48,20 @@ function ScanFab() {
 
 function EmptyState() {
   const { colors } = useTheme();
+  const { t } = useTranslation('jobs');
   return (
     <Animated.View entering={FadeInDown.duration(400)} style={styles.empty}>
       <View style={[styles.emptyIcon, { backgroundColor: colors.primarySoft }]}>
         <Ionicons name="briefcase-outline" size={40} color={colors.primary} />
       </View>
       <Text variant="heading" center>
-        No jobs yet
+        {t('list.emptyTitle')}
       </Text>
       <Text muted center>
-        Found a job on LinkedIn, Naukri or WhatsApp? Screenshot it and we’ll tell you how well you fit.
+        {t('list.emptyBody')}
       </Text>
       <View style={styles.emptyCta}>
-        <Button title="Scan your first job" onPress={() => router.push('/(app)/jobs/scan')} icon={<Ionicons name="scan" size={18} color={colors.primaryText} />} />
+        <Button title={t('list.emptyCta')} onPress={() => router.push('/(app)/jobs/scan')} icon={<Ionicons name="scan" size={18} color={colors.primaryText} />} />
       </View>
     </Animated.View>
   );
@@ -66,8 +69,9 @@ function EmptyState() {
 
 function Skeleton() {
   const { colors } = useTheme();
+  const { t } = useTranslation('jobs');
   return (
-    <Animated.View entering={FadeIn} style={styles.skeleton} accessibilityLabel="Loading your jobs">
+    <Animated.View entering={FadeIn} style={styles.skeleton} accessibilityLabel={t('list.loadingA11y')}>
       {[0, 1, 2].map((i) => (
         <View key={i} style={[styles.skelRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={[styles.skelCircle, { backgroundColor: colors.surfaceAlt }]} />
@@ -84,6 +88,7 @@ function Skeleton() {
 /** "Your jobs": every matched job, newest first, with pull to refresh and a scan button. */
 export function JobsListScreen() {
   const { colors } = useTheme();
+  const { t } = useTranslation('jobs');
   const [items, setItems] = useState<JobListItem[] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -114,7 +119,7 @@ export function JobsListScreen() {
 
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={['bottom']}>
-      <Stack.Screen options={{ title: 'Your jobs' }} />
+      <Stack.Screen options={{ title: t('list.title') }} />
       {items === null ? (
         <View style={styles.content}>
           <Skeleton />
@@ -141,9 +146,10 @@ function Separator() {
 }
 
 function ListHeader({ count }: { count: number }) {
+  const { t } = useTranslation('jobs');
   return (
     <Text variant="caption" muted style={styles.header}>
-      {count} {count === 1 ? 'job' : 'jobs'} · newest first
+      {t('list.count', { count })}
     </Text>
   );
 }

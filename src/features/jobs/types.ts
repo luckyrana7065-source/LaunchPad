@@ -1,18 +1,14 @@
 import type { JobFitResult, JobSummary } from '@contracts/job';
+import { i18n } from '@/i18n';
 
 /** public.tracker_status, in pipeline order. */
 export const TRACKER_STATUSES = ['saved', 'applied', 'assessment', 'interview', 'offer', 'rejected', 'withdrawn'] as const;
 export type TrackerStatus = (typeof TRACKER_STATUSES)[number];
 
-export const TRACKER_LABELS: Record<TrackerStatus, string> = {
-  saved: 'Saved',
-  applied: 'Applied',
-  assessment: 'Assessment',
-  interview: 'Interviewing',
-  offer: 'Offer',
-  rejected: 'Not selected',
-  withdrawn: 'Withdrawn',
-};
+/** Display label for a tracker status ("Saved", "Interviewing"…) in the current language. */
+export function trackerLabel(status: TrackerStatus): string {
+  return i18n.t(`jobs:tracker.${status}`);
+}
 
 /** One row in "Your jobs". */
 export type JobListItem = {

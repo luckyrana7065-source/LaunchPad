@@ -1,5 +1,6 @@
 import type { JobSummary } from '@contracts/job';
 import { formatLpa } from '@/features/career/components/format';
+import { i18n } from '@/i18n';
 
 type SalaryFields = Pick<JobSummary, 'salary_min' | 'salary_max' | 'salary_currency' | 'salary_period'>;
 
@@ -25,11 +26,14 @@ function range(lo: string | null, hi: string | null): string | null {
   // "₹15k–20k", not "₹15k–₹20k"
   if (lo && hi) return lo === hi ? lo : `${lo}–${lo.startsWith('₹') ? hi.replace(/^₹/, '') : hi}`;
   if (lo) return `${lo}+`;
-  if (hi) return `Up to ${hi}`;
+  if (hi) return i18n.t('jobs:format.upTo', { amount: hi });
   return null;
 }
 
-const PERIOD_SUFFIX: Record<string, string> = { year: '/year', month: '/month', hour: '/hour' };
+/** "₹25k/month": the amount with its pay period; unchanged when the period is unknown. */
+function perPeriod(amount: string, period: string): string {
+  return period === 'year' || period === 'month' || period === 'hour' ? i18n.t(`jobs:format.per.${period}`, { amount }) : amount;
+}
 
 /**
  * Salary as a person would say it: yearly INR in LPA ("₹5–8 LPA"), monthly
@@ -47,37 +51,39 @@ export function formatSalary(job: SalaryFields): string | null {
     if (period === 'year') return formatLpa(min, max);
     if (period === 'month' || period === 'hour') {
       const r = range(min != null ? compactInr(min) : null, max != null ? compactInr(max) : null);
-      return r && `${r}${PERIOD_SUFFIX[period]}`;
+      return r && perPeriod(r, period);
     }
     return range(min != null ? `₹${groupDigits(min, true)}` : null, max != null ? `₹${groupDigits(max, true)}` : null);
   }
   const r = range(min != null ? groupDigits(min, false) : null, max != null ? groupDigits(max, false) : null);
-  return r && `${currency} ${r}${PERIOD_SUFFIX[period] ?? ''}`;
+  return r && perPeriod(`${currency} ${r}`, period);
 }
-
-const yrs = (n: number) => `${n} ${n === 1 ? 'yr' : 'yrs'}`;
 
 /** "Freshers", "Freshers welcome", "0–2 yrs", "2+ yrs", "Up to 3 yrs", or null. */
 export function formatExperience(min: number | null | undefined, max: number | null | undefined): string | null {
   const lo = typeof min === 'number' && Number.isFinite(min) && min >= 0 ? min : null;
   const hi = typeof max === 'number' && Number.isFinite(max) && max >= 0 ? max : null;
-  if (lo === 0 && (hi === 0 || hi == null)) return hi === 0 ? 'Freshers' : 'Freshers welcome';
-  if (lo != null && hi != null) return lo === hi ? yrs(lo) : `${lo}–${yrs(hi)}`;
-  if (lo != null) return `${lo}+ yrs`;
-  if (hi != null) return `Up to ${yrs(hi)}`;
+  if (lo === 0 && (hi === 0 || hi == null)) return hi === 0 ? i18n.t('jobs:format.freshers') : i18n.t('jobs:format.freshersWelcome');
+  if (lo != null && hi != null) return lo === hi ? i18n.t('jobs:format.years', { count: lo }) : i18n.t('jobs:format.yearsRange', { min: lo, count: hi });
+  if (lo != null) return i18n.t('jobs:format.yearsMin', { min: lo });
+  if (hi != null) return i18n.t('jobs:format.yearsUpTo', { count: hi });
   return null;
 }
 
-export const WORK_MODE_LABELS: Record<string, string | null> = { onsite: 'On-site', remote: 'Remote', hybrid: 'Hybrid', unknown: null };
-export const EMPLOYMENT_LABELS: Record<string, string | null> = {
-  full_time: 'Full-time',
-  part_time: 'Part-time',
-  internship: 'Internship',
-  contract: 'Contract',
-  temporary: 'Temporary',
-  unknown: null,
-};
+/** Display label for a stored work_mode ("On-site", "Remote", "Hybrid"); null when unknown. */
+export function workModeLabel(mode: string): string | null {
+  return mode === 'onsite' || mode === 'remote' || mode === 'hybrid' ? i18n.t(`jobs:workMode.${mode}`) : null;
+}
 
+const EMPLOYMENT_TYPES_SHOWN = ['full_time', 'part_time', 'internship', 'contract', 'temporary'] as const;
+
+/** Display label for a stored employment_type ("Full-time"…); null when unknown. */
+export function employmentLabel(type: string): string | null {
+  const known = EMPLOYMENT_TYPES_SHOWN.find((t) => t === type);
+  return known ? i18n.t(`jobs:employment.${known}`) : null;
+}
+
+// Month names stay as in en-IN dates in every language ("12 Nov").
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** "31 Dec" (or "31 Dec 2027" in another year) from YYYY-MM-DD; null if invalid. */
@@ -95,17 +101,15 @@ export function formatAddedAt(iso: string, now: Date = new Date()): string {
   if (!Number.isFinite(t)) return '';
   const startOfDay = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const days = Math.round((startOfDay(now) - startOfDay(new Date(t))) / 86_400_000);
-  if (days <= 0) return 'Today';
-  if (days === 1) return 'Yesterday';
-  if (days < 7) return `${days} days ago`;
+  if (days <= 0) return i18n.t('jobs:format.today');
+  if (days === 1) return i18n.t('jobs:format.yesterday');
+  if (days < 7) return i18n.t('jobs:format.daysAgo', { count: days });
   const d = new Date(t);
   return `${d.getDate()} ${MONTHS[d.getMonth()]}${d.getFullYear() !== now.getFullYear() ? ` ${d.getFullYear()}` : ''}`;
 }
 
 /** One-line verdict under the fit ring. */
 export function fitVerdict(score: number): { title: string; body: string } {
-  if (score >= 75) return { title: 'Strong match', body: 'You tick most of the boxes. Go for it!' };
-  if (score >= 55) return { title: 'Good match', body: 'A few gaps to close, but you’re in the running.' };
-  if (score >= 35) return { title: 'Stretch role', body: 'Worth a shot if you can close the gaps below.' };
-  return { title: 'Long shot for now', body: 'See what’s missing below. It’s a good learning list.' };
+  const band = score >= 75 ? 'strong' : score >= 55 ? 'good' : score >= 35 ? 'stretch' : 'longShot';
+  return { title: i18n.t(`jobs:verdict.${band}.title`), body: i18n.t(`jobs:verdict.${band}.body`) };
 }

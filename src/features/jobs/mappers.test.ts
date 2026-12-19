@@ -1,7 +1,7 @@
 import { mapUserJobDetail, mapUserJobRow, mapUserJobRows, parseFit, toFitScore } from './mappers';
 import { addPicked, moveImage } from './tray-logic';
 import { explainComponent, FIT_COMPONENT_ORDER } from './fit-copy';
-import { scanMessageAt, SCAN_MESSAGES } from './components/scan-progress-logic';
+import { scanMessageAt } from './components/scan-progress-logic';
 
 const row = (over: Record<string, unknown> = {}) => ({
   job_id: 'j1',
@@ -102,8 +102,8 @@ describe('tray logic', () => {
 });
 
 it('rotates scan messages, then reassures on slow reads', () => {
-  expect(scanMessageAt(0)).toBe(SCAN_MESSAGES[0]);
-  expect(scanMessageAt(3500)).toBe(SCAN_MESSAGES[1]);
-  expect(scanMessageAt(29_000)).toBe(SCAN_MESSAGES[SCAN_MESSAGES.length - 1]);
+  expect(scanMessageAt(0)).toBe('Reading your screenshot…');
+  expect(scanMessageAt(3500)).toBe('Finding the job title and company…');
+  expect(scanMessageAt(29_000)).toBe('Working out your fit…');
   expect(scanMessageAt(31_000)).toMatch(/few more seconds/);
 });
