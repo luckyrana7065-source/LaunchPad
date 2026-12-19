@@ -10,6 +10,7 @@ import c07 from './07-pdf-resume.json' with { type: 'json' };
 import c08 from './08-rewrite-intern-bullets.json' with { type: 'json' };
 import c09 from './09-rewrite-injection-bullet.json' with { type: 'json' };
 import c10 from './10-summary-fresher.json' with { type: 'json' };
+import c11 from './11-year-only-dates.json' with { type: 'json' };
 
 export type EvalExpect = {
   /** Case-insensitive substrings that must appear in the output. */
@@ -25,6 +26,11 @@ export type EvalExpect = {
   headline?: string;
   /** rewrite_bullets: at least this many bracketed placeholders across all bullets. */
   minPlaceholders?: number;
+  /**
+   * structure: years the notes give without a month. Each must appear as a date, and every
+   * date in one of these years must be the year alone ("2022"), never a made-up month.
+   */
+  yearOnlyDates?: string[];
 };
 
 export type EvalCase = {
@@ -36,4 +42,4 @@ export type EvalCase = {
   expect: EvalExpect;
 };
 
-export const EVAL_CASES = [c01, c02, c03, c04, c05, c06, c07, c08, c09, c10] as unknown as EvalCase[];
+export const EVAL_CASES = [c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11] as unknown as EvalCase[];

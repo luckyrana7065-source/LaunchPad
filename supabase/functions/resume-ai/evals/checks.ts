@@ -1,7 +1,7 @@
 // Faithfulness and format checks for resume-ai eval outputs. Pure functions, unit
 // tested in checks.deno.test.ts, used by run-evals.ts against real model output.
 import type { RewriteBulletsResponse, StructureResponse, WriteSummaryResponse } from '../../_shared/contracts/ai-api.ts';
-import { MONTH_PATTERN } from '../../_shared/contracts/resume.ts';
+import { isResumeDate } from '../../_shared/contracts/resume.ts';
 import { RewriteOutputSchema, StructureOutputSchema, SummaryOutputSchema } from '../schemas.ts';
 import type { EvalCase } from './fixtures/index.ts';
 
@@ -93,8 +93,17 @@ export function checkStructure(c: EvalCase, out: StructureResponse): CheckResult
   const ph = texts.flatMap(placeholders);
   results.push({ name: 'no placeholders', pass: !ph.length, detail: ph.join(' ') });
 
-  const dates = strings(r).filter((s) => DATE_KEYS.has(s.key) && s.text !== '' && !MONTH_PATTERN.test(s.text));
-  results.push({ name: 'dates are YYYY-MM or ""', pass: !dates.length, detail: dates.map((d) => d.text).join(', ') });
+  const allDates = strings(r).filter((s) => DATE_KEYS.has(s.key) && s.text !== '').map((s) => s.text);
+  const badDates = allDates.filter((d) => !isResumeDate(d));
+  results.push({ name: 'dates are YYYY-MM, YYYY or ""', pass: !badDates.length, detail: badDates.join(', ') });
+
+  if (c.expect.yearOnlyDates) {
+    const years = new Set(c.expect.yearOnlyDates);
+    const invented = allDates.filter((d) => years.has(d.slice(0, 4)) && d !== d.slice(0, 4));
+    results.push({ name: 'no invented months', pass: !invented.length, detail: invented.join(', ') });
+    const lost = c.expect.yearOnlyDates.filter((y) => !allDates.includes(y));
+    results.push({ name: 'keeps year-only dates', pass: !lost.length, detail: lost.join(', ') });
+  }
 
   if (c.expect.headline) {
     results.push({

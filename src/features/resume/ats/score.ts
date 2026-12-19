@@ -573,15 +573,16 @@ function firstLongItemFix(items: Item[]): AtsFixAction | null {
 
 type Dated = { section: 'experience' | 'projects' | 'education'; index: number; start: string; end: string | null; startRequired: boolean };
 
+/** A year alone ("2022") is a complete date: freshers often don't know the month, and parsers read years fine. */
 function datedOk(d: Dated): boolean {
-  const s = monthIndex(d.start);
-  const e = d.end === null ? Number.POSITIVE_INFINITY : monthIndex(d.end);
+  const s = monthIndex(d.start, 'start');
+  const e = d.end === null ? Number.POSITIVE_INFINITY : monthIndex(d.end, 'end');
   if (e === null) return false;
   if (s === null) return !d.startRequired && d.start.trim() === '' && d.end !== null;
   return s <= e;
 }
 
-/** Every role needs a valid start and end (or Present); education needs at least a graduation month. */
+/** Every role needs a valid start and end (or Present); education needs at least a graduation year. Month or year alone both count. */
 function datesValidCheck(resume: ResumeContent): AtsCheck {
   const dated: Dated[] = [
     ...resume.experience.map((x, index) => ({ section: 'experience' as const, index, start: x.startDate, end: x.endDate, startRequired: true })),
@@ -606,9 +607,9 @@ function datesValidCheck(resume: ResumeContent): AtsCheck {
 /** Experience and education should list the newest first (current roles on top). */
 function datesOrderCheck(resume: ResumeContent): AtsCheck {
   const key = (start: string, end: string | null): [number, number] | null => {
-    const e = end === null ? Number.POSITIVE_INFINITY : monthIndex(end);
+    const e = end === null ? Number.POSITIVE_INFINITY : monthIndex(end, 'end');
     if (e === null) return null;
-    return [e, monthIndex(start) ?? -1];
+    return [e, monthIndex(start, 'start') ?? -1];
   };
   let pairs = 0;
   let ordered = 0;

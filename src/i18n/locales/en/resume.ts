@@ -243,10 +243,11 @@ const resume = {
   },
   fields: {
     month: {
-      placeholder: 'YYYY-MM',
-      invalid: 'Use a month like 2024-03 or Mar 2024.',
-      hint: 'e.g. 2024-03',
-      badFormat: 'Use a month like 2024-03.',
+      placeholder: 'YYYY',
+      invalid: 'Try a year like 2024, or a month like 2024-03 or Mar 2024.',
+      hint: 'e.g. 2024 or 2024-03',
+      yearOnly: 'Just the year is fine.',
+      badFormat: 'Try a year like 2024, or a month like 2024-03.',
       endBeforeStart: 'The end date is before the start date.',
       startInFuture: 'The start date is in the future.',
     },
@@ -422,7 +423,7 @@ const resume = {
     },
   },
   prefill: {
-    addSchoolBy: 'Add your college or school name and dates (you finish in {{year}}).',
+    addSchoolBy: 'Add your college or school name. We put in {{year}} as the year you finish.',
     addSchool: 'Add your college or school name and dates.',
     addName: 'Add your full name at the top.',
     addEmail: 'Add an email address so recruiters can reach you.',

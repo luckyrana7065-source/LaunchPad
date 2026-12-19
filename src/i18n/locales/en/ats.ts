@@ -137,9 +137,9 @@ const ats = {
     dates: {
       valid: {
         label: 'Dates are complete',
-        tipEmpty: 'Add your roles and education with month and year (e.g. Jun 2024 – Present).',
-        tip_one: '{{count}} entry has a missing or impossible date (start after end, or no month). Parsers use dates to count your experience.',
-        tip_other: '{{count}} entries have a missing or impossible date (start after end, or no month). Parsers use dates to count your experience.',
+        tipEmpty: 'Add dates to your roles and education (e.g. Jun 2024 – Present, or just 2022 – 2025).',
+        tip_one: '{{count}} entry has a missing or impossible date (no year, or start after end). Parsers use dates to count your experience.',
+        tip_other: '{{count}} entries have a missing or impossible date (no year, or start after end). Parsers use dates to count your experience.',
       },
       order: {
         label: 'Newest first',

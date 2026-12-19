@@ -6,6 +6,7 @@ import {
   type ResumeContent,
   type ResumeTemplate,
 } from '@contracts/resume.ts';
+import { isValidDate, parseMonthInput } from './month';
 
 /**
  * Lenient readers for résumé content coming from the database or the AI. A bad
@@ -31,8 +32,17 @@ function strList(v: unknown, maxItems: number, maxLen: number): string[] {
   return list(v, maxItems, (x) => str(x, maxLen));
 }
 
+/**
+ * A stored date: "YYYY-MM", or "YYYY" when only the year is known (kept as is, never
+ * given a made-up month). Typed shapes like "Mar 2024", "03/2024", "2024-03-15" or the
+ * number 2024 are normalised. Anything else is kept (clipped) so the editor can show
+ * it as a problem instead of silently dropping what the person wrote.
+ */
 function month(v: unknown): string {
-  return typeof v === 'string' ? v.slice(0, 7) : '';
+  const text = typeof v === 'string' ? v.trim() : typeof v === 'number' && Number.isInteger(v) ? String(v) : '';
+  if (!text || isValidDate(text)) return text;
+  const parsed = parseMonthInput(text);
+  return parsed ?? text.slice(0, 7);
 }
 
 function endMonth(v: unknown): string | null {

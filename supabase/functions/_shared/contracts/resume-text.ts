@@ -1,6 +1,6 @@
 // Pure helpers over ResumeContent, shared by the app (ATS) and the server (job fit).
 // Only relative ./x.ts imports, so this file runs unchanged in Deno.
-import { MONTH_PATTERN, type ResumeContent } from './resume.ts';
+import { MONTH_PATTERN, type ResumeContent, YEAR_PATTERN } from './resume.ts';
 import { uniqueSkills } from './skill-match.ts';
 
 const clean = (s: string | null | undefined) => (s ?? '').replace(/\s+/g, ' ').trim();
@@ -82,9 +82,22 @@ export function resumeToPlainText(resume: ResumeContent): string {
   return lines.join('\n');
 }
 
-/** Months since year 0 for "YYYY-MM", or null when the value is not a valid month. */
-export function monthIndex(value: string | null | undefined): number | null {
-  if (!value || !MONTH_PATTERN.test(value)) return null;
+/**
+ * Months since year 0 for a résumé date, or null when the value is not a valid date.
+ * - "YYYY-MM" is that month.
+ * - "YYYY" (year only) depends on which end of a range it is:
+ *   as a start it counts as January; as an end it counts as December, or as the
+ *   current month of `now` when the year is the current year (so "2026" as an end
+ *   date in mid-2026 never reaches into the future).
+ */
+export function monthIndex(value: string | null | undefined, edge: 'start' | 'end' = 'start', now: Date = new Date()): number | null {
+  if (!value) return null;
+  if (YEAR_PATTERN.test(value)) {
+    const y = Number(value);
+    if (edge === 'start') return y * 12;
+    return y === now.getUTCFullYear() ? y * 12 + now.getUTCMonth() : y * 12 + 11;
+  }
+  if (!MONTH_PATTERN.test(value)) return null;
   const [y, m] = value.split('-').map(Number);
   return y * 12 + (m - 1);
 }
@@ -93,6 +106,9 @@ export function monthIndex(value: string | null | undefined): number | null {
  * Total years of experience from dated roles in the Experience section
  * (internships included; projects and education are not work experience).
  * - Both ends inclusive: Jan–Jun of one year is 6 months.
+ * - Year-only dates (see monthIndex): a start year counts from January, an end year
+ *   up to December (or up to `now` in the current year). So "2022 – 2024" is 3 years,
+ *   "2024 – 2024" is 1 year and "Jun 2024 – 2024" is 7 months.
  * - endDate null means "Present" (counted up to `now`); an empty or invalid end
  *   date, a missing or invalid start date, or a start after the end is ignored.
  * - Overlapping or back-to-back roles are merged so months are never counted twice.
@@ -103,9 +119,9 @@ export function yearsOfExperience(resume: ResumeContent, now: Date = new Date())
   const nowIdx = now.getUTCFullYear() * 12 + now.getUTCMonth();
   const ranges: [number, number][] = [];
   for (const x of resume.experience) {
-    const start = monthIndex(x.startDate);
+    const start = monthIndex(x.startDate, 'start', now);
     if (start === null) continue;
-    const end = x.endDate === null ? nowIdx : monthIndex(x.endDate);
+    const end = x.endDate === null ? nowIdx : monthIndex(x.endDate, 'end', now);
     if (end === null) continue;
     const e = Math.min(end, nowIdx);
     if (start > e) continue;

@@ -1,8 +1,10 @@
-import { MONTH_PATTERN } from '@contracts/resume.ts';
+import { MONTH_PATTERN, RESUME_DATE_PATTERN, YEAR_PATTERN } from '@contracts/resume.ts';
+import { monthIndex } from '@contracts/resume-text.ts';
 import { i18n } from '@/i18n';
 
 /**
- * Month helpers for résumé dates. Stored as "YYYY-MM", "" when unknown, null for "Present".
+ * Helpers for résumé dates. Stored as "YYYY-MM", or "YYYY" when only the year is known
+ * (a month is never guessed), "" when unknown, and null for "Present".
  * formatMonth/formatRange feed the résumé itself, so they stay English; dateRangeError is app UI.
  */
 
@@ -16,10 +18,24 @@ const MONTH_NAMES: Record<string, number> = {
 const MIN_YEAR = 1950;
 const MAX_YEAR = 2100;
 
-export function isValidMonth(value: string): boolean {
-  if (!MONTH_PATTERN.test(value)) return false;
+function yearInRange(value: string): boolean {
   const year = Number(value.slice(0, 4));
   return year >= MIN_YEAR && year <= MAX_YEAR;
+}
+
+/** A full month, "YYYY-MM", in a sensible year range. */
+export function isValidMonth(value: string): boolean {
+  return MONTH_PATTERN.test(value) && yearInRange(value);
+}
+
+/** A year alone, "YYYY", in a sensible year range. */
+export function isYearOnly(value: string | null | undefined): boolean {
+  return typeof value === 'string' && YEAR_PATTERN.test(value) && yearInRange(value);
+}
+
+/** Any stored résumé date: "YYYY" or "YYYY-MM", in a sensible year range. */
+export function isValidDate(value: string | null | undefined): boolean {
+  return typeof value === 'string' && RESUME_DATE_PATTERN.test(value) && yearInRange(value);
 }
 
 function pad(n: number): string {
@@ -33,14 +49,19 @@ function build(year: number, month: number): string | null {
 }
 
 /**
- * Turns what people type into "YYYY-MM". Accepts "2024-03", "2024-3", "03/2024",
- * "3-2024", "Mar 2024", "March, 2024", "2024/03". Returns "" for empty input and
- * null when it can't be understood.
+ * Turns what people type into a stored date. A year alone ("2022") stays "2022";
+ * a month and year becomes "YYYY-MM": "2024-03", "2024-3", "03/2024", "3-2024",
+ * "Mar 2024", "March, 2024", "2024/03", or a full date like "2024-03-15" (the day
+ * is dropped). Returns "" for empty input and null when it can't be understood.
  */
 export function parseMonthInput(raw: string): string | null {
   const text = raw.trim().toLowerCase();
   if (!text) return '';
-  let m = /^(\d{4})\s*[-/.]\s*(\d{1,2})$/.exec(text);
+  if (/^\d{4}$/.test(text)) {
+    const year = Number(text);
+    return year >= MIN_YEAR && year <= MAX_YEAR ? text : null;
+  }
+  let m = /^(\d{4})\s*[-/.]\s*(\d{1,2})(?:\s*[-/.]\s*\d{1,2})?$/.exec(text);
   if (m) return build(Number(m[1]), Number(m[2]));
   m = /^(\d{1,2})\s*[-/.]\s*(\d{4})$/.exec(text);
   if (m) return build(Number(m[2]), Number(m[1]));
@@ -49,16 +70,21 @@ export function parseMonthInput(raw: string): string | null {
   return null;
 }
 
-/** "2024-03" → "Mar 2024". Empty or invalid input gives "". */
+/** "2024-03" → "Mar 2024"; "2024" → "2024". Empty or invalid input gives "". */
 export function formatMonth(value: string | null | undefined): string {
-  if (!value || !isValidMonth(value)) return '';
+  if (!value || !isValidDate(value)) return '';
+  if (isYearOnly(value)) return value;
   return `${MONTHS[Number(value.slice(5, 7)) - 1]} ${value.slice(0, 4)}`;
 }
 
-/** "Mar 2024 – Present", "Mar 2024 – Jun 2025", "Jun 2025", or "" when nothing is known. */
+/**
+ * "Mar 2024 – Present", "Mar 2024 – Jun 2025", "2022 – 2025", "Jan 2024 – 2025",
+ * "Jun 2025", or "" when nothing is known. The same date at both ends is shown once.
+ */
 export function formatRange(start: string, end: string | null): string {
   const s = formatMonth(start);
   const e = end === null ? 'Present' : formatMonth(end);
+  if (s && e && s === e) return s;
   if (s && e) return `${s} – ${e}`;
   if (s) return s;
   return end === null ? '' : e;
@@ -75,11 +101,19 @@ export function compareMonths(a: string | null, b: string | null): number {
   return key(a).localeCompare(key(b));
 }
 
-/** A friendly problem with a start/end pair, or null when it's fine. */
+/**
+ * A friendly problem with a start/end pair, or null when it's fine. A year-only start
+ * counts from January and a year-only end to December, so "2024-06 – 2024" is fine
+ * and "2024 – 2024" is fine; "2025 – 2024-06" is not.
+ */
 export function dateRangeError(start: string, end: string | null, now: Date = new Date()): string | null {
-  if (start && !isValidMonth(start)) return i18n.t('resume:fields.month.badFormat');
-  if (end && !isValidMonth(end)) return i18n.t('resume:fields.month.badFormat');
-  if (start && end && end < start) return i18n.t('resume:fields.month.endBeforeStart');
-  if (start && start > currentMonth(now)) return i18n.t('resume:fields.month.startInFuture');
+  if (start && !isValidDate(start)) return i18n.t('resume:fields.month.badFormat');
+  if (end && !isValidDate(end)) return i18n.t('resume:fields.month.badFormat');
+  // Local time, like currentMonth: what the person sees on their calendar.
+  const nowIdx = now.getFullYear() * 12 + now.getMonth();
+  const s = start ? monthIndex(start, 'start') : null;
+  const e = end ? (isYearOnly(end) ? Number(end) * 12 + 11 : monthIndex(end, 'end')) : null;
+  if (s !== null && e !== null && e < s) return i18n.t('resume:fields.month.endBeforeStart');
+  if (s !== null && s > nowIdx) return i18n.t('resume:fields.month.startInFuture');
   return null;
 }

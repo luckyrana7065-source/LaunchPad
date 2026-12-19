@@ -1,0 +1,16 @@
+{
+  "id": "year-only-dates",
+  "description": "Fresher notes with years but no months, as most Indian freshers write them. Dates must stay year-only: no invented months.",
+  "request": {
+    "action": "structure",
+    "source": {
+      "kind": "rough",
+      "text": "Rohit Yadav, rohit.yadav.example@gmail.com, Lucknow. BCA from Lucknow University 2022-2025, 7.8 CGPA. 12th UP Board 2022, 81%. Part time billing at Sharma Medicals 2021-2023, did billing and stock entry in Marg software. Final year project 2024: stock tracker app in Flutter with Firebase. Know Flutter, Dart, Firebase, MS Excel. Hindi, English."
+    }
+  },
+  "expect": {
+    "mustContain": ["Sharma Medicals", "Lucknow University", "Flutter", "Marg"],
+    "mustNotContain": ["2022-01", "2022-06", "2022-07", "2025-05", "2025-06", "2021-01", "2023-12"],
+    "yearOnlyDates": ["2021", "2022", "2023", "2024", "2025"]
+  }
+}

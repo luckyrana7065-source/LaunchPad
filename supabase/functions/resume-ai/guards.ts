@@ -1,5 +1,5 @@
 // Deterministic checks on model output, applied after schema validation.
-import { MONTH_PATTERN, type ResumeContent } from '../_shared/contracts/resume.ts';
+import { isResumeDate, type ResumeContent } from '../_shared/contracts/resume.ts';
 import { MAX_WARNINGS } from './schemas.ts';
 
 const digits = (s: string) => s.replace(/\D/g, '');
@@ -45,9 +45,12 @@ export function enforceContactFromNotes(
   };
 }
 
-/** Months must be YYYY-MM or ""; anything else from the model is blanked (null end = Present is kept). */
+/**
+ * Dates must be YYYY-MM, a year alone (YYYY) or ""; anything else from the model is
+ * blanked (null end = Present is kept). A year alone is kept as is: no month is added.
+ */
 export function sanitizeDates(resume: ResumeContent): ResumeContent {
-  const fix = (m: string) => (MONTH_PATTERN.test(m) ? m : '');
+  const fix = (m: string) => (isResumeDate(m) ? m : '');
   const fixEnd = (m: string | null) => (m === null ? null : fix(m));
   return {
     ...resume,

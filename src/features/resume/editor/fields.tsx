@@ -6,7 +6,7 @@ import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
 import { fontFamily, maxFontScale, minTouch, motion, radius, spacing, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { formatMonth, isValidMonth, parseMonthInput } from '../month';
+import { formatMonth, isValidDate, isYearOnly, parseMonthInput } from '../month';
 
 type FieldProps = Omit<TextInputProps, 'value' | 'onChangeText'> & {
   label: string;
@@ -95,8 +95,9 @@ type MonthProps = {
 };
 
 /**
- * Month input that accepts "2024-03", "03/2024" or "Mar 2024" and stores "YYYY-MM".
- * Commits while typing only once the text is a complete month, and normalises on blur.
+ * Date input that accepts a year alone ("2024", stored as "2024") or a month
+ * ("2024-03", "03/2024", "Mar 2024", stored as "YYYY-MM"). Commits while typing only
+ * once the text is a complete date, and normalises on blur.
  */
 export function MonthField({ label, value, onChange, disabled, disabledText, error }: MonthProps) {
   const { t } = useTranslation('resume');
@@ -112,7 +113,8 @@ export function MonthField({ label, value, onChange, disabled, disabledText, err
   if (disabled) {
     return <Field label={label} value={disabledText ?? ''} onChangeText={() => {}} editable={false} />;
   }
-  const pretty = isValidMonth(value) ? formatMonth(value) : '';
+  // "Mar 2024" confirms how a month was read; a year alone gets a reassuring note instead.
+  const pretty = isYearOnly(value) ? t('fields.month.yearOnly') : isValidDate(value) ? formatMonth(value) : '';
   return (
     <Field
       label={label}
@@ -126,7 +128,7 @@ export function MonthField({ label, value, onChange, disabled, disabledText, err
         setText(next);
         setInvalid(false);
         const trimmed = next.trim();
-        if (trimmed === '' || isValidMonth(trimmed)) {
+        if (trimmed === '' || isValidDate(trimmed)) {
           setLastValue(trimmed);
           onChange(trimmed);
         }

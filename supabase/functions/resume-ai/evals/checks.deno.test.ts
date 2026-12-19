@@ -9,8 +9,8 @@ import { buildRequest } from './run-evals.ts';
 
 const byId = (id: string) => EVAL_CASES.find((c) => c.id === id)!;
 
-Deno.test('there are 8-10 eval cases with unique ids covering all three actions', () => {
-  assert(EVAL_CASES.length >= 8 && EVAL_CASES.length <= 10);
+Deno.test('there are 8-12 eval cases with unique ids covering all three actions', () => {
+  assert(EVAL_CASES.length >= 8 && EVAL_CASES.length <= 12);
   assertEquals(new Set(EVAL_CASES.map((c) => c.id)).size, EVAL_CASES.length);
   const actions = new Set(EVAL_CASES.map((c) => c.request.action));
   assertEquals(actions, new Set(['structure', 'rewrite_bullets', 'write_summary']));
@@ -61,6 +61,52 @@ Deno.test('checkStructure passes a faithful output and catches an injected emplo
   for (const n of ['no invented numbers', 'no invented employers/institutions', 'no placeholders', 'no banned/injected content']) {
     assert(failed.includes(n), n);
   }
+});
+
+Deno.test('checkStructure keeps year-only dates and catches invented months', () => {
+  const c = byId('year-only-dates');
+  const faithful = {
+    resume: {
+      ...SAMPLE_RESUME,
+      contact: { fullName: 'Rohit Yadav', email: 'rohit.yadav.example@gmail.com', phone: '', location: 'Lucknow', links: [] },
+      headline: 'BCA Graduate',
+      summary: 'BCA graduate from Lucknow University who built a stock tracker app in Flutter and handled billing in Marg software.',
+      experience: [
+        { title: 'Billing Assistant (Part-time)', company: 'Sharma Medicals', location: '', startDate: '2021', endDate: '2023', bullets: ['Handled billing and stock entry in Marg software'] },
+      ],
+      projects: [{ name: 'Stock Tracker App', role: '', link: '', startDate: '2024', endDate: '2024', bullets: ['Built a stock tracker app in Flutter with Firebase'] }],
+      education: [
+        { institution: 'Lucknow University', degree: 'BCA', field: '', startDate: '2022', endDate: '2025', score: 'CGPA 7.8' },
+        { institution: '', degree: 'Class XII (UP Board)', field: '', startDate: '', endDate: '2022', score: '81%' },
+      ],
+      skills: [{ label: 'Tools', items: ['Flutter', 'Dart', 'Firebase', 'MS Excel', 'Marg'] }],
+      certifications: [],
+      achievements: [],
+      languages: ['Hindi', 'English'],
+    },
+    warnings: [],
+  };
+  const ok = checkStructure(c, faithful);
+  assert(ok.every((r) => r.pass), JSON.stringify(ok.filter((r) => !r.pass)));
+  assert(ok.some((r) => r.name === 'no invented months'));
+
+  const guessed = structuredClone(faithful);
+  guessed.resume.education[0].startDate = '2022-07';
+  guessed.resume.education[0].endDate = '2025-05';
+  const failed = checkStructure(c, guessed).filter((r) => !r.pass);
+  assertEquals(failed.find((r) => r.name === 'no invented months')?.detail, '2022-07, 2025-05');
+  assert(failed.some((r) => r.name === 'no banned/injected content'));
+
+  const dropped = structuredClone(faithful);
+  dropped.resume.experience[0].startDate = '';
+  dropped.resume.experience[0].endDate = '';
+  const lost = checkStructure(c, dropped).find((r) => r.name === 'keeps year-only dates');
+  assertEquals(lost?.pass, false);
+  assertEquals(lost?.detail, '2021, 2023');
+
+  const junk = structuredClone(faithful);
+  junk.resume.projects[0].startDate = 'June 2024';
+  assertEquals(checkStructure(c, junk).find((r) => r.name === 'dates are YYYY-MM, YYYY or ""')?.pass, false);
 });
 
 Deno.test('checkRewrite checks count, placeholders, invented numbers and injection', () => {

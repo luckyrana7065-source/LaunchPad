@@ -3,8 +3,26 @@
 // rendered to PDF. Shared by the app (via @contracts/resume) and Deno functions.
 import { z } from 'zod';
 
-/** "YYYY-MM", or "" when unknown. End dates use null for "Present". */
+/**
+ * Résumé dates are "YYYY-MM", or just "YYYY" when the person only knows the year
+ * (most freshers write "2022–2025"), or "" when unknown. End dates use null for "Present".
+ * A month is never guessed: a year alone stays a year alone.
+ */
 export const MONTH_PATTERN = /^\d{4}-(0[1-9]|1[0-2])$/;
+/** A year alone, "YYYY". */
+export const YEAR_PATTERN = /^\d{4}$/;
+/** Any valid stored date: "YYYY" or "YYYY-MM" (not ""). */
+export const RESUME_DATE_PATTERN = /^\d{4}(-(0[1-9]|1[0-2]))?$/;
+/**
+ * The pattern the AI is shown in the structured-output schema ("" allowed). Kept simple on
+ * purpose; the stricter RESUME_DATE_PATTERN is applied to the answer by the server guards.
+ */
+export const DATE_SCHEMA_PATTERN = '^(\\d{4}(-\\d{2})?)?$';
+
+/** True for "YYYY" or "YYYY-MM". */
+export function isResumeDate(value: string | null | undefined): boolean {
+  return typeof value === 'string' && RESUME_DATE_PATTERN.test(value);
+}
 
 export const LIMITS = {
   textShort: 120,
@@ -24,7 +42,13 @@ export const LIMITS = {
 } as const;
 
 const short = z.string().max(LIMITS.textShort);
-const month = z.string().describe('Month as YYYY-MM, or an empty string if unknown');
+// Not enforced with .regex(): one odd date must never reject a whole résumé or AI answer.
+// The pattern still reaches the model through the JSON schema, and the guards and
+// normalizeContent clean what comes back.
+const month = z.string().meta({
+  description: 'Date as YYYY-MM, or the year alone as YYYY when no month is given (never invent a month), or an empty string if unknown',
+  pattern: DATE_SCHEMA_PATTERN,
+});
 
 export const ContactSchema = z.object({
   fullName: short,

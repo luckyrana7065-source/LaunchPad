@@ -94,3 +94,19 @@ Deno.test('fitScoreColumn rounds and clamps for the smallint check', () => {
   assertEquals(fitScoreColumn(fit(Number.NaN)), null);
   assertEquals(fitScoreColumn(null), null);
 });
+
+Deno.test('year-only résumé dates count towards Job Fit experience', () => {
+  const role = (startDate: string, endDate: string | null) => ({ title: 'Billing assistant', company: 'Sharma Medicals', location: '', startDate, endDate, bullets: [] });
+  const resume = { ...EMPTY_RESUME, experience: [role('2022', '2024')] };
+  assertEquals(buildCandidate({ resume, skillNames: [], onboarding }, NOW)!.yearsExperience, 3);
+  // A year-only end in the current year stops at the current month (Dec 2026 here).
+  const current = { ...EMPTY_RESUME, experience: [role('2026', '2026')] };
+  assertEquals(buildCandidate({ resume: current, skillNames: [], onboarding }, NOW)!.yearsExperience, 1);
+  const mixed = { ...EMPTY_RESUME, experience: [role('2025-07', '2025')] };
+  assertEquals(buildCandidate({ resume: mixed, skillNames: [], onboarding }, NOW)!.yearsExperience, 0.5);
+});
+
+Deno.test('coerceResume keeps year-only dates', () => {
+  const resume = { ...EMPTY_RESUME, education: [{ institution: 'IGNOU', degree: 'BCA', field: '', startDate: '2022', endDate: '2025', score: '' }] };
+  assertEquals(coerceResume(resume).education[0].endDate, '2025');
+});

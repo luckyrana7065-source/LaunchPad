@@ -124,7 +124,7 @@ Years of experience come from the experience dates (see “Years of experience�
 | --- | --- | --- | --- |
 | No emoji or icon symbols | 3 | Each field (contact, headline, summary, each bullet, skills, education) with emoji, arrows, stars, check marks, dingbats or icon-font characters costs a third. ₹, ©, dashes and ordinary bullets are fine. | Some parsers turn these into “?” or drop the line. Our PDF templates are always ATS-safe, but text typed into them may not be. |
 | No ALL-CAPS paragraphs | 2 | Each summary, bullet or achievement of 4+ words that is at least 70% capitals costs a third. | Hard to read and can confuse section detection. |
-| Dates are complete | 3 | Share of entries with valid dates. Jobs need a start month (YYYY-MM) and an end month or “Present”, with start before end. Education needs at least a graduation month. Projects are only checked if they have any date. | Parsers calculate experience from dates; a missing month can mean zero experience. |
+| Dates are complete | 3 | Share of entries with valid dates. A date is a month (YYYY-MM) or a year alone (YYYY); a year alone is not penalised, because most freshers only know years. Jobs need a start date and an end date or “Present”, with start before end. Education needs at least a graduation year. Projects are only checked if they have any date. | Parsers calculate experience from dates; a missing date can mean zero experience. |
 | Newest first | 2 | Share of neighbouring experience and education entries in reverse-chronological order (“Present” first). | What parsers and recruiters expect. |
 
 ### Compact view and celebration
@@ -239,9 +239,10 @@ Used by both scores, so they always agree on what “has this skill” means.
 Calculated from the Experience section (internships count; projects and education don’t):
 
 - Both ends count: January to June is 6 months.
+- A year alone counts from January when it is a start date and to December when it is an end date (to the current month if it is this year). So “2022 – 2024” is 3 years, “2024 – 2024” is 1 year and “Jun 2024 – 2024” is 7 months. We never guess a month for display or storage; this rule is only for counting.
 - “Present” counts up to today.
 - Overlapping or back-to-back roles are merged, so no month is counted twice.
-- Roles without a valid start month, or with a blank end that isn’t “Present”, are ignored.
+- Roles without a valid start date, or with a blank end that isn’t “Present”, are ignored.
 - Future months are cut off.
 
 ## Changing the scoring

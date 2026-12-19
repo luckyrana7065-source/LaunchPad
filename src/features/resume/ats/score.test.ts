@@ -153,6 +153,45 @@ describe('individual checks', () => {
     expect(check(r, 'dates.valid').fix).toEqual({ kind: 'edit_section', section: 'experience' });
   });
 
+  it('accepts year-only dates without penalty', () => {
+    const r = clone(STRONG_FRESHER);
+    r.experience[0].startDate = '2025';
+    r.experience[0].endDate = '2025';
+    r.education[0].startDate = '2022';
+    r.education[0].endDate = '2026';
+    r.education[1].endDate = '2022';
+    r.projects.forEach((p) => {
+      p.startDate = p.startDate.slice(0, 4);
+      p.endDate = p.endDate === null ? null : p.endDate.slice(0, 4);
+    });
+    const months = scoreResume(STRONG_FRESHER);
+    const years = scoreResume(r);
+    expect(check(r, 'dates.valid').passed).toBe(true);
+    expect(check(r, 'dates.valid').points).toBe(check(STRONG_FRESHER, 'dates.valid').points);
+    expect(check(r, 'dates.order').passed).toBe(true);
+    expect(years.score).toBeGreaterThanOrEqual(ATS_READY_SCORE);
+    expect(years.score).toBe(months.score);
+  });
+
+  it('treats a mixed year/month range as valid and ordered', () => {
+    const r = clone(STRONG_ANALYST);
+    r.experience[0].startDate = r.experience[0].startDate.slice(0, 4);
+    r.experience[1].endDate = r.experience[1].endDate === null ? null : r.experience[1].endDate.slice(0, 4);
+    expect(check(r, 'dates.valid').passed).toBe(true);
+    expect(check(r, 'dates.order').passed).toBe(true);
+    // A year-only end before a month start is still impossible.
+    r.experience[0].startDate = '2025-06';
+    r.experience[0].endDate = '2024';
+    expect(check(r, 'dates.valid').points).toBeLessThan(check(STRONG_ANALYST, 'dates.valid').points);
+  });
+
+  it('still flags a role with no year at all', () => {
+    const r = clone(STRONG_FRESHER);
+    r.experience[0].startDate = '';
+    r.experience[0].endDate = '2025';
+    expect(check(r, 'dates.valid').points).toBeLessThan(check(STRONG_FRESHER, 'dates.valid').points);
+  });
+
   it('expects about one page under 3 years', () => {
     const r = clone(STRONG_FRESHER);
     r.experience[0].bullets = Array.from({ length: 8 }, () => r.experience[0].bullets[0].repeat(5));

@@ -1,6 +1,7 @@
 import { LIMITS, type ResumeContent, type ResumeSkillGroup } from '@contracts/resume.ts';
 import { i18n } from '@/i18n';
 import { emptyResume } from './content';
+import { isYearOnly } from './month';
 
 /**
  * Pure mapping from what we already know about the user to a starter résumé. No I/O.
@@ -95,20 +96,18 @@ export function prefillFromProfile(src: PrefillSource): PrefillResult {
   resume.headline = clean(src.targetRoleTitle);
 
   const degree = ob?.education_level ? DEGREE_BY_LEVEL[ob.education_level] : undefined;
+  // The graduation year is a real, year-only end date: no month is guessed.
+  const gradYear = typeof ob?.graduation_year === 'number' && isYearOnly(String(ob.graduation_year)) ? String(ob.graduation_year) : '';
   if (degree || ob?.field_of_study) {
     resume.education.push({
       institution: '',
       degree: degree ?? '',
       field: clean(ob?.field_of_study),
       startDate: '',
-      endDate: '',
+      endDate: gradYear,
       score: '',
     });
-    warnings.push(
-      ob?.graduation_year
-        ? i18n.t('resume:prefill.addSchoolBy', { year: ob.graduation_year })
-        : i18n.t('resume:prefill.addSchool'),
-    );
+    warnings.push(gradYear ? i18n.t('resume:prefill.addSchoolBy', { year: gradYear }) : i18n.t('resume:prefill.addSchool'));
   }
 
   const { groups, languages } = groupSkills(src.skills);

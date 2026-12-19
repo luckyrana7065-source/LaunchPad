@@ -80,6 +80,26 @@ describe('renderResumeHtml', () => {
     expect(html).not.toContain('Empty:');
   });
 
+  it.each(RESUME_TEMPLATES)('%s shows year-only dates as plain years', (template) => {
+    const content: ResumeContent = {
+      ...ASHA,
+      experience: [
+        { ...ASHA.experience[0], startDate: '2024-01', endDate: '2025' },
+        { ...ASHA.experience[0], title: 'Shop assistant', startDate: '2021', endDate: '2023' },
+      ],
+      education: [{ ...ASHA.education[0], startDate: '2022', endDate: '2025' }],
+      certifications: [{ ...ASHA.certifications[0], date: '2024' }],
+    };
+    const html = renderResumeHtml(content, template);
+    expect(html).toContain('<span class="dates">Jan 2024 – 2025</span>');
+    expect(html).toContain('<span class="dates">2021 – 2023</span>');
+    expect(html).toContain('<span class="dates">2022 – 2025</span>');
+    expect(html).toContain('<span class="dates">2024</span>');
+    const model = buildDocModel(content);
+    const dates = model.sections.flatMap((s) => (s.kind === 'entries' ? s.entries.map((e) => e.dates) : []));
+    expect(dates).toEqual(['Jan 2024 – 2025', '2021 – 2023', '', '2022 – 2025', '2024']);
+  });
+
   it('uses different styling per template', () => {
     const [a, b, c] = RESUME_TEMPLATES.map((t) => renderResumeHtml(ASHA, t));
     expect(a).not.toBe(b);

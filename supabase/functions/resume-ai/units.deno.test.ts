@@ -41,6 +41,13 @@ Deno.test('placeholders are forbidden in structure and allowed only in rewrites'
   assert(SUMMARY_SYSTEM.includes('No placeholders'));
 });
 
+Deno.test('date instructions keep a year alone and never invent a month', () => {
+  assert(STRUCTURE_SYSTEM.includes('keep the year alone as YYYY'));
+  assert(STRUCTURE_SYSTEM.includes('NEVER invent a month'));
+  assert(!STRUCTURE_SYSTEM.includes('Add the months'));
+  assert(SUMMARY_SYSTEM.includes('Never invent a month'));
+});
+
 Deno.test('system prompts are stable (no per-request data), so they can be cached later', () => {
   for (const p of [STRUCTURE_SYSTEM, REWRITE_SYSTEM, SUMMARY_SYSTEM]) assert(!/\$\{|undefined|NaN/.test(p));
 });
@@ -62,7 +69,7 @@ Deno.test('enforceContactFromNotes blanks an invented phone and keeps at most 6 
   assert(out.warnings[5].includes('phone number'));
 });
 
-Deno.test('sanitizeDates blanks malformed months and keeps Present', async () => {
+Deno.test('sanitizeDates blanks malformed dates, keeps years alone and keeps Present', async () => {
   const { sanitizeDates } = await import('./guards.ts');
   const { EMPTY_RESUME } = await import('../_shared/contracts/resume.ts');
   const out = sanitizeDates({
@@ -70,10 +77,30 @@ Deno.test('sanitizeDates blanks malformed months and keeps Present', async () =>
     experience: [
       { title: 'Intern', company: 'Acme', location: '', startDate: 'June 2024', endDate: null, bullets: [] },
       { title: 'Analyst', company: 'Beta', location: '', startDate: '2023-01', endDate: '2023-13', bullets: [] },
+      { title: 'Helper', company: 'Gamma', location: '', startDate: '2021', endDate: '2023', bullets: [] },
     ],
+    projects: [{ name: 'App', role: '', link: '', startDate: '24', endDate: '2024-06-01', bullets: [] }],
+    education: [{ institution: 'IGNOU', degree: 'BCA', field: '', startDate: '2022', endDate: '2025', score: '' }],
     certifications: [{ name: 'SQL', issuer: 'X', date: '2024' }],
   });
-  if (out.experience[0].startDate !== '' || out.experience[0].endDate !== null) throw new Error('bad start / lost Present');
-  if (out.experience[1].startDate !== '2023-01' || out.experience[1].endDate !== '') throw new Error('valid month lost or bad end kept');
-  if (out.certifications[0].date !== '') throw new Error('year-only cert date kept');
+  assertEquals([out.experience[0].startDate, out.experience[0].endDate], ['', null]);
+  assertEquals([out.experience[1].startDate, out.experience[1].endDate], ['2023-01', '']);
+  assertEquals([out.experience[2].startDate, out.experience[2].endDate], ['2021', '2023']);
+  assertEquals([out.projects[0].startDate, out.projects[0].endDate], ['', '']);
+  assertEquals([out.education[0].startDate, out.education[0].endDate], ['2022', '2025']);
+  assertEquals(out.certifications[0].date, '2024');
+});
+
+Deno.test('the structured-output schema tells the model a year alone is a valid date', async () => {
+  const { betaZodOutputFormat } = await import('@anthropic-ai/sdk/helpers/beta/zod');
+  const { StructureOutputSchema } = await import('./schemas.ts');
+  const { DATE_SCHEMA_PATTERN } = await import('../_shared/contracts/resume.ts');
+  const defs = Object.values((betaZodOutputFormat(StructureOutputSchema).schema as { $defs: Record<string, { description?: string }> }).$defs);
+  const dateDef = defs.find((d) => d.description?.includes('year alone as YYYY'));
+  assert(dateDef, 'date definition in the schema');
+  // The SDK moves keywords the API doesn't take into the description, so the model still reads the pattern.
+  assert(dateDef.description!.includes(`pattern: ${JSON.stringify(DATE_SCHEMA_PATTERN)}`));
+  // Lenient on purpose: an odd date is cleaned by sanitizeDates rather than failing the whole call.
+  const odd = { resume: { ...SAMPLE_RESUME, certifications: [{ name: 'SQL', issuer: '', date: 'June 2024' }] }, warnings: [] };
+  assert(StructureOutputSchema.safeParse(odd).success);
 });
