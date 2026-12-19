@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
@@ -34,6 +35,7 @@ function useCountUp(target: number, delay: number, reduceMotion: boolean): numbe
  */
 export function FitRing({ score, size = 76, thickness = 7, delay = 0 }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation('career');
   const reduceMotion = useReducedMotion();
   const color = scoreColor(score, colors);
   const progress = useSharedValue(reduceMotion ? score / 100 : 0);
@@ -70,11 +72,11 @@ export function FitRing({ score, size = 76, thickness = 7, delay = 0 }: Props) {
         <Text style={{ fontSize: size * 0.28, lineHeight: size * 0.34, fontWeight: '800', fontVariant: ['tabular-nums'] }}>
           {shown}
           <Text style={{ fontSize: size * 0.15, fontWeight: '700' }} muted>
-            %
+            {'%'}
           </Text>
         </Text>
         <Text variant="caption" muted style={{ fontSize: 10, lineHeight: 12, letterSpacing: 0.6 }}>
-          FIT
+          {t('ring.fit')}
         </Text>
       </View>
     </View>

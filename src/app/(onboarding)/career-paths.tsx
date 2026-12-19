@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo } from 'react-native';
 import { useAuth } from '@/auth/auth-provider';
 import { haptic } from '@/components/ui/haptics';
@@ -26,6 +27,7 @@ async function fetchCareerPaths(): Promise<CareerPathsState> {
 /** OWNER: career fit workstream (C). Top 3 roles with fit % and "why". */
 export default function CareerPaths() {
   const { refreshProfile } = useAuth();
+  const { t } = useTranslation('career');
   const [state, setState] = useState<CareerPathsState>({ status: 'loading' });
   const [choosingId, setChoosingId] = useState<string | null>(null);
   const [chooseError, setChooseError] = useState<{ roleId: string; message: string } | null>(null);
@@ -48,7 +50,7 @@ export default function CareerPaths() {
   const choose = useCallback(
     async (roleId: string) => {
       if (state.status !== 'ready') return;
-      const title = state.results.find((r) => r.role.id === roleId)?.role.title ?? 'This path';
+      const title = state.results.find((r) => r.role.id === roleId)?.role.title ?? t('card.fallbackTitle');
       setChooseError(null);
       setChoosingId(roleId);
       try {
@@ -69,7 +71,7 @@ export default function CareerPaths() {
         if (mounted.current) setChoosingId(null);
       }
     },
-    [state, refreshProfile],
+    [state, refreshProfile, t],
   );
 
   return (

@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, type DimensionValue } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { radius, spacing } from '@/theme/tokens';
@@ -12,6 +13,7 @@ function Block({ w, h, r = radius.sm }: { w: DimensionValue; h: number; r?: numb
 /** Pulsing placeholders shaped like the result cards. */
 export function CareerSkeleton({ count = 3 }: { count?: number }) {
   const { colors } = useTheme();
+  const { t } = useTranslation('career');
   const reduceMotion = useReducedMotion();
   const o = useSharedValue(1);
   useEffect(() => {
@@ -20,7 +22,7 @@ export function CareerSkeleton({ count = 3 }: { count?: number }) {
   const pulse = useAnimatedStyle(() => ({ opacity: o.value }));
 
   return (
-    <Animated.View style={[styles.wrap, pulse]} accessibilityLabel="Finding your best-fit careers" accessibilityRole="progressbar">
+    <Animated.View style={[styles.wrap, pulse]} accessibilityLabel={t('paths.loadingA11y')} accessibilityRole="progressbar">
       {Array.from({ length: count }, (_, i) => (
         <View key={i} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
           <View style={styles.row}>

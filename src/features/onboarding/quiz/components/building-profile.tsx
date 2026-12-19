@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
@@ -15,11 +16,13 @@ import { Text } from '@/components/ui/text';
 import { radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
-const MESSAGES = ['Reading your interests…', 'Matching your skills…', 'Weighing what matters to you…', 'Finding paths that fit…'];
+/** Rotating status lines: keys under onboarding:building.messages. */
+const MESSAGES = ['interests', 'skills', 'values', 'paths'] as const;
 
 /** Full-screen "Building your career profile…" state shown while answers are saved. */
 export function BuildingProfile({ name }: { name: string }) {
   const { colors } = useTheme();
+  const { t } = useTranslation('onboarding');
   const [index, setIndex] = useState(0);
   const sweep = useSharedValue(0);
 
@@ -36,16 +39,16 @@ export function BuildingProfile({ name }: { name: string }) {
   const first = name.trim().split(/\s+/)[0];
 
   return (
-    <View style={styles.wrap} accessibilityRole="progressbar" accessibilityLabel="Building your career profile" accessibilityLiveRegion="polite">
+    <View style={styles.wrap} accessibilityRole="progressbar" accessibilityLabel={t('building.a11y')} accessibilityLiveRegion="polite">
       <Animated.View entering={FadeIn.duration(400)}>
         <Logo size={84} />
       </Animated.View>
       <Animated.View entering={FadeInDown.delay(120).duration(420)} style={styles.texts}>
         <Text variant="title" center>
-          {first ? `Nice work, ${first}!` : 'Nice work!'}
+          {first ? t('building.niceWorkNamed', { name: first }) : t('building.niceWork')}
         </Text>
         <Text variant="heading" center>
-          Building your career profile…
+          {t('building.title')}
         </Text>
       </Animated.View>
       <View style={[styles.track, { backgroundColor: colors.surfaceAlt }]}>
@@ -54,7 +57,7 @@ export function BuildingProfile({ name }: { name: string }) {
       <View style={styles.messageBox}>
         <Animated.View key={index} entering={FadeInDown.duration(260)} exiting={FadeOut.duration(180)} style={styles.message}>
           <Text muted center>
-            {MESSAGES[index]}
+            {t(`building.messages.${MESSAGES[index]}`)}
           </Text>
         </Animated.View>
       </View>

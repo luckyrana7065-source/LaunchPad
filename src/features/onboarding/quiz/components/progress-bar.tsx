@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { radius } from '@/theme/tokens';
@@ -7,6 +8,7 @@ import { useTheme } from '@/theme/use-theme';
 /** Thin bar that eases to the new position whenever `current` changes. */
 export function ProgressBar({ current, total }: { current: number; total: number }) {
   const { colors } = useTheme();
+  const { t } = useTranslation('onboarding');
   const reduceMotion = useReducedMotion();
   const ratio = total > 0 ? Math.min(1, Math.max(0, current / total)) : 0;
   const progress = useSharedValue(ratio);
@@ -20,7 +22,7 @@ export function ProgressBar({ current, total }: { current: number; total: number
   return (
     <View
       accessibilityRole="progressbar"
-      accessibilityLabel={`Question ${current} of ${total}`}
+      accessibilityLabel={t('quiz.questionOf', { current, total })}
       accessibilityValue={{ min: 0, max: total, now: current }}
       style={[styles.track, { backgroundColor: colors.surfaceAlt }]}
     >

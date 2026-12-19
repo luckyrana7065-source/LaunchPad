@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n';
 import type { ColorTokens } from '@/theme/tokens';
 
 const LAKH = 100_000;
@@ -13,7 +14,7 @@ export function formatLpa(min: number | null, max: number | null): string | null
   const hi = max != null && max > 0 ? lakhs(max) : null;
   if (lo && hi) return lo === hi ? `₹${lo} LPA` : `₹${lo}–${hi} LPA`;
   if (lo) return `₹${lo}+ LPA`;
-  if (hi) return `Up to ₹${hi} LPA`;
+  if (hi) return i18n.t('career:salary.upTo', { max: hi });
   return null;
 }
 
@@ -29,19 +30,13 @@ export function humanizeSlug(slug: string): string {
     .join(' ');
 }
 
-const FAMILY_LABELS: Record<string, string> = {
-  software: 'Software',
-  data: 'Data',
-  ai: 'AI & ML',
-  design: 'Design',
-  business: 'Business',
-  marketing: 'Marketing',
-  finance: 'Finance',
-  product: 'Product',
-};
+/** Role families with a hand-written label (career:families.<id>); others fall back to humanizeSlug. */
+const FAMILIES = ['software', 'data', 'ai', 'design', 'business', 'marketing', 'finance', 'product'] as const;
+type Family = (typeof FAMILIES)[number];
+const isFamily = (f: string): f is Family => (FAMILIES as readonly string[]).includes(f);
 
 export function familyLabel(family: string): string {
-  return FAMILY_LABELS[family] ?? humanizeSlug(family);
+  return isFamily(family) ? i18n.t(`career:families.${family}`) : humanizeSlug(family);
 }
 
 /** Green for strong fits, brand for good, orange for stretch paths. */

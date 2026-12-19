@@ -31,7 +31,7 @@ export const workValueField = z.enum(ids(WORK_VALUES));
 export const educationLevelField = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]);
 export const resumeSourceField = z.enum(['upload', 'rough_notes', 'build_with_me', 'skip']);
 export const swipeValueField = z.union([z.literal(0), z.literal(1), z.literal(2)]);
-const cardIds = new Set(INTEREST_CARDS.map((c) => c.id));
+const cardIds = new Set<string>(INTEREST_CARDS.map((c) => c.id));
 
 /** Same characters the add_skill RPC accepts: letters, digits, space and + # . / & ( ) ' - */
 export const skillNameField = z

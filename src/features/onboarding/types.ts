@@ -9,72 +9,64 @@ export type RiasecLetter = (typeof RIASEC_LETTERS)[number];
 /** Each letter 0..1. */
 export type RiasecScores = Record<RiasecLetter, number>;
 
-export const RIASEC_NAMES: Record<RiasecLetter, { name: string; blurb: string }> = {
-  R: { name: 'Builder', blurb: 'Hands-on, practical, likes making and fixing things' },
-  I: { name: 'Thinker', blurb: 'Curious, analytical, likes solving problems' },
-  A: { name: 'Creator', blurb: 'Original, expressive, likes designing and imagining' },
-  S: { name: 'Helper', blurb: 'Supportive, social, likes teaching and helping people' },
-  E: { name: 'Persuader', blurb: 'Ambitious, energetic, likes leading and selling' },
-  C: { name: 'Organizer', blurb: 'Careful, structured, likes order and detail' },
-};
+// Type names and blurbs (Builder, Thinker, …) are translated: career:riasec.<letter>.
 
 /** 0 = dislike, 1 = like, 2 = love. */
 export type SwipeValue = 0 | 1 | 2;
 
-export type InterestCard = { id: string; letter: RiasecLetter; emoji: string; text: string };
+export const INTEREST_CARD_IDS = ['r1', 'r2', 'i1', 'i2', 'a1', 'a2', 's1', 's2', 'e1', 'e2', 'c1', 'c2'] as const;
+export type InterestCardId = (typeof INTEREST_CARD_IDS)[number];
 
-/** 12 activity cards, 2 per RIASEC type. Order is shuffled in the UI. */
+/** The activity text is translated at render time: onboarding:interests.cards.<id>. */
+export type InterestCard = { id: InterestCardId; letter: RiasecLetter; emoji: string };
+
+/** 12 activity cards, 2 per RIASEC type. Order is shuffled in the UI. Ids are stored in the database. */
 export const INTEREST_CARDS: InterestCard[] = [
-  { id: 'r1', letter: 'R', emoji: '🔧', text: 'Fix a broken gadget or set up a new device' },
-  { id: 'r2', letter: 'R', emoji: '🏗️', text: 'Build something physical, like a model or a robot' },
-  { id: 'i1', letter: 'I', emoji: '📊', text: 'Dig into data to find out why something happened' },
-  { id: 'i2', letter: 'I', emoji: '🧩', text: 'Solve a tricky logic puzzle or coding problem' },
-  { id: 'a1', letter: 'A', emoji: '🎨', text: 'Design a poster, logo or app screen' },
-  { id: 'a2', letter: 'A', emoji: '✍️', text: 'Write a story, video script or blog post' },
-  { id: 's1', letter: 'S', emoji: '🤝', text: 'Help a friend learn something new' },
-  { id: 's2', letter: 'S', emoji: '💬', text: 'Listen to someone’s problem and help them through it' },
-  { id: 'e1', letter: 'E', emoji: '🚀', text: 'Lead a team project and make the big decisions' },
-  { id: 'e2', letter: 'E', emoji: '💼', text: 'Pitch an idea and convince people to back it' },
-  { id: 'c1', letter: 'C', emoji: '🗂️', text: 'Organize a messy spreadsheet into a clean system' },
-  { id: 'c2', letter: 'C', emoji: '✅', text: 'Plan an event down to every detail and deadline' },
+  { id: 'r1', letter: 'R', emoji: '🔧' },
+  { id: 'r2', letter: 'R', emoji: '🏗️' },
+  { id: 'i1', letter: 'I', emoji: '📊' },
+  { id: 'i2', letter: 'I', emoji: '🧩' },
+  { id: 'a1', letter: 'A', emoji: '🎨' },
+  { id: 'a2', letter: 'A', emoji: '✍️' },
+  { id: 's1', letter: 'S', emoji: '🤝' },
+  { id: 's2', letter: 'S', emoji: '💬' },
+  { id: 'e1', letter: 'E', emoji: '🚀' },
+  { id: 'e2', letter: 'E', emoji: '💼' },
+  { id: 'c1', letter: 'C', emoji: '🗂️' },
+  { id: 'c2', letter: 'C', emoji: '✅' },
 ];
 
 // ---------- Onboarding answers ----------
+// Option labels are translated at render time (onboarding:options.*). Ids and levels are stored in the database.
 export const CURRENT_STATUSES = [
-  { id: 'school_student', label: 'School student' },
-  { id: 'college_student', label: 'College student' },
-  { id: 'recent_graduate', label: 'Recent graduate' },
-  { id: 'working_switching', label: 'Working, want to switch' },
-  { id: 'job_seeking', label: 'Not working, looking for a job' },
+  { id: 'school_student' },
+  { id: 'college_student' },
+  { id: 'recent_graduate' },
+  { id: 'working_switching' },
+  { id: 'job_seeking' },
 ] as const;
 export type CurrentStatus = (typeof CURRENT_STATUSES)[number]['id'];
 
-export const EDUCATION_LEVELS = [
-  { level: 1, label: 'School (10th / 12th)' },
-  { level: 2, label: 'Diploma' },
-  { level: 3, label: 'Bachelor’s degree' },
-  { level: 4, label: 'Master’s degree' },
-  { level: 5, label: 'Doctorate' },
-] as const;
+export const EDUCATION_LEVELS = [{ level: 1 }, { level: 2 }, { level: 3 }, { level: 4 }, { level: 5 }] as const;
 export type EducationLevel = 1 | 2 | 3 | 4 | 5;
 
 export const EXPERIENCE_LEVELS = [
-  { id: 'none', label: 'None yet', years: 0 },
-  { id: 'internship', label: 'Internship(s)', years: 0.25 },
-  { id: 'lt_1', label: 'Less than 1 year', years: 0.5 },
-  { id: 'y1_3', label: '1–3 years', years: 2 },
-  { id: 'y3_plus', label: '3+ years', years: 4 },
+  { id: 'none', years: 0 },
+  { id: 'internship', years: 0.25 },
+  { id: 'lt_1', years: 0.5 },
+  { id: 'y1_3', years: 2 },
+  { id: 'y3_plus', years: 4 },
 ] as const;
 export type ExperienceLevel = (typeof EXPERIENCE_LEVELS)[number]['id'];
 
 export const WORK_VALUES = [
-  { id: 'salary', label: 'High salary', emoji: '💰' },
-  { id: 'stability', label: 'Job stability', emoji: '🛡️' },
-  { id: 'creativity', label: 'Creativity', emoji: '🎨' },
-  { id: 'helping', label: 'Helping people', emoji: '🤝' },
-  { id: 'remote', label: 'Remote work', emoji: '🏠' },
-  { id: 'growth', label: 'Fast growth', emoji: '📈' },
-  { id: 'prestige', label: 'Prestige', emoji: '🏆' },
+  { id: 'salary', emoji: '💰' },
+  { id: 'stability', emoji: '🛡️' },
+  { id: 'creativity', emoji: '🎨' },
+  { id: 'helping', emoji: '🤝' },
+  { id: 'remote', emoji: '🏠' },
+  { id: 'growth', emoji: '📈' },
+  { id: 'prestige', emoji: '🏆' },
 ] as const;
 export type WorkValue = (typeof WORK_VALUES)[number]['id'];
 

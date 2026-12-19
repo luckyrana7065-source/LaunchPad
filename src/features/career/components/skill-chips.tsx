@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { radius, spacing } from '@/theme/tokens';
@@ -9,11 +10,12 @@ type Props = { names: string[]; variant: 'have' | 'learn' };
 /** Green filled chips for skills the user has, outlined chips for skills to learn. */
 export function SkillChips({ names, variant }: Props) {
   const { colors, dark } = useTheme();
+  const { t } = useTranslation('career');
   if (names.length === 0) return null;
   const have = variant === 'have';
   const haveBg = dark ? 'rgba(52,211,153,0.14)' : 'rgba(22,163,74,0.10)';
   return (
-    <View style={styles.wrap} accessibilityLabel={`${have ? 'Skills you have' : 'Skills to learn'}: ${names.join(', ')}`}>
+    <View style={styles.wrap} accessibilityLabel={t(have ? 'card.skillsHaveA11y' : 'card.skillsLearnA11y', { skills: names.join(', ') })}>
       {names.map((n) => (
         <View
           key={n}

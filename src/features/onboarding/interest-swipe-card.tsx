@@ -1,4 +1,5 @@
 import { useEffect, useImperativeHandle, type Ref } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
@@ -14,7 +15,7 @@ import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { Text } from '@/components/ui/text';
 import { radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { decideSwipe, SWIPE_DISTANCE_RATIO, SWIPE_LABELS } from './interest-deck-logic';
+import { decideSwipe, SWIPE_DISTANCE_RATIO } from './interest-deck-logic';
 import type { InterestCard, SwipeValue } from './types';
 
 export type SwipeCardHandle = { fling: (value: SwipeValue) => void };
@@ -43,6 +44,7 @@ type Props = {
 
 export function SwipeCard({ ref, card, position, width, reduceMotion, returningFrom, label, onDecided }: Props) {
   const { colors, dark } = useTheme();
+  const { t } = useTranslation('onboarding');
   const isTop = position === 0;
   const offscreenX = width * 1.5;
   const offscreenY = width * 1.8;
@@ -167,11 +169,11 @@ export function SwipeCard({ ref, card, position, width, reduceMotion, returningF
       accessibilityElementsHidden={!isTop}
       importantForAccessibility={isTop ? 'yes' : 'no-hide-descendants'}
       accessibilityLabel={label}
-      accessibilityHint="Swipe right if it sounds fun, left if not, up if you love it. Or use the buttons below."
+      accessibilityHint={t('deck.cardHint')}
       accessibilityActions={[
-        { name: 'like', label: SWIPE_LABELS[1].button },
-        { name: 'dislike', label: SWIPE_LABELS[0].button },
-        { name: 'love', label: SWIPE_LABELS[2].button },
+        { name: 'like', label: t('deck.choice.like.button') },
+        { name: 'dislike', label: t('deck.choice.nope.button') },
+        { name: 'love', label: t('deck.choice.love.button') },
       ]}
       onAccessibilityAction={(e) => {
         const v: SwipeValue | undefined = ({ like: 1, dislike: 0, love: 2 } as const)[e.nativeEvent.actionName as 'like'];
@@ -184,18 +186,18 @@ export function SwipeCard({ ref, card, position, width, reduceMotion, returningF
           {card.emoji}
         </Text>
         <Text variant="heading" center style={styles.activity}>
-          {card.text}
+          {t(`interests.cards.${card.id}`)}
         </Text>
       </View>
       <Text variant="caption" muted center>
-        Swipe right if it sounds fun
+        {t('deck.swipeHint')}
       </Text>
 
       {isTop ? (
         <>
-          <Stamp text={SWIPE_LABELS[1].stamp} color={like} style={[styles.stampLeft, likeStyle]} rotate="-14deg" />
-          <Stamp text={SWIPE_LABELS[0].stamp} color={nope} style={[styles.stampRight, nopeStyle]} rotate="14deg" />
-          <Stamp text={`${SWIPE_LABELS[2].stamp} ❤️`} color={love} style={[styles.stampBottom, loveStyle]} rotate="-6deg" />
+          <Stamp text={t('deck.choice.like.stamp')} color={like} style={[styles.stampLeft, likeStyle]} rotate="-14deg" />
+          <Stamp text={t('deck.choice.nope.stamp')} color={nope} style={[styles.stampRight, nopeStyle]} rotate="14deg" />
+          <Stamp text={t('deck.choice.love.stamp')} color={love} style={[styles.stampBottom, loveStyle]} rotate="-6deg" />
         </>
       ) : null}
     </Animated.View>
