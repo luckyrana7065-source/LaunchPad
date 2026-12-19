@@ -42,11 +42,24 @@ const resume = {
     },
     cta: 'Create my résumé',
   },
+  limitCard: {
+    title: 'Your {{limit}} free résumés are all in use',
+    body: 'To start a new one, delete a résumé you don’t need any more.',
+    pro: 'Pro ({{monthly}}/month or {{yearly}}/year) will let you keep up to {{proLimit}}.',
+    soon: 'Coming soon',
+    action: 'Delete an old résumé',
+  },
+  pickDelete: {
+    title: 'Which résumé can go?',
+    subtitle: 'Pick one to delete. We’ll check with you first.',
+    primaryHint: '★ Primary résumé. {{edited}}',
+  },
   rename: {
     title: 'Rename résumé',
     subtitle: 'Only you see this name, e.g. “Data analyst – Flipkart”.',
     label: 'Name',
     required: 'Please enter a name.',
+    tooLong: 'That’s a bit long. Keep it to {{max}} characters.',
     save: 'Save name',
   },
   card: {
@@ -96,7 +109,6 @@ const resume = {
     },
     heading: 'How do you want to start?',
     subheading: 'Pick whatever is easiest. You can edit everything afterwards.',
-    manage: 'Manage my résumés',
     options: {
       profile: {
         title: 'Start from my profile',
@@ -212,9 +224,22 @@ const resume = {
     sectionA11y: '{{title}}. {{summary}}',
     sectionDoneA11y: '{{title}}. {{summary}}. Complete',
     item: {
-      moveUp: 'Move {{label}} up',
-      moveDown: 'Move {{label}} down',
       remove: 'Remove {{label}}',
+    },
+    reorder: {
+      handleA11y: 'Reorder {{label}}. Position {{position}} of {{total}}',
+      handleHint: 'Hold and drag to move it, or use the Move up and Move down actions.',
+      moveUp: 'Move up',
+      moveDown: 'Move down',
+      moved: 'Moved {{label}} to position {{position}} of {{total}}',
+      atTop: 'Already at the top',
+      atBottom: 'Already at the bottom',
+    },
+    rename: {
+      a11y: 'Résumé name: {{title}}',
+      hint: 'Rename this résumé',
+      saved: 'Renamed ✓',
+      failed: 'We couldn’t save the new name, so it’s back to “{{title}}”. Please try again.',
     },
     add: {
       max: 'That’s the max ({{limit}})',
@@ -368,7 +393,6 @@ const resume = {
     placeholder: 'Won 1st place in college hackathon (120 teams)',
     add: 'Add achievement',
     item: 'Achievement {{n}}',
-    moveUp: 'Move achievement {{n}} up',
     remove: 'Remove achievement {{n}}',
   },
   languages: {
@@ -376,7 +400,6 @@ const resume = {
     placeholder: 'Hindi (native)',
     add: 'Add language',
     item: 'Language {{n}}',
-    moveUp: 'Move language {{n}} up',
     remove: 'Remove language {{n}}',
   },
   bullets: {
@@ -384,7 +407,7 @@ const resume = {
     firstPlaceholder: 'Start with an action verb and add a number if you can: “Built…”, “Grew…”, “Cut…”.',
     nextPlaceholder: 'Another thing you did or achieved',
     a11y: 'Bullet {{n}} of {{total}}',
-    moveUp: 'Move bullet {{n}} up',
+    item: 'Bullet {{n}}',
     remove: 'Remove bullet {{n}}',
     replaceWarning: '✏️ Replace {{placeholders}} with your real number. Don’t guess: recruiters may ask.',
     add: 'Add bullet',
@@ -444,7 +467,7 @@ const resume = {
     },
   },
   errors: {
-    limit: 'You can keep {{limit}} résumés on the free plan. Delete one or upgrade to Pro.',
+    limit: 'You can keep {{limit}} résumés on the free plan. Delete an old one to make room. Pro ({{monthly}}/month or {{yearly}}/year) will let you keep up to {{proLimit}}. It’s coming soon.',
     validation: 'Some of your résumé details are too long or in the wrong format. Please check and try again.',
     notFound: 'We couldn’t find that résumé. It may have been deleted.',
   },

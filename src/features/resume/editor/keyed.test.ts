@@ -33,4 +33,14 @@ describe('keyedReducer', () => {
     });
     expect(s.keys.languages).toHaveLength(2);
   });
+
+  it('moves keys with a multi-place drag, so each card keeps its identity', () => {
+    let s = initEditorState({ ...EMPTY_RESUME, achievements: ['a', 'b', 'c', 'd'] });
+    const [a, b, c, d] = s.keys.achievements;
+    s = keyedReducer(s, { type: 'moveString', section: 'achievements', from: 0, to: 3 });
+    expect(s.keys.achievements).toEqual([b, c, d, a]);
+    expect(s.content.achievements).toEqual(['b', 'c', 'd', 'a']);
+    const same = keyedReducer(s, { type: 'moveString', section: 'achievements', from: 2, to: 2 });
+    expect(same).toBe(s);
+  });
 });

@@ -11,6 +11,7 @@ import { useTheme } from '@/theme/use-theme';
 import { AddButton } from '../add-button';
 import { useEditor } from '../editor-context';
 import { Field } from '../fields';
+import { SortableList } from '../drag/sortable';
 import { ItemShell } from '../item-shell';
 
 /** Chips are 36pt tall (20pt label + 2 × 8pt padding); hitSlop brings the touch target to 44pt. */
@@ -123,18 +124,18 @@ export function SkillsSection({ groups }: { groups: ResumeSkillGroup[] }) {
           </View>
         </Animated.View>
       ) : null}
-      {groups.map((g, i) => (
-        <ItemShell
-          key={keys.skills[i] ?? i}
-          label={g.label || t('skills.fallback', { n: i + 1 })}
-          index={i}
-          count={groups.length}
-          onMove={(to) => dispatch({ type: 'moveItem', section: 'skills', from: i, to })}
-          onRemove={() => dispatch({ type: 'removeItem', section: 'skills', index: i })}
-        >
-          <GroupEditor group={g} index={i} />
-        </ItemShell>
-      ))}
+      <SortableList count={groups.length} onMove={(from, to) => dispatch({ type: 'moveItem', section: 'skills', from, to })}>
+        {groups.map((g, i) => (
+          <ItemShell
+            key={keys.skills[i] ?? i}
+            label={g.label || t('skills.fallback', { n: i + 1 })}
+            index={i}
+            onRemove={() => dispatch({ type: 'removeItem', section: 'skills', index: i })}
+          >
+            <GroupEditor group={g} index={i} />
+          </ItemShell>
+        ))}
+      </SortableList>
       <AddButton label={t('skills.addGroup')} count={groups.length} limit={LIMITS.skillGroups} onPress={() => dispatch({ type: 'addItem', section: 'skills' })} />
     </View>
   );

@@ -54,7 +54,7 @@ Goal: résumé → match → tailor → apply → track feels effortless and tru
 - **DPDP basics.** ✅ Done: consent screen after sign-in (18+, recorded and versioned), draft privacy notice and terms in the app, "Download my data", existing full deletion. Owner to-do in `docs/privacy.md`.
 - **AI feedback loop.** ✅ Built: every AI answer can be rated in the app (👍/👎, reasons, opt-in examples, "used it" signals), and a weekly job drafts better instructions for the weakest feature and opens a pull request only if the evals show no drop. Owner setup in the guide. Guide: `docs/ai-feedback-loop.md`.
 
-### 2.2 Résumé builder and ATS
+### 2.2 Résumé builder and ATS ✅ Done (2026-12-19; owner redeploys Edge Functions)
 - **Year-only dates.** Allow "2022–2025" when the user doesn't know months. Today such dates are dropped, and most Indian freshers write years only.
 - Compute and save the ATS score when a résumé is created, so the list never shows "ATS –".
 - Fix tips that do the work: one tap adds a keyword, fills a placeholder or adds a link.

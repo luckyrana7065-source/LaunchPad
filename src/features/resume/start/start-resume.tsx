@@ -6,7 +6,6 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useAuth } from '@/auth/auth-provider';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
@@ -14,10 +13,11 @@ import { motion, spacing } from '@/theme/tokens';
 import type { AiMeta } from '@contracts/ai-feedback';
 import type { FeedbackTarget } from '@/features/ai-feedback/api';
 import { AiError, structureResume } from '../ai-client';
-import { canCreateResume, createResume, DEFAULT_TITLE, resumeLimitMessage, TITLE_MAX, toFriendlyResumeError, validateContent } from '../api';
+import { canCreateResume, createResume, DEFAULT_TITLE, isResumeLimitError, TITLE_MAX, toFriendlyResumeError, validateContent } from '../api';
 import { computeAtsScore } from '../ats-score';
 import { AiWorking } from '../components/ai-working';
 import { Page } from '../components/page';
+import { ResumeLimitCard } from '../components/resume-limit-card';
 import { prefillFromProfile } from '../prefill';
 import { loadOnboarding, loadProfilePrefill, loadRoleTitle, loadTargetKeywords } from '../sources';
 import { PdfPickError } from './pdf-file';
@@ -117,6 +117,13 @@ export function StartResume() {
 
   const fail = (back: Step, err: unknown, again: () => void) => {
     haptic.error();
+    // At the limit the card below explains it and offers the way out, so no banner too.
+    if (isResumeLimitError(err)) {
+      setCanCreate(false);
+      setError(null);
+      setRetry(null);
+      return setStep('choose');
+    }
     const friendly = err instanceof AiError || err instanceof PdfPickError ? null : toFriendlyResumeError(err);
     const retryable = err instanceof AiError ? err.retryable : err instanceof PdfPickError ? true : !!friendly?.retryable;
     setError(friendly ? friendly.message : (err as Error).message);
@@ -210,14 +217,7 @@ export function StartResume() {
             <Text muted>{t('start.subheading')}</Text>
           </Animated.View>
           <ErrorBanner message={error} onRetry={retry ?? undefined} />
-          {!canCreate ? (
-            <Animated.View entering={FadeInDown.duration(motion.base)}>
-              <Card padding="md">
-                <Text variant="label">{resumeLimitMessage()}</Text>
-                <Button title={t('start.manage')} variant="secondary" onPress={() => router.replace('/(app)/resume')} />
-              </Card>
-            </Animated.View>
-          ) : null}
+          {!canCreate ? <ResumeLimitCard onDelete={() => router.replace({ pathname: '/(app)/resume', params: { pick: 'delete' } })} /> : null}
           <View style={styles.cards}>
             <StartOptionCard
               index={0}

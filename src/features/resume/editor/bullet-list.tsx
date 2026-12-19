@@ -7,6 +7,7 @@ import { fontFamily, maxFontScale, minTouch, motion, radius, spacing, typography
 import { useTheme } from '@/theme/use-theme';
 import { PillButton } from '../components/pill-button';
 import { findPlaceholders } from '../placeholders';
+import { DragHandle, SortableList, SortableRow } from './drag/sortable';
 import { useEditor } from './editor-context';
 import { ImprovePanel } from './improve-panel';
 import { IconBtn } from './item-shell';
@@ -43,7 +44,7 @@ function BulletInput({ section, index, bullet, total, value }: { section: Bullet
   );
 }
 
-/** Editable bullet points with reorder, placeholder warnings and "✨ Improve". */
+/** Editable bullet points with drag to reorder, placeholder warnings and "✨ Improve". */
 export function BulletList({ section, index, title, company, bullets }: Props) {
   const { colors } = useTheme();
   const { dispatch, ai } = useEditor();
@@ -56,30 +57,32 @@ export function BulletList({ section, index, title, company, bullets }: Props) {
       <Text variant="label" muted>
         {t('bullets.label', { used: bullets.length, max: LIMITS.bulletsPerItem })}
       </Text>
-      {bullets.map((b, i) => {
-        const placeholders = findPlaceholders(b);
-        return (
-          <View key={i} style={styles.bulletWrap}>
-            <View style={[styles.bullet, { borderColor: placeholders.length ? colors.warning : colors.border, backgroundColor: colors.background }]}>
-              <Text style={styles.dot} muted importantForAccessibility="no" accessibilityElementsHidden>
-                {'•'}
-              </Text>
-              <BulletInput section={section} index={index} bullet={i} total={bullets.length} value={b} />
-              <View style={styles.tools}>
-                <IconBtn icon="arrow-up" label={t('bullets.moveUp', { n: i + 1 })} disabled={i === 0} onPress={() => dispatch({ type: 'moveBullet', section, index, from: i, to: i - 1 })} />
-                <IconBtn icon="close" label={t('bullets.remove', { n: i + 1 })} onPress={() => dispatch({ type: 'removeBullet', section, index, bullet: i })} />
-              </View>
-            </View>
-            {placeholders.length ? (
-              <Animated.View entering={FadeIn.duration(motion.base)} style={[styles.warning, { backgroundColor: colors.warningSoft }]} accessibilityLiveRegion="polite">
-                <Text variant="caption" color={colors.warning}>
-                  {t('bullets.replaceWarning', { placeholders: placeholders.join(', ') })}
+      <SortableList count={bullets.length} gap={spacing.sm} onMove={(from, to) => dispatch({ type: 'moveBullet', section, index, from, to })}>
+        {bullets.map((b, i) => {
+          const placeholders = findPlaceholders(b);
+          return (
+            <SortableRow key={i} index={i} liftColor={colors.surfaceAlt} style={styles.bulletWrap}>
+              <View style={[styles.bullet, { borderColor: placeholders.length ? colors.warning : colors.border, backgroundColor: colors.background }]}>
+                <Text style={styles.dot} muted importantForAccessibility="no" accessibilityElementsHidden>
+                  {'•'}
                 </Text>
-              </Animated.View>
-            ) : null}
-          </View>
-        );
-      })}
+                <BulletInput section={section} index={index} bullet={i} total={bullets.length} value={b} />
+                <View style={styles.tools}>
+                  <DragHandle label={b.trim() ? b.trim().slice(0, 40) : t('bullets.item', { n: i + 1 })} />
+                  <IconBtn icon="close" label={t('bullets.remove', { n: i + 1 })} onPress={() => dispatch({ type: 'removeBullet', section, index, bullet: i })} />
+                </View>
+              </View>
+              {placeholders.length ? (
+                <Animated.View entering={FadeIn.duration(motion.base)} style={[styles.warning, { backgroundColor: colors.warningSoft }]} accessibilityLiveRegion="polite">
+                  <Text variant="caption" color={colors.warning}>
+                    {t('bullets.replaceWarning', { placeholders: placeholders.join(', ') })}
+                  </Text>
+                </Animated.View>
+              ) : null}
+            </SortableRow>
+          );
+        })}
+      </SortableList>
       <View style={styles.actions}>
         <PillButton
           label={t('bullets.add')}
