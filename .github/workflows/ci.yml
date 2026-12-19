@@ -65,7 +65,7 @@ jobs:
           deno-version: v2.x
       - name: Typecheck every function
         working-directory: supabase/functions
-        run: deno check $(ls -d */ | grep -v '^_' | sed 's#/$#/index.ts#') _shared/claude.ts _shared/contracts/*.ts
+        run: deno check $(ls -d */ | grep -v '^_' | sed 's#/$#/index.ts#') _shared/claude.ts _shared/contracts/*.ts _tools/prompt-improver/main.ts
       - name: Deno unit tests (*.deno.test.ts)
         working-directory: supabase/functions
         run: deno test --allow-env --permit-no-files $(find . -name '*.deno.test.ts')

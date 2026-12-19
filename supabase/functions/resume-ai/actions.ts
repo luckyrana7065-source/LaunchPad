@@ -33,11 +33,14 @@ export type PreparedCall = {
   run: (ctx?: { userId?: string }) => Promise<ResumeAiResponse>;
 };
 
+/** Only the evals and the weekly prompt improver pass this: a candidate system prompt to test. */
+export type PrepareOptions = { system?: string };
+
 /**
  * Validates everything that can be checked without the model.
  * Throws HttpError 400 / 413 / 422 before any quota is spent.
  */
-export function prepareResumeAi(req: ResumeAiRequest): PreparedCall {
+export function prepareResumeAi(req: ResumeAiRequest, opts: PrepareOptions = {}): PreparedCall {
   const feature = FEATURE_BY_ACTION[req.action];
   const settings = CALL_SETTINGS[req.action];
 
@@ -50,10 +53,11 @@ export function prepareResumeAi(req: ResumeAiRequest): PreparedCall {
         feature,
         inputSize,
         run: async (ctx): Promise<StructureResponse> => {
-          const meta = newAiMeta(STRUCTURE_SYSTEM);
+          const system = opts.system ?? STRUCTURE_SYSTEM;
+          const meta = newAiMeta(system);
           const out = await claudeJson({
             callId: meta.callId,
-            system: STRUCTURE_SYSTEM,
+            system,
             content: structureContent(source, targetRoleTitle),
             schema: StructureOutputSchema,
             feature,
@@ -74,10 +78,11 @@ export function prepareResumeAi(req: ResumeAiRequest): PreparedCall {
         feature,
         inputSize: { bullets: bullets.length, chars: bullets.reduce((n, b) => n + b.length, 0) },
         run: async (ctx): Promise<RewriteBulletsResponse> => {
-          const meta = newAiMeta(REWRITE_SYSTEM);
+          const system = opts.system ?? REWRITE_SYSTEM;
+          const meta = newAiMeta(system);
           const out = await claudeJson({
             callId: meta.callId,
-            system: REWRITE_SYSTEM,
+            system,
             content: rewriteContent(bullets, context),
             schema: RewriteOutputSchema,
             feature,
@@ -104,10 +109,11 @@ export function prepareResumeAi(req: ResumeAiRequest): PreparedCall {
         feature,
         inputSize: { chars: JSON.stringify(resume).length },
         run: async (ctx): Promise<WriteSummaryResponse> => {
-          const meta = newAiMeta(SUMMARY_SYSTEM);
+          const system = opts.system ?? SUMMARY_SYSTEM;
+          const meta = newAiMeta(system);
           const out = await claudeJson({
             callId: meta.callId,
-            system: SUMMARY_SYSTEM,
+            system,
             content: summaryContent(resume, targetRoleTitle, jobKeywords),
             schema: SummaryOutputSchema,
             feature,
