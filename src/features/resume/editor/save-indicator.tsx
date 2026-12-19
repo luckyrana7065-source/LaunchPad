@@ -9,7 +9,7 @@ import { iconSize, minTouch, motion, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import type { SaveStatus } from './use-autosave';
 
-/** "Saved ✓" / "Saving…" / "Not saved – retry" in the header. Changes are announced politely. */
+/** "Saved" (with a tick icon) / "Saving…" / "Not saved – retry" in the header. Changes are announced politely. */
 export function SaveIndicator({ status, onRetry }: { status: SaveStatus; onRetry: () => void }) {
   const { colors } = useTheme();
   const { t } = useTranslation(['resume', 'common']);
