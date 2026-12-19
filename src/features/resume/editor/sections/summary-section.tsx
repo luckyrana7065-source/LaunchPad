@@ -13,6 +13,7 @@ import { PlaceholderText } from '../../components/placeholder-text';
 import { findPlaceholders } from '../../placeholders';
 import { useEditor } from '../editor-context';
 import { Field } from '../fields';
+import { useFocusTarget } from '../use-focus-target';
 
 /** Headline (target job title) plus the 2–3 sentence summary with "✨ Write it for me". */
 export function SummarySection({ content }: { content: ResumeContent }) {
@@ -22,6 +23,7 @@ export function SummarySection({ content }: { content: ResumeContent }) {
   const s = ai.summary;
   const placeholders = findPlaceholders(content.summary);
   const tint = { backgroundColor: colors.primarySoft };
+  const summaryRef = useFocusTarget({ section: 'summary' });
 
   return (
     <View style={styles.wrap}>
@@ -34,6 +36,7 @@ export function SummarySection({ content }: { content: ResumeContent }) {
         hint={t('summary.headlineHint')}
       />
       <Field
+        inputRef={summaryRef}
         label={t('summary.summary')}
         value={content.summary}
         onChangeText={(value) => dispatch({ type: 'setText', field: 'summary', value })}

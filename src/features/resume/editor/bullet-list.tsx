@@ -11,6 +11,7 @@ import { useEditor } from './editor-context';
 import { ImprovePanel } from './improve-panel';
 import { IconBtn } from './item-shell';
 import type { BulletSection } from './reducer';
+import { useFocusTarget } from './use-focus-target';
 
 type Props = {
   section: BulletSection;
@@ -19,6 +20,28 @@ type Props = {
   company?: string;
   bullets: string[];
 };
+
+/** One bullet's text. An ATS "Fill in" fix can focus it with the placeholder selected. */
+function BulletInput({ section, index, bullet, total, value }: { section: BulletSection; index: number; bullet: number; total: number; value: string }) {
+  const { colors } = useTheme();
+  const { dispatch } = useEditor();
+  const { t } = useTranslation('resume');
+  const ref = useFocusTarget({ section, index, bullet });
+  return (
+    <TextInput
+      ref={ref}
+      value={value}
+      onChangeText={(v) => dispatch({ type: 'setBullet', section, index, bullet, value: v })}
+      multiline
+      maxLength={LIMITS.bullet}
+      placeholder={bullet === 0 ? t('bullets.firstPlaceholder') : t('bullets.nextPlaceholder')}
+      placeholderTextColor={colors.textMuted}
+      maxFontSizeMultiplier={maxFontScale}
+      accessibilityLabel={t('bullets.a11y', { n: bullet + 1, total })}
+      style={[styles.input, { color: colors.text, fontFamily }]}
+    />
+  );
+}
 
 /** Editable bullet points with reorder, placeholder warnings and "✨ Improve". */
 export function BulletList({ section, index, title, company, bullets }: Props) {
@@ -41,17 +64,7 @@ export function BulletList({ section, index, title, company, bullets }: Props) {
               <Text style={styles.dot} muted importantForAccessibility="no" accessibilityElementsHidden>
                 {'•'}
               </Text>
-              <TextInput
-                value={b}
-                onChangeText={(value) => dispatch({ type: 'setBullet', section, index, bullet: i, value })}
-                multiline
-                maxLength={LIMITS.bullet}
-                placeholder={i === 0 ? t('bullets.firstPlaceholder') : t('bullets.nextPlaceholder')}
-                placeholderTextColor={colors.textMuted}
-                maxFontSizeMultiplier={maxFontScale}
-                accessibilityLabel={t('bullets.a11y', { n: i + 1, total: bullets.length })}
-                style={[styles.input, { color: colors.text, fontFamily }]}
-              />
+              <BulletInput section={section} index={index} bullet={i} total={bullets.length} value={b} />
               <View style={styles.tools}>
                 <IconBtn icon="arrow-up" label={t('bullets.moveUp', { n: i + 1 })} disabled={i === 0} onPress={() => dispatch({ type: 'moveBullet', section, index, from: i, to: i - 1 })} />
                 <IconBtn icon="close" label={t('bullets.remove', { n: i + 1 })} onPress={() => dispatch({ type: 'removeBullet', section, index, bullet: i })} />

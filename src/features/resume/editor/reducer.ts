@@ -61,7 +61,11 @@ export type EditorAction =
   | { type: 'moveBullet'; section: BulletSection; index: number; from: number; to: number }
   | { type: 'addSkill'; group: number; value: string }
   | { type: 'removeSkill'; group: number; skill: number }
-  | { type: 'addKeywords'; keywords: string[] };
+  | { type: 'addKeywords'; keywords: string[] }
+  /** A new skills group holding these skills (ones already on the résumé are skipped). */
+  | { type: 'addSkillGroup'; label: string; items: string[] }
+  /** Adds a contact link, filling an empty link row first. A link already listed is not added twice. */
+  | { type: 'addLink'; label: string; url: string };
 
 export function newItem<S extends ItemSection>(section: S): ItemMap[S] {
   const items: { [K in ItemSection]: ItemMap[K] } = {
@@ -163,6 +167,12 @@ function sameSkill(a: string, b: string): boolean {
 
 function hasSkill(c: ResumeContent, value: string): boolean {
   return c.skills.some((g) => g.items.some((s) => sameSkill(s, value)));
+}
+
+/** "https://www.github.com/asha/" and "github.com/asha" are the same link. */
+function sameUrl(a: string, b: string): boolean {
+  const norm = (u: string) => u.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/+$/, '');
+  return norm(a) === norm(b);
 }
 
 export function editorReducer(c: ResumeContent, action: EditorAction): ResumeContent {
@@ -279,6 +289,31 @@ export function editorReducer(c: ResumeContent, action: EditorAction): ResumeCon
         next = editorReducer(next, { type: 'addSkill', group: g, value: kw });
       }
       return next;
+    }
+
+    case 'addSkillGroup': {
+      if (c.skills.length >= LIMITS.skillGroups) return c;
+      const items: string[] = [];
+      for (const raw of action.items) {
+        const value = raw.trim().slice(0, 60);
+        if (!value || hasSkill(c, value) || items.some((s) => sameSkill(s, value)) || items.length >= LIMITS.skillsPerGroup) continue;
+        items.push(value);
+      }
+      if (items.length === 0 && action.items.length > 0) return c;
+      return { ...c, skills: [...c.skills, { label: action.label.trim().slice(0, 40), items }] };
+    }
+
+    case 'addLink': {
+      const url = action.url.trim().slice(0, LIMITS.textMedium);
+      const label = action.label.trim().slice(0, 40);
+      const links = c.contact.links;
+      if (!url || links.some((l) => l.url.trim() && sameUrl(l.url, url))) return c;
+      const empty = links.findIndex((l) => !l.url.trim());
+      if (empty === -1 && links.length >= LIMITS.links) return c;
+      const next = links.slice();
+      if (empty === -1) next.push({ label, url });
+      else next[empty] = { label, url };
+      return { ...c, contact: { ...c.contact, links: next } };
     }
   }
 }

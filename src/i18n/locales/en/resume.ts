@@ -71,6 +71,7 @@ const resume = {
   },
   score: {
     notCalculatedA11y: 'ATS score not calculated yet',
+    scoringA11y: 'Working out the ATS score',
     none: 'ATS –',
     value: 'ATS {{score}}',
     a11y: 'ATS score {{score}} out of 100, {{level}}',

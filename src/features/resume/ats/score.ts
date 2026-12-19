@@ -17,6 +17,7 @@ import {
   weakPhrase,
   wordCount,
 } from './rules';
+import { canAddLink, findGaps, suggestLinkKind } from './fixes';
 import { ATS_READY_SCORE, type AtsCheck, type AtsFixAction, type AtsOptions, type AtsReport } from './types';
 
 /**
@@ -223,10 +224,12 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
   );
   const links = c.links.filter((l) => l.url.trim().length > 4);
   checks.push(
-    makeCheck('contact.links', links.length > 0 ? 1 : 0, () => i18n.t('ats:checks.contact.links.tip'), {
-      kind: 'edit_section',
-      section: 'contact',
-    }),
+    makeCheck(
+      'contact.links',
+      links.length > 0 ? 1 : 0,
+      () => i18n.t('ats:checks.contact.links.tip'),
+      canAddLink(resume) ? { kind: 'add_link', suggested: suggestLinkKind(resume) } : { kind: 'edit_section', section: 'contact' },
+    ),
   );
 
   // ---------------------------------------------------------------- sections
@@ -366,19 +369,21 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
       emptySection,
     ),
   );
-  checks.push(
-    bulletCheck(
-      'bullets.metrics',
-      items,
-      isQuantified,
-      (failing, total, example) =>
-        total === 1
-          ? i18n.t('ats:checks.bullets.metrics.tipSingle', { example })
-          : i18n.t('ats:checks.bullets.metrics.tip', { count: failing, total, example }),
-      noBullets,
-      emptySection,
-    ),
+  const metrics = bulletCheck(
+    'bullets.metrics',
+    items,
+    isQuantified,
+    (failing, total, example) =>
+      total === 1
+        ? i18n.t('ats:checks.bullets.metrics.tipSingle', { example })
+        : i18n.t('ats:checks.bullets.metrics.tip', { count: failing, total, example }),
+    noBullets,
+    emptySection,
   );
+  // A "[number]" the AI left is where the result goes: filling it in is the fix, not another rewrite.
+  const gaps = findGaps(resume);
+  const bulletGap = gaps.find((g) => g.fix.field.section === 'experience' || g.fix.field.section === 'projects');
+  checks.push(metrics.fix && bulletGap ? { ...metrics, fix: bulletGap.fix } : metrics);
   const [minBW, maxBW] = ATS_LIMITS.bulletWords;
   checks.push(
     bulletCheck(
@@ -557,7 +562,7 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
   const total = checks.reduce((s, ch) => s + ch.points, 0);
   const score = Math.max(0, Math.min(100, Math.round(total)));
   const grade: AtsReport['grade'] = score >= ATS_READY_SCORE ? 'ats_ready' : score >= 70 ? 'good' : 'needs_work';
-  return { score, grade, checks, matchedKeywords, missingKeywords, version: 1 };
+  return { score, grade, checks, matchedKeywords, missingKeywords, gaps, version: 1 };
 }
 
 function firstClicheFix(items: Item[]): AtsFixAction | null {
