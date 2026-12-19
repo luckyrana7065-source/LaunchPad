@@ -114,5 +114,6 @@ const styles = StyleSheet.create({
   link: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
   linkLabel: { width: 110 },
   linkUrl: { flex: 1, minWidth: 0 },
-  remove: { paddingTop: 24 },
+  // Label (20) + gap (4), then centre the 36pt button on the 44pt input.
+  remove: { paddingTop: spacing.xl + spacing.xs },
 });

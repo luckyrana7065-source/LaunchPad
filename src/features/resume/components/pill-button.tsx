@@ -3,19 +3,24 @@ import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
-import { radius, spacing } from '@/theme/tokens';
+import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
+
+type Size = 'sm' | 'md' | 'lg';
+
+/** Visual heights; hitSlop tops each one up to the 44pt touch target. */
+const HEIGHT: Record<Size, number> = { sm: 36, md: 40, lg: 56 };
 
 type Props = {
   label: string;
   onPress: () => void;
   icon?: keyof typeof Ionicons.glyphMap;
-  /** Shown before the label instead of an icon, e.g. "✨". */
+  /** Shown before the label instead of an icon, e.g. "✨". Decorative. */
   emoji?: string;
   tone?: 'soft' | 'ghost' | 'danger' | 'solid' | 'accent';
-  size?: 'sm' | 'md' | 'lg';
+  size?: Size;
   block?: boolean;
   disabled?: boolean;
   loading?: boolean;
@@ -39,19 +44,19 @@ export function PillButton({
   accessibilityHint,
   testID,
 }: Props) {
-  const { colors, dark } = useTheme();
+  const { colors } = useTheme();
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const inactive = disabled || loading;
 
-  const palette = {
+  const look = {
     soft: { bg: colors.primarySoft, fg: colors.primary, border: 'transparent' },
     ghost: { bg: 'transparent', fg: colors.primary, border: colors.border },
     danger: { bg: colors.dangerSoft, fg: colors.danger, border: 'transparent' },
     solid: { bg: colors.primary, fg: colors.primaryText, border: 'transparent' },
-    accent: { bg: dark ? '#3B2412' : '#FFF1E8', fg: dark ? colors.accent : '#C2410C', border: 'transparent' },
+    accent: { bg: colors.accentSoft, fg: colors.accentText, border: 'transparent' },
   }[tone];
-  const pad = size === 'sm' ? styles.sm : size === 'lg' ? styles.lg : styles.md;
+  const height = HEIGHT[size];
 
   return (
     <AnimatedPressable
@@ -61,31 +66,31 @@ export function PillButton({
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       disabled={inactive}
-      hitSlop={size === 'sm' ? 6 : 2}
-      onPressIn={() => scale.set(withSpring(0.95, { damping: 15, stiffness: 400 }))}
-      onPressOut={() => scale.set(withSpring(1, { damping: 15, stiffness: 400 }))}
+      hitSlop={Math.max(0, (minTouch - height) / 2)}
+      onPressIn={() => scale.set(withSpring(0.95, motion.pressSpring))}
+      onPressOut={() => scale.set(withSpring(1, motion.pressSpring))}
       onPress={() => {
         haptic.tap();
         onPress();
       }}
       style={[
         styles.base,
-        pad,
+        { minHeight: height, paddingHorizontal: size === 'lg' ? spacing.xl : size === 'md' ? spacing.lg : spacing.md },
         block && styles.block,
-        { backgroundColor: palette.bg, borderColor: palette.border, opacity: disabled ? 0.45 : 1 },
+        { backgroundColor: look.bg, borderColor: look.border, opacity: disabled ? 0.45 : 1 },
         animated,
       ]}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={palette.fg} />
+        <ActivityIndicator size="small" color={look.fg} />
       ) : emoji ? (
-        <Text style={styles.emoji} importantForAccessibility="no" accessibilityElementsHidden>
+        <Text variant="bodySmall" importantForAccessibility="no" accessibilityElementsHidden>
           {emoji}
         </Text>
       ) : icon ? (
-        <Ionicons name={icon} size={size === 'sm' ? 14 : 17} color={palette.fg} />
+        <Ionicons name={icon} size={size === 'lg' ? iconSize.md : iconSize.sm} color={look.fg} />
       ) : null}
-      <Text variant="label" color={palette.fg} style={size === 'sm' ? styles.smText : size === 'lg' ? styles.lgText : undefined}>
+      <Text variant={size === 'lg' ? 'button' : 'label'} color={look.fg} style={styles.label}>
         {label}
       </Text>
     </AnimatedPressable>
@@ -93,12 +98,7 @@ export function PillButton({
 }
 
 const styles = StyleSheet.create({
-  base: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: radius.pill, borderWidth: 1, alignSelf: 'flex-start' },
+  base: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, borderRadius: radius.pill, borderWidth: 1, alignSelf: 'flex-start', paddingVertical: spacing.xs },
   block: { alignSelf: 'stretch' },
-  sm: { paddingHorizontal: spacing.md, minHeight: 32 },
-  md: { paddingHorizontal: spacing.lg, minHeight: 40 },
-  lg: { paddingHorizontal: spacing.xl, minHeight: 52 },
-  smText: { fontSize: 13 },
-  lgText: { fontSize: 16 },
-  emoji: { fontSize: 14, lineHeight: 18 },
+  label: { flexShrink: 1, textAlign: 'center' },
 });

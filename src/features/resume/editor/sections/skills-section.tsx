@@ -6,18 +6,21 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn, ZoomOut, LinearTransition } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
-import { radius, spacing } from '@/theme/tokens';
+import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { AddButton } from '../add-button';
 import { useEditor } from '../editor-context';
 import { Field } from '../fields';
 import { ItemShell } from '../item-shell';
 
+/** Chips are 36pt tall (20pt label + 2 × 8pt padding); hitSlop brings the touch target to 44pt. */
+const CHIP_SLOP = (minTouch - 36) / 2;
+
 function SkillChip({ label, onRemove }: { label: string; onRemove: () => void }) {
   const { colors } = useTheme();
   const { t } = useTranslation('resume');
   return (
-    <Animated.View entering={ZoomIn.duration(160)} exiting={ZoomOut.duration(120)} layout={LinearTransition}>
+    <Animated.View entering={ZoomIn.duration(motion.fast)} exiting={ZoomOut.duration(motion.fast)} layout={LinearTransition.duration(motion.base)}>
       <Pressable
         onPress={() => {
           haptic.tap();
@@ -25,12 +28,13 @@ function SkillChip({ label, onRemove }: { label: string; onRemove: () => void })
         }}
         accessibilityRole="button"
         accessibilityLabel={t('skills.removeA11y', { skill: label })}
-        style={[styles.chip, { backgroundColor: colors.primarySoft }]}
+        hitSlop={CHIP_SLOP}
+        style={({ pressed }) => [styles.chip, { backgroundColor: colors.primarySoft, opacity: pressed ? 0.7 : 1 }]}
       >
-        <Text variant="caption" color={colors.primary} style={styles.chipText}>
+        <Text variant="label" color={colors.primary}>
           {label}
         </Text>
-        <Ionicons name="close" size={13} color={colors.primary} />
+        <Ionicons name="close" size={iconSize.sm} color={colors.primary} />
       </Pressable>
     </Animated.View>
   );
@@ -75,8 +79,8 @@ function GroupEditor({ group, index }: { group: ResumeSkillGroup; index: number 
         onSubmitEditing={add}
         right={
           draft.trim() ? (
-            <Pressable onPress={add} accessibilityRole="button" accessibilityLabel={t('skills.addSkillA11y')} hitSlop={8}>
-              <Ionicons name="add-circle" size={26} color={colors.primary} />
+            <Pressable onPress={add} accessibilityRole="button" accessibilityLabel={t('skills.addSkillA11y')} hitSlop={(minTouch - iconSize.lg) / 2}>
+              <Ionicons name="add-circle" size={iconSize.lg} color={colors.primary} />
             </Pressable>
           ) : null
         }
@@ -92,7 +96,7 @@ export function SkillsSection({ groups }: { groups: ResumeSkillGroup[] }) {
   return (
     <View style={styles.wrap}>
       {missingKeywords.length ? (
-        <Animated.View entering={FadeIn} style={[styles.suggest, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
+        <Animated.View entering={FadeIn.duration(motion.base)} style={[styles.suggest, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
           <Text variant="label">{t('skills.suggestTitle')}</Text>
           <Text variant="caption" muted>
             {t('skills.suggestBody')}
@@ -107,10 +111,11 @@ export function SkillsSection({ groups }: { groups: ResumeSkillGroup[] }) {
                 }}
                 accessibilityRole="button"
                 accessibilityLabel={t('skills.suggestA11y', { skill: k })}
-                style={[styles.chip, styles.suggestChip, { borderColor: colors.primary }]}
+                hitSlop={CHIP_SLOP}
+                style={({ pressed }) => [styles.chip, styles.suggestChip, { borderColor: colors.primary, opacity: pressed ? 0.7 : 1 }]}
               >
-                <Ionicons name="add" size={13} color={colors.primary} />
-                <Text variant="caption" color={colors.primary} style={styles.chipText}>
+                <Ionicons name="add" size={iconSize.sm} color={colors.primary} />
+                <Text variant="label" color={colors.primary}>
                   {k}
                 </Text>
               </Pressable>
@@ -138,8 +143,7 @@ export function SkillsSection({ groups }: { groups: ResumeSkillGroup[] }) {
 const styles = StyleSheet.create({
   wrap: { gap: spacing.md },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill },
-  chipText: { fontWeight: '600' },
+  chip: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.pill },
   suggest: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, borderWidth: 1 },
   suggestChip: { borderWidth: 1, borderStyle: 'dashed' },
 });

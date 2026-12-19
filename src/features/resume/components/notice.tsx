@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
+import { announce } from '@/components/ui/announce';
 import { Text } from '@/components/ui/text';
-import { radius, spacing } from '@/theme/tokens';
+import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 export type NoticeValue = { id: number; text: string };
@@ -18,18 +19,21 @@ export function useNotice(ms = 2600) {
   return { notice, show: (text: string) => setNotice({ id: Date.now(), text }) };
 }
 
-/** A small floating pill near the top of the screen. */
+/** A small floating pill near the top of the screen. Screen readers hear it politely. */
 export function Notice({ notice }: { notice: NoticeValue | null }) {
   const { colors } = useTheme();
+  useEffect(() => {
+    // Android reads the live region; iOS needs an explicit announcement.
+    announce(notice?.text);
+  }, [notice]);
   if (!notice) return null;
   return (
     <Animated.View
       key={notice.id}
-      entering={FadeInUp.springify().damping(18)}
-      exiting={FadeOutUp.duration(200)}
+      entering={FadeInUp.springify().damping(motion.spring.damping).stiffness(motion.spring.stiffness)}
+      exiting={FadeOutUp.duration(motion.base)}
       style={[styles.pill, { backgroundColor: colors.text }]}
       accessibilityLiveRegion="polite"
-      accessibilityRole="alert"
       pointerEvents="none"
     >
       <Text variant="label" color={colors.background}>
@@ -44,14 +48,14 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: spacing.md,
     alignSelf: 'center',
+    maxWidth: '90%',
     paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm + 2,
+    paddingVertical: spacing.md,
     borderRadius: radius.pill,
     zIndex: 10,
-    shadowColor: '#000',
     shadowOpacity: 0.15,
-    shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 },
+    shadowRadius: spacing.md,
+    shadowOffset: { width: 0, height: spacing.xs },
     elevation: 4,
   },
 });

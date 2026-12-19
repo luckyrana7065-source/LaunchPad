@@ -2,10 +2,11 @@ import type { ResumeRow } from '@contracts/resume.ts';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/button';
-import { Text } from '@/components/ui/text';
-import { spacing } from '@/theme/tokens';
+import { ErrorState } from '@/components/ui/error-state';
+import { Skeleton, SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
+import { minTouch, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { getResume, toFriendlyResumeError } from '../api';
 import { Page } from '../components/page';
@@ -16,16 +17,42 @@ function param(v: string | string[] | undefined): string | null {
   return s && s.trim() ? s : null;
 }
 
+/** Placeholder shaped like the editor: tabs, the ATS panel and a few collapsed section cards. */
+function EditorSkeleton({ label }: { label: string }) {
+  const { colors } = useTheme();
+  return (
+    <Skeleton label={label} testID="resume-editor-loading">
+      <SkeletonBlock height={minTouch} />
+      <View style={[styles.card, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+        <View style={styles.row}>
+          <SkeletonBlock width={64} height={64} round />
+          <View style={styles.flex}>
+            <SkeletonText lines={2} />
+          </View>
+        </View>
+      </View>
+      {[0, 1, 2, 3].map((i) => (
+        <View key={i} style={[styles.card, styles.row, { borderColor: colors.border, backgroundColor: colors.surface }]}>
+          <SkeletonBlock width={40} height={40} />
+          <View style={styles.flex}>
+            <SkeletonText lines={2} />
+          </View>
+        </View>
+      ))}
+    </Skeleton>
+  );
+}
+
 /** Route screen: loads the résumé, then hands it to the editor. `?jobId=` tailors the ATS check to a job. */
 export function ResumeEditorScreen() {
   const params = useLocalSearchParams<{ id: string; jobId?: string }>();
   const id = param(params.id);
   const jobId = param(params.jobId);
-  const { colors } = useTheme();
   const { t } = useTranslation(['resume', 'common']);
   const [row, setRow] = useState<ResumeRow | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [retrying, setRetrying] = useState(false);
 
   useEffect(() => {
     if (!id) return;
@@ -39,6 +66,9 @@ export function ResumeEditorScreen() {
       })
       .catch((err: unknown) => {
         if (active) setError(toFriendlyResumeError(err).message);
+      })
+      .finally(() => {
+        if (active) setRetrying(false);
       });
     return () => {
       active = false;
@@ -50,26 +80,34 @@ export function ResumeEditorScreen() {
   const message = !id ? t('editor.notFound') : error;
   return (
     <Page title={t('editor.title')}>
-      <View style={styles.center}>
-        {message ? (
-          <>
-            <Text variant="heading" center>
-              {t('editor.openError')}
-            </Text>
-            <Text muted center>
-              {message}
-            </Text>
-            {id ? <Button title={t('common:actions.retry')} variant="secondary" onPress={() => setAttempt((a) => a + 1)} /> : null}
-            <Button title={t('editor.backToList')} variant="ghost" onPress={() => router.replace('/(app)/resume')} />
-          </>
-        ) : (
-          <ActivityIndicator color={colors.primary} accessibilityLabel={t('editor.loadingA11y')} />
-        )}
-      </View>
+      {message ? (
+        <View style={styles.error}>
+          <ErrorState
+            title={t('editor.openError')}
+            message={message}
+            onRetry={
+              id
+                ? () => {
+                    setRetrying(true);
+                    setAttempt((a) => a + 1);
+                  }
+                : undefined
+            }
+            retrying={retrying}
+            testID="resume-editor-error"
+          />
+          <Button title={t('editor.backToList')} variant="ghost" onPress={() => router.replace('/(app)/resume')} />
+        </View>
+      ) : (
+        <EditorSkeleton label={t('editor.loadingA11y')} />
+      )}
     </Page>
   );
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.xxxl },
+  error: { gap: spacing.sm },
+  card: { borderWidth: 1.5, borderRadius: radius.lg, padding: spacing.lg },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  flex: { flex: 1 },
 });

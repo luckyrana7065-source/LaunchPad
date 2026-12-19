@@ -4,11 +4,14 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
-import { maxContentWidth, radius, spacing } from '@/theme/tokens';
+import { maxContentWidth, minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 export type EditorTab = 'edit' | 'score' | 'preview';
 const TABS: readonly EditorTab[] = ['edit', 'score', 'preview'];
+
+/** Inset between the track and the sliding thumb. */
+const INSET = spacing.xs;
 
 /** Segmented control with a sliding thumb. */
 export function EditorTabs({ value, onChange, score }: { value: EditorTab; onChange: (t: EditorTab) => void; score: number | null }) {
@@ -16,9 +19,9 @@ export function EditorTabs({ value, onChange, score }: { value: EditorTab; onCha
   const { t } = useTranslation('resume');
   const [width, setWidth] = useState(0);
   const index = TABS.indexOf(value);
-  const segment = width / TABS.length;
+  const segment = Math.max(0, width - INSET * 2) / TABS.length;
   const thumb = useAnimatedStyle(
-    () => ({ width: segment - 4, transform: [{ translateX: withSpring(index * segment + 2, { damping: 20, stiffness: 220 }) }] }),
+    () => ({ width: segment, transform: [{ translateX: withSpring(INSET + index * segment, motion.spring) }] }),
     [index, segment],
   );
   return (
@@ -47,7 +50,7 @@ export function EditorTabs({ value, onChange, score }: { value: EditorTab; onCha
               accessibilityLabel={a11y}
               testID={`tab-${id}`}
             >
-              <Text variant="label" color={active ? colors.text : colors.textMuted}>
+              <Text variant="label" center color={active ? colors.text : colors.textMuted}>
                 {label}
               </Text>
             </Pressable>
@@ -60,7 +63,8 @@ export function EditorTabs({ value, onChange, score }: { value: EditorTab; onCha
 
 const styles = StyleSheet.create({
   outer: { paddingHorizontal: spacing.xl, paddingBottom: spacing.sm, width: '100%', maxWidth: maxContentWidth + 120 + spacing.xl * 2, alignSelf: 'center' },
-  track: { flexDirection: 'row', borderRadius: radius.md, padding: 2, height: 40 },
-  thumb: { position: 'absolute', top: 2, bottom: 2, left: 0, borderRadius: radius.md - 2, shadowColor: '#000', shadowOpacity: 0.08, shadowRadius: 4, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
-  tab: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  // A minimum, not a fixed height: labels wrap at large text sizes.
+  track: { flexDirection: 'row', borderRadius: radius.md, padding: INSET, minHeight: minTouch + INSET * 2 },
+  thumb: { position: 'absolute', top: INSET, bottom: INSET, left: 0, borderRadius: radius.sm, shadowOpacity: 0.08, shadowRadius: spacing.xs, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs, minHeight: minTouch },
 });

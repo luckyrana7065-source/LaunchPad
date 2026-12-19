@@ -5,10 +5,13 @@ import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native
 import Animated, { FadeInDown, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
-import { fontFamily, radius, spacing } from '@/theme/tokens';
+import { fontFamily, maxFontScale, minTouch, motion, radius, spacing, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 export const MIN_ROUGH_CHARS = 20;
+
+/** 20pt label + 2 × 8pt padding; hitSlop tops it up to the 44pt target. */
+const CHIP_HEIGHT = 36;
 
 /** Tap-to-add chips. Label and starter text live in resume:rough.chips.<id>. */
 const PROMPTS = [
@@ -32,7 +35,7 @@ export function RoughNotesForm({ value, onChange }: Props) {
   const tooShort = value.trim().length < MIN_ROUGH_CHARS;
   const nearLimit = count > MAX_ROUGH_TEXT_CHARS * 0.9;
   const borderColor = focused ? colors.primary : colors.border;
-  const border = useAnimatedStyle(() => ({ borderColor: withTiming(borderColor, { duration: 160 }) }), [borderColor]);
+  const border = useAnimatedStyle(() => ({ borderColor: withTiming(borderColor, { duration: motion.fast }) }), [borderColor]);
 
   const addPrompt = (starter: string) => {
     haptic.tap();
@@ -44,14 +47,15 @@ export function RoughNotesForm({ value, onChange }: Props) {
     <View style={styles.wrap}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
         {PROMPTS.map((p, i) => (
-          <Animated.View key={p.id} entering={FadeInDown.delay(40 * i).duration(300)}>
+          <Animated.View key={p.id} entering={FadeInDown.delay(motion.stagger * i).duration(motion.base)}>
             <Pressable
               onPress={() => addPrompt(t(`rough.chips.${p.id}.starter`))}
               accessibilityRole="button"
               accessibilityLabel={t('rough.chipA11y', { topic: t(`rough.chips.${p.id}.label`) })}
+              hitSlop={(minTouch - CHIP_HEIGHT) / 2}
               style={({ pressed }) => [styles.chip, { backgroundColor: pressed ? colors.primarySoft : colors.surface, borderColor: colors.border }]}
             >
-              <Text variant="caption" style={styles.chipText}>
+              <Text variant="label">
                 {p.emoji} {t(`rough.chips.${p.id}.label`)}
               </Text>
             </Pressable>
@@ -66,6 +70,7 @@ export function RoughNotesForm({ value, onChange }: Props) {
           textAlignVertical="top"
           placeholder={t('rough.placeholder')}
           placeholderTextColor={colors.textMuted}
+          maxFontSizeMultiplier={maxFontScale}
           maxLength={MAX_ROUGH_TEXT_CHARS}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
@@ -82,7 +87,7 @@ export function RoughNotesForm({ value, onChange }: Props) {
         </Text>
         <Text
           variant="caption"
-          color={nearLimit ? colors.accent : colors.textMuted}
+          color={nearLimit ? colors.warning : colors.textMuted}
           accessibilityLabel={t('rough.counterA11y', { used: count, max: MAX_ROUGH_TEXT_CHARS })}
         >
           {t('rough.counter', { used: count.toLocaleString('en-IN'), max: MAX_ROUGH_TEXT_CHARS.toLocaleString('en-IN') })}
@@ -94,11 +99,10 @@ export function RoughNotesForm({ value, onChange }: Props) {
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.md },
-  chips: { gap: spacing.sm, paddingVertical: 2 },
-  chip: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.pill, borderWidth: 1 },
-  chipText: { fontWeight: '600' },
+  chips: { gap: spacing.sm, paddingVertical: spacing.xs },
+  chip: { minHeight: CHIP_HEIGHT, justifyContent: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.pill, borderWidth: 1 },
   box: { borderWidth: 1.5, borderRadius: radius.lg, padding: spacing.lg },
-  input: { minHeight: 260, fontSize: 16, lineHeight: 23, outlineStyle: 'none' } as object,
+  input: { minHeight: 260, fontSize: typography.body.fontSize, lineHeight: typography.body.lineHeight, outlineStyle: 'none' } as object,
   meta: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
   flex: { flex: 1 },
 });

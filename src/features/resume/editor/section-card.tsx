@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-nativ
 import Animated, { FadeIn, LinearTransition, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
-import { radius, spacing } from '@/theme/tokens';
+import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 type Props = {
@@ -26,10 +26,10 @@ export function SectionCard({ title, emoji, summary, done, open, onToggle, onLay
   const { colors } = useTheme();
   const { t } = useTranslation('resume');
   const rotation = open ? 90 : 0;
-  const chevron = useAnimatedStyle(() => ({ transform: [{ rotate: withTiming(`${rotation}deg`, { duration: 180 }) }] }), [rotation]);
+  const chevron = useAnimatedStyle(() => ({ transform: [{ rotate: withTiming(`${rotation}deg`, { duration: motion.fast }) }] }), [rotation]);
   return (
     <Animated.View
-      layout={LinearTransition.duration(220)}
+      layout={LinearTransition.duration(motion.base)}
       onLayout={(e: LayoutChangeEvent) => onLayout?.(e.nativeEvent.layout.y)}
       style={[styles.card, { backgroundColor: colors.surface, borderColor: open ? colors.primary : colors.border }]}
     >
@@ -45,27 +45,27 @@ export function SectionCard({ title, emoji, summary, done, open, onToggle, onLay
         testID={testID}
       >
         <View style={[styles.emoji, { backgroundColor: done ? colors.primarySoft : colors.surfaceAlt }]}>
-          <Text style={styles.emojiText} importantForAccessibility="no" accessibilityElementsHidden>
+          <Text variant="heading" importantForAccessibility="no" accessibilityElementsHidden>
             {emoji}
           </Text>
         </View>
         <View style={styles.titles}>
-          <Text variant="label" style={styles.title}>
+          <Text variant="button">
             {title}
           </Text>
           {!open ? (
-            <Text variant="caption" muted numberOfLines={1}>
+            <Text variant="caption" muted numberOfLines={2}>
               {summary}
             </Text>
           ) : null}
         </View>
-        {done ? <Ionicons name="checkmark-circle" size={20} color={colors.success} /> : null}
+        {done ? <Ionicons name="checkmark-circle" size={iconSize.md} color={colors.success} /> : null}
         <Animated.View style={chevron}>
-          <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
+          <Ionicons name="chevron-forward" size={iconSize.md} color={colors.textMuted} />
         </Animated.View>
       </Pressable>
       {open ? (
-        <Animated.View entering={FadeIn.duration(220)} style={styles.body}>
+        <Animated.View entering={FadeIn.duration(motion.base)} style={styles.body}>
           {children}
         </Animated.View>
       ) : null}
@@ -75,10 +75,8 @@ export function SectionCard({ title, emoji, summary, done, open, onToggle, onLay
 
 const styles = StyleSheet.create({
   card: { borderRadius: radius.lg, borderWidth: 1.5, overflow: 'hidden' },
-  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg },
+  header: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, minHeight: minTouch },
   emoji: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
-  emojiText: { fontSize: 20, lineHeight: 26 },
-  titles: { flex: 1, gap: 1 },
-  title: { fontSize: 16 },
+  titles: { flex: 1 },
   body: { paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.md },
 });

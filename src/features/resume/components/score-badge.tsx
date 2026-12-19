@@ -5,13 +5,21 @@ import { radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { ATS_READY_SCORE } from '../ats';
 
-/** Small "ATS 82" pill: green when ATS-ready, amber when good, red-ish when it needs work. */
+/** Below this an ATS score "needs work"; from here to ATS_READY_SCORE it is "good". */
+const GOOD_SCORE = 70;
+
+/** Translation key for the score's level: ready / good / needs work. */
+export function scoreLevelKey(score: number) {
+  return score >= ATS_READY_SCORE ? 'score.levels.ready' : score >= GOOD_SCORE ? 'score.levels.good' : 'score.levels.needsWork';
+}
+
+/** Small "ATS 82" pill: green when ATS-ready, orange when good, red when it needs work. */
 export function ScoreBadge({ score }: { score: number | null }) {
-  const { colors, dark } = useTheme();
+  const { colors } = useTheme();
   const { t } = useTranslation('resume');
   if (score === null) {
     return (
-      <View style={[styles.pill, { backgroundColor: colors.surfaceAlt }]} accessibilityLabel={t('score.notCalculatedA11y')}>
+      <View style={[styles.pill, { backgroundColor: colors.surfaceAlt }]} accessible accessibilityLabel={t('score.notCalculatedA11y')}>
         <Text variant="caption" muted>
           {t('score.none')}
         </Text>
@@ -20,14 +28,13 @@ export function ScoreBadge({ score }: { score: number | null }) {
   }
   const tone =
     score >= ATS_READY_SCORE
-      ? { bg: dark ? '#052e1a' : '#DCFCE7', fg: colors.success }
-      : score >= 70
-        ? { bg: dark ? '#3B2412' : '#FFF1E8', fg: dark ? colors.accent : '#C2410C' }
+      ? { bg: colors.successSoft, fg: colors.success }
+      : score >= GOOD_SCORE
+        ? { bg: colors.accentSoft, fg: colors.accentText }
         : { bg: colors.dangerSoft, fg: colors.danger };
-  const level = t(score >= ATS_READY_SCORE ? 'score.levels.ready' : score >= 70 ? 'score.levels.good' : 'score.levels.needsWork');
   return (
-    <View style={[styles.pill, { backgroundColor: tone.bg }]} accessibilityLabel={t('score.a11y', { score, level })}>
-      <Text variant="caption" color={tone.fg} style={styles.text}>
+    <View style={[styles.pill, { backgroundColor: tone.bg }]} accessible accessibilityLabel={t('score.a11y', { score, level: t(scoreLevelKey(score)) })}>
+      <Text variant="label" color={tone.fg}>
         {t('score.value', { score })}
       </Text>
     </View>
@@ -35,6 +42,5 @@ export function ScoreBadge({ score }: { score: number | null }) {
 }
 
 const styles = StyleSheet.create({
-  pill: { paddingHorizontal: spacing.sm + 2, paddingVertical: 3, borderRadius: radius.pill, alignSelf: 'flex-start' },
-  text: { fontWeight: '700' },
+  pill: { paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.pill, alignSelf: 'flex-start' },
 });

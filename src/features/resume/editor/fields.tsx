@@ -4,7 +4,7 @@ import { StyleSheet, Switch, TextInput, View, type TextInputProps } from 'react-
 import Animated, { FadeIn, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
-import { fontFamily, radius, spacing } from '@/theme/tokens';
+import { fontFamily, maxFontScale, minTouch, motion, radius, spacing, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { formatMonth, isValidMonth, parseMonthInput } from '../month';
 
@@ -24,10 +24,10 @@ export function Field({ label, value, onChangeText, error, hint, counter, right,
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
   const borderColor = error ? colors.danger : focused ? colors.primary : colors.border;
-  const border = useAnimatedStyle(() => ({ borderColor: withTiming(borderColor, { duration: 150 }) }), [borderColor]);
+  const border = useAnimatedStyle(() => ({ borderColor: withTiming(borderColor, { duration: motion.fast }) }), [borderColor]);
   return (
     <View style={styles.field}>
-      <Text variant="caption" muted style={styles.label}>
+      <Text variant="label" muted>
         {label}
       </Text>
       <Animated.View style={[styles.box, { backgroundColor: colors.background }, border]}>
@@ -38,6 +38,7 @@ export function Field({ label, value, onChangeText, error, hint, counter, right,
           maxLength={maxLength}
           textAlignVertical={multiline ? 'top' : 'center'}
           placeholderTextColor={colors.textMuted}
+          maxFontSizeMultiplier={maxFontScale}
           accessibilityLabel={label}
           accessibilityHint={typeof hint === 'string' ? hint : undefined}
           onFocus={(e) => {
@@ -56,7 +57,7 @@ export function Field({ label, value, onChangeText, error, hint, counter, right,
       {error || hint || (counter && maxLength) ? (
         <View style={styles.below}>
           {error ? (
-            <Animated.View entering={FadeIn.duration(150)} style={styles.flex}>
+            <Animated.View entering={FadeIn.duration(motion.fast)} style={styles.flex}>
               <Text variant="caption" color={colors.danger} accessibilityLiveRegion="polite">
                 {error}
               </Text>
@@ -73,7 +74,7 @@ export function Field({ label, value, onChangeText, error, hint, counter, right,
             </View>
           )}
           {counter && maxLength ? (
-            <Text variant="caption" color={value.length > maxLength * 0.9 ? colors.accent : colors.textMuted}>
+            <Text variant="caption" color={value.length > maxLength * 0.9 ? colors.warning : colors.textMuted}>
               {`${value.length}/${maxLength}`}
             </Text>
           ) : null}
@@ -176,14 +177,13 @@ export function Row({ children }: { children: ReactNode }) {
 }
 
 const styles = StyleSheet.create({
-  field: { gap: 4 },
-  label: { fontWeight: '600' },
+  field: { gap: spacing.xs },
   box: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderRadius: radius.md, paddingHorizontal: spacing.md, overflow: 'hidden' },
-  input: { flex: 1, minWidth: 0, minHeight: 44, fontSize: 15, paddingVertical: spacing.sm, outlineStyle: 'none' } as object,
-  multiline: { minHeight: 96, lineHeight: 21 },
+  input: { flex: 1, minWidth: 0, minHeight: minTouch, fontSize: typography.body.fontSize, paddingVertical: spacing.sm, outlineStyle: 'none' } as object,
+  multiline: { minHeight: 96, lineHeight: typography.body.lineHeight },
   below: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
   flex: { flex: 1 },
-  toggle: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: 2 },
+  toggle: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: minTouch },
   row: { flexDirection: 'row', gap: spacing.md, flexWrap: 'wrap' },
   cell: { flexGrow: 1, flexBasis: 140 },
 });

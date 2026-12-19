@@ -14,8 +14,9 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+import { announce } from '@/components/ui/announce';
 import { Text } from '@/components/ui/text';
-import { palette, radius, spacing } from '@/theme/tokens';
+import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 type Props = {
@@ -26,8 +27,9 @@ type Props = {
 };
 
 /**
- * Friendly waiting state for 10–30 s AI calls: a breathing sparkle, a progress
- * bar that never quite finishes until the work does, and rotating status lines.
+ * Friendly waiting state for 10–30 s AI calls: a breathing sparkle on the brand
+ * gradient, a progress bar that never quite finishes until the work does, and
+ * rotating status lines. Loops stay still when Reduce Motion is on.
  */
 export function AiWorking({ title, steps, expectedMs = 25_000 }: Props) {
   const { colors } = useTheme();
@@ -44,13 +46,13 @@ export function AiWorking({ title, steps, expectedMs = 25_000 }: Props) {
     pulse.set(
       withRepeat(
         withSequence(
-          withTiming(1.12, { duration: 900, easing: Easing.inOut(Easing.quad) }),
-          withTiming(1, { duration: 900, easing: Easing.inOut(Easing.quad) }),
+          withTiming(1.12, { duration: motion.loop * 0.75, easing: Easing.inOut(Easing.quad) }),
+          withTiming(1, { duration: motion.loop * 0.75, easing: Easing.inOut(Easing.quad) }),
         ),
         -1,
       ),
     );
-    spin.set(withRepeat(withTiming(360, { duration: 6000, easing: Easing.linear }), -1));
+    spin.set(withRepeat(withTiming(360, { duration: motion.loop * 5, easing: Easing.linear }), -1));
   }, [expectedMs, progress, pulse, reduceMotion, spin]);
 
   useEffect(() => {
@@ -59,34 +61,42 @@ export function AiWorking({ title, steps, expectedMs = 25_000 }: Props) {
     return () => clearInterval(id);
   }, [expectedMs, steps.length]);
 
+  // Android reads the live region below; iOS needs each new status line announced.
+  useEffect(() => {
+    announce(steps[step]);
+  }, [step, steps]);
+
   const orb = useAnimatedStyle(() => ({ transform: [{ scale: pulse.value }, { rotate: `${spin.value}deg` }] }));
   const bar = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
 
   return (
-    <Animated.View entering={FadeIn.duration(300)} style={styles.wrap} accessibilityLiveRegion="polite" accessibilityLabel={t('aiWorking.a11y', { title, step: steps[step] ?? '' })}>
-      <Animated.View style={orb}>
-        <LinearGradient
-          colors={[palette.indigo600, palette.indigo400, palette.orange400]}
-          start={{ x: 0, y: 0 }}
-          end={{ x: 1, y: 1 }}
-          style={styles.orb}
-        >
-          <Text style={styles.sparkle}>{'✨'}</Text>
+    <Animated.View
+      entering={FadeIn.duration(motion.slow)}
+      style={styles.wrap}
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLiveRegion="polite"
+      accessibilityState={{ busy: true }}
+      accessibilityLabel={t('aiWorking.a11y', { title, step: steps[step] ?? '' })}
+    >
+      <Animated.View style={orb} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+        <LinearGradient colors={colors.heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.orb}>
+          <Text variant="metric">{'✨'}</Text>
         </LinearGradient>
       </Animated.View>
-      <Text variant="title" center>
+      <Text variant="title" center accessibilityRole="header">
         {title}
       </Text>
       <View style={styles.stepBox}>
-        <Animated.View key={step} entering={FadeInDown.duration(350)} exiting={FadeOutUp.duration(250)}>
+        <Animated.View key={step} entering={FadeInDown.duration(motion.slow)} exiting={FadeOutUp.duration(motion.fast)}>
           <Text muted center>
             {steps[step]}
           </Text>
         </Animated.View>
       </View>
-      <View style={[styles.track, { backgroundColor: colors.surfaceAlt }]} accessibilityRole="progressbar">
+      <View style={[styles.track, { backgroundColor: colors.surfaceAlt }]}>
         <Animated.View style={[styles.fill, bar]}>
-          <LinearGradient colors={[palette.indigo500, palette.orange400]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
+          <LinearGradient colors={colors.heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={StyleSheet.absoluteFill} />
         </Animated.View>
       </View>
       <Text variant="caption" muted center>
@@ -98,9 +108,8 @@ export function AiWorking({ title, steps, expectedMs = 25_000 }: Props) {
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: spacing.lg, paddingVertical: spacing.xxxl },
-  orb: { width: 96, height: 96, borderRadius: 48, alignItems: 'center', justifyContent: 'center' },
-  sparkle: { fontSize: 40, lineHeight: 48 },
-  stepBox: { minHeight: 48, justifyContent: 'center', alignSelf: 'stretch' },
-  track: { alignSelf: 'stretch', height: 8, borderRadius: radius.pill, overflow: 'hidden' },
+  orb: { width: 96, height: 96, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  stepBox: { minHeight: spacing.xxxl, justifyContent: 'center', alignSelf: 'stretch' },
+  track: { alignSelf: 'stretch', height: spacing.sm, borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill, overflow: 'hidden' },
 });

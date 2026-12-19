@@ -9,6 +9,7 @@ const resume = {
     newA11y: 'New résumé',
     createNew: 'Create a new résumé',
     loadError: 'Couldn’t load your résumés',
+    loadingA11y: 'Loading your résumés',
     count_one: '{{count}} résumé. Tap one to edit, or ••• for more.',
     count_other: '{{count}} résumés. Tap one to edit, or ••• for more.',
     menu: {
@@ -180,6 +181,7 @@ const resume = {
       skills: 'skills',
     },
     checkTitle: '👀 A few things to check',
+    statA11y: '{{n}} {{label}}',
   },
   editor: {
     title: 'Résumé',
