@@ -41,6 +41,8 @@ export const ResumeAiRequestSchema = z.discriminatedUnion('action', [
     resume: z.unknown(), // validated server-side against ResumeContentSchema
     targetRoleTitle: z.string().max(120).optional(),
     jobKeywords: z.array(z.string().max(60)).max(30).optional(),
+    /** Answer as Server-Sent Events (SummaryStreamEvent) instead of one JSON body. Older servers ignore it. */
+    stream: z.boolean().optional(),
   }),
 ]);
 export type ResumeAiRequest = z.infer<typeof ResumeAiRequestSchema>;
@@ -57,6 +59,19 @@ export type RewriteBulletsResponse = {
   meta?: AiMeta;
 };
 export type WriteSummaryResponse = { summary: string; meta?: AiMeta };
+
+/**
+ * write_summary with stream: true answers `text/event-stream` with these events, in order:
+ * one `meta`, any number of `delta` (append `text`), then exactly one `done` (the cleaned summary,
+ * which replaces the streamed text) or `error`. Each `data:` line is JSON. Requests that fail
+ * before the stream opens (auth, validation, quota) get the usual JSON error and status instead.
+ */
+export type SummaryStreamEvent =
+  | { event: 'meta'; data: AiMeta }
+  | { event: 'delta'; data: { text: string } }
+  | { event: 'done'; data: { summary: string } }
+  | { event: 'error'; data: { error: AiErrorCode; error_id?: string } };
+export const SUMMARY_STREAM_CONTENT_TYPE = 'text/event-stream';
 
 // ---- job-from-screenshot ----------------------------------------------------
 

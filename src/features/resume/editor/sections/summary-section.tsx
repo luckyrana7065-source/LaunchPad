@@ -1,7 +1,8 @@
 import { LIMITS, type ResumeContent } from '@contracts/resume.ts';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeOut, LinearTransition, useReducedMotion } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
 import { resumeExampleText } from '@/features/ai-feedback/examples';
 import { FeedbackBar } from '@/features/ai-feedback/feedback-bar';
@@ -53,23 +54,51 @@ export function SummarySection({ content }: { content: ResumeContent }) {
         emoji="✨"
         tone="accent"
         size="sm"
-        loading={s.status === 'loading'}
+        loading={s.status === 'loading' || s.status === 'streaming'}
         onPress={() => ai.startSummary(content)}
         accessibilityHint={t('summary.writeHint')}
         testID="write-summary"
       />
-      {s.status === 'loading' ? (
+      {s.status === 'loading' || s.status === 'streaming' ? (
+        // One panel from the first request to the last word, so nothing jumps when the text starts.
         <Animated.View
           entering={FadeInDown.duration(motion.base)}
           exiting={FadeOut.duration(motion.fast)}
-          style={[styles.panel, tint, styles.loading]}
-          accessible
-          accessibilityRole="progressbar"
-          accessibilityState={{ busy: true }}
-          accessibilityLiveRegion="polite"
+          layout={LinearTransition.duration(motion.fast)}
+          style={[styles.panel, tint]}
+          testID="summary-writing"
         >
-          <ActivityIndicator color={colors.primary} />
-          <Text style={styles.flex}>{t('summary.loading')}</Text>
+          {/* Screen readers hear "writing" once, not every word: the text has a fixed label and no live region. */}
+          <View
+            accessible
+            accessibilityRole="progressbar"
+            accessibilityState={{ busy: true }}
+            accessibilityLabel={s.status === 'loading' ? t('summary.loading') : t('summary.writing')}
+            accessibilityLiveRegion={s.status === 'loading' ? 'polite' : 'none'}
+          >
+            {s.status === 'loading' ? (
+              <View style={styles.loading}>
+                <ActivityIndicator color={colors.primary} />
+                <Text style={styles.flex}>{t('summary.loading')}</Text>
+              </View>
+            ) : (
+              <Text>
+                {s.text}
+                <StreamCursor />
+              </Text>
+            )}
+          </View>
+          <View style={styles.actions}>
+            <PillButton
+              label={t('summary.stop')}
+              icon="stop-circle-outline"
+              tone="ghost"
+              size="sm"
+              onPress={ai.stopSummary}
+              accessibilityHint={t('summary.stopHint')}
+              testID="summary-stop"
+            />
+          </View>
         </Animated.View>
       ) : null}
       {s.status === 'error' ? (
@@ -116,6 +145,31 @@ export function SummarySection({ content }: { content: ResumeContent }) {
   );
 }
 
+/**
+ * A soft block at the end of text that is still being written. It blinks gently, and stays still
+ * when the user has asked for reduced motion. Hidden from screen readers.
+ */
+function StreamCursor() {
+  const { colors } = useTheme();
+  const reduceMotion = useReducedMotion();
+  const [on, setOn] = useState(true);
+  useEffect(() => {
+    if (reduceMotion) return;
+    const id = setInterval(() => setOn((v) => !v), motion.loop / 2);
+    return () => clearInterval(id);
+  }, [reduceMotion]);
+  return (
+    <Text
+      style={[styles.cursor, { backgroundColor: on || reduceMotion ? colors.primary : colors.primarySoft }]}
+      accessibilityElementsHidden
+      importantForAccessibility="no"
+      testID="summary-cursor"
+    >
+      {'\u2002'}
+    </Text>
+  );
+}
+
 const styles = StyleSheet.create({
   wrap: { gap: spacing.md },
   panel: { borderRadius: radius.md, padding: spacing.md, gap: spacing.sm },
@@ -123,4 +177,5 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   note: { borderRadius: radius.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
   actions: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
+  cursor: { borderRadius: radius.sm },
 });

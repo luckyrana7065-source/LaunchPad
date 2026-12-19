@@ -76,10 +76,16 @@ export async function requireUser(req: Request, admin: SupabaseClient): Promise<
   return data.user;
 }
 
-/** Never leaks stack traces or internal messages to the client. */
-export function errorResponse(err: unknown): Response {
-  if (err instanceof HttpError) return json({ error: err.code }, err.status);
+/** The status and body for an error, logging unexpected ones. Never leaks stack traces or internal messages. */
+export function errorPayload(err: unknown): { status: number; body: { error: string; error_id?: string } } {
+  if (err instanceof HttpError) return { status: err.status, body: { error: err.code } };
   const id = crypto.randomUUID();
   console.error(JSON.stringify({ error_id: id, message: err instanceof Error ? err.message : String(err) }));
-  return json({ error: 'internal_error', error_id: id }, 500);
+  return { status: 500, body: { error: 'internal_error', error_id: id } };
+}
+
+/** Never leaks stack traces or internal messages to the client. */
+export function errorResponse(err: unknown): Response {
+  const { status, body } = errorPayload(err);
+  return json(body, status);
 }

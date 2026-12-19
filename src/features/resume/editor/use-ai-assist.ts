@@ -1,9 +1,10 @@
 import type { ResumeContent } from '@contracts/resume.ts';
-import { useState, type Dispatch } from 'react';
+import { useEffect, useRef, useState, type Dispatch } from 'react';
+import { announce } from '@/components/ui/announce';
 import { haptic } from '@/components/ui/haptics';
 import { i18n } from '@/i18n';
 import { sendImplicitFeedback, type FeedbackTarget } from '@/features/ai-feedback/api';
-import { aiErrorMessage, rewriteBullets, writeSummary } from '../ai-client';
+import { AiCancelled, aiErrorMessage, rewriteBullets, writeSummaryStream } from '../ai-client';
 import { compactContent } from '../content';
 import type { BulletSection, EditorAction } from './reducer';
 import { track } from '@/lib/observability';
@@ -18,6 +19,8 @@ export type ImproveState =
 export type SummaryState =
   | { status: 'idle' }
   | { status: 'loading' }
+  /** The summary arriving as it is written; `text` grows. */
+  | { status: 'streaming'; text: string }
   | { status: 'error'; error: string }
   | { status: 'ready'; summary: string; feedback?: FeedbackTarget };
 
@@ -99,16 +102,64 @@ export function useAiAssist({ dispatch, roleTitle, keywords }: Opts) {
     setImprove(null);
   };
 
+  // The summary request in flight, so Stop (or a new request) can abort it and late answers are ignored.
+  const summaryRun = useRef<AbortController | null>(null);
+  const frame = useRef<number | null>(null);
+  const cancelFrame = () => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = null;
+  };
+  useEffect(
+    () => () => {
+      summaryRun.current?.abort();
+      cancelFrame();
+    },
+    [],
+  );
+
   const startSummary = async (content: ResumeContent) => {
+    summaryRun.current?.abort();
+    cancelFrame();
+    const run = new AbortController();
+    summaryRun.current = run;
+    const current = () => summaryRun.current === run;
     setSummary({ status: 'loading' });
     try {
-      const res = await writeSummary(compactContent(content), { targetRoleTitle: roleTitle ?? undefined, jobKeywords: keywords });
+      const res = await writeSummaryStream(
+        compactContent(content),
+        { targetRoleTitle: roleTitle ?? undefined, jobKeywords: keywords },
+        // At most one render per frame, however fast the pieces arrive.
+        (text) => {
+          cancelFrame();
+          frame.current = requestAnimationFrame(() => {
+            frame.current = null;
+            if (current()) setSummary({ status: 'streaming', text });
+          });
+        },
+        { signal: run.signal },
+      );
+      if (!current()) return;
+      summaryRun.current = null;
+      cancelFrame();
       haptic.success();
+      // The text itself was never read out piece by piece; this is the one announcement.
+      announce(i18n.t('resume:summary.readyA11y'));
       setSummary({ status: 'ready', summary: res.summary, feedback: res.meta ? { meta: res.meta, feature: 'resume_summary' } : undefined });
     } catch (err) {
+      if (err instanceof AiCancelled || !current()) return;
+      summaryRun.current = null;
+      cancelFrame();
       haptic.error();
       setSummary({ status: 'error', error: aiErrorMessage(err) });
     }
+  };
+
+  /** Stop while it is being written: the request is aborted and nothing is kept. */
+  const stopSummary = () => {
+    summaryRun.current?.abort();
+    summaryRun.current = null;
+    cancelFrame();
+    setSummary({ status: 'idle' });
   };
 
   const acceptSummary = () => {
@@ -130,7 +181,7 @@ export function useAiAssist({ dispatch, roleTitle, keywords }: Opts) {
 
   const closeSummary = () => {
     if (summary.status === 'ready') sendImplicitFeedback(summary.feedback, 'rejected');
-    setSummary({ status: 'idle' });
+    stopSummary();
   };
 
   return {
@@ -141,6 +192,7 @@ export function useAiAssist({ dispatch, roleTitle, keywords }: Opts) {
     closeImprove,
     summary,
     startSummary,
+    stopSummary,
     acceptSummary,
     closeSummary,
   };
