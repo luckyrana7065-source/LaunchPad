@@ -6,11 +6,11 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useAuth } from '@/auth/auth-provider';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
-import { radius, spacing } from '@/theme/tokens';
-import { useTheme } from '@/theme/use-theme';
+import { motion, spacing } from '@/theme/tokens';
 import { AiError, structureResume } from '../ai-client';
 import { canCreateResume, createResume, DEFAULT_TITLE, resumeLimitMessage, TITLE_MAX, toFriendlyResumeError } from '../api';
 import { AiWorking } from '../components/ai-working';
@@ -68,19 +68,22 @@ export function titleFromHeadline(headline: string): string {
 
 export function StartResume() {
   const { profile } = useAuth();
-  const { colors } = useTheme();
   const { t } = useTranslation('resume');
   const [step, setStep] = useState<Step>('choose');
   const [source, setSource] = useState<Source>('profile');
   const [notes, setNotes] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // Set when trying the same thing again can help (network, busy AI); shown as "Try again".
+  const [retry, setRetry] = useState<(() => void) | null>(null);
   const [created, setCreated] = useState<Created | null>(null);
   const [canCreate, setCanCreate] = useState(true);
   const [target, setTarget] = useState<Target>({ roleId: null, roleTitle: null });
 
   useEffect(() => {
     let active = true;
-    canCreateResume().then((ok) => active && setCanCreate(ok));
+    canCreateResume()
+      .then((ok) => active && setCanCreate(ok))
+      .catch(() => {});
     loadOnboarding()
       .then(async (ob) => {
         const roleId = ob?.target_role_id ?? null;
@@ -100,15 +103,22 @@ export function StartResume() {
     setStep('ready');
   };
 
-  const fail = (back: Step, err: unknown) => {
+  const fail = (back: Step, err: unknown, again: () => void) => {
     haptic.error();
-    const message = err instanceof AiError || err instanceof PdfPickError ? err.message : toFriendlyResumeError(err).message;
-    setError(message);
+    const friendly = err instanceof AiError || err instanceof PdfPickError ? null : toFriendlyResumeError(err);
+    const retryable = err instanceof AiError ? err.retryable : err instanceof PdfPickError ? true : !!friendly?.retryable;
+    setError(friendly ? friendly.message : (err as Error).message);
+    setRetry(() => (retryable ? again : null));
     setStep(back);
   };
 
-  const startFromProfile = async () => {
+  const clearError = () => {
     setError(null);
+    setRetry(null);
+  };
+
+  const startFromProfile = async () => {
+    clearError();
     setSource('profile');
     setStep('working');
     try {
@@ -116,17 +126,17 @@ export function StartResume() {
       const { resume, warnings } = prefillFromProfile(data.source);
       await save('profile', resume, warnings, data.targetRoleId);
     } catch (err) {
-      fail('choose', err);
+      fail('choose', err, startFromProfile);
     }
   };
 
   const startFromPdf = async () => {
-    setError(null);
+    clearError();
     let picked;
     try {
       picked = await pickResumePdf();
     } catch (err) {
-      return fail('choose', err);
+      return fail('choose', err, startFromPdf);
     }
     if (!picked) return;
     setSource('pdf');
@@ -135,23 +145,24 @@ export function StartResume() {
       const res = await structureResume({ kind: 'pdf', base64: picked.base64 }, target.roleTitle ?? undefined);
       await save('pdf', res.resume, res.warnings, target.roleId);
     } catch (err) {
-      fail('choose', err);
+      fail('choose', err, startFromPdf);
     }
   };
 
   const startFromNotes = async () => {
     if (notes.trim().length < MIN_ROUGH_CHARS) {
       setError(t('start.tooShort', { min: MIN_ROUGH_CHARS }));
+      setRetry(null);
       return;
     }
-    setError(null);
+    clearError();
     setSource('rough');
     setStep('working');
     try {
       const res = await structureResume({ kind: 'rough', text: notes.trim() }, target.roleTitle ?? undefined);
       await save('rough', res.resume, res.warnings, target.roleId);
     } catch (err) {
-      fail('rough', err);
+      fail('rough', err, startFromNotes);
     }
   };
 
@@ -163,7 +174,7 @@ export function StartResume() {
   const onBack =
     step === 'rough'
       ? () => {
-          setError(null);
+          clearError();
           setStep('choose');
         }
       : undefined;
@@ -179,15 +190,19 @@ export function StartResume() {
     <Page title={title} onBack={onBack} footer={footer}>
       {step === 'choose' ? (
         <>
-          <Animated.View entering={FadeIn.duration(300)} style={styles.intro}>
-            <Text variant="title">{t('start.heading')}</Text>
+          <Animated.View entering={FadeIn.duration(motion.slow)} style={styles.intro}>
+            <Text variant="title" accessibilityRole="header">
+              {t('start.heading')}
+            </Text>
             <Text muted>{t('start.subheading')}</Text>
           </Animated.View>
-          <ErrorBanner message={error} />
+          <ErrorBanner message={error} onRetry={retry ?? undefined} />
           {!canCreate ? (
-            <Animated.View entering={FadeInDown} style={[styles.limit, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text variant="label">{resumeLimitMessage()}</Text>
-              <Button title={t('start.manage')} variant="secondary" onPress={() => router.replace('/(app)/resume')} />
+            <Animated.View entering={FadeInDown.duration(motion.base)}>
+              <Card padding="md">
+                <Text variant="label">{resumeLimitMessage()}</Text>
+                <Button title={t('start.manage')} variant="secondary" onPress={() => router.replace('/(app)/resume')} />
+              </Card>
             </Animated.View>
           ) : null}
           <View style={styles.cards}>
@@ -218,7 +233,7 @@ export function StartResume() {
               body={t('start.options.rough.body')}
               disabled={!canCreate}
               onPress={() => {
-                setError(null);
+                clearError();
                 setStep('rough');
               }}
               testID="start-rough"
@@ -231,12 +246,14 @@ export function StartResume() {
       ) : null}
 
       {step === 'rough' ? (
-        <Animated.View entering={FadeInDown.duration(350)} style={styles.rough}>
+        <Animated.View entering={FadeInDown.duration(motion.slow)} style={styles.rough}>
           <View style={styles.intro}>
-            <Text variant="title">{t('rough.heading')}</Text>
+            <Text variant="title" accessibilityRole="header">
+              {t('rough.heading')}
+            </Text>
             <Text muted>{t('rough.subheading')}</Text>
           </View>
-          <ErrorBanner message={error} />
+          <ErrorBanner message={error} onRetry={retry ?? undefined} />
           <RoughNotesForm value={notes} onChange={setNotes} />
         </Animated.View>
       ) : null}
@@ -258,5 +275,4 @@ const styles = StyleSheet.create({
   intro: { gap: spacing.sm },
   cards: { gap: spacing.md },
   rough: { gap: spacing.lg },
-  limit: { gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1 },
 });

@@ -3,12 +3,14 @@ import type { ResumeRow } from '@contracts/resume.ts';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { ErrorBanner } from '@/components/ui/error-banner';
+import { ErrorState } from '@/components/ui/error-state';
 import { haptic } from '@/components/ui/haptics';
+import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { spacing } from '@/theme/tokens';
+import { iconSize, minTouch, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { deleteResume, duplicateResume, listResumes, setPrimaryResume, toFriendlyResumeError, updateResume } from '../api';
 import { ActionRow } from '../components/action-row';
@@ -18,9 +20,10 @@ import { Page } from '../components/page';
 import { Sheet } from '../components/sheet';
 import { EmptyResumes } from './empty-resumes';
 import { RenameSheet } from './rename-sheet';
-import { ResumeCard } from './resume-card';
+import { ResumeCard, ResumeCardSkeleton } from './resume-card';
 
 type Modal = { kind: 'menu' | 'rename' | 'delete'; row: ResumeRow } | null;
+type Failure = { message: string; retry?: () => void } | null;
 
 function openEditor(id: string) {
   router.push({ pathname: '/(app)/resume/[id]', params: { id } });
@@ -31,7 +34,8 @@ export function ResumeList() {
   const { t } = useTranslation(['resume', 'common']);
   const [rows, setRows] = useState<ResumeRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [reloading, setReloading] = useState(false);
+  const [actionError, setActionError] = useState<Failure>(null);
   const [modal, setModal] = useState<Modal>(null);
   const [busy, setBusy] = useState(false);
   const { notice, show } = useNotice();
@@ -45,6 +49,12 @@ export function ResumeList() {
       setLoadError(toFriendlyResumeError(err).message);
     }
   }, []);
+
+  const reload = async () => {
+    setReloading(true);
+    await load();
+    setReloading(false);
+  };
 
   // Reload whenever the screen comes back into view (e.g. after editing).
   useFocusEffect(
@@ -65,7 +75,8 @@ export function ResumeList() {
     } catch (err) {
       haptic.error();
       setModal(null);
-      setActionError(toFriendlyResumeError(err).message);
+      const friendly = toFriendlyResumeError(err);
+      setActionError({ message: friendly.message, retry: friendly.retryable ? () => run(fn, success) : undefined });
     } finally {
       setBusy(false);
     }
@@ -75,12 +86,12 @@ export function ResumeList() {
   const newButton = (
     <Pressable
       onPress={() => router.push('/(app)/resume/new')}
-      hitSlop={10}
       accessibilityRole="button"
       accessibilityLabel={t('list.newA11y')}
+      style={({ pressed }) => [styles.headerBtn, { backgroundColor: pressed ? colors.surfaceAlt : 'transparent' }]}
       testID="resume-new-header"
     >
-      <Ionicons name="add-circle" size={30} color={colors.primary} />
+      <Ionicons name="add-circle" size={iconSize.xl} color={colors.primary} />
     </Pressable>
   );
 
@@ -92,23 +103,20 @@ export function ResumeList() {
       overlay={<Notice notice={notice} />}
       footer={rows && rows.length > 0 ? <Button title={t('list.createNew')} onPress={() => router.push('/(app)/resume/new')} /> : undefined}
     >
-      <ErrorBanner message={actionError} />
+      <ErrorBanner message={actionError?.message ?? null} onRetry={actionError?.retry} />
       {rows === null && !loadError ? (
-        <View style={styles.center}>
-          <ActivityIndicator color={colors.primary} />
-        </View>
+        <Skeleton label={t('list.loadingA11y')} testID="resume-list-loading">
+          <SkeletonBlock width="80%" height={spacing.lg} />
+          {[0, 1, 2].map((i) => (
+            <ResumeCardSkeleton key={i} />
+          ))}
+        </Skeleton>
       ) : null}
       {loadError && rows === null ? (
-        <View style={styles.center}>
-          <Text variant="heading" center>
-            {t('list.loadError')}
-          </Text>
-          <Text muted center>
-            {loadError}
-          </Text>
-          <Button title={t('common:actions.retry')} variant="secondary" onPress={() => load()} />
-        </View>
+        <ErrorState title={t('list.loadError')} message={loadError} onRetry={reload} retrying={reloading} testID="resume-list-error" />
       ) : null}
+      {/* A refresh failed but the last list is still on screen. */}
+      {loadError && rows !== null ? <ErrorBanner message={loadError} onRetry={reload} /> : null}
       {rows && rows.length === 0 ? <EmptyResumes onCreate={() => router.push('/(app)/resume/new')} /> : null}
       {rows && rows.length > 0 ? (
         <>
@@ -175,5 +183,5 @@ export function ResumeList() {
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.xxxl },
+  headerBtn: { width: minTouch, height: minTouch, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
 });

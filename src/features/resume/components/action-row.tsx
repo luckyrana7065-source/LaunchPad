@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
-import { radius, spacing } from '@/theme/tokens';
+import { iconSize, minTouch, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 type Props = {
@@ -34,10 +34,10 @@ export function ActionRow({ icon, label, hint, onPress, danger, disabled, testID
       style={({ pressed }) => [styles.row, { backgroundColor: pressed ? colors.surfaceAlt : 'transparent', opacity: disabled ? 0.4 : 1 }]}
     >
       <View style={[styles.icon, { backgroundColor: danger ? colors.dangerSoft : colors.primarySoft }]}>
-        <Ionicons name={icon} size={19} color={danger ? colors.danger : colors.primary} />
+        <Ionicons name={icon} size={iconSize.md} color={danger ? colors.danger : colors.primary} />
       </View>
       <View style={styles.text}>
-        <Text variant="label" color={fg} style={styles.label}>
+        <Text variant="button" color={fg}>
           {label}
         </Text>
         {hint ? (
@@ -51,8 +51,7 @@ export function ActionRow({ icon, label, hint, onPress, danger, disabled, testID
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md, paddingHorizontal: spacing.sm, borderRadius: radius.md },
-  icon: { width: 38, height: 38, borderRadius: 19, alignItems: 'center', justifyContent: 'center' },
-  text: { flex: 1, gap: 1 },
-  label: { fontSize: 16 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: minTouch, paddingVertical: spacing.md, paddingHorizontal: spacing.sm, borderRadius: radius.md },
+  icon: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  text: { flex: 1 },
 });

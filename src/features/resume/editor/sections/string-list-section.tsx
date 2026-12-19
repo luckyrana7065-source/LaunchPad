@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
-import { spacing } from '@/theme/tokens';
+import { motion, spacing } from '@/theme/tokens';
 import { AddButton } from '../add-button';
 import { useEditor } from '../editor-context';
 import { Field } from '../fields';
@@ -24,7 +24,7 @@ export function StringListSection({ section, items }: { section: StringSection; 
         </Text>
       ) : null}
       {items.map((value, i) => (
-        <Animated.View key={keys[section][i] ?? i} entering={FadeInDown.duration(220)} exiting={FadeOut.duration(150)} layout={LinearTransition} style={styles.row}>
+        <Animated.View key={keys[section][i] ?? i} entering={FadeInDown.duration(motion.base)} exiting={FadeOut.duration(motion.fast)} layout={LinearTransition.duration(motion.base)} style={styles.row}>
           <View style={styles.flex}>
             <Field
               label={t(`${section}.item`, { n: i + 1 })}
@@ -50,5 +50,6 @@ const styles = StyleSheet.create({
   wrap: { gap: spacing.md },
   row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs },
   flex: { flex: 1 },
-  tools: { flexDirection: 'row', paddingTop: 22 },
+  // Label (20) + gap (4), then centre the 36pt buttons on the 44pt input.
+  tools: { flexDirection: 'row', paddingTop: spacing.xl + spacing.xs },
 });

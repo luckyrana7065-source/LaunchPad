@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
-import { fontFamily, radius, spacing } from '@/theme/tokens';
+import { fontFamily, maxFontScale, minTouch, motion, radius, spacing, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { PillButton } from '../components/pill-button';
 import { findPlaceholders } from '../placeholders';
@@ -22,24 +22,23 @@ type Props = {
 
 /** Editable bullet points with reorder, placeholder warnings and "✨ Improve". */
 export function BulletList({ section, index, title, company, bullets }: Props) {
-  const { colors, dark } = useTheme();
+  const { colors } = useTheme();
   const { dispatch, ai } = useEditor();
   const { t } = useTranslation('resume');
   const improving = ai.improve && ai.improve.section === section && ai.improve.index === index ? ai.improve : null;
   const startImprove = () => ai.startImprove(section, index, { title, company, bullets });
-  const warn = dark ? colors.accent : '#9A3412';
 
   return (
     <View style={styles.wrap}>
-      <Text variant="caption" muted style={styles.label}>
+      <Text variant="label" muted>
         {t('bullets.label', { used: bullets.length, max: LIMITS.bulletsPerItem })}
       </Text>
       {bullets.map((b, i) => {
         const placeholders = findPlaceholders(b);
         return (
           <View key={i} style={styles.bulletWrap}>
-            <View style={[styles.bullet, { borderColor: placeholders.length ? warn : colors.border, backgroundColor: colors.background }]}>
-              <Text style={styles.dot} muted>
+            <View style={[styles.bullet, { borderColor: placeholders.length ? colors.warning : colors.border, backgroundColor: colors.background }]}>
+              <Text style={styles.dot} muted importantForAccessibility="no" accessibilityElementsHidden>
                 {'•'}
               </Text>
               <TextInput
@@ -49,6 +48,7 @@ export function BulletList({ section, index, title, company, bullets }: Props) {
                 maxLength={LIMITS.bullet}
                 placeholder={i === 0 ? t('bullets.firstPlaceholder') : t('bullets.nextPlaceholder')}
                 placeholderTextColor={colors.textMuted}
+                maxFontSizeMultiplier={maxFontScale}
                 accessibilityLabel={t('bullets.a11y', { n: i + 1, total: bullets.length })}
                 style={[styles.input, { color: colors.text, fontFamily }]}
               />
@@ -58,8 +58,8 @@ export function BulletList({ section, index, title, company, bullets }: Props) {
               </View>
             </View>
             {placeholders.length ? (
-              <Animated.View entering={FadeIn}>
-                <Text variant="caption" color={warn}>
+              <Animated.View entering={FadeIn.duration(motion.base)} style={[styles.warning, { backgroundColor: colors.warningSoft }]} accessibilityLiveRegion="polite">
+                <Text variant="caption" color={colors.warning}>
                   {t('bullets.replaceWarning', { placeholders: placeholders.join(', ') })}
                 </Text>
               </Animated.View>
@@ -97,11 +97,19 @@ export function BulletList({ section, index, title, company, bullets }: Props) {
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.sm },
-  label: { fontWeight: '600' },
-  bulletWrap: { gap: 4 },
-  bullet: { flexDirection: 'row', alignItems: 'flex-start', borderWidth: 1.5, borderRadius: radius.md, paddingLeft: spacing.md, paddingVertical: 2 },
-  dot: { paddingTop: 10, fontSize: 16 },
-  input: { flex: 1, minHeight: 44, fontSize: 15, lineHeight: 21, paddingVertical: 10, paddingHorizontal: spacing.sm, outlineStyle: 'none' } as object,
-  tools: { flexDirection: 'row', alignItems: 'center', paddingTop: 4 },
+  bulletWrap: { gap: spacing.xs },
+  bullet: { flexDirection: 'row', alignItems: 'flex-start', borderWidth: 1.5, borderRadius: radius.md, paddingLeft: spacing.md },
+  dot: { paddingTop: spacing.md },
+  input: {
+    flex: 1,
+    minHeight: minTouch,
+    fontSize: typography.body.fontSize,
+    lineHeight: typography.body.lineHeight,
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.sm,
+    outlineStyle: 'none',
+  } as object,
+  tools: { flexDirection: 'row', alignItems: 'center', paddingTop: spacing.xs },
+  warning: { borderRadius: radius.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
   actions: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
 });

@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
-import { spacing } from '@/theme/tokens';
+import { motion, spacing } from '@/theme/tokens';
 import { updateResume } from '../api';
 import { AtsPanel, scoreResume, type AtsFixAction } from '../ats';
 import { ConfirmSheet } from '../components/confirm-sheet';
@@ -185,7 +185,7 @@ export function ResumeEditor({ row, jobId }: Props) {
 
         {tab === 'edit' ? (
           <Animated.View
-            entering={FadeIn.duration(200)}
+            entering={FadeIn.duration(motion.base)}
             style={styles.stack}
             onLayout={(e) => {
               stackY.current = e.nativeEvent.layout.y;
@@ -219,13 +219,13 @@ export function ResumeEditor({ row, jobId }: Props) {
         ) : null}
 
         {tab === 'score' ? (
-          <Animated.View entering={FadeIn.duration(200)} style={styles.stack}>
+          <Animated.View entering={FadeIn.duration(motion.base)} style={styles.stack}>
             <AtsPanel report={report} onFix={onFix} pending={!target.ready} />
           </Animated.View>
         ) : null}
 
         {tab === 'preview' ? (
-          <Animated.View entering={FadeIn.duration(200)}>
+          <Animated.View entering={FadeIn.duration(motion.base)}>
             <PreviewPane content={content} template={template} onTemplate={setTemplate} />
           </Animated.View>
         ) : null}

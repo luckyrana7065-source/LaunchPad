@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
-import { radius, spacing } from '@/theme/tokens';
+import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 type Props = { content: ResumeContent; warnings: string[]; source: 'profile' | 'pdf' | 'rough' };
@@ -21,14 +21,21 @@ function stats(c: ResumeContent): { id: StatKey; n: number }[] {
 
 /** Friendly "here's what we found" summary shown after creating a résumé. */
 export function ReadySummary({ content, warnings, source }: Props) {
-  const { colors, dark } = useTheme();
+  const { colors } = useTheme();
   const { t } = useTranslation('resume');
   return (
     <View style={styles.wrap}>
-      <Animated.Text entering={ZoomIn.springify().damping(10)} style={styles.party} accessibilityElementsHidden importantForAccessibility="no">
-        {'🎉'}
-      </Animated.Text>
-      <Animated.View entering={FadeInDown.delay(100).duration(400)} style={styles.head}>
+      <Animated.View
+        entering={ZoomIn.springify().damping(motion.spring.damping).stiffness(motion.spring.stiffness)}
+        style={styles.party}
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Text variant="metric" center>
+          {'🎉'}
+        </Text>
+      </Animated.View>
+      <Animated.View entering={FadeInDown.delay(motion.stagger * 2).duration(motion.slow)} style={styles.head} accessibilityLiveRegion="polite">
         <Text variant="title" center accessibilityRole="header">
           {t('ready.title')}
         </Text>
@@ -36,27 +43,36 @@ export function ReadySummary({ content, warnings, source }: Props) {
           {t(`ready.intro.${source}`)}
         </Text>
       </Animated.View>
-      <Animated.View entering={FadeInDown.delay(200).duration(400)} style={styles.stats}>
-        {stats(content).map((s) => (
-          <View key={s.id} style={[styles.stat, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-            <Text variant="heading" color={colors.primary}>
-              {s.n}
-            </Text>
-            <Text variant="caption" muted>
-              {t(`ready.stats.${s.id}`, { count: s.n })}
-            </Text>
-          </View>
-        ))}
+      <Animated.View entering={FadeInDown.delay(motion.stagger * 4).duration(motion.slow)} style={styles.stats}>
+        {stats(content).map((s) => {
+          const label = t(`ready.stats.${s.id}`, { count: s.n });
+          return (
+            <View
+              key={s.id}
+              style={[styles.stat, { backgroundColor: colors.surface, borderColor: colors.border }]}
+              accessible
+              accessibilityLabel={t('ready.statA11y', { n: s.n, label })}
+            >
+              <Text variant="heading" color={colors.primary}>
+                {s.n}
+              </Text>
+              <Text variant="caption" muted center>
+                {label}
+              </Text>
+            </View>
+          );
+        })}
       </Animated.View>
       {warnings.length > 0 ? (
-        <Animated.View
-          entering={FadeInDown.delay(300).duration(400)}
-          style={[styles.notes, { backgroundColor: dark ? '#2A1D0E' : '#FFF7ED', borderColor: dark ? '#7C4A14' : '#FED7AA' }]}
-        >
-          <Text variant="label">{t('ready.checkTitle')}</Text>
+        <Animated.View entering={FadeInDown.delay(motion.stagger * 6).duration(motion.slow)} style={[styles.notes, { backgroundColor: colors.warningSoft }]}>
+          <Text variant="label" accessibilityRole="header">
+            {t('ready.checkTitle')}
+          </Text>
           {warnings.slice(0, 8).map((w, i) => (
             <View key={i} style={styles.note}>
-              <Text muted>{'•'}</Text>
+              <Text color={colors.warning} importantForAccessibility="no" accessibilityElementsHidden>
+                {'•'}
+              </Text>
               <Text style={styles.noteText}>{w}</Text>
             </View>
           ))}
@@ -68,11 +84,11 @@ export function ReadySummary({ content, warnings, source }: Props) {
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.xl, paddingTop: spacing.lg },
-  party: { fontSize: 64, lineHeight: 76, textAlign: 'center' },
+  party: { alignItems: 'center' },
   head: { gap: spacing.sm },
-  stats: { flexDirection: 'row', gap: spacing.sm },
-  stat: { flex: 1, alignItems: 'center', paddingVertical: spacing.md, borderRadius: radius.md, borderWidth: 1 },
-  notes: { gap: spacing.sm, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1 },
+  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  stat: { flexGrow: 1, flexBasis: 64, alignItems: 'center', paddingVertical: spacing.md, paddingHorizontal: spacing.xs, borderRadius: radius.md, borderWidth: 1 },
+  notes: { gap: spacing.sm, padding: spacing.lg, borderRadius: radius.lg },
   note: { flexDirection: 'row', gap: spacing.sm },
   noteText: { flex: 1 },
 });

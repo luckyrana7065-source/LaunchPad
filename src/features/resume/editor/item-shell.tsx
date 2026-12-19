@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
-import { radius, spacing } from '@/theme/tokens';
+import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 type Props = {
@@ -17,6 +17,9 @@ type Props = {
   children: ReactNode;
 };
 
+/** Visual size of the small icon buttons; hitSlop makes the touch target 44pt. */
+const ICON_BTN = 36;
+
 function IconBtn({ icon, label, onPress, disabled, danger }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void; disabled?: boolean; danger?: boolean }) {
   const { colors } = useTheme();
   return (
@@ -26,13 +29,13 @@ function IconBtn({ icon, label, onPress, disabled, danger }: { icon: keyof typeo
         onPress();
       }}
       disabled={disabled}
-      hitSlop={6}
+      hitSlop={(minTouch - ICON_BTN) / 2}
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ disabled: !!disabled }}
       style={({ pressed }) => [styles.iconBtn, { backgroundColor: pressed ? colors.surfaceAlt : 'transparent', opacity: disabled ? 0.3 : 1 }]}
     >
-      <Ionicons name={icon} size={18} color={danger ? colors.danger : colors.textMuted} />
+      <Ionicons name={icon} size={iconSize.md} color={danger ? colors.danger : colors.textMuted} />
     </Pressable>
   );
 }
@@ -45,13 +48,13 @@ export function ItemShell({ label, index, count, onMove, onRemove, children }: P
   const { t } = useTranslation('resume');
   return (
     <Animated.View
-      entering={FadeInDown.duration(260)}
-      exiting={FadeOut.duration(160)}
-      layout={LinearTransition.springify().damping(18)}
+      entering={FadeInDown.duration(motion.slow)}
+      exiting={FadeOut.duration(motion.fast)}
+      layout={LinearTransition.springify().damping(motion.spring.damping).stiffness(motion.spring.stiffness)}
       style={[styles.item, { borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
     >
       <View style={styles.head}>
-        <Text variant="caption" muted style={styles.label} numberOfLines={1}>
+        <Text variant="overline" muted style={styles.label} numberOfLines={2}>
           {label}
         </Text>
         <IconBtn icon="arrow-up" label={t('editor.item.moveUp', { label })} disabled={index === 0} onPress={() => onMove(index - 1)} />
@@ -65,7 +68,7 @@ export function ItemShell({ label, index, count, onMove, onRemove, children }: P
 
 const styles = StyleSheet.create({
   item: { borderRadius: radius.md, borderWidth: 1, padding: spacing.md, gap: spacing.md },
-  head: { flexDirection: 'row', alignItems: 'center', gap: 2 },
-  label: { flex: 1, fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
-  iconBtn: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  label: { flex: 1 },
+  iconBtn: { width: ICON_BTN, height: ICON_BTN, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
 });

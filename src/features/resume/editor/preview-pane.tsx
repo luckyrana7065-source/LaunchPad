@@ -4,24 +4,34 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
-import { radius, spacing } from '@/theme/tokens';
+import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { ResumePreview } from '../render/resume-preview';
 
-const SAMPLE: Record<ResumeTemplate, { align: 'center' | 'flex-start'; accent: string; lines: number }> = {
-  classic: { align: 'center', accent: '#111111', lines: 4 },
-  modern: { align: 'flex-start', accent: '#3730A3', lines: 4 },
-  compact: { align: 'flex-start', accent: '#111111', lines: 6 },
+/**
+ * Tiny sketch of each template for the picker. It is app UI (not the printed document),
+ * so it uses theme colours: the modern template's indigo headings show as primary.
+ */
+const SAMPLE: Record<ResumeTemplate, { align: 'center' | 'flex-start'; brand: boolean; lines: number }> = {
+  classic: { align: 'center', brand: false, lines: 4 },
+  modern: { align: 'flex-start', brand: true, lines: 4 },
+  compact: { align: 'flex-start', brand: false, lines: 6 },
 };
 
 function TemplateThumb({ template }: { template: ResumeTemplate }) {
+  const { colors } = useTheme();
   const s = SAMPLE[template];
+  const accent = s.brand ? colors.primary : colors.text;
   return (
-    <View style={styles.thumb}>
-      <View style={[styles.thumbName, { alignSelf: s.align, backgroundColor: s.accent }]} />
-      <View style={[styles.thumbRule, { backgroundColor: s.accent }]} />
+    <View
+      style={[styles.thumb, { backgroundColor: colors.surface, borderColor: colors.borderStrong }]}
+      accessibilityElementsHidden
+      importantForAccessibility="no-hide-descendants"
+    >
+      <View style={[styles.thumbName, { alignSelf: s.align, backgroundColor: accent }]} />
+      <View style={[styles.thumbRule, { backgroundColor: accent }]} />
       {Array.from({ length: s.lines }, (_, i) => (
-        <View key={i} style={[styles.thumbLine, { width: `${90 - (i % 3) * 15}%` }]} />
+        <View key={i} style={[styles.thumbLine, { width: `${90 - (i % 3) * 15}%`, backgroundColor: colors.borderStrong }]} />
       ))}
     </View>
   );
@@ -36,7 +46,7 @@ export function TemplatePicker({ value, onChange }: { value: ResumeTemplate; onC
         const selected = tpl === value;
         const label = t(`templates.${tpl}.label`);
         return (
-          <Animated.View key={tpl} entering={FadeInDown.delay(i * 60)} style={styles.flex}>
+          <Animated.View key={tpl} entering={FadeInDown.delay(i * motion.stagger).duration(motion.base)} style={styles.flex}>
             <Pressable
               onPress={() => {
                 haptic.tap();
@@ -49,7 +59,7 @@ export function TemplatePicker({ value, onChange }: { value: ResumeTemplate; onC
               testID={`template-${tpl}`}
             >
               <TemplateThumb template={tpl} />
-              <Text variant="label" color={selected ? colors.primary : colors.text}>
+              <Text variant="label" center color={selected ? colors.primary : colors.text}>
                 {label}
               </Text>
             </Pressable>
@@ -68,7 +78,7 @@ export function PreviewPane({ content, template, onTemplate }: { content: Resume
       <Text variant="caption" muted center>
         {t('preview.note', { blurb: t(`templates.${template}.blurb`) })}
       </Text>
-      <Animated.View key={template} entering={FadeIn.duration(250)}>
+      <Animated.View key={template} entering={FadeIn.duration(motion.slow)}>
         <ResumePreview content={content} template={template} />
       </Animated.View>
     </View>
@@ -80,8 +90,8 @@ const styles = StyleSheet.create({
   picker: { flexDirection: 'row', gap: spacing.sm },
   flex: { flex: 1 },
   option: { alignItems: 'center', gap: spacing.sm, padding: spacing.sm, borderRadius: radius.md, borderWidth: 1.5 },
-  thumb: { width: '100%', aspectRatio: 0.8, backgroundColor: '#fff', borderRadius: 4, padding: 6, gap: 3, borderWidth: StyleSheet.hairlineWidth, borderColor: '#CBD5E1' },
-  thumbName: { width: '50%', height: 5, borderRadius: 2 },
-  thumbRule: { height: 1, marginVertical: 2, opacity: 0.6 },
-  thumbLine: { height: 3, borderRadius: 2, backgroundColor: '#CBD5E1' },
+  thumb: { width: '100%', aspectRatio: 0.8, borderRadius: radius.sm / 2, padding: spacing.sm, gap: spacing.xs, borderWidth: StyleSheet.hairlineWidth },
+  thumbName: { width: '50%', height: 5, borderRadius: radius.pill },
+  thumbRule: { height: 1, opacity: 0.6 },
+  thumbLine: { height: 3, borderRadius: radius.pill },
 });

@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui/text';
-import { maxContentWidth, spacing } from '@/theme/tokens';
+import { iconSize, maxContentWidth, minTouch, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 type Props = {
@@ -38,10 +38,15 @@ export function Page({ title, children, right, footer, overlay, fallbackHref = '
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
       <View style={styles.header}>
-        <Pressable onPress={back} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('actions.back')} style={styles.headerBtn}>
-          <Ionicons name="chevron-back" size={26} color={colors.text} />
+        <Pressable
+          onPress={back}
+          accessibilityRole="button"
+          accessibilityLabel={t('actions.back')}
+          style={({ pressed }) => [styles.headerBtn, { backgroundColor: pressed ? colors.surfaceAlt : 'transparent' }]}
+        >
+          <Ionicons name="chevron-back" size={iconSize.lg} color={colors.text} />
         </Pressable>
-        <Text variant="label" style={styles.headerTitle} numberOfLines={1} accessibilityRole="header">
+        <Text variant="button" center style={styles.headerTitle} numberOfLines={2} accessibilityRole="header">
           {title}
         </Text>
         <View style={styles.headerRight}>{right}</View>
@@ -67,10 +72,10 @@ export function Page({ title, children, right, footer, overlay, fallbackHref = '
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, minHeight: 52, gap: spacing.xs },
-  headerBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { flex: 1, fontSize: 17, textAlign: 'center' },
-  headerRight: { minWidth: 44, alignItems: 'flex-end', justifyContent: 'center', paddingRight: spacing.sm },
+  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, minHeight: minTouch + spacing.sm, gap: spacing.xs },
+  headerBtn: { width: minTouch, height: minTouch, borderRadius: minTouch / 2, alignItems: 'center', justifyContent: 'center' },
+  headerTitle: { flex: 1 },
+  headerRight: { minWidth: minTouch, alignItems: 'flex-end', justifyContent: 'center', paddingRight: spacing.sm },
   scroll: { flexGrow: 1, padding: spacing.xl, paddingTop: spacing.md },
   content: { width: '100%', maxWidth: maxContentWidth + 120, alignSelf: 'center', gap: spacing.lg, flexGrow: 1 },
   footer: {

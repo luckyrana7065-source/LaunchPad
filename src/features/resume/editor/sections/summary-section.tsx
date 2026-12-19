@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
-import { radius, spacing } from '@/theme/tokens';
+import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { PillButton } from '../../components/pill-button';
 import { PlaceholderText } from '../../components/placeholder-text';
@@ -13,12 +13,12 @@ import { Field } from '../fields';
 
 /** Headline (target job title) plus the 2–3 sentence summary with "✨ Write it for me". */
 export function SummarySection({ content }: { content: ResumeContent }) {
-  const { colors, dark } = useTheme();
+  const { colors } = useTheme();
   const { dispatch, ai } = useEditor();
   const { t } = useTranslation(['resume', 'common']);
   const s = ai.summary;
   const placeholders = findPlaceholders(content.summary);
-  const tint = { backgroundColor: dark ? '#17153A' : '#F5F3FF', borderColor: dark ? '#3730A3' : '#DDD6FE' };
+  const tint = { backgroundColor: colors.primarySoft };
 
   return (
     <View style={styles.wrap}>
@@ -38,7 +38,13 @@ export function SummarySection({ content }: { content: ResumeContent }) {
         multiline
         counter
         placeholder={t('summary.summaryPlaceholder')}
-        hint={placeholders.length ? t('summary.replaceHint', { placeholders: placeholders.join(', ') }) : undefined}
+        hint={
+          placeholders.length ? (
+            <Text variant="caption" color={colors.warning} accessibilityLiveRegion="polite">
+              {t('summary.replaceHint', { placeholders: placeholders.join(', ') })}
+            </Text>
+          ) : undefined
+        }
       />
       <PillButton
         label={content.summary.trim() ? t('summary.rewrite') : t('summary.write')}
@@ -51,25 +57,46 @@ export function SummarySection({ content }: { content: ResumeContent }) {
         testID="write-summary"
       />
       {s.status === 'loading' ? (
-        <Animated.View entering={FadeInDown} exiting={FadeOut} style={[styles.panel, tint, styles.loading]}>
+        <Animated.View
+          entering={FadeInDown.duration(motion.base)}
+          exiting={FadeOut.duration(motion.fast)}
+          style={[styles.panel, tint, styles.loading]}
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityState={{ busy: true }}
+          accessibilityLiveRegion="polite"
+        >
           <ActivityIndicator color={colors.primary} />
-          <Text muted>{t('summary.loading')}</Text>
+          <Text style={styles.flex}>{t('summary.loading')}</Text>
         </Animated.View>
       ) : null}
       {s.status === 'error' ? (
-        <Animated.View entering={FadeInDown} exiting={FadeOut} style={[styles.panel, tint]} accessibilityRole="alert">
-          <Text>{s.error}</Text>
-          <PillButton label={t('common:actions.close')} tone="ghost" size="sm" onPress={ai.closeSummary} />
+        <Animated.View entering={FadeInDown.duration(motion.base)} exiting={FadeOut.duration(motion.fast)} style={[styles.panel, tint]}>
+          <Text accessibilityRole="alert" accessibilityLiveRegion="polite">
+            {s.error}
+          </Text>
+          <View style={styles.actions}>
+            <PillButton label={t('common:actions.retry')} icon="refresh" size="sm" onPress={() => ai.startSummary(content)} />
+            <PillButton label={t('common:actions.close')} tone="ghost" size="sm" onPress={ai.closeSummary} />
+          </View>
         </Animated.View>
       ) : null}
       {s.status === 'ready' ? (
-        <Animated.View entering={FadeInDown.springify().damping(18)} exiting={FadeOut} style={[styles.panel, tint]}>
-          <Text variant="label">{t('summary.suggested')}</Text>
+        <Animated.View
+          entering={FadeInDown.springify().damping(motion.spring.damping).stiffness(motion.spring.stiffness)}
+          exiting={FadeOut.duration(motion.fast)}
+          style={[styles.panel, tint]}
+        >
+          <Text variant="label" accessibilityRole="header" accessibilityLiveRegion="polite">
+            {t('summary.suggested')}
+          </Text>
           <PlaceholderText text={s.summary} />
           {findPlaceholders(s.summary).length ? (
-            <Text variant="caption" color={dark ? colors.accent : '#9A3412'}>
-              {t('summary.fillIn')}
-            </Text>
+            <View style={[styles.note, { backgroundColor: colors.warningSoft }]}>
+              <Text variant="caption" color={colors.warning}>
+                {t('summary.fillIn')}
+              </Text>
+            </View>
           ) : null}
           <View style={styles.actions}>
             <PillButton label={t('summary.use')} icon="checkmark" tone="solid" size="sm" onPress={ai.acceptSummary} testID="summary-accept" />
@@ -83,7 +110,9 @@ export function SummarySection({ content }: { content: ResumeContent }) {
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.md },
-  panel: { borderRadius: radius.md, borderWidth: 1, padding: spacing.md, gap: spacing.sm },
+  panel: { borderRadius: radius.md, padding: spacing.md, gap: spacing.sm },
   loading: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
-  actions: { flexDirection: 'row', gap: spacing.sm },
+  flex: { flex: 1 },
+  note: { borderRadius: radius.sm, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
+  actions: { flexDirection: 'row', gap: spacing.sm, flexWrap: 'wrap' },
 });

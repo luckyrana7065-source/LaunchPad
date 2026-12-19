@@ -70,7 +70,10 @@ export function useAiAssist({ dispatch, roleTitle, keywords }: Opts) {
     if (improve?.status !== 'ready') return;
     const s = improve.suggestions[i];
     if (!s || s.decision !== 'pending') return;
-    if (decision === 'accepted') dispatch({ type: 'setBullet', section: improve.section, index: improve.index, bullet: s.bullet, value: s.improved });
+    if (decision === 'accepted') {
+      dispatch({ type: 'setBullet', section: improve.section, index: improve.index, bullet: s.bullet, value: s.improved });
+      haptic.success();
+    }
     const suggestions = improve.suggestions.map((x, k) => (k === i ? { ...x, decision } : x));
     setImprove(suggestions.every((x) => x.decision !== 'pending') ? null : { ...improve, suggestions });
   };
@@ -99,6 +102,7 @@ export function useAiAssist({ dispatch, roleTitle, keywords }: Opts) {
   const acceptSummary = () => {
     if (summary.status !== 'ready') return;
     dispatch({ type: 'setText', field: 'summary', value: summary.summary });
+    haptic.success();
     setSummary({ status: 'idle' });
   };
 
