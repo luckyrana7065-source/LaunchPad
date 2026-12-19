@@ -53,7 +53,7 @@ const legal = {
           'Jobs: the job posts you scan and your application status. Screenshots are read and then deleted; we keep only the job details taken from them.',
           'AI use: how many times you used each AI feature, and whether it worked. Not what you wrote.',
           'Crash reports, if switched on: what went wrong in the app and the phone model. Never your name, contact details or résumé.',
-          'Usage stats, only if you switch them on: anonymous counts of which features are used.',
+          'Usage stats, unless you switch them off: anonymous counts of which features are used. They don’t include your name, contact details or résumé.',
         ],
       },
       {
@@ -61,7 +61,7 @@ const legal = {
         paragraphs: [
           'To run LaunchPad for you: build and score résumés, match jobs, suggest career paths and track applications.',
           'To verify your mobile number and keep accounts safe, including stopping misuse of free AI limits.',
-          'To fix crashes and, if you allow usage stats, to learn which features help most.',
+          'To fix crashes and, unless you switch usage stats off, to learn which features help most.',
           'We don’t sell your data, use it for advertising, or show it to employers without your clear permission.',
         ],
       },

@@ -17,8 +17,8 @@ Three separate things, each with its own rules about what may leave the phone.
 
 ## Usage analytics (PostHog, EU region)
 
-- **Off until the person turns it on** (owner decision 8), in Settings > Privacy. The sign-up
-  consent screen (2.1e) will also ask.
+- **On by default** (owner decision 8, changed 2026-12-19). The switch is shown, already on, on the
+  consent screen after sign-in and in Settings > Privacy, so people can turn it off at any time.
 - Anonymous: no `identify()`, `personProfiles: 'never'`, no IP-based location, no session replay.
   Turning it off opts out and resets the anonymous id.
 - Only events in the catalogue (`src/lib/observability/events.ts`) are sent, and only with the

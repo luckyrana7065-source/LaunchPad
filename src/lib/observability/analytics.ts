@@ -3,8 +3,9 @@ import { Platform } from 'react-native';
 import { type AnalyticsEvent, type AnalyticsProps, validateEvent } from './events';
 
 /**
- * Usage analytics (PostHog, EU region). Off until the person turns it on in Settings
- * (owner decision 8), and off when no project key is configured. Events are anonymous:
+ * Usage analytics (PostHog, EU region). On by default (owner decision 8, changed 2026-12-19);
+ * the person can switch it off on the consent screen or in Settings. Off when no project key
+ * is configured. Events are anonymous:
  * no identify(), no person profiles, no IP-based location, no session replay.
  */
 const KEY = process.env.EXPO_PUBLIC_POSTHOG_KEY ?? '';

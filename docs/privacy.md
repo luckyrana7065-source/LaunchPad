@@ -25,7 +25,8 @@ What the app does today, and what the owner still has to do before launch.
    Officer name and email, city for disputes, Supabase hosting region. Check the backup and reply
    periods (30 days each in the draft).
 2. Have a lawyer review `src/i18n/locales/en/legal.ts` (both documents and the consent text),
-   including the crash-reports-on-by-default choice and the 18+ age limit.
+   including crash reports and usage stats being on by default (the switches start on) and the
+   18+ age limit.
 3. After review, set `LEGAL_REVIEWED = true` in `src/features/legal/version.ts` (removes the
    "Draft" note) and bump the policy version if the text changed.
 4. Store privacy labels (App Store "App Privacy", Play "Data safety") must match the notice.

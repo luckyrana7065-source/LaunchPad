@@ -11,7 +11,7 @@ export const LEGAL_ENTITY = {
   region: '[hosting region]',
   backupDays: '30',
   replyDays: '30',
-  updated: '23 December 2026',
+  updated: '19 December 2026',
 } as const;
 
 /** True while any detail above is still a [placeholder]. */

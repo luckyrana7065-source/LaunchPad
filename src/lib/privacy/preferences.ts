@@ -4,8 +4,8 @@ import { z } from 'zod';
 
 /**
  * What the person has agreed to share. Kept on the device only.
- * Crash reports are on by default and carry no personal details; usage analytics are off
- * until the person turns them on (owner decision 8). See docs/observability.md.
+ * Both are on by default (owner decision 8, changed 2026-12-19) and carry no personal details;
+ * the person can switch either off on the consent screen or in Settings. See docs/observability.md.
  */
 export const PrivacyPrefsSchema = z.object({
   crashReports: z.boolean(),
@@ -15,7 +15,7 @@ export const PrivacyPrefsSchema = z.object({
 });
 export type PrivacyPrefs = z.infer<typeof PrivacyPrefsSchema>;
 
-export const DEFAULT_PRIVACY_PREFS: PrivacyPrefs = { crashReports: true, analytics: false, decidedAt: null };
+export const DEFAULT_PRIVACY_PREFS: PrivacyPrefs = { crashReports: true, analytics: true, decidedAt: null };
 
 const STORAGE_ITEM = 'launchpad.privacy.v1';
 

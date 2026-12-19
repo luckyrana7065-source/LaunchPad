@@ -7,21 +7,21 @@ beforeEach(async () => {
 });
 
 describe('privacy preferences', () => {
-  it('starts with crash reports on and analytics off', async () => {
+  it('starts with crash reports and usage stats on', async () => {
     expect(await loadPrivacyPrefs()).toEqual(DEFAULT_PRIVACY_PREFS);
-    expect(DEFAULT_PRIVACY_PREFS).toMatchObject({ crashReports: true, analytics: false });
+    expect(DEFAULT_PRIVACY_PREFS).toMatchObject({ crashReports: true, analytics: true });
   });
 
   it('saves a change, stamps the time and tells listeners', async () => {
     const heard = jest.fn();
     subscribePrivacyPrefs(heard);
-    await updatePrivacyPrefs({ analytics: true });
-    expect(getPrivacyPrefs()).toMatchObject({ crashReports: true, analytics: true });
+    await updatePrivacyPrefs({ analytics: false });
+    expect(getPrivacyPrefs()).toMatchObject({ crashReports: true, analytics: false });
     expect(getPrivacyPrefs().decidedAt).toEqual(expect.any(String));
     expect(heard).toHaveBeenCalled();
 
     resetPrivacyPrefsForTests();
-    expect(await loadPrivacyPrefs()).toMatchObject({ analytics: true });
+    expect(await loadPrivacyPrefs()).toMatchObject({ analytics: false });
   });
 
   it('falls back to the defaults when the saved value is unreadable', async () => {
