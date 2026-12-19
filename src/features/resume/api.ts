@@ -1,5 +1,6 @@
 import { ResumeContentSchema, type ResumeContent, type ResumeRow, type ResumeTemplate } from '@contracts/resume.ts';
 import { i18n } from '@/i18n';
+import { clearDraftsForResume } from '@/lib/drafts';
 import { toFriendlyError, type FriendlyError } from '@/lib/errors';
 import { withRetry } from '@/lib/retry';
 import { assertConfigured, supabase } from '@/lib/supabase';
@@ -187,6 +188,7 @@ export async function deleteResume(id: string): Promise<void> {
   assertConfigured();
   const { data, error, status } = await supabase.from('resumes').delete().eq('id', id).select('id, is_primary');
   if (error) fail(error, status);
+  await clearDraftsForResume(id);
   const wasPrimary = ((data ?? []) as { is_primary?: boolean }[]).some((r) => r.is_primary);
   if (!wasPrimary) return;
   const next = await supabase.from('resumes').select('id').order('updated_at', { ascending: false }).limit(1);

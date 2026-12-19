@@ -9,6 +9,7 @@ import en_jobs from './locales/en/jobs';
 import en_settings from './locales/en/settings';
 import en_errors from './locales/en/errors';
 import en_legal from './locales/en/legal';
+import en_drafts from './locales/en/drafts';
 
 export const en = {
   common: en_common,
@@ -21,6 +22,7 @@ export const en = {
   settings: en_settings,
   errors: en_errors,
   legal: en_legal,
+  drafts: en_drafts,
 } as const;
 
 export const NAMESPACES = Object.keys(en) as (keyof typeof en)[];

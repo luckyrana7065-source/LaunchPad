@@ -3,7 +3,10 @@ import { makeRedirectUri } from 'expo-auth-session';
 import * as Crypto from 'expo-crypto';
 import * as WebBrowser from 'expo-web-browser';
 import { Platform } from 'react-native';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { clearUserDrafts, pruneDrafts } from '@/lib/drafts';
 import { assertConfigured, supabase } from '@/lib/supabase';
+import { draftKey as quizDraftKey } from '@/features/onboarding/quiz/draft';
 import { invokeFunction } from '@/lib/functions';
 import { withRetry } from '@/lib/retry';
 
@@ -129,13 +132,26 @@ export async function signInWithApple(): Promise<boolean> {
 
 // ---------- Session ----------
 
+/**
+ * Drafts on this phone are kept on purpose: signing back in as the same person brings back unsent notes
+ * and unsaved edits, and another account can't read them (keys carry the user id). Expired ones go now.
+ * See docs/offline-drafts.md.
+ */
 export async function signOut() {
   await supabase.auth.signOut();
+  await pruneDrafts().catch(() => 0);
 }
 
 export async function deleteAccount() {
   assertConfigured();
+  const { data } = await supabase.auth.getSession();
+  const userId = data.session?.user.id;
   const { error } = await invokeFunction('delete-account', { body: { confirm: 'DELETE' } });
   if (error) fail(error);
+  // The account is gone: delete everything of theirs kept on this phone too.
+  if (userId) {
+    await clearUserDrafts(userId);
+    await AsyncStorage.removeItem(quizDraftKey(userId)).catch(() => {});
+  }
   await supabase.auth.signOut({ scope: 'local' });
 }

@@ -87,6 +87,7 @@ const legal = {
         paragraphs: [
           'We keep your data while you have an account. When you delete your account, your data is erased straight away from our live systems and from backups within {{backupDays}} days.',
           'Records of AI use and AI feedback are kept without anything linking them to you, so they no longer identify you. Shared examples are deleted with your account.',
+          'Notes and résumé changes that haven’t reached our servers yet (for example while you’re offline) are kept on your phone, for your account only, so they aren’t lost. They are deleted once saved, after 30 days, or when you delete your account.',
         ],
       },
       {

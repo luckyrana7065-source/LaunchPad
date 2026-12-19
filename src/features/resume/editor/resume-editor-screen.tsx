@@ -1,6 +1,7 @@
 import type { ResumeRow } from '@contracts/resume.ts';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { useAuth } from '@/auth/auth-provider';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,10 @@ import { Skeleton, SkeletonBlock, SkeletonText } from '@/components/ui/skeleton'
 import { minTouch, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { getResume, toFriendlyResumeError } from '../api';
+import { clearResumeDraft } from '@/lib/drafts';
 import { Page } from '../components/page';
+import { DraftConflict } from './draft-conflict';
+import { openResumeDraft, type OpenedDraft } from './resume-draft';
 import { ResumeEditor } from './resume-editor';
 
 function param(v: string | string[] | undefined): string | null {
@@ -49,7 +53,10 @@ export function ResumeEditorScreen() {
   const id = param(params.id);
   const jobId = param(params.jobId);
   const { t } = useTranslation(['resume', 'common']);
+  const userId = useAuth().session?.user.id;
   const [row, setRow] = useState<ResumeRow | null>(null);
+  // A local copy with unsaved changes, if this phone has one.
+  const [local, setLocal] = useState<OpenedDraft | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [retrying, setRetrying] = useState(false);
@@ -58,8 +65,10 @@ export function ResumeEditorScreen() {
     if (!id) return;
     let active = true;
     getResume(id)
-      .then((r) => {
+      .then(async (r) => {
+        const opened = await openResumeDraft(userId, r).catch((): OpenedDraft => ({ decision: 'none', draft: null }));
         if (active) {
+          setLocal(opened);
           setRow(r);
           setError(null);
         }
@@ -73,9 +82,27 @@ export function ResumeEditorScreen() {
     return () => {
       active = false;
     };
-  }, [id, attempt]);
+  }, [id, attempt, userId]);
 
-  if (row && row.id === id) return <ResumeEditor key={row.id} row={row} jobId={jobId} />;
+  if (row && row.id === id && local) {
+    if (local.decision === 'conflict' && local.draft) {
+      const draft = local.draft;
+      return (
+        <DraftConflict
+          title={row.title}
+          phoneSavedAt={draft.savedAt}
+          savedUpdatedAt={row.updated_at}
+          onKeepPhone={() => setLocal({ decision: 'apply', draft })}
+          onUseSaved={() => {
+            if (userId) clearResumeDraft(userId, row.id);
+            setLocal({ decision: 'none', draft: null });
+          }}
+        />
+      );
+    }
+    const restored = local.decision === 'apply' ? local.draft : null;
+    return <ResumeEditor key={row.id} row={row} jobId={jobId} userId={userId} restored={restored} />;
+  }
 
   const message = !id ? t('editor.notFound') : error;
   return (
