@@ -3,10 +3,21 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
+import type { FeedbackTarget } from '@/features/ai-feedback/api';
+import { resumeExampleText } from '@/features/ai-feedback/examples';
+import { FeedbackBar } from '@/features/ai-feedback/feedback-bar';
 import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
-type Props = { content: ResumeContent; warnings: string[]; source: 'profile' | 'pdf' | 'rough' };
+type Props = {
+  content: ResumeContent;
+  warnings: string[];
+  source: 'profile' | 'pdf' | 'rough';
+  /** Set when the AI built this résumé, so the person can rate it. */
+  feedback?: FeedbackTarget;
+  /** The rough notes the AI read, offered as the example when the person shares one. A PDF is never shared. */
+  notes?: string;
+};
 
 type StatKey = 'jobs' | 'projects' | 'education' | 'skills';
 
@@ -20,7 +31,7 @@ function stats(c: ResumeContent): { id: StatKey; n: number }[] {
 }
 
 /** Friendly "here's what we found" summary shown after creating a résumé. */
-export function ReadySummary({ content, warnings, source }: Props) {
+export function ReadySummary({ content, warnings, source, feedback, notes }: Props) {
   const { colors } = useTheme();
   const { t } = useTranslation('resume');
   return (
@@ -76,6 +87,11 @@ export function ReadySummary({ content, warnings, source }: Props) {
               <Text style={styles.noteText}>{w}</Text>
             </View>
           ))}
+        </Animated.View>
+      ) : null}
+      {feedback ? (
+        <Animated.View entering={FadeInDown.delay(motion.stagger * 8).duration(motion.slow)}>
+          <FeedbackBar target={feedback} question="structure" example={() => ({ input: notes ?? '', output: resumeExampleText(content) })} testID="structure-feedback" />
         </Animated.View>
       ) : null}
     </View>

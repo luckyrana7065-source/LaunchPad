@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
+import { resumeExampleText } from '@/features/ai-feedback/examples';
+import { FeedbackBar } from '@/features/ai-feedback/feedback-bar';
 import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { PillButton } from '../../components/pill-button';
@@ -102,6 +104,12 @@ export function SummarySection({ content }: { content: ResumeContent }) {
             <PillButton label={t('summary.use')} icon="checkmark" tone="solid" size="sm" onPress={ai.acceptSummary} testID="summary-accept" />
             <PillButton label={content.summary.trim() ? t('summary.keepMine') : t('summary.notNow')} tone="ghost" size="sm" onPress={ai.closeSummary} />
           </View>
+          <FeedbackBar
+            target={s.feedback}
+            question="summary"
+            example={() => ({ input: resumeExampleText({ ...content, summary: '' }), output: s.summary })}
+            testID="summary-feedback"
+          />
         </Animated.View>
       ) : null}
     </View>

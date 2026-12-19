@@ -2,6 +2,7 @@ import type { ResumeContent } from '@contracts/resume.ts';
 import { useState, type Dispatch } from 'react';
 import { haptic } from '@/components/ui/haptics';
 import { i18n } from '@/i18n';
+import { sendImplicitFeedback, type FeedbackTarget } from '@/features/ai-feedback/api';
 import { aiErrorMessage, rewriteBullets, writeSummary } from '../ai-client';
 import { compactContent } from '../content';
 import type { BulletSection, EditorAction } from './reducer';
@@ -12,9 +13,13 @@ export type Suggestion = { bullet: number; original: string; improved: string; w
 export type ImproveState =
   | { section: BulletSection; index: number; status: 'loading' }
   | { section: BulletSection; index: number; status: 'error'; error: string }
-  | { section: BulletSection; index: number; status: 'ready'; suggestions: Suggestion[] };
+  | { section: BulletSection; index: number; status: 'ready'; suggestions: Suggestion[]; feedback?: FeedbackTarget };
 
-export type SummaryState = { status: 'idle' } | { status: 'loading' } | { status: 'error'; error: string } | { status: 'ready'; summary: string };
+export type SummaryState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'error'; error: string }
+  | { status: 'ready'; summary: string; feedback?: FeedbackTarget };
 
 export const MIN_BULLET_CHARS = 3;
 
@@ -55,10 +60,11 @@ export function useAiAssist({ dispatch, roleTitle, keywords }: Opts) {
         { title: item.title || (section === 'projects' ? 'Project' : 'Role'), company: item.company, targetRoleTitle: roleTitle ?? undefined, jobKeywords: keywords },
       );
       const suggestions = matchSuggestions(sent, res.bullets);
+      const feedback: FeedbackTarget | undefined = res.meta ? { meta: res.meta, feature: 'resume_rewrite' } : undefined;
       haptic.success();
       setImprove(
         suggestions.length
-          ? { section, index, status: 'ready', suggestions }
+          ? { section, index, status: 'ready', suggestions, feedback }
           : { section, index, status: 'error', error: i18n.t('resume:improve.alreadyStrong') },
       );
     } catch (err) {
@@ -76,6 +82,7 @@ export function useAiAssist({ dispatch, roleTitle, keywords }: Opts) {
       haptic.success();
       track('ai_suggestion_applied', { kind: 'bullet' });
     }
+    sendImplicitFeedback(improve.feedback, decision, s.bullet);
     const suggestions = improve.suggestions.map((x, k) => (k === i ? { ...x, decision } : x));
     setImprove(suggestions.every((x) => x.decision !== 'pending') ? null : { ...improve, suggestions });
   };
@@ -83,7 +90,9 @@ export function useAiAssist({ dispatch, roleTitle, keywords }: Opts) {
   const acceptAll = () => {
     if (improve?.status !== 'ready') return;
     for (const s of improve.suggestions) {
-      if (s.decision === 'pending') dispatch({ type: 'setBullet', section: improve.section, index: improve.index, bullet: s.bullet, value: s.improved });
+      if (s.decision !== 'pending') continue;
+      dispatch({ type: 'setBullet', section: improve.section, index: improve.index, bullet: s.bullet, value: s.improved });
+      sendImplicitFeedback(improve.feedback, 'accepted', s.bullet);
     }
     haptic.success();
     track('ai_suggestion_applied', { kind: 'bullet' });
@@ -95,7 +104,7 @@ export function useAiAssist({ dispatch, roleTitle, keywords }: Opts) {
     try {
       const res = await writeSummary(compactContent(content), { targetRoleTitle: roleTitle ?? undefined, jobKeywords: keywords });
       haptic.success();
-      setSummary({ status: 'ready', summary: res.summary });
+      setSummary({ status: 'ready', summary: res.summary, feedback: res.meta ? { meta: res.meta, feature: 'resume_summary' } : undefined });
     } catch (err) {
       haptic.error();
       setSummary({ status: 'error', error: aiErrorMessage(err) });
@@ -107,6 +116,20 @@ export function useAiAssist({ dispatch, roleTitle, keywords }: Opts) {
     dispatch({ type: 'setText', field: 'summary', value: summary.summary });
     haptic.success();
     track('ai_suggestion_applied', { kind: 'summary' });
+    sendImplicitFeedback(summary.feedback, 'accepted');
+    setSummary({ status: 'idle' });
+  };
+
+  /** Closing with suggestions still open counts as passing on them. */
+  const closeImprove = () => {
+    if (improve?.status === 'ready') {
+      for (const s of improve.suggestions) if (s.decision === 'pending') sendImplicitFeedback(improve.feedback, 'rejected', s.bullet);
+    }
+    setImprove(null);
+  };
+
+  const closeSummary = () => {
+    if (summary.status === 'ready') sendImplicitFeedback(summary.feedback, 'rejected');
     setSummary({ status: 'idle' });
   };
 
@@ -115,11 +138,11 @@ export function useAiAssist({ dispatch, roleTitle, keywords }: Opts) {
     startImprove,
     decide,
     acceptAll,
-    closeImprove: () => setImprove(null),
+    closeImprove,
     summary,
     startSummary,
     acceptSummary,
-    closeSummary: () => setSummary({ status: 'idle' }),
+    closeSummary,
   };
 }
 

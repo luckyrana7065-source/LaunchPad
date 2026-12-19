@@ -10,6 +10,7 @@ import {
 import { LIMITS, type ResumeContent } from '@contracts/resume.ts';
 import { i18n } from '@/i18n';
 import { isNetworkError } from '@/lib/errors';
+import { parseMeta } from '@/features/ai-feedback/api';
 import { assertConfigured } from '@/lib/supabase';
 import { invokeFunction } from '@/lib/functions';
 import { normalizeContent } from './content';
@@ -115,7 +116,7 @@ export async function structureResume(
     ...(targetRoleTitle ? { targetRoleTitle: targetRoleTitle.slice(0, 120) } : {}),
   });
   if (!data.resume || typeof data.resume !== 'object') throw new AiError('internal_error');
-  return { resume: normalizeContent(data.resume), warnings: strings(data.warnings, 20, 300) };
+  return { resume: normalizeContent(data.resume), warnings: strings(data.warnings, 20, 300), meta: parseMeta(data.meta) };
 }
 
 export type RewriteContext = { title: string; company?: string; targetRoleTitle?: string; jobKeywords?: string[] };
@@ -137,6 +138,7 @@ export async function rewriteBullets(bullets: string[], context: RewriteContext)
     bullets: list
       .filter((b): b is RewriteBulletsResponse['bullets'][number] => !!b && typeof b.improved === 'string' && typeof b.original === 'string')
       .map((b) => ({ original: b.original, improved: b.improved.slice(0, LIMITS.bullet), why: typeof b.why === 'string' ? b.why : '' })),
+    meta: parseMeta(data.meta),
   };
 }
 
@@ -151,7 +153,7 @@ export async function writeSummary(
     ...(opts.jobKeywords?.length ? { jobKeywords: opts.jobKeywords.slice(0, 30).map((k) => k.slice(0, 60)) } : {}),
   });
   if (typeof data.summary !== 'string' || !data.summary.trim()) throw new AiError('internal_error');
-  return { summary: data.summary.trim().slice(0, LIMITS.summary) };
+  return { summary: data.summary.trim().slice(0, LIMITS.summary), meta: parseMeta(data.meta) };
 }
 
 /** Friendly message for anything an AI call can throw. */

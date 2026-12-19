@@ -11,6 +11,8 @@ import { ErrorBanner } from '@/components/ui/error-banner';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
 import { motion, spacing } from '@/theme/tokens';
+import type { AiMeta } from '@contracts/ai-feedback';
+import type { FeedbackTarget } from '@/features/ai-feedback/api';
 import { AiError, structureResume } from '../ai-client';
 import { canCreateResume, createResume, DEFAULT_TITLE, resumeLimitMessage, TITLE_MAX, toFriendlyResumeError } from '../api';
 import { AiWorking } from '../components/ai-working';
@@ -26,7 +28,8 @@ import { track } from '@/lib/observability';
 
 type Source = 'profile' | 'pdf' | 'rough';
 type Step = 'choose' | 'rough' | 'working' | 'ready';
-type Created = { id: string; content: ResumeContent; warnings: string[]; source: Source };
+/** `feedback` and `notes` let the person rate how the AI read their résumé (and share the notes if they choose). */
+type Created = { id: string; content: ResumeContent; warnings: string[]; source: Source; feedback?: FeedbackTarget; notes?: string };
 type Target = { roleId: string | null; roleTitle: string | null };
 
 /** Waiting-screen copy (translation keys) and roughly how long each source takes. */
@@ -97,11 +100,12 @@ export function StartResume() {
     };
   }, []);
 
-  const save = async (src: Source, content: ResumeContent, warnings: string[], roleId: string | null) => {
+  const save = async (src: Source, content: ResumeContent, warnings: string[], roleId: string | null, ai?: { meta?: AiMeta; notes?: string }) => {
     const row = await createResume({ content, title: titleFromHeadline(content.headline), target_role_id: roleId });
     haptic.success();
     track('resume_created', { source: src });
-    setCreated({ id: row.id, content: row.content, warnings, source: src });
+    const feedback: FeedbackTarget | undefined = ai?.meta ? { meta: ai.meta, feature: 'resume_structure' } : undefined;
+    setCreated({ id: row.id, content: row.content, warnings, source: src, feedback, notes: ai?.notes });
     setStep('ready');
   };
 
@@ -145,7 +149,7 @@ export function StartResume() {
     setStep('working');
     try {
       const res = await structureResume({ kind: 'pdf', base64: picked.base64 }, target.roleTitle ?? undefined);
-      await save('pdf', res.resume, res.warnings, target.roleId);
+      await save('pdf', res.resume, res.warnings, target.roleId, { meta: res.meta });
     } catch (err) {
       fail('choose', err, startFromPdf);
     }
@@ -162,7 +166,7 @@ export function StartResume() {
     setStep('working');
     try {
       const res = await structureResume({ kind: 'rough', text: notes.trim() }, target.roleTitle ?? undefined);
-      await save('rough', res.resume, res.warnings, target.roleId);
+      await save('rough', res.resume, res.warnings, target.roleId, { meta: res.meta, notes: notes.trim() });
     } catch (err) {
       fail('rough', err, startFromNotes);
     }
@@ -268,7 +272,7 @@ export function StartResume() {
         />
       ) : null}
 
-      {step === 'ready' && created ? <ReadySummary content={created.content} warnings={created.warnings} source={created.source} /> : null}
+      {step === 'ready' && created ? <ReadySummary content={created.content} warnings={created.warnings} source={created.source} feedback={created.feedback} notes={created.notes} /> : null}
     </Page>
   );
 }

@@ -15,11 +15,13 @@ import { haptic } from '@/components/ui/haptics';
 import { Screen } from '@/components/ui/screen';
 import { Skeleton, SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
+import { jobExampleText } from '@/features/ai-feedback/examples';
+import { FeedbackBar } from '@/features/ai-feedback/feedback-bar';
 import { FitRing } from '@/features/career/components/fit-ring';
 import { toFriendlyError } from '@/lib/errors';
 import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { getMyJob, getPrimaryResumeId, peekJobDetail, rescoreJob, setTrackerStatus } from './api';
+import { getMyJob, getPrimaryResumeId, peekJobDetail, peekScanMeta, rescoreJob, setTrackerStatus } from './api';
 import { CollapsibleText } from './components/collapsible-text';
 import { JobFitBreakdown } from './components/job-fit-breakdown';
 import { JobHeader } from './components/job-header';
@@ -68,6 +70,7 @@ export function JobDetailScreen() {
   const params = useLocalSearchParams<{ id: string; fresh?: string }>();
   const id = typeof params.id === 'string' ? params.id : '';
   const fresh = params.fresh === '1';
+  const scanMeta = fresh ? peekScanMeta(params.id) : undefined;
   const { colors } = useTheme();
   const { t } = useTranslation('jobs');
 
@@ -233,6 +236,14 @@ export function JobDetailScreen() {
         ) : null}
 
         <JobHeader job={job} />
+        {fresh ? (
+          <FeedbackBar
+            target={scanMeta ? { meta: scanMeta, feature: 'job_screenshot' } : undefined}
+            question="job"
+            example={() => ({ input: '', output: jobExampleText(job) })}
+            testID="job-feedback"
+          />
+        ) : null}
         <ErrorBanner message={error} />
 
         {fit ? (

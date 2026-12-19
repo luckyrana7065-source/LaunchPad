@@ -1,4 +1,6 @@
 import type { JobFromScreenshotResponse } from '@contracts/ai-api';
+import type { AiMeta } from '@contracts/ai-feedback';
+import { parseMeta } from '@/features/ai-feedback/api';
 import { withRetry } from '@/lib/retry';
 import { assertConfigured, supabase } from '@/lib/supabase';
 import { invokeFunction } from '@/lib/functions';
@@ -28,7 +30,14 @@ async function currentUserId(): Promise<string> {
 const detailCache = new Map<string, UserJobDetail>();
 export const peekJobDetail = (jobId: string) => detailCache.get(jobId) ?? null;
 export const primeJobDetail = (d: UserJobDetail) => void detailCache.set(d.job.id, d);
-export const clearJobCache = () => detailCache.clear();
+export const clearJobCache = () => {
+  detailCache.clear();
+  scanMeta.clear();
+};
+
+/** The AI call that read each freshly scanned job, so the person can say whether it read the post right. */
+const scanMeta = new Map<string, AiMeta>();
+export const peekScanMeta = (jobId: string) => scanMeta.get(jobId);
 
 // ---------------------------------------------------------------------------
 // Edge Functions
@@ -47,6 +56,8 @@ export async function scanJob(images: PreparedImage[], opts: { resumeId?: string
     if (!data?.job?.id) throw new JobError('internal_error');
     // Keep the saved tracker status if this job was already on the list.
     const previous = detailCache.get(data.job.id);
+    const meta = parseMeta(data.meta);
+    if (meta) scanMeta.set(data.job.id, meta);
     primeJobDetail({ job: data.job, fit: parseFit(data.fit), trackerStatus: previous?.trackerStatus ?? 'saved', appliedAt: previous?.appliedAt ?? null });
     return data;
   } catch (err) {

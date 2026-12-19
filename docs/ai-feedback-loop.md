@@ -51,6 +51,20 @@ Rules the database enforces:
 Implicit signals (`accepted` and `rejected`) are sent only while usage stats are on. Thumbs are
 always sent, because the person chose to send them.
 
+### Where people rate (`src/features/ai-feedback/`)
+
+| Place | Rated as | Implicit signals | Example shared on 👎 (if ticked) |
+|---|---|---|---|
+| Bullet suggestions (Improve) | `resume_rewrite` | Use this → `accepted` (per bullet); Keep mine or Close → `rejected` | the bullets before and after |
+| Suggested summary | `resume_summary` | Use this → `accepted`; Keep mine → `rejected` | the résumé without contact details, and the summary |
+| "Your résumé is ready" | `resume_structure` | none | the rough notes (a PDF is never shared) and the résumé without contact details |
+| Job just scanned | `job_screenshot` | none | the job details we read (screenshots are never kept) |
+
+`FeedbackBar` shows "Was this helpful? 👍 👎". A 👎 asks why (one reason) and offers the share
+box, which starts unticked every time. Emails and phone numbers are masked before anything is
+sent. Sending never throws and never blocks the screen; if it fails, the bar just says thanks
+for trying.
+
 ## 3. Privacy
 
 - `ai_feedback` holds no content: just the verdict, reason and which call.

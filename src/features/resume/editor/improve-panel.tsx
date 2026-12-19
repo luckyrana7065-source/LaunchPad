@@ -2,6 +2,8 @@ import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
+import { bulletsExample } from '@/features/ai-feedback/examples';
+import { FeedbackBar } from '@/features/ai-feedback/feedback-bar';
 import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { PillButton } from '../components/pill-button';
@@ -102,6 +104,7 @@ export function ImprovePanel({ state, onDecide, onAcceptAll, onClose, onRetry }:
           </Animated.View>
         ) : null,
       )}
+      <FeedbackBar target={state.feedback} question="rewrite" example={() => bulletsExample(state.suggestions)} testID="improve-feedback" />
     </Animated.View>
   );
 }
