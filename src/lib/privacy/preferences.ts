@@ -17,7 +17,7 @@ export type PrivacyPrefs = z.infer<typeof PrivacyPrefsSchema>;
 
 export const DEFAULT_PRIVACY_PREFS: PrivacyPrefs = { crashReports: true, analytics: false, decidedAt: null };
 
-const KEY = 'launchpad.privacy.v1';
+const STORAGE_ITEM = 'launchpad.privacy.v1';
 
 let current: PrivacyPrefs = DEFAULT_PRIVACY_PREFS;
 let loaded: Promise<PrivacyPrefs> | null = null;
@@ -29,7 +29,7 @@ function emit() {
 
 /** Reads the saved choice once; anything missing or unreadable falls back to the defaults. */
 export function loadPrivacyPrefs(): Promise<PrivacyPrefs> {
-  loaded ??= AsyncStorage.getItem(KEY)
+  loaded ??= AsyncStorage.getItem(STORAGE_ITEM)
     .then((raw) => {
       const parsed = raw ? PrivacyPrefsSchema.safeParse(JSON.parse(raw)) : null;
       current = parsed?.success ? parsed.data : DEFAULT_PRIVACY_PREFS;
@@ -45,7 +45,7 @@ export async function updatePrivacyPrefs(change: Partial<Pick<PrivacyPrefs, 'cra
   await loadPrivacyPrefs();
   current = { ...current, ...change, decidedAt: new Date().toISOString() };
   emit();
-  await AsyncStorage.setItem(KEY, JSON.stringify(current));
+  await AsyncStorage.setItem(STORAGE_ITEM, JSON.stringify(current));
   return current;
 }
 
