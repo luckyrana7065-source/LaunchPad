@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ResumeRow } from '@contracts/resume.ts';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
@@ -12,17 +12,20 @@ import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { iconSize, minTouch, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { deleteResume, duplicateResume, listResumes, setPrimaryResume, toFriendlyResumeError, updateResume } from '../api';
+import { deleteResume, duplicateResume, isResumeLimitError, listResumes, setPrimaryResume, toFriendlyResumeError, updateResume } from '../api';
 import { ActionRow } from '../components/action-row';
 import { ConfirmSheet } from '../components/confirm-sheet';
 import { Notice, useNotice } from '../components/notice';
 import { Page } from '../components/page';
+import { ResumeLimitCard } from '../components/resume-limit-card';
 import { Sheet } from '../components/sheet';
+import { formatEdited } from '../format';
 import { EmptyResumes } from './empty-resumes';
 import { RenameSheet } from './rename-sheet';
 import { ResumeCard, ResumeCardSkeleton } from './resume-card';
 
-type Modal = { kind: 'menu' | 'rename' | 'delete'; row: ResumeRow } | null;
+/** 'pick' chooses which résumé to delete when the limit is reached. */
+type Modal = { kind: 'menu' | 'rename' | 'delete'; row: ResumeRow } | { kind: 'pick' } | null;
 type Failure = { message: string; retry?: () => void } | null;
 
 function openEditor(id: string) {
@@ -38,7 +41,10 @@ export function ResumeList() {
   const [actionError, setActionError] = useState<Failure>(null);
   const [modal, setModal] = useState<Modal>(null);
   const [busy, setBusy] = useState(false);
+  const [limitHit, setLimitHit] = useState(false);
   const { notice, show } = useNotice();
+  // `?pick=delete` (from the limit card on the start screen) opens the picker once the list is in.
+  const { pick } = useLocalSearchParams<{ pick?: string }>();
 
   const load = useCallback(async () => {
     try {
@@ -63,6 +69,13 @@ export function ResumeList() {
     }, [load]),
   );
 
+  // Opened once per visit with ?pick=delete, as soon as the list has loaded.
+  const [pickHandled, setPickHandled] = useState(false);
+  if (pick === 'delete' && rows && !pickHandled) {
+    setPickHandled(true);
+    if (rows.length > 0) setModal({ kind: 'pick' });
+  }
+
   const run = async (fn: () => Promise<void>, success: string) => {
     setBusy(true);
     setActionError(null);
@@ -75,6 +88,7 @@ export function ResumeList() {
     } catch (err) {
       haptic.error();
       setModal(null);
+      if (isResumeLimitError(err)) return setLimitHit(true);
       const friendly = toFriendlyResumeError(err);
       setActionError({ message: friendly.message, retry: friendly.retryable ? () => run(fn, success) : undefined });
     } finally {
@@ -82,7 +96,7 @@ export function ResumeList() {
     }
   };
 
-  const target = modal?.row;
+  const target = modal && 'row' in modal ? modal.row : undefined;
   const newButton = (
     <Pressable
       onPress={() => router.push('/(app)/resume/new')}
@@ -104,6 +118,7 @@ export function ResumeList() {
       footer={rows && rows.length > 0 ? <Button title={t('list.createNew')} onPress={() => router.push('/(app)/resume/new')} /> : undefined}
     >
       <ErrorBanner message={actionError?.message ?? null} onRetry={actionError?.retry} />
+      {limitHit && rows && rows.length > 0 ? <ResumeLimitCard onDelete={() => setModal({ kind: 'pick' })} /> : null}
       {rows === null && !loadError ? (
         <Skeleton label={t('list.loadingA11y')} testID="resume-list-loading">
           <SkeletonBlock width="80%" height={spacing.lg} />
@@ -157,6 +172,21 @@ export function ResumeList() {
         </View>
       </Sheet>
 
+      <Sheet visible={modal?.kind === 'pick'} onClose={() => setModal(null)} title={t('pickDelete.title')} subtitle={t('pickDelete.subtitle')}>
+        <View>
+          {(rows ?? []).map((row) => (
+            <ActionRow
+              key={row.id}
+              icon="document-text-outline"
+              label={row.title}
+              hint={row.is_primary ? t('pickDelete.primaryHint', { edited: formatEdited(row.updated_at) }) : formatEdited(row.updated_at)}
+              onPress={() => setModal({ kind: 'delete', row })}
+              testID={`pick-delete-${row.id}`}
+            />
+          ))}
+        </View>
+      </Sheet>
+
       {modal?.kind === 'rename' ? (
         <RenameSheet
           key={modal.row.id}
@@ -176,7 +206,13 @@ export function ResumeList() {
         destructive
         loading={busy}
         onCancel={() => setModal(null)}
-        onConfirm={() => target && run(() => deleteResume(target.id), t('list.notices.deleted'))}
+        onConfirm={() =>
+          target &&
+          run(async () => {
+            await deleteResume(target.id);
+            setLimitHit(false);
+          }, t('list.notices.deleted'))
+        }
       />
     </Page>
   );

@@ -129,3 +129,63 @@ describe('editorReducer', () => {
     expect(moveInArray(xs, 0, 2)).toEqual([2, 3, 1]);
   });
 });
+
+/** Drag-to-reorder sends one move from the start slot to the drop slot, often several places away. */
+describe('moves from drag and drop', () => {
+  const titled = (...titles: string[]): ResumeContent =>
+    titles.reduce<ResumeContent>(
+      (c, title, i) =>
+        run([
+          { type: 'addItem', section: 'experience' },
+          { type: 'updateItem', section: 'experience', index: i, patch: { title } },
+        ], c),
+      EMPTY_RESUME,
+    );
+
+  it('moves an item several places down or up in one action', () => {
+    const c = titled('A', 'B', 'C', 'D');
+    const titles = (x: ResumeContent) => x.experience.map((e) => e.title);
+    expect(titles(editorReducer(c, { type: 'moveItem', section: 'experience', from: 0, to: 3 }))).toEqual(['B', 'C', 'D', 'A']);
+    expect(titles(editorReducer(c, { type: 'moveItem', section: 'experience', from: 3, to: 1 }))).toEqual(['A', 'D', 'B', 'C']);
+  });
+
+  it('ignores a drop where it started and out-of-range indexes', () => {
+    const c = titled('A', 'B');
+    expect(editorReducer(c, { type: 'moveItem', section: 'experience', from: 1, to: 1 })).toBe(c);
+    expect(editorReducer(c, { type: 'moveItem', section: 'experience', from: 0, to: 2 })).toBe(c);
+    expect(editorReducer(c, { type: 'moveItem', section: 'experience', from: -1, to: 0 })).toBe(c);
+  });
+
+  it('moves bullets inside one item only', () => {
+    let c = titled('A', 'B');
+    c = run([
+      { type: 'setBullet', section: 'experience', index: 0, bullet: 0, value: 'one' },
+      { type: 'addBullet', section: 'experience', index: 0, value: 'two' },
+      { type: 'addBullet', section: 'experience', index: 0, value: 'three' },
+      { type: 'setBullet', section: 'experience', index: 1, bullet: 0, value: 'other' },
+    ], c);
+    const moved = editorReducer(c, { type: 'moveBullet', section: 'experience', index: 0, from: 2, to: 0 });
+    expect(moved.experience[0].bullets).toEqual(['three', 'one', 'two']);
+    expect(moved.experience[1]).toBe(c.experience[1]);
+    expect(editorReducer(c, { type: 'moveBullet', section: 'experience', index: 0, from: 0, to: 3 })).toBe(c);
+    expect(editorReducer(c, { type: 'moveBullet', section: 'experience', index: 5, from: 0, to: 1 })).toBe(c);
+  });
+
+  it('moves strings, skill groups, education and certifications', () => {
+    const c = run([
+      { type: 'addString', section: 'languages', value: 'Hindi' },
+      { type: 'addString', section: 'languages', value: 'English' },
+      { type: 'addString', section: 'languages', value: 'Tamil' },
+      { type: 'addItem', section: 'skills' },
+      { type: 'addItem', section: 'skills' },
+      { type: 'updateItem', section: 'skills', index: 1, patch: { label: 'Tools' } },
+      { type: 'addItem', section: 'certifications' },
+      { type: 'addItem', section: 'certifications' },
+      { type: 'updateItem', section: 'certifications', index: 0, patch: { name: 'SQL basics' } },
+    ]);
+    expect(editorReducer(c, { type: 'moveString', section: 'languages', from: 0, to: 2 }).languages).toEqual(['English', 'Tamil', 'Hindi']);
+    expect(editorReducer(c, { type: 'moveItem', section: 'skills', from: 1, to: 0 }).skills[0].label).toBe('Tools');
+    expect(editorReducer(c, { type: 'moveItem', section: 'certifications', from: 0, to: 1 }).certifications[1].name).toBe('SQL basics');
+    expect(ResumeContentSchema.safeParse(editorReducer(c, { type: 'moveString', section: 'languages', from: 2, to: 0 })).success).toBe(true);
+  });
+});

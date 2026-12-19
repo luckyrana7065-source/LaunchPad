@@ -1,10 +1,12 @@
 import { LIMITS } from '@contracts/resume.ts';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
+import { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
 import { motion, spacing } from '@/theme/tokens';
+import { useTheme } from '@/theme/use-theme';
 import { AddButton } from '../add-button';
+import { DragHandle, SortableList, SortableRow } from '../drag/sortable';
 import { useEditor } from '../editor-context';
 import { Field } from '../fields';
 import { IconBtn } from '../item-shell';
@@ -12,9 +14,11 @@ import { SECTION_LIMITS, type StringSection } from '../reducer';
 
 /** Max length per entry. Copy lives in resume:achievements.* and resume:languages.*. */
 const MAX_CHARS: Record<StringSection, number> = { achievements: LIMITS.bullet, languages: 40 };
+const ROW_LAYOUT = LinearTransition.duration(motion.base);
 
 export function StringListSection({ section, items }: { section: StringSection; items: string[] }) {
   const { dispatch, keys } = useEditor();
+  const { colors } = useTheme();
   const { t } = useTranslation('resume');
   return (
     <View style={styles.wrap}>
@@ -23,24 +27,34 @@ export function StringListSection({ section, items }: { section: StringSection; 
           {t(`${section}.empty`)}
         </Text>
       ) : null}
-      {items.map((value, i) => (
-        <Animated.View key={keys[section][i] ?? i} entering={FadeInDown.duration(motion.base)} exiting={FadeOut.duration(motion.fast)} layout={LinearTransition.duration(motion.base)} style={styles.row}>
-          <View style={styles.flex}>
-            <Field
-              label={t(`${section}.item`, { n: i + 1 })}
-              value={value}
-              onChangeText={(v) => dispatch({ type: 'setString', section, index: i, value: v })}
-              maxLength={MAX_CHARS[section]}
-              multiline={section === 'achievements'}
-              placeholder={t(`${section}.placeholder`)}
-            />
-          </View>
-          <View style={styles.tools}>
-            <IconBtn icon="arrow-up" label={t(`${section}.moveUp`, { n: i + 1 })} disabled={i === 0} onPress={() => dispatch({ type: 'moveString', section, from: i, to: i - 1 })} />
-            <IconBtn icon="trash-outline" danger label={t(`${section}.remove`, { n: i + 1 })} onPress={() => dispatch({ type: 'removeString', section, index: i })} />
-          </View>
-        </Animated.View>
-      ))}
+      <SortableList count={items.length} onMove={(from, to) => dispatch({ type: 'moveString', section, from, to })}>
+        {items.map((value, i) => (
+          <SortableRow
+            key={keys[section][i] ?? i}
+            index={i}
+            entering={FadeInDown.duration(motion.base)}
+            exiting={FadeOut.duration(motion.fast)}
+            layout={ROW_LAYOUT}
+            liftColor={colors.surface}
+            style={styles.row}
+          >
+            <View style={styles.flex}>
+              <Field
+                label={t(`${section}.item`, { n: i + 1 })}
+                value={value}
+                onChangeText={(v) => dispatch({ type: 'setString', section, index: i, value: v })}
+                maxLength={MAX_CHARS[section]}
+                multiline={section === 'achievements'}
+                placeholder={t(`${section}.placeholder`)}
+              />
+            </View>
+            <View style={styles.tools}>
+              <DragHandle label={value.trim() ? value.trim().slice(0, 40) : t(`${section}.item`, { n: i + 1 })} />
+              <IconBtn icon="trash-outline" danger label={t(`${section}.remove`, { n: i + 1 })} onPress={() => dispatch({ type: 'removeString', section, index: i })} />
+            </View>
+          </SortableRow>
+        ))}
+      </SortableList>
       <AddButton label={t(`${section}.add`)} count={items.length} limit={SECTION_LIMITS[section]} onPress={() => dispatch({ type: 'addString', section })} />
     </View>
   );

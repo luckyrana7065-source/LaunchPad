@@ -8,6 +8,8 @@ import {
   parseResumeRow,
   resumeLimitMessage,
   setPrimaryResume,
+  TITLE_MAX,
+  titleProblem,
   toFriendlyResumeError,
   updateResume,
 } from './api';
@@ -101,7 +103,9 @@ describe('resume_limit', () => {
     const err = await createResume({ content: EMPTY_RESUME }).catch((e: unknown) => e);
     expect(isResumeLimitError(err)).toBe(true);
     expect(toFriendlyResumeError(err)).toEqual({ message: resumeLimitMessage(), retryable: false });
-    expect(resumeLimitMessage()).toBe('You can keep 3 résumés on the free plan. Delete one or upgrade to Pro.');
+    expect(resumeLimitMessage()).toBe(
+      'You can keep 3 résumés on the free plan. Delete an old one to make room. Pro (₹199/month or ₹1,999/year) will let you keep up to 20. It’s coming soon.',
+    );
   });
 });
 
@@ -153,3 +157,37 @@ describe('CRUD', () => {
     expect(mockCalls).toHaveLength(1);
   });
 });
+
+describe('titleProblem', () => {
+  it('accepts a normal name and flags empty or too-long ones', () => {
+    expect(titleProblem('Data analyst – Flipkart')).toBeNull();
+    expect(titleProblem('')).toBe('empty');
+    expect(titleProblem('   \n ')).toBe('empty');
+    expect(titleProblem('x'.repeat(TITLE_MAX))).toBeNull();
+    expect(titleProblem('x'.repeat(TITLE_MAX + 1))).toBe('tooLong');
+  });
+  it('counts squashed spaces, as the saved title will', () => {
+    expect(titleProblem(`  ${'x'.repeat(TITLE_MAX - 2)}    y  `)).toBeNull();
+    expect(cleanTitle(`  a    b  `)).toBe('a b');
+  });
+});
+
+describe('icon glyphs in titles', () => {
+  it('strips private-use characters, e.g. an Ionicons pencil copied with the title', () => {
+    expect(cleanTitle('Data Analyst \uf49c')).toBe('Data Analyst');
+    expect(cleanTitle('\ue000Data\uf8ff Analyst')).toBe('Data Analyst');
+    expect(cleanTitle('Data Analyst \u{F0001}\u{10FFFD}')).toBe('Data Analyst');
+    expect(() => cleanTitle('\uf49c \uf49c')).toThrow();
+    expect(titleProblem('\uf49c')).toBe('empty');
+  });
+  it('keeps real text around them: Hindi, ₹ and emoji', () => {
+    expect(cleanTitle('डेटा एनालिस्ट ₹ 🚀\uf49c')).toBe('डेटा एनालिस्ट ₹ 🚀');
+  });
+  it('removes them before saving a rename', async () => {
+    mockResponses.push({ data: { updated_at: '2026-12-19T00:00:00Z' }, error: null, status: 200 });
+    await updateResume('r1', { title: 'Data Analyst \uf49c' });
+    const call = mockCalls[mockCalls.length - 1];
+    expect(call.chain.find(([m]) => m === 'update')?.[1][0]).toEqual({ title: 'Data Analyst' });
+  });
+});
+

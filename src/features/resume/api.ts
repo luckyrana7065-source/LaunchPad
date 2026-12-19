@@ -1,21 +1,24 @@
-import { ResumeContentSchema, type ResumeContent, type ResumeRow, type ResumeTemplate } from '@contracts/resume.ts';
+import { RESUME_LIMITS, ResumeContentSchema, type ResumeContent, type ResumeRow, type ResumeTemplate } from '@contracts/resume.ts';
 import { i18n } from '@/i18n';
 import { toFriendlyError, type FriendlyError } from '@/lib/errors';
 import { withRetry } from '@/lib/retry';
+import { proPriceParams } from '@/lib/pro-plan';
 import { assertConfigured, supabase } from '@/lib/supabase';
 import { normalizeContent, normalizeTemplate } from './content';
 
 /** Résumé CRUD over public.resumes. RLS limits every query to the signed-in user's rows. */
 
 const COLUMNS = 'id, user_id, title, template, content, target_role_id, target_job_id, ats_score, is_primary, created_at, updated_at';
-export const FREE_RESUME_LIMIT = 3;
+/** Same numbers as the database trigger (see RESUME_LIMITS and limits.test.ts). */
+export const FREE_RESUME_LIMIT = RESUME_LIMITS.free;
+export const PRO_RESUME_LIMIT = RESUME_LIMITS.pro;
 export const TITLE_MAX = 80;
 /** Stored in the database, so it stays English like the rest of the résumé data. */
 export const DEFAULT_TITLE = 'My résumé';
 
-/** "You can keep 3 résumés on the free plan…", in the current language. */
+/** "You can keep 3 résumés on the free plan…": the real free limit, and Pro as coming soon (it can't be bought yet). */
 export function resumeLimitMessage(): string {
-  return i18n.t('resume:errors.limit', { limit: FREE_RESUME_LIMIT });
+  return i18n.t('resume:errors.limit', { limit: FREE_RESUME_LIMIT, proLimit: PRO_RESUME_LIMIT, ...proPriceParams() });
 }
 
 type PgError = { message?: string; code?: string; hint?: string; details?: string } | null;
@@ -77,8 +80,29 @@ export function validateContent(content: ResumeContent): ResumeContent {
   return parsed.data;
 }
 
+export type TitleProblem = 'empty' | 'tooLong';
+
+/**
+ * Private-use characters (U+E000–U+F8FF and planes 15–16) are icon-font glyphs, e.g. an
+ * Ionicons pencil copied along with a title on web. They show as boxes in the PDF and the
+ * list, so names never keep them.
+ */
+const PRIVATE_USE = /[\uE000-\uF8FF]|[\u{F0000}-\u{FFFFD}]|[\u{100000}-\u{10FFFD}]/gu;
+
+/** The title as it will be saved: icon glyphs removed, spaces squashed and trimmed (not yet cut to TITLE_MAX). */
+function normalizeTitle(raw: string): string {
+  return raw.replace(PRIVATE_USE, '').replace(/\s+/g, ' ').trim();
+}
+
+/** Why a typed name can't be saved, or null if it can. Normalised first, as cleanTitle does. */
+export function titleProblem(raw: string): TitleProblem | null {
+  const t = normalizeTitle(raw);
+  if (!t) return 'empty';
+  return t.length > TITLE_MAX ? 'tooLong' : null;
+}
+
 export function cleanTitle(title: string): string {
-  const t = title.replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX);
+  const t = normalizeTitle(title).slice(0, TITLE_MAX).trim();
   if (!t) throw validationError('Title is empty');
   return t;
 }
@@ -207,8 +231,6 @@ export async function duplicateResume(id: string): Promise<ResumeRow> {
     ats_score: src.ats_score,
   });
 }
-
-export const PRO_RESUME_LIMIT = 20;
 
 /**
  * Whether the user can create another résumé. Checked before an AI import so

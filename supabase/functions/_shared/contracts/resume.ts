@@ -23,6 +23,12 @@ export const LIMITS = {
   links: 5,
 } as const;
 
+/**
+ * How many résumés one account can keep. The database trigger `enforce_resume_limit()`
+ * uses the same numbers; `src/features/resume/limits.test.ts` keeps the two in sync.
+ */
+export const RESUME_LIMITS = { free: 3, pro: 20 } as const;
+
 const short = z.string().max(LIMITS.textShort);
 const month = z.string().describe('Month as YYYY-MM, or an empty string if unknown');
 
