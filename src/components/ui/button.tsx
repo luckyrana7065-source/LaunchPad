@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { radius, spacing } from '@/theme/tokens';
+import { minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { haptic } from './haptics';
 import { Text } from './text';
@@ -37,8 +37,8 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
       accessibilityLabel={title}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       disabled={inactive}
-      onPressIn={() => scale.set(withSpring(0.97, { damping: 15, stiffness: 400 }))}
-      onPressOut={() => scale.set(withSpring(1, { damping: 15, stiffness: 400 }))}
+      onPressIn={() => scale.set(withSpring(0.97, motion.pressSpring))}
+      onPressOut={() => scale.set(withSpring(1, motion.pressSpring))}
       onPress={() => {
         haptic.tap();
         onPress();
@@ -55,7 +55,7 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
       ) : (
         <View style={styles.row}>
           {icon}
-          <Text variant="label" color={fg} style={styles.label}>
+          <Text variant="button" color={fg} center>
             {title}
           </Text>
         </View>
@@ -65,7 +65,7 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
 }
 
 const styles = StyleSheet.create({
-  base: { minHeight: 54, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xl },
+  // 56 = 14 grid steps; well above the minTouch target.
+  base: { minHeight: Math.max(minTouch, 56), borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xl },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  label: { fontSize: 16 },
 });

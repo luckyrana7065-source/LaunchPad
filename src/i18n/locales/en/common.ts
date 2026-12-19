@@ -19,6 +19,9 @@ const common = {
     saved: 'Saved',
     offline: 'You’re offline. We’ll retry when you’re back.',
   },
+  errorState: {
+    title: 'That didn’t load',
+  },
   crash: {
     title: 'Something went wrong',
     body: 'Sorry about that. Your data is safe. Tap below to try again.',
