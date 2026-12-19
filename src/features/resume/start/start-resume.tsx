@@ -14,11 +14,12 @@ import { motion, spacing } from '@/theme/tokens';
 import type { AiMeta } from '@contracts/ai-feedback';
 import type { FeedbackTarget } from '@/features/ai-feedback/api';
 import { AiError, structureResume } from '../ai-client';
-import { canCreateResume, createResume, DEFAULT_TITLE, resumeLimitMessage, TITLE_MAX, toFriendlyResumeError } from '../api';
+import { canCreateResume, createResume, DEFAULT_TITLE, resumeLimitMessage, TITLE_MAX, toFriendlyResumeError, validateContent } from '../api';
+import { computeAtsScore } from '../ats-score';
 import { AiWorking } from '../components/ai-working';
 import { Page } from '../components/page';
 import { prefillFromProfile } from '../prefill';
-import { loadOnboarding, loadProfilePrefill, loadRoleTitle } from '../sources';
+import { loadOnboarding, loadProfilePrefill, loadRoleTitle, loadTargetKeywords } from '../sources';
 import { PdfPickError } from './pdf-file';
 import { pickResumePdf } from './pick-pdf';
 import { ReadySummary } from './ready-summary';
@@ -101,7 +102,9 @@ export function StartResume() {
   }, []);
 
   const save = async (src: Source, content: ResumeContent, warnings: string[], roleId: string | null, ai?: { meta?: AiMeta; notes?: string }) => {
-    const row = await createResume({ content, title: titleFromHeadline(content.headline), target_role_id: roleId });
+    // Saved with its ATS score (same keywords as the editor), so the list never shows "ATS –".
+    const ats_score = await computeAtsScore(validateContent(content), { roleId, jobId: null }, loadTargetKeywords);
+    const row = await createResume({ content, title: titleFromHeadline(content.headline), target_role_id: roleId, ats_score });
     haptic.success();
     track('resume_created', { source: src });
     const feedback: FeedbackTarget | undefined = ai?.meta ? { meta: ai.meta, feature: 'resume_structure' } : undefined;

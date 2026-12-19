@@ -1,6 +1,7 @@
 import type { ResumeContent } from '@contracts/resume.ts';
 import { i18n } from '@/i18n';
 import type { AtsFixAction } from '../ats';
+import { fixSection } from '../ats/fixes';
 
 export const SECTION_IDS = ['contact', 'summary', 'experience', 'projects', 'education', 'skills', 'certifications', 'achievements', 'languages'] as const;
 export type SectionId = (typeof SECTION_IDS)[number];
@@ -58,16 +59,7 @@ export function sectionStatus(c: ResumeContent, id: SectionId): { summary: strin
 
 /** Which section an ATS fix points at. */
 export function sectionForFix(fix: AtsFixAction): SectionId {
-  switch (fix.kind) {
-    case 'edit_section':
-      return fix.section === 'headline' ? 'summary' : fix.section;
-    case 'rewrite_bullets':
-      return fix.section;
-    case 'write_summary':
-      return 'summary';
-    case 'add_keywords':
-      return 'skills';
-  }
+  return fixSection(fix);
 }
 
 /** Keywords not yet listed as skills (case-insensitive). */

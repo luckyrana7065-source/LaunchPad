@@ -1,4 +1,4 @@
-import { Children, useState, type ReactNode } from 'react';
+import { Children, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, Switch, TextInput, View, type TextInputProps } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, withTiming } from 'react-native-reanimated';
@@ -17,10 +17,11 @@ type FieldProps = Omit<TextInputProps, 'value' | 'onChangeText'> & {
   /** Show "12/300" under the field. */
   counter?: boolean;
   right?: ReactNode;
+  inputRef?: Ref<ComponentRef<typeof TextInput>>;
 };
 
 /** Compact labelled input for dense editor forms. */
-export function Field({ label, value, onChangeText, error, hint, counter, right, multiline, maxLength, style, onFocus, onBlur, ...rest }: FieldProps) {
+export function Field({ label, value, onChangeText, error, hint, counter, right, multiline, maxLength, style, onFocus, onBlur, inputRef, ...rest }: FieldProps) {
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
   const borderColor = error ? colors.danger : focused ? colors.primary : colors.border;
@@ -32,6 +33,7 @@ export function Field({ label, value, onChangeText, error, hint, counter, right,
       </Text>
       <Animated.View style={[styles.box, { backgroundColor: colors.background }, border]}>
         <TextInput
+          ref={inputRef}
           value={value}
           onChangeText={onChangeText}
           multiline={multiline}

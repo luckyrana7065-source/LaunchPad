@@ -123,6 +123,46 @@ describe('editorReducer', () => {
     expect(c.skills[0].items).toEqual(['SQL', 'Excel', 'Power BI']);
   });
 
+  it('adds a new skills group with a keyword, skipping skills already listed', () => {
+    let c = editorReducer(EMPTY_RESUME, { type: 'addKeywords', keywords: ['SQL'] });
+    c = editorReducer(c, { type: 'addSkillGroup', label: ' Other skills ', items: ['Tableau', 'sql', 'tableau', ' '] });
+    expect(c.skills).toEqual([
+      { label: 'Skills', items: ['SQL'] },
+      { label: 'Other skills', items: ['Tableau'] },
+    ]);
+    // Every skill already there: nothing changes.
+    expect(editorReducer(c, { type: 'addSkillGroup', label: 'Again', items: ['SQL'] })).toBe(c);
+    // An empty group is still allowed when asked for with no items.
+    expect(editorReducer(c, { type: 'addSkillGroup', label: 'Empty', items: [] }).skills).toHaveLength(3);
+    expect(ResumeContentSchema.safeParse(c).success).toBe(true);
+  });
+
+  it('stops adding skills groups at the limit', () => {
+    let c = EMPTY_RESUME;
+    for (let i = 0; i < LIMITS.skillGroups + 2; i++) c = editorReducer(c, { type: 'addSkillGroup', label: `G${i}`, items: [`Skill ${i}`] });
+    expect(c.skills).toHaveLength(LIMITS.skillGroups);
+  });
+
+  it('adds a contact link, filling an empty row first and never twice', () => {
+    let c = run([{ type: 'addItem', section: 'links' }]);
+    expect(c.contact.links).toEqual([{ label: '', url: '' }]);
+    c = editorReducer(c, { type: 'addLink', label: 'LinkedIn', url: 'https://www.linkedin.com/in/asha' });
+    expect(c.contact.links).toEqual([{ label: 'LinkedIn', url: 'https://www.linkedin.com/in/asha' }]);
+    expect(editorReducer(c, { type: 'addLink', label: 'LinkedIn', url: 'linkedin.com/in/asha/' })).toBe(c);
+    expect(editorReducer(c, { type: 'addLink', label: 'GitHub', url: '  ' })).toBe(c);
+    c = editorReducer(c, { type: 'addLink', label: 'GitHub', url: 'https://github.com/asha' });
+    expect(c.contact.links.map((l) => l.label)).toEqual(['LinkedIn', 'GitHub']);
+    expect(ResumeContentSchema.safeParse(c).success).toBe(true);
+  });
+
+  it('stops adding links at the limit and clips long ones', () => {
+    let c = EMPTY_RESUME;
+    for (let i = 0; i < LIMITS.links + 2; i++) c = editorReducer(c, { type: 'addLink', label: `Site ${i}`, url: `https://site${i}.com/${'x'.repeat(400)}` });
+    expect(c.contact.links).toHaveLength(LIMITS.links);
+    expect(c.contact.links[0].url).toHaveLength(LIMITS.textMedium);
+    expect(ResumeContentSchema.safeParse(c).success).toBe(true);
+  });
+
   it('moveInArray returns the same array for no-ops', () => {
     const xs = [1, 2, 3];
     expect(moveInArray(xs, 1, 1)).toBe(xs);

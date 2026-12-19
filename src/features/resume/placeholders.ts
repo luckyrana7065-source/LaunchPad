@@ -12,6 +12,11 @@ export function findPlaceholders(text: string): string[] {
   return text.match(PLACEHOLDER) ?? [];
 }
 
+/** Each placeholder with where it sits in the text (`end` is exclusive), in order. */
+export function placeholderRanges(text: string): { placeholder: string; start: number; end: number }[] {
+  return [...text.matchAll(PLACEHOLDER)].map((m) => ({ placeholder: m[0], start: m.index ?? 0, end: (m.index ?? 0) + m[0].length }));
+}
+
 export function hasPlaceholders(text: string): boolean {
   return findPlaceholders(text).length > 0;
 }

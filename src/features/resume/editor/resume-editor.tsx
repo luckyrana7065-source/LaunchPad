@@ -1,4 +1,3 @@
-import { yearsOfExperience } from '@contracts/resume-text.ts';
 import type { ResumeRow, ResumeTemplate } from '@contracts/resume.ts';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ComponentRef } from 'react';
@@ -11,14 +10,15 @@ import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
 import { motion, spacing } from '@/theme/tokens';
 import { updateResume } from '../api';
-import { AtsPanel, scoreResume, type AtsFixAction } from '../ats';
+import { AtsPanel, locatePlaceholder, type AtsEdit, type AtsFixAction } from '../ats';
+import { atsReportFor } from '../ats-score';
 import { ConfirmSheet } from '../components/confirm-sheet';
 import { Notice, useNotice } from '../components/notice';
 import { Page } from '../components/page';
 import { compactContent } from '../content';
 import { countPlaceholders } from '../placeholders';
 import { exportResumePdf } from '../render/export';
-import { EditorContext, type EditorContextValue } from './editor-context';
+import { EditorContext, type EditorContextValue, type FocusRequest } from './editor-context';
 import { EditorTabs, type EditorTab } from './editor-tabs';
 import { initEditorState, keyedReducer } from './keyed';
 import { PreviewPane } from './preview-pane';
@@ -32,6 +32,9 @@ import { useTargetKeywords } from './use-target-keywords';
 import { track } from '@/lib/observability';
 
 type Props = { row: ResumeRow; jobId: string | null };
+
+/** Space left above a field scrolled into view by a "Fill in" fix. */
+const REVEAL_GAP = 96;
 
 export function ResumeEditor({ row, jobId }: Props) {
   const { t } = useTranslation('resume');
@@ -53,11 +56,8 @@ export function ResumeEditor({ row, jobId }: Props) {
 
   const effectiveJobId = jobId ?? row.target_job_id;
   const target = useTargetKeywords(row.target_role_id, effectiveJobId);
-  const years = useMemo(() => yearsOfExperience(content), [content]);
-  const report = useMemo(
-    () => scoreResume(content, { targetKeywords: target.keywords, yearsExperience: years }),
-    [content, target.keywords, years],
-  );
+  // Same function as résumé creation and the list, so all three show the same score.
+  const report = useMemo(() => atsReportFor(content, target.keywords), [content, target.keywords]);
 
   // Autosave content, template and score together, so the list always shows the latest score.
   // Until the target keywords load, keep the stored score rather than save one computed without them.
@@ -85,7 +85,30 @@ export function ResumeEditor({ row, jobId }: Props) {
     () => missingSkillKeywords(content, [...fixKeywords, ...target.keywords]),
     [content, fixKeywords, target.keywords],
   );
-  const ctx: EditorContextValue = { dispatch, keys: state.keys, ai, missingKeywords };
+  // "Fill in" asks a field to focus with its placeholder selected (see use-focus-target.ts).
+  const [focus, setFocus] = useState<FocusRequest | null>(null);
+  const focusSeq = useRef(0);
+  const focusDone = useCallback((id: number) => setFocus((f) => (f?.id === id ? null : f)), []);
+  const reveal = useCallback((input: unknown) => {
+    // Scroll the field itself into view (a bullet can be far below its section's top).
+    const scroll = scrollRef.current as unknown as { getInnerViewRef?: () => unknown } | null;
+    const inner = scroll?.getInnerViewRef?.();
+    const node = input as { measureLayout?: (rel: unknown, ok: (x: number, y: number) => void, fail: () => void) => void } | null;
+    if (!inner || typeof node?.measureLayout !== 'function') return;
+    try {
+      node.measureLayout(inner, (_x, y) => scrollRef.current?.scrollTo({ y: Math.max(0, y - REVEAL_GAP), animated: true }), () => {});
+    } catch {
+      // Best effort: focusing the field still brings it on screen on most platforms.
+    }
+  }, []);
+  const ctx: EditorContextValue = { dispatch, keys: state.keys, ai, missingKeywords, focus, focusDone, reveal };
+
+  // The score the user last saw on the ATS tab, so coming back shows what their edits earned ("+4").
+  const [seenScore, setSeenScore] = useState<number | null>(null);
+  const changeTab = (next: EditorTab) => {
+    if (tab === 'score' && next !== 'score' && target.ready) setSeenScore(report.score);
+    setTab(next);
+  };
 
   // Section y is relative to the edit stack; the stack sits below the banner and target line.
   const scrollToY = (y: number) => scrollRef.current?.scrollTo({ y: Math.max(0, stackY.current + y), animated: true });
@@ -94,7 +117,7 @@ export function ResumeEditor({ row, jobId }: Props) {
     setOpen((prev) => new Set(prev).add(id));
     if (tab !== 'edit') {
       pendingScroll.current = id;
-      setTab('edit');
+      changeTab('edit');
       return;
     }
     const y = positions.current[id];
@@ -122,7 +145,21 @@ export function ResumeEditor({ row, jobId }: Props) {
       ai.startSummary(content);
     } else if (fix.kind === 'add_keywords') {
       setFixKeywords(fix.keywords);
+    } else if (fix.kind === 'fill_placeholder') {
+      // The text may have changed since the report: find the placeholder again.
+      const at = locatePlaceholder(content, fix);
+      if (at) {
+        focusSeq.current += 1;
+        setFocus({ field: fix.field, start: at.start, end: at.end, id: focusSeq.current });
+      }
     }
+  };
+
+  // In-place fixes from the ATS panel. The user has tapped (and chosen) each one.
+  const onEdit = (edit: AtsEdit) => {
+    if (edit.kind === 'add_skill') dispatch({ type: 'addSkill', group: edit.group, value: edit.keyword });
+    else if (edit.kind === 'add_skill_group') dispatch({ type: 'addSkillGroup', label: edit.label, items: [edit.keyword] });
+    else dispatch({ type: 'addLink', label: edit.label, url: edit.url });
   };
 
   const toggle = (id: SectionId) =>
@@ -163,7 +200,7 @@ export function ResumeEditor({ row, jobId }: Props) {
           <EditorTabs
             value={tab}
             onChange={(next) => {
-              setTab(next);
+              changeTab(next);
               scrollRef.current?.scrollTo({ y: 0, animated: false });
             }}
             score={target.ready ? report.score : null}
@@ -193,7 +230,7 @@ export function ResumeEditor({ row, jobId }: Props) {
               stackY.current = e.nativeEvent.layout.y;
             }}
           >
-            <AtsPanel report={report} onFix={onFix} compact pending={!target.ready} />
+            <AtsPanel report={report} onFix={onFix} onEdit={onEdit} content={content} compact pending={!target.ready} />
             {SECTION_IDS.map((id) => {
               const s = sectionStatus(content, id);
               return (
@@ -222,7 +259,7 @@ export function ResumeEditor({ row, jobId }: Props) {
 
         {tab === 'score' ? (
           <Animated.View entering={FadeIn.duration(motion.base)} style={styles.stack}>
-            <AtsPanel report={report} onFix={onFix} pending={!target.ready} />
+            <AtsPanel report={report} onFix={onFix} onEdit={onEdit} content={content} baseline={seenScore} pending={!target.ready} />
           </Animated.View>
         ) : null}
 

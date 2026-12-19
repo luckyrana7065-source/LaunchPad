@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ResumeRow } from '@contracts/resume.ts';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown, FadeOut, LinearTransition, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, ZoomIn } from 'react-native-reanimated';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
@@ -13,20 +13,27 @@ import { formatEdited } from '../format';
 type Props = {
   row: ResumeRow;
   index: number;
+  /** The score is being worked out (no saved score yet): show a placeholder pill, not "ATS –". */
+  scoring?: boolean;
   onOpen: () => void;
   onMore: () => void;
 };
 
 const THUMB = { width: 52, height: 64 };
+/** About the width of an "ATS 82" pill. */
+const SCORE_PILL_WIDTH = 64;
 
-export function ResumeCard({ row, index, onOpen, onMore }: Props) {
+export function ResumeCard({ row, index, scoring, onOpen, onMore }: Props) {
   const { colors } = useTheme();
   const { t } = useTranslation('resume');
   const template = t(`templates.${row.template}.label`);
   const headline = row.content.headline || row.content.contact.fullName;
   const edited = formatEdited(row.updated_at);
   const label = t(row.is_primary ? 'card.a11yPrimary' : 'card.a11y', { title: row.title, template, edited });
-  const score = row.ats_score === null ? t('score.notCalculatedA11y') : t('score.a11y', { score: row.ats_score, level: t(scoreLevelKey(row.ats_score)) });
+  const score = scoring
+    ? t('score.scoringA11y')
+    : row.ats_score === null
+      ? t('score.notCalculatedA11y') : t('score.a11y', { score: row.ats_score, level: t(scoreLevelKey(row.ats_score)) });
   return (
     <Animated.View
       entering={FadeInDown.delay(motion.stagger * Math.min(index, 6)).duration(motion.base)}
@@ -60,7 +67,15 @@ export function ResumeCard({ row, index, onOpen, onMore }: Props) {
             </Text>
           ) : null}
           <View style={styles.meta}>
-            <ScoreBadge score={row.ats_score} />
+            {scoring ? (
+              <Animated.View exiting={FadeOut.duration(motion.fast)}>
+                <SkeletonBlock width={SCORE_PILL_WIDTH} height={spacing.xl} round />
+              </Animated.View>
+            ) : (
+              <Animated.View entering={FadeIn.duration(motion.base)}>
+                <ScoreBadge score={row.ats_score} />
+              </Animated.View>
+            )}
             <Text variant="caption" muted>
               {template}
             </Text>

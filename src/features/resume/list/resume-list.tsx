@@ -13,11 +13,13 @@ import { Text } from '@/components/ui/text';
 import { iconSize, minTouch, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { deleteResume, duplicateResume, listResumes, setPrimaryResume, toFriendlyResumeError, updateResume } from '../api';
+import { backfillAtsScores } from '../ats-score';
 import { ActionRow } from '../components/action-row';
 import { ConfirmSheet } from '../components/confirm-sheet';
 import { Notice, useNotice } from '../components/notice';
 import { Page } from '../components/page';
 import { Sheet } from '../components/sheet';
+import { loadTargetKeywords } from '../sources';
 import { EmptyResumes } from './empty-resumes';
 import { RenameSheet } from './rename-sheet';
 import { ResumeCard, ResumeCardSkeleton } from './resume-card';
@@ -40,14 +42,26 @@ export function ResumeList() {
   const [busy, setBusy] = useState(false);
   const { notice, show } = useNotice();
 
+  const [scoring, setScoring] = useState(false);
+
   const load = useCallback(async () => {
+    let list: ResumeRow[];
     try {
-      const list = await listResumes();
+      list = await listResumes();
       setRows(list);
       setLoadError(null);
     } catch (err) {
       setLoadError(toFriendlyResumeError(err).message);
+      return;
     }
+    // Résumés never opened in the editor may have no score yet: score them the way the
+    // editor does (same target keywords), show it, and save it quietly. Never blocks the list.
+    if (!list.some((r) => r.ats_score === null)) return;
+    setScoring(true);
+    const scores = await backfillAtsScores(list, { load: loadTargetKeywords, save: (id, ats_score) => updateResume(id, { ats_score }) });
+    setScoring(false);
+    if (Object.keys(scores).length === 0) return;
+    setRows((prev) => prev?.map((r) => (scores[r.id] !== undefined ? { ...r, ats_score: scores[r.id] } : r)) ?? prev);
   }, []);
 
   const reload = async () => {
@@ -122,7 +136,14 @@ export function ResumeList() {
         <>
           <Text muted>{t('list.count', { count: rows.length })}</Text>
           {rows.map((row, i) => (
-            <ResumeCard key={row.id} row={row} index={i} onOpen={() => openEditor(row.id)} onMore={() => setModal({ kind: 'menu', row })} />
+            <ResumeCard
+              key={row.id}
+              row={row}
+              index={i}
+              scoring={scoring && row.ats_score === null}
+              onOpen={() => openEditor(row.id)}
+              onMore={() => setModal({ kind: 'menu', row })}
+            />
           ))}
         </>
       ) : null}
