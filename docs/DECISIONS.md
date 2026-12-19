@@ -13,7 +13,7 @@ The open questions waiting on the owner are at the end.
 | 2026-12 | Phone OTP is mandatory at sign-up. Email, Google and Apple are also offered. |
 | 2026-12 | Job screenshots and uploaded PDFs are never stored: they are read once in memory, then discarded. |
 | 2026-12 | Every user-facing string goes through i18n so other languages can follow (Hindi in Devanagari, Tamil, Telugu, Kannada, Marathi, Bengali). The AI reads Hinglish and Hindi and writes professional English. |
-| 2026-12-19 | **The second app language is Hinglish** (Hindi in Roman letters, as people write on WhatsApp), not Devanagari Hindi. English stays the default. |
+| 2026-12-19 | **The app is English only.** A Hinglish version was built, then dropped by the owner the same day. Text stays in locale files so a language can be added later. The AI still reads Hinglish or Hindi notes and writes professional English. |
 | 2026-12 | Voice input: transcribe, then structure, with the "never invent facts" rule. |
 | 2026-12 | Salary and demand figures are shown as *estimated*, with their source and date. |
 | 2026-12 | Sentry for crashes, plus privacy-respecting product analytics for the funnel: install → signup → onboarding done → first résumé → first job match → first mock interview → Pro. |
@@ -35,9 +35,7 @@ The open questions waiting on the owner are at the end.
 | 2026-12 | A job skill written as a choice ("Power BI or Tableau", "VLOOKUP/XLOOKUP") is met by any one option; bracketed parts of a listed skill count as skills. | The live test showed false "missing must-haves". |
 | 2026-12 | The onboarding quiz resumes on career paths when answers are already saved. | Closing the app there used to restart all 14 questions. |
 | 2026-12 | The ATS score is not shown until the target keywords have loaded. | It used to show 89 "ATS-ready", then drop to 73. |
-| 2026-12-19 | i18n with i18next, initialised synchronously; English is the typed source, and Hinglish must match its keys (compile-time check). A language change re-mounts the app tree. Guide: `docs/i18n.md`. | No screen can miss a string, and no memoised text can stay in the old language. |
-| 2026-12-19 | Hinglish tone: "aap" with polite `-ein` verbs, gender-neutral grammar, everyday English words kept. Guide: `docs/hinglish-style.md`. | Warm but respectful, and right for every user. |
-| 2026-12-19 | Database content (role titles, skill names, job posts) and AI-written coaching notes stay in English for now. Coaching text in the user's language is a later step. | Translating the database is a separate project; the UI comes first. |
+| 2026-12-19 | All screen text goes through i18next (English only), initialised synchronously, with typed keys. Guide: `docs/i18n.md`. | Wording lives in one place and typos in keys fail the build; adding a language later needs no screen changes. |
 | 2026-12-19 | Every AI call writes one row to `public.ai_calls`: feature, model, tokens, estimated cost, latency, outcome, and whether a fallback model answered. No prompts or outputs. Only the service role can read it; `ai_cost_daily` gives daily totals. On account deletion the user link is cleared (not the row). Prices live in `_shared/ai-cost.ts`; an unknown model is logged with no cost, never a guess. | Cost per feature and per user must be measurable before we switch features to cheaper models or change free limits. |
 | 2026-12 | Edge Functions are deployed by a manual GitHub workflow (pinned Supabase CLI 3.7.0). Secrets live only in Supabase and GitHub secrets. | No secrets in code; deploys are deliberate. |
 
@@ -49,7 +47,7 @@ The open questions waiting on the owner are at the end.
 | 2 | Speech-to-text | **On-device recognition** (free; Hindi and en-IN). Audio never leaves the phone. Needs the dev build. |
 | 3 | AI model per task | **The smaller model where evals show equal quality**, plus prompt caching. The top model stays for résumé building and interview feedback. |
 | 4 | Real-API eval budget | **Up to about ₹1,000 a month.** Offline checks on every push; real-AI checks nightly or before releases, capped. The Anthropic key is stored as a GitHub secret by the owner. |
-| 5 | Second language and review | **Hinglish instead of Hindi** (see above). It's casual WhatsApp-style text, so the owner reviews it informally. |
+| 5 | Second language and review | First answer: Hinglish instead of Hindi. **Changed the same day: English only, no second language for now.** |
 | 6 | SMS provider for launch | **MSG91**, with DLT registration before launch. Twilio stays for testing. |
 | 7 | Privacy notice and terms | **Claude drafts them in plain language; a lawyer reviews** before launch. |
 | 8 | Analytics | **PostHog, opt-in only**, EU data region. No résumé content or personal details are sent. |

@@ -1,7 +1,7 @@
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -9,7 +9,6 @@ import { AuthProvider, useAuth } from '@/auth/auth-provider';
 import { Button } from '@/components/ui/button';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
-import { languageReady } from '@/i18n';
 import { useTheme } from '@/theme/use-theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -28,19 +27,7 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 function RootNavigator() {
   const { stage } = useAuth();
   const { dark, colors } = useTheme();
-  // Re-renders on a language change (useTranslation subscribes to it).
-  const { i18n } = useTranslation();
-  const [langReady, setLangReady] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    languageReady.then(() => active && setLangReady(true));
-    return () => {
-      active = false;
-    };
-  }, []);
-
-  const ready = stage !== 'loading' && langReady;
+  const ready = stage !== 'loading';
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
@@ -50,7 +37,6 @@ function RootNavigator() {
   const base = dark ? DarkTheme : DefaultTheme;
   return (
     <ThemeProvider
-      key={i18n.language}
       value={{ ...base, colors: { ...base.colors, background: colors.background, primary: colors.primary, card: colors.surface, text: colors.text, border: colors.border } }}>
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>

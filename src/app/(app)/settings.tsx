@@ -5,7 +5,6 @@ import { deleteAccount, signOut } from '@/auth/auth-actions';
 import { useAuth } from '@/auth/auth-provider';
 import { Button } from '@/components/ui/button';
 import { ErrorBanner } from '@/components/ui/error-banner';
-import { LanguageSwitch } from '@/components/ui/language-switch';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { toFriendlyError } from '@/lib/errors';
@@ -48,13 +47,6 @@ export default function Settings() {
         <Row label={t('account.name')} value={profile?.full_name ?? '-'} />
         <Row label={t('account.mobile')} value={profile?.phone ? `${profile.phone} ${profile.phone_verified ? '✓' : ''}` : '-'} />
         <Row label={t('account.email')} value={profile?.email ? `${profile.email} ${profile.email_verified ? '✓' : ''}` : t('account.notAdded')} />
-      </View>
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Text variant="label">{t('common:language.label')}</Text>
-        <LanguageSwitch testID="language-switch" />
-        <Text variant="caption" muted>
-          {t('common:language.hint')}
-        </Text>
       </View>
       <ErrorBanner message={error} />
       <Button title={t('signOut')} variant="secondary" onPress={signOut} />

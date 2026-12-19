@@ -1,4 +1,3 @@
-import { changeLanguage } from 'i18next';
 import { COUNTRIES, emailSchema, firstError, nameSchema, otpSchema, passwordSchema, toE164 } from './validation';
 
 const IN = COUNTRIES.find((c) => c.iso === 'IN')!;
@@ -34,16 +33,6 @@ describe('schemas', () => {
     expect(firstError(nameSchema, 'Aarav Sharma')).toBeNull();
     expect(firstError(nameSchema, 'José O’Neil-Núñez'.replace('’', "'"))).toBeNull();
     expect(firstError(nameSchema, '<script>')).not.toBeNull();
-  });
-  it('translates messages when checked, in the current language', async () => {
-    await changeLanguage('hi-Latn');
-    try {
-      expect(firstError(emailSchema, 'not-an-email')).toBe('Sahi email address daalein');
-      expect(toE164(IN, '12345')).toEqual({ ok: false, error: 'Sahi 10-digit India mobile number daalein' });
-    } finally {
-      await changeLanguage('en');
-    }
-    expect(firstError(emailSchema, 'not-an-email')).toBe('Enter a valid email address');
   });
   it('requires exactly 6 OTP digits', () => {
     expect(otpSchema.safeParse('123456').success).toBe(true);

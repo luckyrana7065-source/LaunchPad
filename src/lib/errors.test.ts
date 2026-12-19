@@ -1,4 +1,3 @@
-import { changeLanguage } from 'i18next';
 import { toFriendlyError } from './errors';
 import { withRetry } from './retry';
 
@@ -13,15 +12,6 @@ describe('toFriendlyError', () => {
   });
   it('detects offline errors', () => {
     expect(toFriendlyError(new TypeError('Network request failed')).retryable).toBe(true);
-  });
-  it('translates when called, in the current language', async () => {
-    await changeLanguage('hi-Latn');
-    try {
-      expect(toFriendlyError(new Error('boom')).message).toBe('Kuch gadbad ho gayi. Phir try karein.');
-    } finally {
-      await changeLanguage('en');
-    }
-    expect(toFriendlyError(new Error('boom')).message).toBe('Something went wrong. Please try again.');
   });
 });
 

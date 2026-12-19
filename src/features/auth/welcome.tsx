@@ -9,7 +9,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Divider } from '@/components/ui/divider';
 import { ErrorBanner } from '@/components/ui/error-banner';
-import { LanguageSwitch } from '@/components/ui/language-switch';
 import { Logo } from '@/components/ui/logo';
 import { Text } from '@/components/ui/text';
 import { signInWithApple, signInWithGoogle } from '@/auth/auth-actions';
@@ -91,9 +90,6 @@ export function Welcome() {
           ) : null}
           <Divider label={t('welcome.or')} />
           <Button title={t('welcome.continueEmail')} variant="ghost" onPress={() => router.push('/(auth)/email')} />
-          <View style={styles.language}>
-            <LanguageSwitch testID="welcome-language-switch" />
-          </View>
           <Text variant="caption" muted center>
             {t('welcome.legal')}
           </Text>
@@ -111,6 +107,5 @@ const styles = StyleSheet.create({
   pills: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: spacing.sm },
   pill: { paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: 'rgba(255,255,255,0.16)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.25)' },
   actionsWrap: { flexGrow: 1, justifyContent: 'flex-end' },
-  language: { width: '100%', maxWidth: 280, alignSelf: 'center' },
   actions: { gap: spacing.md, padding: spacing.xl, width: '100%', maxWidth: maxContentWidth, alignSelf: 'center' },
 });

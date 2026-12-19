@@ -23,12 +23,6 @@ const common = {
     title: 'Something went wrong',
     body: 'Sorry about that. Your data is safe. Tap below to try again.',
   },
-  language: {
-    label: 'Language',
-    en: 'English',
-    hinglish: 'Hinglish',
-    hint: 'Choose how LaunchPad talks to you. Your résumé is always written in professional English.',
-  },
   logoLabel: 'LaunchPad logo',
   otp: {
     boxesLabel: 'Enter the {{length}}-digit code',

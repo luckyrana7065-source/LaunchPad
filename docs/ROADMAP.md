@@ -48,7 +48,7 @@ What went well: the AI kept every real fact, wrote nothing invented, turned Hing
 Goal: résumé → match → tailor → apply → track feels effortless and trustworthy. The order follows user value.
 
 ### 2.1 Foundations needed by everything after
-- **i18n.** Move every string to i18next with English and **Hinglish** (Roman-script, WhatsApp-style; owner decision). The AI already reads Hinglish notes. The structure leaves room for Devanagari Hindi and regional languages later.
+- **i18n.** Move every string into English locale files (i18next). The app is **English only** (owner decision); the structure leaves room for other languages later. The AI still reads Hinglish notes.
 - **Design-system pass.** One token set on a 4px grid: indigo with an orange accent, a tuned dark mode, and skeleton / empty / error-with-retry / success states on every screen. Respect reduce-motion. Transitions run 150–250 ms.
 - **Observability.** Sentry, plus PostHog analytics (opt-in, EU data region) for the funnel events. Add an `ai_calls` table holding feature, tokens, latency and cost per call, with no content stored.
 - **DPDP basics.** Consent at sign-up (including the analytics opt-in), an in-app privacy notice and terms (drafted by Claude, reviewed by a lawyer before launch), "Download my data" (JSON export) and the existing full deletion.
@@ -95,7 +95,7 @@ Goal: résumé → match → tailor → apply → track feels effortless and tru
 
 ## Where I disagree or want a decision
 
-1. ~~Hindi review~~ Resolved: the second language is Hinglish.
+1. ~~Hindi review~~ Resolved: English only for now.
 2. ~~The model for every AI call~~ Resolved: the smaller model wherever evals show equal quality.
 3. ~~Testing on real devices~~ Resolved: free EAS dev builds.
 4. **Tailor overwrites the main résumé today.** I recommend making a per-job copy instead (planned in 2.3). Most users keep one general résumé and several tailored ones.
