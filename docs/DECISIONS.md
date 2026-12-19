@@ -51,3 +51,4 @@ The open questions waiting on the owner are at the end.
 | 6 | SMS provider for launch | **MSG91**, with DLT registration before launch. Twilio stays for testing. |
 | 7 | Privacy notice and terms | **Claude drafts them in plain language; a lawyer reviews** before launch. |
 | 8 | Analytics | **PostHog, opt-in only**, EU data region. No résumé content or personal details are sent. |
+| 9 | ATS grade colours | **Orange for "Good"**, green for "ATS-ready", red for "Needs work". |
