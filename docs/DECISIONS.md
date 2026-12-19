@@ -38,6 +38,7 @@ The open questions waiting on the owner are at the end.
 | 2026-12-19 | i18n with i18next, initialised synchronously; English is the typed source, and Hinglish must match its keys (compile-time check). A language change re-mounts the app tree. Guide: `docs/i18n.md`. | No screen can miss a string, and no memoised text can stay in the old language. |
 | 2026-12-19 | Hinglish tone: "aap" with polite `-ein` verbs, gender-neutral grammar, everyday English words kept. Guide: `docs/hinglish-style.md`. | Warm but respectful, and right for every user. |
 | 2026-12-19 | Database content (role titles, skill names, job posts) and AI-written coaching notes stay in English for now. Coaching text in the user's language is a later step. | Translating the database is a separate project; the UI comes first. |
+| 2026-12-19 | Every AI call writes one row to `public.ai_calls`: feature, model, tokens, estimated cost, latency, outcome, and whether a fallback model answered. No prompts or outputs. Only the service role can read it; `ai_cost_daily` gives daily totals. On account deletion the user link is cleared (not the row). Prices live in `_shared/ai-cost.ts`; an unknown model is logged with no cost, never a guess. | Cost per feature and per user must be measurable before we switch features to cheaper models or change free limits. |
 | 2026-12 | Edge Functions are deployed by a manual GitHub workflow (pinned Supabase CLI 3.7.0). Secrets live only in Supabase and GitHub secrets. | No secrets in code; deploys are deliberate. |
 
 ## Answered by the owner (2026-12-19)

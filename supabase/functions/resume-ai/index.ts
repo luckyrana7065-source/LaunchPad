@@ -5,12 +5,14 @@
 // Request/response types: _shared/contracts/ai-api.ts. Uploaded PDFs are read in
 // memory and never stored. Docs: docs/ai-functions.md.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { setAiCallRecorder, supabaseAiCallRecorder } from '../_shared/ai-calls.ts';
 import { requireUser } from '../_shared/http.ts';
 import { createResumeAiHandler } from './handler.ts';
 
 const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
   auth: { persistSession: false },
 });
+setAiCallRecorder(supabaseAiCallRecorder(admin));
 
 Deno.serve(
   createResumeAiHandler({

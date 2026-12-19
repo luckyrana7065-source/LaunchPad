@@ -72,7 +72,7 @@ async function handle(
     if (consumed.data !== true) throw new HttpError(429, 'quota_exceeded');
 
     try {
-      return json(await call.run());
+      return json(await call.run({ userId: user.id }));
     } catch (err) {
       // The user didn't get a result through no fault of theirs (provider down, model
       // refused, or the file couldn't be read): give the unit back.

@@ -65,6 +65,7 @@ Every error body is `{ "error": code }` (plus `error_id` on 500s).
 - `write_summary` strips contact details (name, email, phone, location, links) before calling the model; the summary doesn't need them.
 - **Logs never contain résumé content**: no text, PDFs, phone numbers or emails. Each request logs one line with the action, feature, sizes (characters, bullet count, PDF bytes), HTTP status and duration, plus `claude.ts`'s usage line (model, stop reason, token counts). Provider error messages are logged; model output never is.
 - Usage counters (`public.ai_usage`) hold only user id, feature, date and count. They are deleted with the account.
+- The cost log (`public.ai_calls`) holds user id, feature, model, token counts, cost, latency and outcome; never content. Deleting the account clears its user id.
 
 ## Daily quotas
 
@@ -165,5 +166,5 @@ Cost notes:
 - Output dominates: most of the bill is thinking plus JSON. The `effort` setting per action (`CALL_SETTINGS` in `resume-ai/schemas.ts`) is the main lever.
 - If the model declines a request, the API retries on a fallback model within the same call, billed at that model's rates. This should be rare for résumé text.
 - Failed calls are refunded to the user's quota but are still billed by Anthropic if tokens were generated.
-- Real usage is in the logs: every call prints `input_tokens` and `output_tokens` per feature. Check these against the estimates after launch.
+- Real usage is in `public.ai_calls` (one row per call, written by `claudeJson`) and its daily rollup `public.ai_cost_daily` (calls, failures, fallbacks, tokens, estimated USD, p50/p90 latency per feature and model). Query them in the Supabase SQL editor, for example `select * from ai_cost_daily order by day desc;`. Costs are estimates from token counts and the price table in `_shared/ai-cost.ts`; update that table when prices change. Calls that fail inside the SDK's output parsing are recorded without token counts, because the SDK reports none.
 - Possible later saving: the structure system prompt plus schema (about 3,300 tokens) is identical on every call and could be prompt-cached, which bills cached input at a tenth of the price. `claudeJson` currently takes the system prompt as a plain string, so this needs a small change there.

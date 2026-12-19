@@ -29,7 +29,8 @@ export type PreparedCall = {
   feature: AiFeature;
   /** Size of the user's material, for logs (never the material itself). */
   inputSize: { pdfBytes?: number; chars?: number; bullets?: number };
-  run: () => Promise<ResumeAiResponse>;
+  /** userId is recorded with the call's cost (public.ai_calls). */
+  run: (ctx?: { userId?: string }) => Promise<ResumeAiResponse>;
 };
 
 /**
@@ -48,12 +49,13 @@ export function prepareResumeAi(req: ResumeAiRequest): PreparedCall {
         action: req.action,
         feature,
         inputSize,
-        run: async (): Promise<StructureResponse> => {
+        run: async (ctx): Promise<StructureResponse> => {
           const out = await claudeJson({
             system: STRUCTURE_SYSTEM,
             content: structureContent(source, targetRoleTitle),
             schema: StructureOutputSchema,
             feature,
+            userId: ctx?.userId,
             ...settings,
           });
           const resume = sanitizeDates(out.resume);
@@ -69,12 +71,13 @@ export function prepareResumeAi(req: ResumeAiRequest): PreparedCall {
         action: req.action,
         feature,
         inputSize: { bullets: bullets.length, chars: bullets.reduce((n, b) => n + b.length, 0) },
-        run: async (): Promise<RewriteBulletsResponse> => {
+        run: async (ctx): Promise<RewriteBulletsResponse> => {
           const out = await claudeJson({
             system: REWRITE_SYSTEM,
             content: rewriteContent(bullets, context),
             schema: RewriteOutputSchema,
             feature,
+            userId: ctx?.userId,
             ...settings,
           });
           if (out.bullets.length !== bullets.length) {
@@ -96,12 +99,13 @@ export function prepareResumeAi(req: ResumeAiRequest): PreparedCall {
         action: req.action,
         feature,
         inputSize: { chars: JSON.stringify(resume).length },
-        run: async (): Promise<WriteSummaryResponse> => {
+        run: async (ctx): Promise<WriteSummaryResponse> => {
           const out = await claudeJson({
             system: SUMMARY_SYSTEM,
             content: summaryContent(resume, targetRoleTitle, jobKeywords),
             schema: SummaryOutputSchema,
             feature,
+            userId: ctx?.userId,
             ...settings,
           });
           return { summary: out.summary.trim() };

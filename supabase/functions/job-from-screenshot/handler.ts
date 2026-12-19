@@ -112,6 +112,7 @@ export function createHandler(deps: HandlerDeps): (req: Request) => Promise<Resp
       maxTokens: EXTRACTION_MAX_TOKENS,
       effort: 'low',
       feature: FEATURE,
+      userId,
     });
     if (!extracted.isJobPosting) throw new HttpError(422, 'not_a_job_posting');
 

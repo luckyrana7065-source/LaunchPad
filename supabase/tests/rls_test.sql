@@ -168,4 +168,36 @@ do $$ begin
   perform count(*) from public.onboarding_profiles;
 end $$;
 reset role;
+
+-- AI cost log: written by the service role only; the app can neither read nor write it.
+set role service_role;
+insert into public.ai_calls (user_id, feature, requested_model, served_model, outcome, input_tokens, output_tokens, cost_usd_micros, latency_ms)
+values ('22222222-2222-2222-2222-222222222222', 'job_screenshot', 'm', 'm', 'ok', 3000, 800, 28000, 12000);
+do $$ begin
+  assert (select est_cost_usd from public.ai_cost_daily where feature = 'job_screenshot') = 0.028, 'ai_cost_daily total';
+  begin
+    insert into public.ai_calls (feature, requested_model, outcome, latency_ms) values ('x', 'm', 'great', 1);
+    raise exception 'BROKEN: unknown ai_calls outcome accepted';
+  exception when check_violation then null; end;
+end $$;
+reset role;
+set role authenticated;
+set request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}';
+do $$ begin
+  begin perform count(*) from public.ai_calls; raise exception 'BROKEN: app can read ai_calls';
+  exception when insufficient_privilege then null; end;
+  begin perform count(*) from public.ai_cost_daily; raise exception 'BROKEN: app can read ai_cost_daily';
+  exception when insufficient_privilege then null; end;
+  begin
+    insert into public.ai_calls (feature, requested_model, outcome, latency_ms) values ('x', 'm', 'ok', 1);
+    raise exception 'BROKEN: app can write ai_calls';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+-- Deleting the account unlinks its rows: what remains holds nothing personal.
+delete from auth.users where id = '22222222-2222-2222-2222-222222222222';
+do $$ begin
+  assert (select count(*) from public.ai_calls where feature = 'job_screenshot') = 1, 'ai_calls row should survive account deletion';
+  assert (select user_id from public.ai_calls where feature = 'job_screenshot') is null, 'BROKEN: ai_calls still linked to a deleted user';
+end $$;
 \echo ALL_RLS_TESTS_PASSED
