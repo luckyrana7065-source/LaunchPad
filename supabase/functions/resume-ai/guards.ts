@@ -1,5 +1,5 @@
 // Deterministic checks on model output, applied after schema validation.
-import { isResumeDate, type ResumeContent } from '../_shared/contracts/resume.ts';
+import { isResumeDate, LIMITS, type ResumeContent } from '../_shared/contracts/resume.ts';
 import { MAX_WARNINGS } from './schemas.ts';
 
 const digits = (s: string) => s.replace(/\D/g, '');
@@ -59,4 +59,25 @@ export function sanitizeDates(resume: ResumeContent): ResumeContent {
     education: resume.education.map((e) => ({ ...e, startDate: fix(e.startDate), endDate: fixEnd(e.endDate) })),
     certifications: resume.certifications.map((c) => ({ ...c, date: fix(c.date) })),
   };
+}
+
+const QUOTE_PAIRS: Record<string, string> = { '"': '"', '“': '”', "'": "'" };
+
+/**
+ * Tidies a streamed (plain-text) summary: one paragraph, no label or wrapping quotes the model
+ * may have added anyway, and within LIMITS.summary. Text over the limit is cut at the last full
+ * sentence that fits, or else at the last whole word.
+ */
+export function cleanSummaryText(raw: string): string {
+  let s = raw.replace(/\s+/g, ' ').trim();
+  s = s.replace(/^\**\s*(professional )?summary\s*\**\s*[:\-–—]\s*\**\s*/i, '');
+  const close = QUOTE_PAIRS[s[0]];
+  if (close && s.length > 1 && s.endsWith(close) && !s.slice(1, -1).includes(close)) s = s.slice(1, -1).trim();
+  if (s.length <= LIMITS.summary) return s;
+  const head = s.slice(0, LIMITS.summary);
+  if (/[.!?]$/.test(head) && s[LIMITS.summary] === ' ') return head;
+  const sentenceEnd = Math.max(head.lastIndexOf('. '), head.lastIndexOf('! '), head.lastIndexOf('? '));
+  if (sentenceEnd > LIMITS.summary / 2) return head.slice(0, sentenceEnd + 1);
+  const space = head.lastIndexOf(' ');
+  return (space > 0 ? head.slice(0, space) : head).replace(/[\s,;:\-–—]+$/, '');
 }

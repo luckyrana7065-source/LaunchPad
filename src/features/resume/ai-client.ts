@@ -1,6 +1,7 @@
 import {
   AI_ERROR_CODES,
   ResumeAiRequestSchema,
+  SUMMARY_STREAM_CONTENT_TYPE,
   type AiErrorCode,
   type ResumeAiRequest,
   type RewriteBulletsResponse,
@@ -12,7 +13,8 @@ import { i18n } from '@/i18n';
 import { isNetworkError } from '@/lib/errors';
 import { parseMeta } from '@/features/ai-feedback/api';
 import { assertConfigured } from '@/lib/supabase';
-import { invokeFunction } from '@/lib/functions';
+import { fetchFunction, invokeFunction, type StreamedResponse } from '@/lib/functions';
+import { createSseParser } from '@/lib/sse';
 import { normalizeContent } from './content';
 
 /** Typed client for the resume-ai Edge Function. Every failure becomes an AiError with friendly copy. */
@@ -142,18 +144,162 @@ export async function rewriteBullets(bullets: string[], context: RewriteContext)
   };
 }
 
-export async function writeSummary(
-  resume: ResumeContent,
-  opts: { targetRoleTitle?: string; jobKeywords?: string[] } = {},
-): Promise<WriteSummaryResponse> {
-  const data = await invoke<Partial<WriteSummaryResponse>>({
-    action: 'write_summary',
+export type SummaryOptions = { targetRoleTitle?: string; jobKeywords?: string[] };
+
+function summaryRequest(resume: ResumeContent, opts: SummaryOptions) {
+  return {
+    action: 'write_summary' as const,
     resume,
     ...(opts.targetRoleTitle ? { targetRoleTitle: opts.targetRoleTitle.slice(0, 120) } : {}),
     ...(opts.jobKeywords?.length ? { jobKeywords: opts.jobKeywords.slice(0, 30).map((k) => k.slice(0, 60)) } : {}),
-  });
+  };
+}
+
+function summaryResult(data: Partial<WriteSummaryResponse>): WriteSummaryResponse {
   if (typeof data.summary !== 'string' || !data.summary.trim()) throw new AiError('internal_error');
   return { summary: data.summary.trim().slice(0, LIMITS.summary), meta: parseMeta(data.meta) };
+}
+
+export async function writeSummary(resume: ResumeContent, opts: SummaryOptions = {}): Promise<WriteSummaryResponse> {
+  return summaryResult(await invoke<Partial<WriteSummaryResponse>>(summaryRequest(resume, opts)));
+}
+
+/** Thrown by writeSummaryStream when its signal was aborted (the Stop button). Not an error to show. */
+export class AiCancelled extends Error {
+  constructor() {
+    super('cancelled');
+    this.name = 'AiCancelled';
+  }
+}
+
+/** What writeSummaryStream calls; tests pass fakes. */
+export type SummaryStreamDeps = { fetchFunction: typeof fetchFunction; writeSummary: typeof writeSummary; timeoutMs: number };
+const STREAM_DEPS: SummaryStreamDeps = { fetchFunction, writeSummary, timeoutMs: TIMEOUT_MS };
+
+/**
+ * "Write it for me" with the summary appearing as it is written. Calls onDelta with the whole
+ * text so far after each piece, and resolves with the final, cleaned summary (which can differ
+ * slightly from the streamed text) and its meta, like writeSummary.
+ *
+ * - Fails before any byte arrives (offline, no streaming fetch): falls back to writeSummary.
+ * - A server that doesn't stream yet answers JSON: used as is, with no second call.
+ * - HTTP errors, `error` events and timeouts become the same AiError codes as writeSummary.
+ * - Aborting `signal` stops the request (and the model on the server) and rejects with AiCancelled.
+ */
+export async function writeSummaryStream(
+  resume: ResumeContent,
+  opts: SummaryOptions,
+  onDelta: (textSoFar: string) => void,
+  { signal, deps = STREAM_DEPS }: { signal?: AbortSignal; deps?: SummaryStreamDeps } = {},
+): Promise<WriteSummaryResponse> {
+  assertConfigured();
+  const body = { ...summaryRequest(resume, opts), stream: true };
+  if (!ResumeAiRequestSchema.safeParse(body).success) throw new AiError('bad_request');
+  if (signal?.aborted) throw new AiCancelled();
+
+  const ctl = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    ctl.abort();
+  }, deps.timeoutMs);
+  const onAbort = () => ctl.abort();
+  signal?.addEventListener('abort', onAbort);
+  /** Why the request stopped, if we stopped it; null for a real failure. */
+  const stopped = (): AiError | AiCancelled | null => (signal?.aborted ? new AiCancelled() : timedOut ? new AiError('timeout') : null);
+
+  try {
+    let res: StreamedResponse;
+    try {
+      res = await deps.fetchFunction('resume-ai', body, { signal: ctl.signal });
+    } catch {
+      const why = stopped();
+      if (why) throw why;
+      // Nothing arrived (offline, or no streaming fetch here): the one-shot call, with its own timeout.
+      clearTimeout(timer);
+      return await deps.writeSummary(resume, opts);
+    }
+
+    const type = res.headers.get('content-type') ?? '';
+    if (!res.ok) throw await toAiError({ name: 'FunctionsHttpError', context: res });
+    if (!type.startsWith(SUMMARY_STREAM_CONTENT_TYPE)) {
+      // An older server ignores `stream` and answers one JSON body.
+      let data: unknown;
+      try {
+        data = await res.json();
+      } catch (err) {
+        throw stopped() ?? (await toAiError(err));
+      }
+      if (data === null || typeof data !== 'object') throw new AiError('internal_error');
+      return summaryResult(data as Partial<WriteSummaryResponse>);
+    }
+    return await readSummaryStream(res, onDelta, stopped);
+  } catch (err) {
+    throw stopped() ?? (err instanceof AiError ? err : await toAiError(err));
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener('abort', onAbort);
+    ctl.abort(); // releases the connection if we stopped reading early
+  }
+}
+
+async function readSummaryStream(
+  res: StreamedResponse,
+  onDelta: (textSoFar: string) => void,
+  stopped: () => AiError | AiCancelled | null,
+): Promise<WriteSummaryResponse> {
+  let meta: WriteSummaryResponse['meta'];
+  let text = '';
+  let result: WriteSummaryResponse | null = null;
+  let failure: AiError | null = null;
+
+  const parser = createSseParser((e) => {
+    if (result || failure) return;
+    let data: unknown;
+    try {
+      data = JSON.parse(e.data);
+    } catch {
+      return; // a malformed event is skipped, not fatal
+    }
+    const d = data as { text?: unknown; summary?: unknown; error?: unknown; error_id?: unknown };
+    if (e.event === 'meta') meta = parseMeta(data);
+    else if (e.event === 'delta' && typeof d.text === 'string' && d.text) {
+      text += d.text;
+      onDelta(text.slice(0, LIMITS.summary));
+    } else if (e.event === 'done') result = summaryResult({ summary: typeof d.summary === 'string' ? d.summary : '', meta });
+    else if (e.event === 'error') failure = new AiError(isAiErrorCode(d.error) ? d.error : 'ai_unavailable', typeof d.error_id === 'string' ? d.error_id : undefined);
+  });
+
+  const reader = res.body?.getReader();
+  if (!reader) {
+    // No readable body here: the answer still comes, all at once.
+    parser.push(await res.text());
+  } else {
+    const decoder = new TextDecoder();
+    for (;;) {
+      let chunk: ReadableStreamReadResult<Uint8Array>;
+      try {
+        chunk = await reader.read();
+      } catch {
+        throw stopped() ?? new AiError('network'); // the connection dropped mid-answer
+      }
+      const { done, value } = chunk;
+      if (done) break;
+      parser.push(decoder.decode(value, { stream: true }));
+      if (result || failure) {
+        reader.cancel().catch(() => {});
+        break;
+      }
+    }
+    parser.push(decoder.decode());
+  }
+  parser.end();
+
+  const why = stopped();
+  if (why) throw why;
+  if (failure) throw failure;
+  if (!result) throw new AiError(text ? 'network' : 'ai_unavailable'); // the stream ended without an answer
+  return result;
 }
 
 /** Friendly message for anything an AI call can throw. */

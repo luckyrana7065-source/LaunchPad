@@ -106,3 +106,23 @@ Deno.test('top reasons are for the picked feature and current version, most freq
     { reason: 'too_generic', count: 4 },
   ]);
 });
+
+Deno.test('ratings on another form of the same rules (the streamed summary) count with the current prompt', () => {
+  const stream = 'cccc0002';
+  const weekly = [
+    row('resume_summary', { up: 5, down: 10 }), // one-shot summary
+    row('resume_summary', { up: 5, down: 15, acc: 4, rej: 6 }, { prompt_version: stream }), // same week, streamed
+  ];
+  const reasons: ReasonRow[] = [
+    { feature: 'resume_summary', prompt_version: versions.resume_summary, reason: 'too_generic', times: 3 },
+    { feature: 'resume_summary', prompt_version: stream, reason: 'too_generic', times: 4 },
+    { feature: 'resume_summary', prompt_version: 'old00000', reason: 'too_long', times: 99 },
+  ];
+  assertEquals(selectFeature({ ...base, weekly, reasons }), null, 'without the stream version: too few ratings');
+  const pick = selectFeature({ ...base, weekly, reasons, alsoVersions: { resume_summary: [stream] } });
+  assertEquals(pick?.feature, 'resume_summary');
+  assertEquals(pick?.ratings, 45);
+  assertEquals(pick?.weeks.length, 1, 'the two versions are summed per week');
+  assertEquals(pick?.weeks[0].thumbsDown, 25);
+  assertEquals(pick?.topReasons, [{ reason: 'too_generic', count: 7 }]);
+});

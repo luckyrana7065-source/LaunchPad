@@ -61,6 +61,12 @@ export type SelectInput = {
   reasons: ReasonRow[];
   /** promptVersion() of each feature's live prompt. */
   currentVersions: Record<AiFeature, string>;
+  /**
+   * Other versions that are the same rules sent in another form, counted with the current one.
+   * The streamed summary is SUMMARY_SYSTEM plus a plain-text output section, so its ratings are
+   * about the same rules and must not be ignored.
+   */
+  alsoVersions?: Partial<Record<AiFeature, string[]>>;
   /** First week (YYYY-MM-DD, a Monday) to count. */
   since: string;
   /** Features that must not be picked, with the reason (e.g. no evals). */
@@ -78,20 +84,27 @@ export function windowStart(today: Date, weeks = WINDOW_WEEKS): string {
   return d.toISOString().slice(0, 10);
 }
 
+/** The current version of a feature's prompt plus any other forms of the same rules. */
+export function versionsFor(input: Pick<SelectInput, 'currentVersions' | 'alsoVersions'>, feature: AiFeature): string[] {
+  return [input.currentVersions[feature], ...(input.alsoVersions?.[feature] ?? [])];
+}
+
 function weeksFor(input: SelectInput, feature: AiFeature): WeekNumbers[] {
-  const version = input.currentVersions[feature];
-  return input.weekly
-    .filter((r) => r.feature === feature && r.prompt_version === version && r.week.slice(0, 10) >= input.since)
-    .map((r) => ({
-      week: r.week.slice(0, 10),
-      answers: n(r.answers),
-      failedCalls: n(r.failed_calls),
-      thumbsUp: n(r.thumbs_up),
-      thumbsDown: n(r.thumbs_down),
-      accepted: n(r.accepted),
-      rejected: n(r.rejected),
-    }))
-    .sort((a, b) => a.week.localeCompare(b.week));
+  const versions = versionsFor(input, feature);
+  const byWeek = new Map<string, WeekNumbers>();
+  for (const r of input.weekly) {
+    if (r.feature !== feature || !versions.includes(r.prompt_version) || r.week.slice(0, 10) < input.since) continue;
+    const week = r.week.slice(0, 10);
+    const w = byWeek.get(week) ?? { week, answers: 0, failedCalls: 0, thumbsUp: 0, thumbsDown: 0, accepted: 0, rejected: 0 };
+    w.answers += n(r.answers);
+    w.failedCalls += n(r.failed_calls);
+    w.thumbsUp += n(r.thumbs_up);
+    w.thumbsDown += n(r.thumbs_down);
+    w.accepted += n(r.accepted);
+    w.rejected += n(r.rejected);
+    byWeek.set(week, w);
+  }
+  return [...byWeek.values()].sort((a, b) => a.week.localeCompare(b.week));
 }
 
 /** Every feature's numbers for its current prompt, worst first; features that can't be picked last. */
@@ -123,8 +136,9 @@ export function selectFeature(input: SelectInput): Selection | null {
   const worst = scoreFeatures(input)[0];
   if (!worst || worst.skipped || worst.score === null || worst.score >= GOOD_ENOUGH_SCORE) return null;
   const counts = new Map<string, number>();
+  const versions = versionsFor(input, worst.feature);
   for (const r of input.reasons) {
-    if (r.feature !== worst.feature || r.prompt_version !== worst.promptVersion) continue;
+    if (r.feature !== worst.feature || !versions.includes(r.prompt_version)) continue;
     counts.set(r.reason, (counts.get(r.reason) ?? 0) + n(r.times));
   }
   const topReasons = [...counts]

@@ -1,7 +1,8 @@
 // HTTP flow for resume-ai, with auth and the quota RPC injected so it can be tested
 // without Supabase. index.ts wires in the real clients.
-import { type AiFeature, ResumeAiRequestSchema } from '../_shared/contracts/ai-api.ts';
-import { errorResponse, HttpError, json, preflight, readJsonBody } from '../_shared/http.ts';
+import { AiCallCancelled } from '../_shared/claude.ts';
+import { type AiErrorCode, type AiFeature, ResumeAiRequestSchema, SUMMARY_STREAM_CONTENT_TYPE, type SummaryStreamEvent } from '../_shared/contracts/ai-api.ts';
+import { CORS_HEADERS, errorPayload, errorResponse, HttpError, json, preflight, readJsonBody } from '../_shared/http.ts';
 import { prepareResumeAi, type PreparedCall } from './actions.ts';
 import { MAX_BODY_BYTES } from './schemas.ts';
 
@@ -33,6 +34,7 @@ export function createResumeAiHandler(deps: ResumeAiDeps): (req: Request) => Pro
           body_bytes: bodyBytes,
           ...prepared?.inputSize,
           status: res.status,
+          ...(res.headers.get('content-type')?.startsWith(SUMMARY_STREAM_CONTENT_TYPE) ? { stream: true } : {}),
           ms: Date.now() - started,
         }),
       );
@@ -71,6 +73,9 @@ async function handle(
     if (consumed.error) throw new Error(`consume_ai_quota failed: ${consumed.error.message}`);
     if (consumed.data !== true) throw new HttpError(429, 'quota_exceeded');
 
+    const streamed = parsed.data.action === 'write_summary' && parsed.data.stream === true;
+    if (streamed && call.runStream) return streamResponse(call, deps, user.id);
+
     try {
       return json(await call.run({ userId: user.id }));
     } catch (err) {
@@ -91,4 +96,83 @@ async function refund(deps: ResumeAiDeps, uid: string, feat: AiFeature) {
   } catch {
     console.error(JSON.stringify({ fn: 'resume-ai', feature: feat, error: 'refund_failed' }));
   }
+}
+
+/** One Server-Sent Event; data is JSON, so newlines in the text can't break the framing. */
+export function sseFrame(e: SummaryStreamEvent): string {
+  return `event: ${e.event}\ndata: ${JSON.stringify(e.data)}\n\n`;
+}
+
+/**
+ * The streamed answer: meta, deltas, then done or error (contracts/ai-api.ts SummaryStreamEvent).
+ * The quota unit was taken before this opens. Like the JSON path, it is given back when the model
+ * fails, and kept when the answer arrives. If the app stops listening (the Stop button), the model
+ * is stopped too, and the unit is kept: text was already shown, and the JSON path doesn't refund
+ * a caller that gave up either.
+ */
+function streamResponse(call: PreparedCall, deps: ResumeAiDeps, uid: string): Response {
+  const runStream = call.runStream!;
+  const started = Date.now();
+  const upstream = new AbortController();
+  const encoder = new TextEncoder();
+  let open = true;
+  let end: 'done' | 'error' | 'cancelled' = 'cancelled';
+
+  const pump = async (controller: ReadableStreamDefaultController<Uint8Array>) => {
+    const send = (e: SummaryStreamEvent) => {
+      if (!open) return;
+      try {
+        controller.enqueue(encoder.encode(sseFrame(e)));
+      } catch {
+        open = false;
+      }
+    };
+    try {
+      const out = await runStream({
+        userId: uid,
+        signal: upstream.signal,
+        onMeta: (meta) => send({ event: 'meta', data: meta }),
+        onText: (text) => send({ event: 'delta', data: { text } }),
+      });
+      end = 'done';
+      send({ event: 'done', data: { summary: out.summary } });
+    } catch (err) {
+      if (!(err instanceof AiCallCancelled)) {
+        end = 'error';
+        await refund(deps, uid, call.feature);
+        // Same codes as the JSON path's error bodies (HttpError codes are all AiErrorCodes).
+        const { body } = errorPayload(err);
+        send({ event: 'error', data: body as { error: AiErrorCode; error_id?: string } });
+      }
+    } finally {
+      console.log(JSON.stringify({ fn: 'resume-ai', action: call.action, feature: call.feature, stream_end: end, ms: Date.now() - started }));
+      if (open) {
+        open = false;
+        controller.close();
+      }
+    }
+  };
+
+  const body = new ReadableStream<Uint8Array>({
+    // Not awaited: the stream is readable while the model is still writing.
+    start(controller) {
+      void pump(controller);
+    },
+    cancel() {
+      open = false;
+      upstream.abort();
+    },
+  });
+
+  return new Response(body, {
+    status: 200,
+    headers: {
+      ...CORS_HEADERS,
+      'Content-Type': `${SUMMARY_STREAM_CONTENT_TYPE}; charset=utf-8`,
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      // Ask proxies not to buffer, so each delta reaches the app as it is written.
+      'X-Accel-Buffering': 'no',
+    },
+  });
 }

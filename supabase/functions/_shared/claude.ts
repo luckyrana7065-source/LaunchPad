@@ -1,12 +1,13 @@
 // Thin wrapper around the Anthropic SDK for the AI Edge Functions.
 // - The API key lives only in the Edge Function secret ANTHROPIC_API_KEY.
-// - Output is constrained to a zod schema (structured outputs) and validated again here.
+// - claudeJson: output is constrained to a zod schema (structured outputs) and validated again here.
+// - claudeStream: plain text, streamed as it is written (the résumé summary).
 // - Refusals, truncation and provider errors become HttpError codes the app understands;
 //   raw provider messages are logged, never returned to the client.
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import type { z } from 'zod';
-import { type AiCallOutcome, recordAiCall } from './ai-calls.ts';
+import { type AiCallOutcome, type AiCallRecord, recordAiCall } from './ai-calls.ts';
 import { promptVersion } from './contracts/ai-feedback.ts';
 import { estimateCallCost } from './ai-cost.ts';
 import { HttpError } from './http.ts';
@@ -46,10 +47,12 @@ export type ClaudeJsonOptions<S extends z.ZodType> = {
   callId?: string;
 };
 
-export async function claudeJson<S extends z.ZodType>(opts: ClaudeJsonOptions<S>): Promise<z.infer<S>> {
-  const anthropic = getClient();
+type RecordFn = (outcome: AiCallOutcome, extra?: Partial<AiCallRecord>) => void;
+
+/** One public.ai_calls row per call, whatever the outcome; shared by claudeJson and claudeStream. */
+function callRecorder(opts: { feature: string; userId?: string; callId?: string; system: string }): RecordFn {
   const started = Date.now();
-  const record = (outcome: AiCallOutcome, extra: Partial<Parameters<typeof recordAiCall>[0]> = {}) =>
+  return (outcome, extra = {}) =>
     void recordAiCall({
       userId: opts.userId ?? null,
       feature: opts.feature,
@@ -69,6 +72,54 @@ export async function claudeJson<S extends z.ZodType>(opts: ClaudeJsonOptions<S>
       promptVersion: promptVersion(opts.system),
       ...extra,
     });
+}
+
+/** Provider errors the two helpers handle the same way. Returns the HttpError to throw, or null to rethrow. */
+function providerFailure(err: unknown, feature: string, record: RecordFn): HttpError | null {
+  if (err instanceof Anthropic.BadRequestError) {
+    // Usually an unreadable/corrupt image or PDF.
+    console.error(JSON.stringify({ feature, provider_error: err.message, status: 400 }));
+    record('bad_input', { providerStatus: 400 });
+    return new HttpError(422, 'unreadable');
+  }
+  if (err instanceof Anthropic.APIError) {
+    console.error(JSON.stringify({ feature, provider_error: err.message, status: err.status }));
+    record('provider_error', { providerStatus: typeof err.status === 'number' ? err.status : null });
+    return new HttpError(503, 'ai_unavailable');
+  }
+  return null;
+}
+
+/** Usage line for cost tracking, plus the fields of the ai_calls row that come from the response. */
+function usageOf(feature: string, response: { model: string; stop_reason: string | null; usage: Anthropic.Beta.BetaUsage }) {
+  const cost = estimateCallCost(CLAUDE_MODEL, response.model, response.usage);
+  console.log(
+    JSON.stringify({
+      feature,
+      model: response.model,
+      fell_back: cost.fellBack,
+      stop_reason: response.stop_reason,
+      input_tokens: response.usage.input_tokens,
+      output_tokens: response.usage.output_tokens,
+      cache_read_input_tokens: response.usage.cache_read_input_tokens ?? 0,
+      cost_usd_micros: cost.costMicros,
+    }),
+  );
+  return {
+    servedModel: response.model,
+    fellBack: cost.fellBack,
+    stopReason: response.stop_reason,
+    inputTokens: cost.inputTokens,
+    outputTokens: cost.outputTokens,
+    cacheReadTokens: cost.cacheReadTokens,
+    cacheWriteTokens: cost.cacheWriteTokens,
+    costMicros: cost.costMicros,
+  };
+}
+
+export async function claudeJson<S extends z.ZodType>(opts: ClaudeJsonOptions<S>): Promise<z.infer<S>> {
+  const anthropic = getClient();
+  const record = callRecorder(opts);
   let response;
   try {
     response = await anthropic.beta.messages.parse({
@@ -82,17 +133,8 @@ export async function claudeJson<S extends z.ZodType>(opts: ClaudeJsonOptions<S>
       output_config: { effort: opts.effort ?? 'low', format: betaZodOutputFormat(opts.schema) },
     });
   } catch (err) {
-    if (err instanceof Anthropic.BadRequestError) {
-      // Usually an unreadable/corrupt image or PDF.
-      console.error(JSON.stringify({ feature: opts.feature, provider_error: err.message, status: 400 }));
-      record('bad_input', { providerStatus: 400 });
-      throw new HttpError(422, 'unreadable');
-    }
-    if (err instanceof Anthropic.APIError) {
-      console.error(JSON.stringify({ feature: opts.feature, provider_error: err.message, status: err.status }));
-      record('provider_error', { providerStatus: typeof err.status === 'number' ? err.status : null });
-      throw new HttpError(503, 'ai_unavailable');
-    }
+    const mapped = providerFailure(err, opts.feature, record);
+    if (mapped) throw mapped;
     if (err instanceof Anthropic.AnthropicError) {
       // The SDK parses structured output inside parse(): JSON that is truncated
       // (max_tokens) or breaks a zod limit throws here, before we see stop_reason.
@@ -105,20 +147,7 @@ export async function claudeJson<S extends z.ZodType>(opts: ClaudeJsonOptions<S>
     throw err;
   }
 
-  const cost = estimateCallCost(CLAUDE_MODEL, response.model, response.usage);
-  console.log(
-    JSON.stringify({
-      feature: opts.feature,
-      model: response.model,
-      fell_back: cost.fellBack,
-      stop_reason: response.stop_reason,
-      input_tokens: response.usage.input_tokens,
-      output_tokens: response.usage.output_tokens,
-      cache_read_input_tokens: response.usage.cache_read_input_tokens ?? 0,
-      cost_usd_micros: cost.costMicros,
-    }),
-  );
-
+  const usage = usageOf(opts.feature, response);
   const parsed = opts.schema.safeParse(response.parsed_output);
   const outcome: AiCallOutcome =
     response.stop_reason === 'refusal'
@@ -128,21 +157,99 @@ export async function claudeJson<S extends z.ZodType>(opts: ClaudeJsonOptions<S>
         : parsed.success
           ? 'ok'
           : 'invalid_output';
-  record(outcome, {
-    servedModel: response.model,
-    fellBack: cost.fellBack,
-    stopReason: response.stop_reason,
-    inputTokens: cost.inputTokens,
-    outputTokens: cost.outputTokens,
-    cacheReadTokens: cost.cacheReadTokens,
-    cacheWriteTokens: cost.cacheWriteTokens,
-    costMicros: cost.costMicros,
-  });
+  record(outcome, usage);
 
   if (outcome === 'refusal') throw new HttpError(422, 'ai_unavailable');
   if (outcome === 'truncated') throw new HttpError(422, 'unreadable');
   if (!parsed.success) throw new HttpError(502, 'ai_unavailable');
   return parsed.data;
+}
+
+export type ClaudeStreamOptions = Omit<ClaudeJsonOptions<z.ZodType>, 'schema'> & {
+  /** Called with each piece of text as the model writes it. */
+  onText: (delta: string) => void;
+  /** Aborting it (the app went away) stops the model, so no more tokens are spent. */
+  signal?: AbortSignal;
+};
+
+/** claudeStream was stopped through its signal. Not a failure: nothing is refunded and no error is sent. */
+export class AiCallCancelled extends Error {
+  constructor() {
+    super('cancelled');
+    this.name = 'AiCallCancelled';
+  }
+}
+
+/**
+ * Plain-text answer, streamed. Same model, server-side fallback, error codes and ai_calls row as
+ * claudeJson; there is no structured output, so the caller validates and cleans the text.
+ *
+ * Fallbacks work on a stream: a decline before any output switches model before the first text;
+ * a decline mid-stream keeps the text already sent and the fallback model carries on from it on the
+ * same stream. So the deltas, joined, always equal the final text. Only a refusal by the whole chain
+ * ends with stop_reason "refusal", and then the caller must drop what was streamed.
+ *
+ * The SDK retries 429/5xx/connection errors before the stream opens; after that a dropped
+ * connection fails the call (ai_unavailable), because text has already been shown.
+ */
+export async function claudeStream(opts: ClaudeStreamOptions): Promise<string> {
+  const anthropic = getClient();
+  const record = callRecorder(opts);
+  if (opts.signal?.aborted) throw new AiCallCancelled();
+  const stream = anthropic.beta.messages.stream(
+    {
+      model: CLAUDE_MODEL,
+      max_tokens: opts.maxTokens ?? 16000,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      system: opts.system,
+      messages: [{ role: 'user', content: opts.content }],
+      output_config: { effort: opts.effort ?? 'low' },
+    },
+    { signal: opts.signal },
+  );
+  stream.on('text', (delta) => {
+    if (delta) opts.onText(delta);
+  });
+
+  let response;
+  try {
+    response = await stream.finalMessage();
+  } catch (err) {
+    if (opts.signal?.aborted) {
+      // The app stopped listening. Record what was spent so far; the outcome set has no
+      // "cancelled", so it counts as a failed call with a stop reason that says why.
+      const partial = stream.currentMessage;
+      record('provider_error', {
+        stopReason: 'client_cancelled',
+        ...(partial ? { servedModel: partial.model, inputTokens: partial.usage.input_tokens, outputTokens: partial.usage.output_tokens } : {}),
+      });
+      throw new AiCallCancelled();
+    }
+    const mapped = providerFailure(err, opts.feature, record);
+    if (mapped) throw mapped;
+    if (err instanceof Anthropic.AnthropicError) {
+      // A stream that ended early or out of order. The message can quote model output, so it is not logged.
+      console.error(JSON.stringify({ feature: opts.feature, provider_error: 'stream_invalid' }));
+      record('invalid_output');
+      throw new HttpError(502, 'ai_unavailable');
+    }
+    throw err;
+  }
+
+  const usage = usageOf(opts.feature, response);
+  const text = response.content
+    .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === 'text')
+    .map((b) => b.text)
+    .join('');
+  const outcome: AiCallOutcome =
+    response.stop_reason === 'refusal' ? 'refusal' : response.stop_reason === 'max_tokens' ? 'truncated' : text.trim() ? 'ok' : 'invalid_output';
+  record(outcome, usage);
+
+  if (outcome === 'refusal') throw new HttpError(422, 'ai_unavailable');
+  if (outcome === 'truncated') throw new HttpError(422, 'unreadable');
+  if (outcome === 'invalid_output') throw new HttpError(502, 'ai_unavailable');
+  return text;
 }
 
 /** Content block helpers. */

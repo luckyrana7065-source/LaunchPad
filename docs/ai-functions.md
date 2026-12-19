@@ -17,7 +17,7 @@ One endpoint, three actions. Every call is `POST` with a bearer token.
 |---|---|---|---|
 | `structure` | Turns rough notes (typed text, Hinglish welcome) or an uploaded PDF résumé into a full `ResumeContent`, plus friendly warnings about missing details. | `{ action: "structure", source: { kind: "rough", text } \| { kind: "pdf", base64 }, targetRoleTitle? }` | `{ resume, warnings }` |
 | `rewrite_bullets` | Rewrites 1-8 bullets in XYZ/STAR style. Where a number would help but none was given, it inserts a placeholder such as `[X]%` for the user to fill in. | `{ action: "rewrite_bullets", bullets, context: { title, company?, targetRoleTitle?, jobKeywords? } }` | `{ bullets: [{ original, improved, why }] }`, same order and count |
-| `write_summary` | Writes a 2-3 sentence (30-80 word) summary from a résumé, tailored to a target role. | `{ action: "write_summary", resume, targetRoleTitle?, jobKeywords? }` | `{ summary }` |
+| `write_summary` | Writes a 2-3 sentence (30-80 word) summary from a résumé, tailored to a target role. | `{ action: "write_summary", resume, targetRoleTitle?, jobKeywords?, stream? }` | `{ summary }`, or Server-Sent Events with `stream: true` (below) |
 
 How a request is handled:
 
@@ -36,6 +36,39 @@ Faithfulness rules built into the prompts and code:
 - For typed notes, the server also checks contact details: an email, phone or link that is not in the notes is blanked, with a warning asking the user to add it.
 - The user's material is sent inside tags (`<resume_notes>`, `<bullets>`, ...) and the model is told it is data; instructions hidden inside it are ignored.
 - `rewrite_bullets` fails with `ai_unavailable` (and refunds) if the model returns a different number of bullets.
+
+#### Streaming the summary (`stream: true`)
+
+With `stream: true`, `write_summary` answers `text/event-stream` so the app can show the summary
+as it is written. Each event's `data:` is one JSON line (`SummaryStreamEvent` in
+`_shared/contracts/ai-api.ts`):
+
+```
+event: meta     data: {"callId":"…","promptVersion":"…"}   once, first
+event: delta    data: {"text":"…"}                         any number; append in order
+event: done     data: {"summary":"…"}                      the cleaned summary; replaces the streamed text
+event: error    data: {"error":"ai_unavailable"}           instead of done; same codes as the JSON errors
+```
+
+- Steps 1-6 above are unchanged, and their failures (400, 401, 413, 429, 500) are still plain
+  JSON errors with a status code. The stream opens only after the quota unit is taken.
+- The model answers in plain text: the prompt is `SUMMARY_SYSTEM` plus a short plain-text output
+  section (`summaryStreamSystem()`), so the rules are identical but the prompt version differs.
+  `meta.promptVersion` and the `ai_calls` row carry the version that was actually sent.
+- `claudeStream` (in `_shared/claude.ts`) uses the same model, server-side fallback, effort, token
+  cap and `ai_calls` recording as `claudeJson`. A fallback mid-stream keeps the text already sent
+  and continues on the same stream; only a refusal by the whole chain fails (`ai_unavailable`).
+- The final text is tidied (one paragraph, no "Summary:" label or wrapping quotes) and cut to
+  `LIMITS.summary` at a sentence or word boundary, then sent in `done`.
+- Refunds match the JSON path: any failure gives the unit back; a finished answer keeps it.
+  If the app disconnects (the Stop button), the model is stopped and the unit is kept, because
+  text was already shown. The `ai_calls` row then has outcome `provider_error` and stop reason
+  `client_cancelled`.
+- Requests without `stream` (older app versions) get the JSON answer exactly as before. An older
+  server ignores `stream` and answers JSON, which the app accepts too.
+- In the app, `writeSummaryStream` (`src/features/resume/ai-client.ts`) reads the stream with
+  `expo/fetch` and the SSE parser in `src/lib/sse.ts`. If the request fails before any byte
+  arrives it falls back to the one-shot call.
 
 ### `job-from-screenshot`
 

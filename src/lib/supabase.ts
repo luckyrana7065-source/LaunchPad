@@ -10,6 +10,10 @@ const anonKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.
 
 export const isSupabaseConfigured = /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(url) && anonKey.length > 20;
 
+/** Edge Functions base URL, for calls that bypass supabase.functions.invoke (streamed answers). */
+export const functionsBaseUrl = `${url.replace(/\/$/, '')}/functions/v1`;
+export const publishableKey = anonKey;
+
 const isNative = Platform.OS === 'ios' || Platform.OS === 'android';
 
 export const supabase: SupabaseClient = createClient(

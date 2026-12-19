@@ -105,3 +105,102 @@ export const SAMPLE_RESUME: ResumeContent = {
   achievements: [],
   languages: ['English', 'Tamil'],
 };
+
+/** What a fake stream does: the text pieces it writes, how it ends, and where it fails. */
+export type FakeStreamScript = {
+  deltas?: string[];
+  stopReason?: string;
+  model?: string;
+  usage?: Record<string, unknown>;
+  /** Rejects before any text (e.g. a provider error when the stream opens). */
+  error?: unknown;
+  /** Rejects after this many deltas have been written. */
+  failAfter?: { deltas: number; error: unknown };
+  /** Wait before each delta, so tests can act mid-stream. */
+  delayMs?: number;
+};
+
+export type FakeStreamCall = { params: Params; signal?: AbortSignal };
+
+/**
+ * Installs a fake Anthropic client whose beta.messages.stream behaves like the SDK's
+ * BetaMessageStream as claudeStream uses it: on('text'), finalMessage(), currentMessage, and
+ * an abort signal in the request options (aborting rejects with APIUserAbortError).
+ */
+export function fakeClaudeStream(script: (params: Params) => FakeStreamScript) {
+  const calls: FakeStreamCall[] = [];
+  const fake = {
+    beta: {
+      messages: {
+        stream: (params: Params, options?: { signal?: AbortSignal }) => {
+          const signal = options?.signal;
+          calls.push({ params, signal });
+          const s = script(params);
+          const model = s.model ?? 'fake-model';
+          const listeners: ((delta: string, snapshot: string) => void)[] = [];
+          let current: { model: string; usage: { input_tokens: number; output_tokens: number } } | undefined;
+          const aborted = () => new Anthropic.APIUserAbortError();
+          const wait = (ms: number) =>
+            new Promise<void>((resolve, reject) => {
+              if (signal?.aborted) return reject(aborted());
+              const t = setTimeout(resolve, ms);
+              signal?.addEventListener('abort', () => (clearTimeout(t), reject(aborted())), { once: true });
+            });
+          const done = (async () => {
+            await wait(0); // listeners attach first, as with the real SDK
+            if (s.error) throw s.error;
+            current = { model, usage: { input_tokens: 1200, output_tokens: 0 } };
+            let text = '';
+            for (const [i, d] of (s.deltas ?? []).entries()) {
+              if (s.failAfter && s.failAfter.deltas === i) throw s.failAfter.error;
+              await wait(s.delayMs ?? 0);
+              text += d;
+              current.usage.output_tokens += 10;
+              for (const l of listeners) l(d, text);
+            }
+            if (s.failAfter && s.failAfter.deltas === (s.deltas ?? []).length) throw s.failAfter.error;
+            if (signal?.aborted) throw aborted();
+            return {
+              model,
+              stop_reason: s.stopReason ?? 'end_turn',
+              usage: s.usage ?? { input_tokens: 1200, output_tokens: 300, cache_read_input_tokens: 0 },
+              content: text ? [{ type: 'text', text }] : [],
+            };
+          })();
+          done.catch(() => {}); // claudeStream awaits it; this only keeps an early rejection from being "unhandled"
+          return {
+            on(event: string, fn: (delta: string, snapshot: string) => void) {
+              if (event === 'text') listeners.push(fn);
+              return this;
+            },
+            finalMessage: () => done,
+            get currentMessage() {
+              return current;
+            },
+          };
+        },
+      },
+    },
+  };
+  setClaudeClientForTests(fake as unknown as Anthropic);
+  return calls;
+}
+
+export type SseEvent = { event: string; data: unknown };
+
+/** Reads a whole text/event-stream body into its events (test-side; the app has its own parser). */
+export async function readSse(res: Response): Promise<SseEvent[]> {
+  const text = await res.text();
+  return text
+    .split('\n\n')
+    .filter((block) => block.trim())
+    .map((block) => {
+      const lines = block.split('\n');
+      const event = lines.find((l) => l.startsWith('event: '))?.slice(7) ?? 'message';
+      const data = lines
+        .filter((l) => l.startsWith('data: '))
+        .map((l) => l.slice(6))
+        .join('\n');
+      return { event, data: JSON.parse(data) };
+    });
+}

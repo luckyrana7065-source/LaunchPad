@@ -103,6 +103,19 @@ ${DATA_NOT_INSTRUCTIONS}
 - Plain, confident, specific English. Avoid clichés like "hard-working", "go-getter", "passionate individual", "dynamic" or "seeking a challenging position".
 - If the résumé is nearly empty, write a short, honest summary from what is there.`;
 
+/**
+ * Streaming mode answers in plain text instead of the JSON format, so the only change is this
+ * output section, added after the same rules. Its prompt version therefore differs from
+ * SUMMARY_SYSTEM's; each call records the version of the prompt it actually sent.
+ */
+export const SUMMARY_PLAIN_TEXT_OUTPUT = `# Output
+Reply with the summary itself and nothing else: one paragraph of plain text. No JSON, no heading or label such as "Summary:", no quotation marks around it, no markdown, and no note before or after it.`;
+
+/** The system prompt for a streamed summary: the given rules (normally SUMMARY_SYSTEM) plus the plain-text output section. */
+export function summaryStreamSystem(rules: string = SUMMARY_SYSTEM): string {
+  return `${rules}\n\n${SUMMARY_PLAIN_TEXT_OUTPUT}`;
+}
+
 /** Collapses whitespace so a bullet can't fake extra numbered lines. */
 function oneLine(s: string): string {
   return s.replace(/\s+/g, ' ').trim();

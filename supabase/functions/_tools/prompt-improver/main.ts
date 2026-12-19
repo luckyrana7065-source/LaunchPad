@@ -16,6 +16,7 @@ import { unifiedDiff } from './diff.ts';
 import { draftPrompt, MAX_EXAMPLES } from './draft.ts';
 import { evaluate, resumeEvalRunner } from './evaluate.ts';
 import { featuresWithoutEvals, PROMPTS } from './registry.ts';
+import { summaryStreamSystem } from '../../resume-ai/prompts.ts';
 import { assertReportSafe, buildReport } from './report.ts';
 import { prepareExample, type SharedExample } from './scrub.ts';
 import { describeScore, type ReasonRow, scoreFeatures, selectFeature, type WeeklyRow, windowStart } from './select.ts';
@@ -83,12 +84,15 @@ async function run(args: Args): Promise<void> {
 
   const since = windowStart(new Date());
   const currentVersions = Object.fromEntries(AI_FEATURES.map((f) => [f, promptVersion(PROMPTS[f].live)])) as Record<AiFeature, string>;
+  // The streamed summary sends the same rules with a plain-text output section: count its ratings too.
+  const alsoVersions: Partial<Record<AiFeature, string[]>> = { resume_summary: [promptVersion(summaryStreamSystem(PROMPTS.resume_summary.live))] };
   const weekly = await fetchRows<WeeklyRow>(admin.from('ai_quality_weekly').select('*').gte('week', since), 'ai_quality_weekly');
+  const allVersions = [...Object.values(currentVersions), ...Object.values(alsoVersions).flat()];
   const reasons = await fetchRows<ReasonRow>(
-    admin.from('ai_feedback_reasons').select('feature, prompt_version, reason, times').in('prompt_version', Object.values(currentVersions)),
+    admin.from('ai_feedback_reasons').select('feature, prompt_version, reason, times').in('prompt_version', allVersions),
     'ai_feedback_reasons',
   );
-  const input = { weekly, reasons, currentVersions, since, skip: featuresWithoutEvals() };
+  const input = { weekly, reasons, currentVersions, alsoVersions, since, skip: featuresWithoutEvals() };
   console.log(`Numbers since ${since}:`);
   for (const s of scoreFeatures(input)) console.log(`  ${describeScore(s)}`);
 

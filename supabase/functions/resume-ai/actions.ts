@@ -1,6 +1,6 @@
-// The three resume-ai actions, without HTTP, auth or quota, so the handler and the
+// The three resume-ai actions (and the streamed summary), without HTTP, auth or quota, so the handler and the
 // eval runner share exactly the same prompts and post-processing.
-import { claudeJson, newAiMeta } from '../_shared/claude.ts';
+import { claudeJson, claudeStream, newAiMeta } from '../_shared/claude.ts';
 import type {
   AiFeature,
   ResumeAiRequest,
@@ -8,11 +8,20 @@ import type {
   StructureResponse,
   WriteSummaryResponse,
 } from '../_shared/contracts/ai-api.ts';
+import type { AiMeta } from '../_shared/contracts/ai-feedback.ts';
 import { ResumeContentSchema } from '../_shared/contracts/resume.ts';
 import { HttpError } from '../_shared/http.ts';
-import { enforceContactFromNotes, sanitizeDates } from './guards.ts';
+import { cleanSummaryText, enforceContactFromNotes, sanitizeDates } from './guards.ts';
 import { assertPdf } from './pdf.ts';
-import { REWRITE_SYSTEM, rewriteContent, STRUCTURE_SYSTEM, structureContent, SUMMARY_SYSTEM, summaryContent } from './prompts.ts';
+import {
+  REWRITE_SYSTEM,
+  rewriteContent,
+  STRUCTURE_SYSTEM,
+  structureContent,
+  SUMMARY_SYSTEM,
+  summaryContent,
+  summaryStreamSystem,
+} from './prompts.ts';
 import {
   CALL_SETTINGS,
   FEATURE_BY_ACTION,
@@ -31,6 +40,16 @@ export type PreparedCall = {
   inputSize: { pdfBytes?: number; chars?: number; bullets?: number };
   /** userId is recorded with the call's cost (public.ai_calls). */
   run: (ctx?: { userId?: string }) => Promise<ResumeAiResponse>;
+  /** Only write_summary streams. Throws like run(); AiCallCancelled when ctx.signal is aborted. */
+  runStream?: (ctx: StreamContext) => Promise<WriteSummaryResponse>;
+};
+
+export type StreamContext = {
+  userId?: string;
+  signal?: AbortSignal;
+  /** Called once, before the model is asked, with the call id and prompt version of this answer. */
+  onMeta: (meta: AiMeta) => void;
+  onText: (delta: string) => void;
 };
 
 /** Only the evals and the weekly prompt improver pass this: a candidate system prompt to test. */
@@ -121,6 +140,24 @@ export function prepareResumeAi(req: ResumeAiRequest, opts: PrepareOptions = {})
             ...settings,
           });
           return { summary: out.summary.trim(), meta };
+        },
+        runStream: async (ctx): Promise<WriteSummaryResponse> => {
+          const system = summaryStreamSystem(opts.system ?? SUMMARY_SYSTEM);
+          const meta = newAiMeta(system);
+          ctx.onMeta(meta);
+          const text = await claudeStream({
+            callId: meta.callId,
+            system,
+            content: summaryContent(resume, targetRoleTitle, jobKeywords),
+            feature,
+            userId: ctx.userId,
+            signal: ctx.signal,
+            onText: ctx.onText,
+            ...settings,
+          });
+          const summary = cleanSummaryText(text);
+          if (!summary) throw new HttpError(502, 'ai_unavailable');
+          return { summary, meta };
         },
       };
     }
