@@ -1,3 +1,5 @@
+// Loads the app text before any screen renders. Must stay first.
+import '@/i18n';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
