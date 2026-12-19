@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { POLICY_VERSION } from '@/features/legal/version';
 import { authStage, type AuthStage, type Profile } from './stage';
 
 type AuthContextValue = {
@@ -19,12 +20,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const loadProfile = useCallback(async (userId: string | undefined) => {
     if (!userId) return setProfile(null);
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('id, full_name, email, email_verified, phone, phone_verified, auth_providers, onboarding_completed_at')
-      .eq('id', userId)
-      .maybeSingle();
-    if (!error) setProfile(data as Profile | null);
+    const columns = 'id, full_name, email, email_verified, phone, phone_verified, auth_providers, onboarding_completed_at';
+    const { data, error } = await supabase.from('profiles').select(`${columns}, policy_version`).eq('id', userId).maybeSingle();
+    if (!error) return setProfile(data as Profile | null);
+    // Database not yet migrated (no policy_version column): load the rest so the app still
+    // opens; the person is asked to agree, and agreeing works once the migration has run.
+    if (error.code === '42703') {
+      const old = await supabase.from('profiles').select(columns).eq('id', userId).maybeSingle();
+      if (!old.error) setProfile(old.data ? ({ ...old.data, policy_version: null } as Profile) : null);
+    }
   }, []);
 
   useEffect(() => {
@@ -51,7 +55,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       session,
       profile,
-      stage: authStage({ loading, hasSession: !!session, profile }),
+      stage: authStage({ loading, hasSession: !!session, profile, policyVersion: POLICY_VERSION }),
       refreshProfile: () => loadProfile(session?.user.id),
     }),
     [session, profile, loading, loadProfile],

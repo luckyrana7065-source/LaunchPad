@@ -1,0 +1,185 @@
+/**
+ * English strings for the consent screen, privacy notice and terms.
+ * DRAFTS written in plain language, to be reviewed by a lawyer before launch (owner decision 7).
+ * Company details come from src/features/legal/entity.ts through {{placeholders}}.
+ * When a document's meaning changes, bump POLICY_VERSION so everyone is asked again.
+ */
+const legal = {
+  draftNote: 'Draft: not yet reviewed by a lawyer.',
+  updated: 'Last updated {{date}}',
+  links: {
+    privacy: 'Privacy notice',
+    terms: 'Terms of use',
+  },
+  consent: {
+    title: 'Before we start',
+    intro: 'LaunchPad needs some of your details to coach you. Here’s the short version:',
+    points: [
+      'We use your profile, résumés and the jobs you scan only to run LaunchPad for you.',
+      'AI features send the text you’re working on to our AI provider to get suggestions. It isn’t used to train their models.',
+      'We never sell your data or show it to employers without asking you.',
+      'You can download or delete everything at any time in Settings.',
+    ],
+    readMore: 'Read the full documents:',
+    adult: 'I’m 18 or older, and I agree to the Terms of use and Privacy notice.',
+    choicesTitle: 'Your choices',
+    choicesHint: 'You can change these any time in Settings > Privacy.',
+    agree: 'Agree and continue',
+    needAdult: 'Please tick the box to confirm you’re 18 or older and agree.',
+    signOut: 'Not now, sign out',
+  },
+  export: {
+    button: 'Download my data',
+    hint: 'A file with everything LaunchPad stores about you.',
+    done: 'Your data is ready.',
+    fileName: 'launchpad-my-data',
+  },
+  privacy: {
+    title: 'Privacy notice',
+    sections: [
+      {
+        heading: 'Who we are',
+        paragraphs: [
+          'LaunchPad is run by {{company}}, {{address}} (“we”). Under India’s Digital Personal Data Protection Act, 2023, we are the Data Fiduciary for the personal data you give us.',
+          'Questions or complaints: our Grievance Officer, {{officer}}, at {{email}}.',
+        ],
+      },
+      {
+        heading: 'What we collect',
+        paragraphs: [
+          'Account: your name, mobile number, email (if you add one) and how you sign in.',
+          'Career profile: your quiz answers, interests, skills, education, experience and the role you’re aiming for.',
+          'Résumés: everything you write or upload into the résumé builder.',
+          'Jobs: the job posts you scan and your application status. Screenshots are read and then deleted; we keep only the job details taken from them.',
+          'AI use: how many times you used each AI feature, and whether it worked. Not what you wrote.',
+          'Crash reports, if switched on: what went wrong in the app and the phone model. Never your name, contact details or résumé.',
+          'Usage stats, only if you switch them on: anonymous counts of which features are used.',
+        ],
+      },
+      {
+        heading: 'Why we use it',
+        paragraphs: [
+          'To run LaunchPad for you: build and score résumés, match jobs, suggest career paths and track applications.',
+          'To verify your mobile number and keep accounts safe, including stopping misuse of free AI limits.',
+          'To fix crashes and, if you allow usage stats, to learn which features help most.',
+          'We don’t sell your data, use it for advertising, or show it to employers without your clear permission.',
+        ],
+      },
+      {
+        heading: 'AI features',
+        paragraphs: [
+          'When you use an AI feature, the text or screenshot you’re working on is sent to our AI provider, Anthropic (USA), to create suggestions. They process it for us only, and it is not used to train their models.',
+          'AI can make mistakes. Suggestions never change your résumé until you accept them, and you can edit everything.',
+        ],
+      },
+      {
+        heading: 'Who processes data for us',
+        paragraphs: [
+          'Supabase (database and sign-in, hosted in {{region}}), Anthropic (AI), our SMS provider (sign-in codes), Sentry (crash reports, if on), PostHog in the EU (usage stats, if on), and Apple or Google (if you sign in with them or pay through their store).',
+          'Some of them process data outside India (for example in the USA or EU). We only use providers bound by contracts to protect it.',
+        ],
+      },
+      {
+        heading: 'How long we keep it',
+        paragraphs: [
+          'We keep your data while you have an account. When you delete your account, your data is erased straight away from our live systems and from backups within {{backupDays}} days.',
+          'Records of AI use are kept without anything linking them to you, so they no longer identify you.',
+        ],
+      },
+      {
+        heading: 'Your rights',
+        paragraphs: [
+          'See and download your data: Settings > Download my data.',
+          'Correct it: edit your profile and résumés in the app, or write to us.',
+          'Erase it: Settings > Delete my account.',
+          'Change your choices: Settings > Privacy. To withdraw your agreement to this notice, delete your account.',
+          'Nominate someone to act for you if you can’t: write to us.',
+          'Complain: write to our Grievance Officer. We reply within {{replyDays}} days. If you’re not satisfied, you can complain to the Data Protection Board of India.',
+        ],
+      },
+      {
+        heading: 'Age',
+        paragraphs: ['LaunchPad is for people aged 18 or older. We don’t knowingly collect data from anyone younger.'],
+      },
+      {
+        heading: 'Security',
+        paragraphs: [
+          'Data is encrypted on its way to and from our servers. Each account can only reach its own data, and your sign-in is stored encrypted on your phone.',
+          'If a breach affects your data, we will tell you and the Data Protection Board as the law requires.',
+        ],
+      },
+      {
+        heading: 'Changes',
+        paragraphs: ['If we change this notice in a way that matters, we’ll ask you to agree again in the app.'],
+      },
+    ],
+  },
+  terms: {
+    title: 'Terms of use',
+    sections: [
+      {
+        heading: 'About these terms',
+        paragraphs: [
+          'These terms are an agreement between you and {{company}}, {{address}}, which runs LaunchPad. By using LaunchPad you agree to them.',
+        ],
+      },
+      {
+        heading: 'Who can use LaunchPad',
+        paragraphs: [
+          'You must be 18 or older and use your own, accurate details. One account per person, with a mobile number you control.',
+        ],
+      },
+      {
+        heading: 'What LaunchPad does',
+        paragraphs: [
+          'LaunchPad gives career guidance: résumé building, ATS scores, job matching and suggestions. It does not promise you a job, an interview or a salary.',
+          'ATS scores, fit scores and salary figures are estimates to help you decide. Employers use their own systems and judgement.',
+        ],
+      },
+      {
+        heading: 'Your content and AI suggestions',
+        paragraphs: [
+          'You own your résumés and everything you write. You allow us to store and process it only to run LaunchPad for you.',
+          'AI suggestions can be wrong. Check them before you use them, and only include things that are true about you. You are responsible for what you send to employers.',
+        ],
+      },
+      {
+        heading: 'Fair use',
+        paragraphs: [
+          'Don’t create fake or misleading résumés, use someone else’s details, try to get around free limits, copy LaunchPad’s content in bulk, or interfere with the service.',
+          'We may limit or close accounts that break these rules, and will tell you why where we can.',
+        ],
+      },
+      {
+        heading: 'Free and Pro plans',
+        paragraphs: [
+          'LaunchPad is free with daily limits on AI features. When Pro is available, it costs ₹199 a month or ₹1,999 a year, paid and renewed through the App Store or Google Play.',
+          'You can cancel any time in your store account; Pro then stays on until the end of the period you paid for. Refunds follow the store’s rules.',
+        ],
+      },
+      {
+        heading: 'Ending your account',
+        paragraphs: ['You can delete your account any time in Settings. This erases your data as described in the Privacy notice.'],
+      },
+      {
+        heading: 'Our responsibility',
+        paragraphs: [
+          'We work hard to keep LaunchPad running and accurate, but we provide it “as is”. As far as the law allows, we are not responsible for decisions made by employers or for indirect losses.',
+          'Nothing in these terms limits rights you have under Indian consumer law.',
+        ],
+      },
+      {
+        heading: 'Law and disputes',
+        paragraphs: [
+          'These terms are governed by the laws of India. Disputes go to the courts of {{city}}. Please contact us first at {{email}}: most problems can be fixed quickly.',
+        ],
+      },
+      {
+        heading: 'Changes',
+        paragraphs: ['If we change these terms in a way that matters, we’ll ask you to agree again in the app.'],
+      },
+    ],
+  },
+} as const;
+
+export default legal;

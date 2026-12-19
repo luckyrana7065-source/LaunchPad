@@ -1,0 +1,31 @@
+# Privacy basics (DPDP Act 2023)
+
+What the app does today, and what the owner still has to do before launch.
+
+## In the app
+
+- **Notice before data is used.** The welcome screen links the Privacy notice and Terms of use
+  (readable without an account, at `/legal/privacy` and `/legal/terms`).
+- **Consent.** After sign-in, everyone sees "Before we start": a plain summary, links to both
+  documents, the crash-report and usage-stats switches, and a required "I'm 18 or older and I
+  agree" box. Agreeing calls `accept_policies()`, which records the version, time and 18+
+  confirmation in `policy_acceptances` (append-only) and on the profile.
+- **Asked again on change.** The app's `POLICY_VERSION` (`src/features/legal/version.ts`) must equal
+  `public.current_policy_version()` in the database (a test checks). When either document changes
+  in a way that matters, bump both in a new migration: everyone is asked to agree again.
+- **Rights.** Settings > Privacy: change choices, **Download my data** (`export_my_data()`, a JSON
+  file with everything stored about the person), read both documents. Settings > Delete my account
+  erases everything (AI cost rows are kept with the user link removed).
+- **Withdrawing consent** to the notice means deleting the account; the optional choices can be
+  switched off at any time.
+
+## Owner to-do before launch
+
+1. Fill in `src/features/legal/entity.ts`: company legal name, registered address, Grievance
+   Officer name and email, city for disputes, Supabase hosting region. Check the backup and reply
+   periods (30 days each in the draft).
+2. Have a lawyer review `src/i18n/locales/en/legal.ts` (both documents and the consent text),
+   including the crash-reports-on-by-default choice and the 18+ age limit.
+3. After review, set `LEGAL_REVIEWED = true` in `src/features/legal/version.ts` (removes the
+   "Draft" note) and bump the policy version if the text changed.
+4. Store privacy labels (App Store "App Privacy", Play "Data safety") must match the notice.

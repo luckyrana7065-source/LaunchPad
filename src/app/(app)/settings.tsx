@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { deleteAccount, signOut } from '@/auth/auth-actions';
 import { useAuth } from '@/auth/auth-provider';
 import { Button } from '@/components/ui/button';
@@ -11,8 +11,10 @@ import { haptic } from '@/components/ui/haptics';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { toFriendlyError } from '@/lib/errors';
-import { updatePrivacyPrefs, usePrivacyPrefs } from '@/lib/privacy/preferences';
-import { iconSize, minTouch, spacing } from '@/theme/tokens';
+import { downloadMyData } from '@/features/legal/api';
+import { LegalLinks } from '@/features/legal/legal-links';
+import { PrivacyChoices } from '@/features/legal/privacy-choices';
+import { iconSize, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 type Failure = { message: string; retry: (() => void) | null };
@@ -84,56 +86,51 @@ export default function Settings() {
   );
 }
 
-/** Crash reports and usage stats. Each switch is saved on the device and takes effect at once. */
+/** Crash reports and usage stats, "Download my data", and the privacy notice and terms. */
 function PrivacyCard() {
   const { t } = useTranslation('settings');
-  const prefs = usePrivacyPrefs();
   return (
     <Card padding="md">
       <Text variant="heading" accessibilityRole="header">
         {t('privacy.title')}
       </Text>
-      <Toggle
-        label={t('privacy.crashReports.label')}
-        body={t('privacy.crashReports.body')}
-        value={prefs.crashReports}
-        onChange={(v) => updatePrivacyPrefs({ crashReports: v })}
-        testID="privacy-crash-reports"
-      />
-      <Toggle
-        label={t('privacy.analytics.label')}
-        body={t('privacy.analytics.body')}
-        value={prefs.analytics}
-        onChange={(v) => updatePrivacyPrefs({ analytics: v })}
-        testID="privacy-analytics"
-      />
+      <PrivacyChoices />
+      <DownloadMyData />
+      <LegalLinks />
     </Card>
   );
 }
 
-function Toggle(props: { label: string; body: string; value: boolean; onChange: (v: boolean) => void; testID: string }) {
-  const { colors, dark } = useTheme();
+/** Saves everything LaunchPad stores about the person as a JSON file. */
+function DownloadMyData() {
+  const { t } = useTranslation('legal');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [done, setDone] = useState(false);
+  async function run() {
+    setBusy(true);
+    setError(null);
+    setDone(false);
+    try {
+      await downloadMyData();
+      haptic.success();
+      setDone(true);
+    } catch (e) {
+      haptic.error();
+      setError(toFriendlyError(e).message);
+    } finally {
+      setBusy(false);
+    }
+  }
   return (
-    <View style={styles.toggle}>
-      <View style={styles.toggleText}>
-        <Text variant="label">{props.label}</Text>
-        <Text variant="bodySmall" muted>
-          {props.body}
+    <View style={styles.download}>
+      <Button title={t('export.button')} variant="secondary" onPress={run} loading={busy} accessibilityHint={t('export.hint')} testID="download-my-data" />
+      <ErrorBanner message={error} onRetry={run} />
+      {done ? (
+        <Text variant="bodySmall" accessibilityLiveRegion="polite">
+          {t('export.done')}
         </Text>
-      </View>
-      <Switch
-        value={props.value}
-        onValueChange={(v) => {
-          haptic.tap();
-          props.onChange(v);
-        }}
-        trackColor={{ false: colors.borderStrong, true: colors.primary }}
-        // A light thumb in both themes, so the off state stays visible on a dark track.
-        thumbColor={dark ? colors.text : colors.surface}
-        accessibilityLabel={props.label}
-        accessibilityHint={props.body}
-        testID={props.testID}
-      />
+      ) : null}
     </View>
   );
 }
@@ -165,8 +162,7 @@ function Row({ label, value, verified }: { label: string; value: string; verifie
 }
 
 const styles = StyleSheet.create({
-  toggle: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: minTouch },
-  toggleText: { flex: 1, gap: spacing.xs },
+  download: { gap: spacing.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
   value: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 1 },
   valueText: { flexShrink: 1, textAlign: 'right' },

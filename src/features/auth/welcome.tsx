@@ -7,6 +7,7 @@ import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
+import { LegalLinks } from '@/features/legal/legal-links';
 import { Divider } from '@/components/ui/divider';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { haptic } from '@/components/ui/haptics';
@@ -108,6 +109,7 @@ export function Welcome() {
           <Text variant="caption" muted center>
             {t('welcome.legal')}
           </Text>
+          <LegalLinks center />
         </Animated.View>
       </SafeAreaView>
     </ScrollView>

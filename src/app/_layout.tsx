@@ -59,6 +59,9 @@ function RootNavigator() {
         <Stack.Protected guard={stage === 'signed_out'}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
+        <Stack.Protected guard={stage === 'needs_consent'}>
+          <Stack.Screen name="(consent)" />
+        </Stack.Protected>
         <Stack.Protected guard={stage === 'needs_phone'}>
           <Stack.Screen name="(setup)" />
         </Stack.Protected>
@@ -69,6 +72,8 @@ function RootNavigator() {
           <Stack.Screen name="(app)" />
         </Stack.Protected>
         <Stack.Screen name="auth/callback" />
+        {/* Readable at every stage, including before sign-in. */}
+        <Stack.Screen name="legal" />
       </Stack>
     </ThemeProvider>
   );

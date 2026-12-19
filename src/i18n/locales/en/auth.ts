@@ -14,7 +14,7 @@ const auth = {
     continueApple: 'Continue with Apple',
     continueEmail: 'Continue with email',
     or: 'or',
-    legal: 'By continuing you confirm you’re 16 or older and agree to our Terms and Privacy Policy.',
+    legal: 'By continuing, you confirm you’re 18 or older and agree to our Terms of use and Privacy notice.',
   },
   phone: {
     titleSignin: 'What’s your mobile number?',

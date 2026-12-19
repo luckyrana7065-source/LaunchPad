@@ -25,6 +25,45 @@ insert into public.jobs (id, source, title, company_name, fingerprint, required_
 values ('33333333-3333-3333-3333-333333333333', 'user_screenshot', 'Data Analyst', 'Acme', 'acme|data analyst|pune', '{SQL}');
 insert into public.user_jobs (user_id, job_id, fit_score) values ('11111111-1111-1111-1111-111111111111', '33333333-3333-3333-3333-333333333333', 72);
 
+-- Privacy: agreeing to the notice is recorded only through accept_policies(), and the export
+-- holds the person's own data and nobody else's.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  begin perform public.accept_policies('2000-01-01', true); raise exception 'BROKEN: old policy version accepted';
+  exception when invalid_parameter_value then null; end;
+  begin perform public.accept_policies(public.current_policy_version(), false); raise exception 'BROKEN: accepted without 18+';
+  exception when invalid_parameter_value then null; end;
+  begin
+    insert into public.policy_acceptances (user_id, policy_version, adult_confirmed) values ('11111111-1111-1111-1111-111111111111', 'x', true);
+    raise exception 'BROKEN: app can write policy_acceptances directly';
+  exception when insufficient_privilege then null; end;
+  begin
+    update public.profiles set policy_version = public.current_policy_version() where id = '11111111-1111-1111-1111-111111111111';
+    raise exception 'BROKEN: app can set policy_version without agreeing';
+  exception when insufficient_privilege then null; end;
+  perform public.accept_policies(public.current_policy_version(), true);
+  assert (select policy_version = public.current_policy_version() and policy_accepted_at is not null
+            from public.profiles where id = '11111111-1111-1111-1111-111111111111'), 'acceptance not on profile';
+  assert (select count(*) from public.policy_acceptances) = 1, 'acceptance not recorded';
+end $$;
+do $$
+declare d jsonb := public.export_my_data();
+begin
+  assert d -> 'profile' ->> 'id' = '11111111-1111-1111-1111-111111111111', 'export: wrong profile';
+  assert jsonb_array_length(d -> 'jobs') = 1, 'export: own job missing';
+  assert d -> 'jobs' -> 0 -> 'job' ->> 'title' = 'Data Analyst', 'export: job details missing';
+  assert jsonb_array_length(d -> 'policy_acceptances') = 1, 'export: acceptance missing';
+  assert d::text not like '%22222222-2222-2222-2222-222222222222%', 'BROKEN: export contains another user';
+end $$;
+reset role;
+set role anon;
+do $$ begin
+  begin perform public.export_my_data(); raise exception 'BROKEN: anon can call export_my_data';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+
 -- Logged-out visitors: prices only.
 set role anon;
 do $$ begin
