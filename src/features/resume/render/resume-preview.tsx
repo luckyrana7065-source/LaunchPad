@@ -38,7 +38,7 @@ function Entry({ e, look }: { e: DocEntry; look: Look }) {
       {sub ? <Text style={[t, styles.italic]}>{sub}</Text> : null}
       {e.bullets.map((b, i) => (
         <View key={i} style={styles.bulletRow}>
-          <Text style={t}>•</Text>
+          <Text style={t}>{'•'}</Text>
           <Text style={[t, styles.flex]}>{b}</Text>
         </View>
       ))}
@@ -70,7 +70,7 @@ function Section({ s, look }: { s: DocSection; look: Look }) {
       {s.kind === 'skills'
         ? s.groups.map((g, i) => (
             <Text key={i} style={t}>
-              {g.label ? <Text style={styles.bold}>{g.label}: </Text> : null}
+              {g.label ? <Text style={styles.bold}>{`${g.label}: `}</Text> : null}
               {g.items.join(', ')}
             </Text>
           ))
@@ -78,7 +78,7 @@ function Section({ s, look }: { s: DocSection; look: Look }) {
       {s.kind === 'list'
         ? s.items.map((item, i) => (
             <View key={i} style={styles.bulletRow}>
-              <Text style={t}>•</Text>
+              <Text style={t}>{'•'}</Text>
               <Text style={[t, styles.flex]}>{item}</Text>
             </View>
           ))
