@@ -27,6 +27,7 @@ import { InterestsStep, RolesStep, SkillsStep, ValuesStep } from './steps/intere
 import { ConfidenceStep, LocationStep, ResumeStep, SalaryStep, TimeStep } from './steps/preferences';
 import { isOptional, isStepValid, LAST_STEP, STEP_COUNT, STEP_IDS } from './steps';
 import { useQuizDraft } from './use-quiz-draft';
+import { track } from '@/lib/observability';
 
 /** Keeps the "Building your profile" moment on screen long enough to read. */
 const MIN_BUILDING_MS = 1600;
@@ -74,6 +75,7 @@ export function OnboardingQuiz() {
       await Promise.all([saveOnboardingAnswers(answers, riasec), wait(MIN_BUILDING_MS)]);
       await clearDraft();
       haptic.success();
+      track('onboarding_completed', {});
       router.replace('/(onboarding)/career-paths');
     } catch (e) {
       haptic.error();

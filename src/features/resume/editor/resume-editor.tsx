@@ -29,6 +29,7 @@ import { firstIncomplete, missingSkillKeywords, SECTION_EMOJI, SECTION_IDS, sect
 import { useAiAssist } from './use-ai-assist';
 import { useAutosave } from './use-autosave';
 import { useTargetKeywords } from './use-target-keywords';
+import { track } from '@/lib/observability';
 
 type Props = { row: ResumeRow; jobId: string | null };
 
@@ -141,6 +142,7 @@ export function ResumeEditor({ row, jobId }: Props) {
       await flush();
       const result = await exportResumePdf(compactContent(content), template);
       haptic.success();
+      track('resume_exported', { result });
       show(result === 'printed' ? t('export.printed') : t('export.ready'));
     } catch {
       haptic.error();

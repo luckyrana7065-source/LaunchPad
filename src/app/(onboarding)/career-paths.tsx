@@ -7,6 +7,7 @@ import { chooseTargetRole, loadCareerFitInput, loadRoles, loadSkillNames } from 
 import { CareerPathsView, MORE_COUNT, TOP_COUNT, type CareerPathsState } from '@/features/career/components/career-paths-view';
 import { rankCareers } from '@/features/career/fit';
 import { toFriendlyError } from '@/lib/errors';
+import { track } from '@/lib/observability';
 
 const CELEBRATION_MS = 1400;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -56,6 +57,7 @@ export default function CareerPaths() {
       try {
         await chooseTargetRole(roleId);
         haptic.success();
+        track('career_role_chosen', {});
         setCelebrating(title);
         const reduceMotion = await AccessibilityInfo.isReduceMotionEnabled().catch(() => false);
         await sleep(reduceMotion ? 600 : CELEBRATION_MS);

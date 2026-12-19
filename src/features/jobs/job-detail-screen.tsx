@@ -31,6 +31,7 @@ import { TrackerPicker } from './components/tracker-picker';
 import { friendlyJobError, JobError, readFunctionError } from './errors';
 import { fitVerdict } from './format';
 import type { TrackerStatus, UserJobDetail } from './types';
+import { scoreBand, track } from '@/lib/observability';
 
 type LoadState = 'loading' | 'ready' | 'missing' | 'error';
 
@@ -120,6 +121,7 @@ export function JobDetailScreen() {
       setDetail((d) => (d ? { ...d, fit } : d));
       setDelta(before != null && fit ? fit.score - before : null);
       haptic.success();
+      track('job_rechecked', { fit: scoreBand(fit?.score) });
       if (fit) announce(t('detail.recheckDone', { score: fit.score }));
     } catch (err) {
       haptic.error();
@@ -140,6 +142,7 @@ export function JobDetailScreen() {
       const { appliedAt } = await setTrackerStatus(id, status, detail.appliedAt);
       setDetail((d) => (d ? { ...d, appliedAt } : d));
       if (status === 'offer') haptic.success();
+      track('job_status_changed', { status });
     } catch (err) {
       setDetail(previous);
       haptic.error();

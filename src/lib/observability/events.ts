@@ -1,0 +1,40 @@
+import { z } from 'zod';
+
+/**
+ * Every analytics event the app may send, with the only properties it may carry.
+ * Properties are enums, counts or bands, never free text, so no personal details or résumé
+ * content can leak through an event. A property that doesn't fit is a bug: the event is dropped.
+ */
+const band = z.enum(['low', 'mid', 'high']);
+
+export const ANALYTICS_EVENTS = {
+  /** A screen was shown. `screen` is the route pattern, e.g. "/resume/[id]", never real ids. */
+  screen_viewed: z.object({ screen: z.string().regex(/^[\w/()[\]-]{1,80}$/) }),
+  onboarding_completed: z.object({}),
+  career_role_chosen: z.object({}),
+  resume_created: z.object({ source: z.enum(['profile', 'pdf', 'rough']) }),
+  resume_exported: z.object({ result: z.enum(['printed', 'shared', 'saved']) }),
+  ai_suggestion_applied: z.object({ kind: z.enum(['bullet', 'summary']) }),
+  job_scanned: z.object({ outcome: z.enum(['ok', 'failed']) }),
+  job_rechecked: z.object({ fit: band.nullable() }),
+  job_status_changed: z.object({
+    status: z.enum(['saved', 'applied', 'assessment', 'interview', 'offer', 'rejected', 'withdrawn']),
+  }),
+} as const;
+
+export type AnalyticsEvent = keyof typeof ANALYTICS_EVENTS;
+export type AnalyticsProps<E extends AnalyticsEvent> = z.input<(typeof ANALYTICS_EVENTS)[E]>;
+
+/** Checks an event against the catalogue. Returns the clean properties, or null to drop it. */
+export function validateEvent<E extends AnalyticsEvent>(event: E, props: unknown): Record<string, unknown> | null {
+  const schema = ANALYTICS_EVENTS[event] as z.ZodType<Record<string, unknown>> | undefined;
+  if (!schema) return null;
+  const parsed = (schema as unknown as z.ZodObject).strict().safeParse(props ?? {});
+  return parsed.success ? (parsed.data as Record<string, unknown>) : null;
+}
+
+/** A 0–100 score as a coarse band, so analytics never hold exact scores tied to a person. */
+export function scoreBand(score: number | null | undefined): z.infer<typeof band> | null {
+  if (score == null) return null;
+  return score >= 70 ? 'high' : score >= 40 ? 'mid' : 'low';
+}

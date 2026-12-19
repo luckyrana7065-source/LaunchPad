@@ -1,6 +1,6 @@
 // Loads the app text before any screen renders. Must stay first.
 import '@/i18n';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
@@ -11,13 +11,15 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/auth/auth-provider';
 import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
+import { reportError, startObservability, track } from '@/lib/observability';
 import { useTheme } from '@/theme/use-theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
 /** Catches any render crash and shows a friendly retry screen instead of a white screen. */
-export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
   const { t } = useTranslation();
+  useEffect(() => reportError(error, 'render'), [error]);
   return (
     <Screen>
       <View style={styles.center}>
@@ -27,8 +29,18 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   );
 }
 
+/** Route pattern of the current screen, e.g. "/(app)/resume/[id]": no real ids or params. */
+function useScreenViews() {
+  const segments = useSegments();
+  const screen = '/' + segments.join('/');
+  useEffect(() => {
+    track('screen_viewed', { screen });
+  }, [screen]);
+}
+
 function RootNavigator() {
   const { stage } = useAuth();
+  useScreenViews();
   const { dark, colors } = useTheme();
   const ready = stage !== 'loading';
   useEffect(() => {
@@ -63,6 +75,7 @@ function RootNavigator() {
 }
 
 export default function RootLayout() {
+  useEffect(() => startObservability(), []);
   return (
     <GestureHandlerRootView style={styles.flex}>
       <SafeAreaProvider>

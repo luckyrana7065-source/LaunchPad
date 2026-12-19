@@ -8,6 +8,17 @@ const settings = {
     notAdded: 'Not added',
     verified: 'Verified',
   },
+  privacy: {
+    title: 'Privacy',
+    crashReports: {
+      label: 'Send crash reports',
+      body: 'If something breaks, the app sends a report so we can fix it. Reports never include your name, contact details or résumé.',
+    },
+    analytics: {
+      label: 'Share usage stats',
+      body: 'Anonymous counts of which features get used, so we know what to improve. Off unless you turn it on.',
+    },
+  },
   signOut: 'Sign out',
   delete: {
     button: 'Delete my account',

@@ -50,7 +50,7 @@ Goal: résumé → match → tailor → apply → track feels effortless and tru
 ### 2.1 Foundations needed by everything after
 - **i18n.** Move every string into English locale files (i18next). The app is **English only** (owner decision); the structure leaves room for other languages later. The AI still reads Hinglish notes.
 - **Design-system pass.** One token set on a 4px grid: indigo with an orange accent, a tuned dark mode, and skeleton / empty / error-with-retry / success states on every screen. Respect reduce-motion. Transitions run 150–250 ms.
-- **Observability.** Sentry, plus PostHog analytics (opt-in, EU data region) for the funnel events. Add an `ai_calls` table holding feature, tokens, latency and cost per call, with no content stored.
+- **Observability.** ✅ Done: crash reports (Sentry, anonymous, on by default), usage analytics (PostHog EU, opt-in, event catalogue) with switches in Settings > Privacy, and the `ai_calls` cost log. Turns on once the keys are added. See `docs/observability.md`.
 - **DPDP basics.** Consent at sign-up (including the analytics opt-in), an in-app privacy notice and terms (drafted by Claude, reviewed by a lawyer before launch), "Download my data" (JSON export) and the existing full deletion.
 
 ### 2.2 Résumé builder and ATS

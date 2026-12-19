@@ -19,6 +19,7 @@ import { ScreenshotTray, type TrayImage } from './components/screenshot-tray';
 import { friendlyJobError, type JobErrorCode, readFunctionError } from './errors';
 import { type PickedImage, prepareImage } from './image-prep';
 import { addPicked, moveImage } from './tray-logic';
+import { track } from '@/lib/observability';
 
 type Picked = TrayImage & PickedImage;
 type Phase = { kind: 'pick' } | { kind: 'reading' } | { kind: 'error'; code: JobErrorCode };
@@ -73,10 +74,12 @@ export function ScanJobScreen() {
       const res = await scanJob(prepared, { signal: controller.signal });
       if (controller.signal.aborted) return;
       haptic.success();
+      track('job_scanned', { outcome: 'ok' });
       router.replace({ pathname: '/(app)/jobs/[id]', params: { id: res.job.id, fresh: '1' } });
     } catch (err) {
       if (controller.signal.aborted) return;
       haptic.error();
+      track('job_scanned', { outcome: 'failed' });
       setPhase({ kind: 'error', code: await readFunctionError(err) });
     } finally {
       if (abortRef.current === controller) abortRef.current = null;

@@ -22,6 +22,7 @@ import { pickResumePdf } from './pick-pdf';
 import { ReadySummary } from './ready-summary';
 import { MIN_ROUGH_CHARS, RoughNotesForm } from './rough-notes-form';
 import { StartOptionCard } from './start-option-card';
+import { track } from '@/lib/observability';
 
 type Source = 'profile' | 'pdf' | 'rough';
 type Step = 'choose' | 'rough' | 'working' | 'ready';
@@ -99,6 +100,7 @@ export function StartResume() {
   const save = async (src: Source, content: ResumeContent, warnings: string[], roleId: string | null) => {
     const row = await createResume({ content, title: titleFromHeadline(content.headline), target_role_id: roleId });
     haptic.success();
+    track('resume_created', { source: src });
     setCreated({ id: row.id, content: row.content, warnings, source: src });
     setStep('ready');
   };

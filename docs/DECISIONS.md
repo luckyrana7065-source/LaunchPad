@@ -38,6 +38,7 @@ The open questions waiting on the owner are at the end.
 | 2026-12-19 | All screen text goes through i18next (English only), initialised synchronously, with typed keys. Guide: `docs/i18n.md`. | Wording lives in one place and typos in keys fail the build; adding a language later needs no screen changes. |
 | 2026-12-19 | Every AI call writes one row to `public.ai_calls`: feature, model, tokens, estimated cost, latency, outcome, and whether a fallback model answered. No prompts or outputs. Only the service role can read it; `ai_cost_daily` gives daily totals. On account deletion the user link is cleared (not the row). Prices live in `_shared/ai-cost.ts`; an unknown model is logged with no cost, never a guess. | Cost per feature and per user must be measurable before we switch features to cheaper models or change free limits. |
 | 2026-12 | Edge Functions are deployed by a manual GitHub workflow (pinned Supabase CLI 3.7.0). Secrets live only in Supabase and GitHub secrets. | No secrets in code; deploys are deliberate. |
+| 2026-12 | Crash reports are on by default but anonymous (scrubbed, no user id, no console or bodies); usage analytics are off until the person opts in. Both can be changed in Settings > Privacy, and neither runs without its key or on web. | Crash data is needed to keep a ₹10k phone stable; analytics are opt-in by owner decision 8. Details in docs/observability.md. A lawyer should confirm the crash-report default during the privacy review. |
 
 ## Answered by the owner (2026-12-19)
 

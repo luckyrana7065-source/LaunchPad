@@ -5,6 +5,7 @@ import { i18n } from '@/i18n';
 import { aiErrorMessage, rewriteBullets, writeSummary } from '../ai-client';
 import { compactContent } from '../content';
 import type { BulletSection, EditorAction } from './reducer';
+import { track } from '@/lib/observability';
 
 export type Suggestion = { bullet: number; original: string; improved: string; why: string; decision: 'pending' | 'accepted' | 'rejected' };
 
@@ -73,6 +74,7 @@ export function useAiAssist({ dispatch, roleTitle, keywords }: Opts) {
     if (decision === 'accepted') {
       dispatch({ type: 'setBullet', section: improve.section, index: improve.index, bullet: s.bullet, value: s.improved });
       haptic.success();
+      track('ai_suggestion_applied', { kind: 'bullet' });
     }
     const suggestions = improve.suggestions.map((x, k) => (k === i ? { ...x, decision } : x));
     setImprove(suggestions.every((x) => x.decision !== 'pending') ? null : { ...improve, suggestions });
@@ -84,6 +86,7 @@ export function useAiAssist({ dispatch, roleTitle, keywords }: Opts) {
       if (s.decision === 'pending') dispatch({ type: 'setBullet', section: improve.section, index: improve.index, bullet: s.bullet, value: s.improved });
     }
     haptic.success();
+    track('ai_suggestion_applied', { kind: 'bullet' });
     setImprove(null);
   };
 
@@ -103,6 +106,7 @@ export function useAiAssist({ dispatch, roleTitle, keywords }: Opts) {
     if (summary.status !== 'ready') return;
     dispatch({ type: 'setText', field: 'summary', value: summary.summary });
     haptic.success();
+    track('ai_suggestion_applied', { kind: 'summary' });
     setSummary({ status: 'idle' });
   };
 

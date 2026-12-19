@@ -1,0 +1,47 @@
+# Crash reports, analytics and AI cost
+
+Three separate things, each with its own rules about what may leave the phone.
+
+## Crash reports (Sentry)
+
+- **On by default**, and the person can turn them off in Settings > Privacy.
+- **Nothing personal is sent.** `src/lib/observability/scrub.ts` runs on every report:
+  - no user id, name, email or phone; emails, phone numbers and tokens in error text are replaced;
+  - no console output (it could contain résumé text), no request or response bodies;
+  - URLs lose their query strings; the phone's name ("Asha's iPhone") is removed;
+  - no screenshots, view trees or performance traces.
+- Reports render crashes (the root error screen) and unhandled errors.
+- Needs `EXPO_PUBLIC_SENTRY_DSN`. Without it, nothing is sent. The web build never reports.
+- Still to do when the Sentry account exists: add the `@sentry/react-native/expo` plugin and a
+  `SENTRY_AUTH_TOKEN` EAS secret, so release builds upload source maps (readable stack traces).
+
+## Usage analytics (PostHog, EU region)
+
+- **Off until the person turns it on** (owner decision 8), in Settings > Privacy. The sign-up
+  consent screen (2.1e) will also ask.
+- Anonymous: no `identify()`, `personProfiles: 'never'`, no IP-based location, no session replay.
+  Turning it off opts out and resets the anonymous id.
+- Only events in the catalogue (`src/lib/observability/events.ts`) are sent, and only with the
+  properties listed there: enums, counts and score bands, never free text. Anything else is dropped.
+- Screen views send the route pattern (`/(app)/resume/[id]`), never real ids.
+- Needs `EXPO_PUBLIC_POSTHOG_KEY`. Without it, nothing is sent. The web build never sends.
+
+| Event | Properties |
+|---|---|
+| `screen_viewed` | `screen` (route pattern) |
+| `onboarding_completed` | – |
+| `career_role_chosen` | – |
+| `resume_created` | `source`: profile / pdf / rough |
+| `resume_exported` | `result`: printed / shared / saved |
+| `ai_suggestion_applied` | `kind`: bullet / summary |
+| `job_scanned` | `outcome`: ok / failed |
+| `job_rechecked` | `fit`: low / mid / high |
+| `job_status_changed` | `status`: tracker status |
+
+To add an event: add it to the catalogue with the narrowest schema that works, call `track()`,
+and add a row here.
+
+## AI cost (`ai_calls` table)
+
+Server-side, no consent needed: it holds no content, only feature, model, tokens, latency,
+estimated cost and outcome per call. See `docs/ai-functions.md` and the `ai_cost_daily` view.
