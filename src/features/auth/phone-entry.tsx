@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
 import { ErrorBanner } from '@/components/ui/error-banner';
@@ -18,6 +19,7 @@ import { recordSend } from './send-log';
  * mode "link": user signed in another way and must add a verified number.
  */
 export function PhoneEntry({ mode, verifyPath }: { mode: 'signin' | 'link'; verifyPath: '/(auth)/verify' | '/(setup)/verify' }) {
+  const { t } = useTranslation('auth');
   const [country, setCountry] = useState(DEFAULT_COUNTRY);
   const [number, setNumber] = useState('');
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -46,22 +48,20 @@ export function PhoneEntry({ mode, verifyPath }: { mode: 'signin' | 'link'; veri
   }
 
   return (
-    <Screen footer={<Button title="Send code" onPress={submit} loading={loading} disabled={number.length < 6} testID="send-code" />}>
+    <Screen footer={<Button title={t('phone.sendCode')} onPress={submit} loading={loading} disabled={number.length < 6} testID="send-code" />}>
       <Animated.View entering={FadeInDown.duration(400)} style={{ gap: 8 }}>
-        <Text variant="title">{mode === 'signin' ? 'What’s your mobile number?' : 'Add your mobile number'}</Text>
+        <Text variant="title">{mode === 'signin' ? t('phone.titleSignin') : t('phone.titleLink')}</Text>
         <Text muted>
-          {mode === 'signin'
-            ? 'We’ll text you a 6-digit code to sign in. No password needed.'
-            : 'We use it to keep your account secure and send interview reminders. We’ll text you a code.'}
+          {mode === 'signin' ? t('phone.subtitleSignin') : t('phone.subtitleLink')}
         </Text>
       </Animated.View>
       <ErrorBanner message={error} />
       <Animated.View entering={FadeInDown.delay(100).duration(400)}>
         <TextField
-          label="Mobile number"
+          label={t('phone.label')}
           value={number}
-          onChangeText={(t) => {
-            setNumber(t.replace(/[^\d\s-]/g, ''));
+          onChangeText={(text) => {
+            setNumber(text.replace(/[^\d\s-]/g, ''));
             if (fieldError) setFieldError(null);
           }}
           placeholder="98765 43210"
@@ -75,7 +75,7 @@ export function PhoneEntry({ mode, verifyPath }: { mode: 'signin' | 'link'; veri
           returnKeyType="send"
         />
       </Animated.View>
-      <Text variant="caption" muted>Standard SMS rates may apply.</Text>
+      <Text variant="caption" muted>{t('phone.smsRates')}</Text>
     </Screen>
   );
 }

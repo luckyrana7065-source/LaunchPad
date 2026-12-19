@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ComponentRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming, ZoomIn } from 'react-native-reanimated';
 import { radius, spacing } from '@/theme/tokens';
@@ -20,6 +21,7 @@ type Props = {
  */
 export function OtpInput({ value, onChange, length = 6, error, shakeKey = 0 }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation();
   const ref = useRef<ComponentRef<typeof TextInput>>(null);
   const x = useSharedValue(0);
 
@@ -39,7 +41,7 @@ export function OtpInput({ value, onChange, length = 6, error, shakeKey = 0 }: P
   const shake = useAnimatedStyle(() => ({ transform: [{ translateX: x.value }] }));
 
   return (
-    <Pressable onPress={() => ref.current?.focus()} accessibilityLabel={`Enter the ${length}-digit code`}>
+    <Pressable onPress={() => ref.current?.focus()} accessibilityLabel={t('otp.boxesLabel', { length })}>
       <Animated.View style={[styles.row, shake]}>
         {Array.from({ length }, (_, i) => {
           const digit = value[i];
@@ -59,7 +61,7 @@ export function OtpInput({ value, onChange, length = 6, error, shakeKey = 0 }: P
       <TextInput
         ref={ref}
         value={value}
-        onChangeText={(t) => onChange(t.replace(/\D/g, '').slice(0, length))}
+        onChangeText={(text) => onChange(text.replace(/\D/g, '').slice(0, length))}
         maxLength={length}
         keyboardType="number-pad"
         textContentType="oneTimeCode"
@@ -67,7 +69,7 @@ export function OtpInput({ value, onChange, length = 6, error, shakeKey = 0 }: P
         autoFocus
         caretHidden
         style={styles.hidden}
-        accessibilityLabel="Verification code"
+        accessibilityLabel={t('otp.inputLabel')}
         testID="otp-input"
       />
     </Pressable>

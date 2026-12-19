@@ -29,6 +29,28 @@ const common = {
     hinglish: 'Hinglish',
     hint: 'Choose how LaunchPad talks to you. Your résumé is always written in professional English.',
   },
+  logoLabel: 'LaunchPad logo',
+  otp: {
+    boxesLabel: 'Enter the {{length}}-digit code',
+    inputLabel: 'Verification code',
+  },
+  home: {
+    greeting: 'Hi, {{name}} 👋',
+    greetingNoName: 'Hi 👋',
+    settings: 'Settings',
+    resume: {
+      title: 'Build your résumé',
+      body: 'ATS-friendly, scored as you type. Start from scratch, your old résumé, or rough notes.',
+    },
+    scan: {
+      title: 'Match a job from a screenshot',
+      body: 'Snap any job post and see your fit %, what matches and what’s missing.',
+    },
+    jobs: {
+      title: 'Your jobs',
+      body: 'Every job you’ve matched, with its fit score.',
+    },
+  },
 } as const;
 
 export default common;

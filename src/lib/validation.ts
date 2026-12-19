@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { i18n } from '@/i18n';
 
 export type Country = { iso: string; name: string; dial: string; flag: string; digits: [number, number] };
 
@@ -26,40 +27,41 @@ export function toE164(country: Country, raw: string): { ok: true; value: string
   if (digits.startsWith(country.dial) && digits.length > country.digits[1]) digits = digits.slice(country.dial.length);
   const [min, max] = country.digits;
   if (digits.length < min || digits.length > max) {
-    return { ok: false, error: `Enter a valid ${min === max ? min : `${min}–${max}`}-digit ${country.name} mobile number` };
+    return { ok: false, error: i18n.t('errors:validation.phoneLength', { digits: min === max ? String(min) : `${min}–${max}`, country: country.name }) };
   }
   if (country.iso === 'IN' && !/^[6-9]/.test(digits)) {
-    return { ok: false, error: 'Indian mobile numbers start with 6, 7, 8 or 9' };
+    return { ok: false, error: i18n.t('errors:validation.phoneIndiaPrefix') };
   }
   return { ok: true, value: `+${country.dial}${digits}` };
 }
 
+// Messages are functions, so they are translated when a value is checked, in the current language.
 export const emailSchema = z
   .string()
   .trim()
   .toLowerCase()
-  .max(254, 'Email is too long')
-  .pipe(z.email('Enter a valid email address'));
+  .max(254, { error: () => i18n.t('errors:validation.emailTooLong') })
+  .pipe(z.email({ error: () => i18n.t('errors:validation.emailInvalid') }));
 
 /** 8–72 chars (bcrypt limit), at least one letter and one number. */
 export const passwordSchema = z
   .string()
-  .min(8, 'Use at least 8 characters')
-  .max(72, 'Use at most 72 characters')
-  .regex(/[A-Za-z]/, 'Include at least one letter')
-  .regex(/\d/, 'Include at least one number');
+  .min(8, { error: () => i18n.t('errors:validation.passwordMin') })
+  .max(72, { error: () => i18n.t('errors:validation.passwordMax') })
+  .regex(/[A-Za-z]/, { error: () => i18n.t('errors:validation.passwordLetter') })
+  .regex(/\d/, { error: () => i18n.t('errors:validation.passwordNumber') });
 
 export const nameSchema = z
   .string()
   .trim()
-  .min(1, 'Enter your name')
-  .max(80, 'Name is too long')
-  .regex(/^[\p{L}\p{M} .'-]+$/u, 'Use letters only');
+  .min(1, { error: () => i18n.t('errors:validation.nameRequired') })
+  .max(80, { error: () => i18n.t('errors:validation.nameTooLong') })
+  .regex(/^[\p{L}\p{M} .'-]+$/u, { error: () => i18n.t('errors:validation.nameLetters') });
 
-export const otpSchema = z.string().regex(/^\d{6}$/, 'Enter the 6-digit code');
+export const otpSchema = z.string().regex(/^\d{6}$/, { error: () => i18n.t('errors:validation.otpDigits') });
 
 /** First error message from a zod parse, or null when valid. */
 export function firstError<T>(schema: z.ZodType<T>, value: unknown): string | null {
   const r = schema.safeParse(value);
-  return r.success ? null : (r.error.issues[0]?.message ?? 'Invalid value');
+  return r.success ? null : (r.error.issues[0]?.message ?? i18n.t('errors:validation.invalid'));
 }
