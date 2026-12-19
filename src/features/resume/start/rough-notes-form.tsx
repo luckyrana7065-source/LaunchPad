@@ -1,11 +1,14 @@
 import { MAX_ROUGH_TEXT_CHARS } from '@contracts/ai-api.ts';
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
-import Animated, { FadeInDown, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import Animated, { FadeInDown, FadeOut, useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import { announce } from '@/components/ui/announce';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
-import { fontFamily, maxFontScale, minTouch, motion, radius, spacing, typography } from '@/theme/tokens';
+import { draftWhen } from '@/lib/drafts';
+import { fontFamily, iconSize, maxFontScale, minTouch, motion, radius, spacing, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 export const MIN_ROUGH_CHARS = 20;
@@ -24,10 +27,50 @@ const PROMPTS = [
   { id: 'skills', emoji: '⚡' },
 ] as const;
 
-type Props = { value: string; onChange: (v: string) => void };
+/** `restoredAt`: the notes came back from this phone's draft, saved then; `onClear` empties them. */
+type Props = { value: string; onChange: (v: string) => void; restoredAt?: number | null; onClear?: () => void };
+
+/** "Restored your notes from 4:05 pm" with a Clear action, above the notes box. */
+function RestoredNote({ savedAt, onClear }: { savedAt: number; onClear?: () => void }) {
+  const { colors } = useTheme();
+  const { t } = useTranslation('drafts');
+  const clear = () => {
+    haptic.tap();
+    onClear?.();
+    announce(t('notes.cleared'));
+  };
+  return (
+    <Animated.View
+      entering={FadeInDown.duration(motion.base)}
+      exiting={FadeOut.duration(motion.fast)}
+      style={[styles.restored, { backgroundColor: colors.successSoft }]}
+      testID="notes-restored"
+    >
+      <Ionicons name="time-outline" size={iconSize.sm} color={colors.success} />
+      <Text variant="label" color={colors.success} style={styles.flex} accessibilityLiveRegion="polite">
+        {t('notes.restored', { when: draftWhen(savedAt) })}
+      </Text>
+      {onClear ? (
+        <Pressable
+          onPress={clear}
+          accessibilityRole="button"
+          accessibilityLabel={t('notes.clearA11y')}
+          accessibilityHint={t('notes.clearHint')}
+          hitSlop={spacing.sm}
+          style={styles.clear}
+          testID="notes-clear"
+        >
+          <Text variant="label" color={colors.primary}>
+            {t('notes.clear')}
+          </Text>
+        </Pressable>
+      ) : null}
+    </Animated.View>
+  );
+}
 
 /** The "rough sheet": a big, friendly notes box with tap-to-add prompts and a character counter. */
-export function RoughNotesForm({ value, onChange }: Props) {
+export function RoughNotesForm({ value, onChange, restoredAt, onClear }: Props) {
   const { colors } = useTheme();
   const { t } = useTranslation('resume');
   const [focused, setFocused] = useState(false);
@@ -45,6 +88,7 @@ export function RoughNotesForm({ value, onChange }: Props) {
 
   return (
     <View style={styles.wrap}>
+      {restoredAt ? <RestoredNote savedAt={restoredAt} onClear={onClear} /> : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} keyboardShouldPersistTaps="handled">
         {PROMPTS.map((p, i) => (
           <Animated.View key={p.id} entering={FadeInDown.delay(motion.stagger * i).duration(motion.base)}>
@@ -105,4 +149,6 @@ const styles = StyleSheet.create({
   input: { minHeight: 260, fontSize: typography.body.fontSize, lineHeight: typography.body.lineHeight, outlineStyle: 'none' } as object,
   meta: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
   flex: { flex: 1 },
+  restored: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingLeft: spacing.md, paddingRight: spacing.xs, borderRadius: radius.md },
+  clear: { minHeight: minTouch, justifyContent: 'center', paddingHorizontal: spacing.sm },
 });

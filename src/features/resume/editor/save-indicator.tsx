@@ -9,15 +9,38 @@ import { iconSize, minTouch, motion, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import type { SaveStatus } from './use-autosave';
 
-/** "Saved" (with a tick icon) / "Saving…" / "Not saved – retry" in the header. Changes are announced politely. */
+/**
+ * "Saved" (with a tick icon) / "Saving…" / "Saved on this phone" (offline, syncs later) / "Not saved – retry"
+ * in the header. Changes are announced politely.
+ */
 export function SaveIndicator({ status, onRetry }: { status: SaveStatus; onRetry: () => void }) {
   const { colors } = useTheme();
-  const { t } = useTranslation(['resume', 'common']);
+  const { t } = useTranslation(['resume', 'common', 'drafts']);
 
-  // Android reads the live regions below; on iOS, say when a save failed.
+  // Android reads the live regions below; on iOS, say when a save failed or is waiting for the network.
   useEffect(() => {
     if (status === 'error') announce(t('editor.save.retryA11y'));
+    if (status === 'offline') announce(t('drafts:save.offlineA11y'));
   }, [status, t]);
+
+  if (status === 'offline') {
+    return (
+      <Animated.View key="offline" entering={FadeIn.duration(motion.base)} exiting={FadeOut.duration(motion.fast)} accessibilityLiveRegion="polite">
+        <Pressable
+          onPress={onRetry}
+          accessibilityRole="button"
+          accessibilityLabel={t('drafts:save.offlineA11y')}
+          style={[styles.row, styles.button]}
+          testID="save-offline"
+        >
+          <Ionicons name="phone-portrait-outline" size={iconSize.sm} color={colors.textMuted} />
+          <Text variant="label" color={colors.textMuted}>
+            {t('drafts:save.offline')}
+          </Text>
+        </Pressable>
+      </Animated.View>
+    );
+  }
 
   if (status === 'error') {
     return (

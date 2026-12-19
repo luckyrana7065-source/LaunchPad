@@ -16,6 +16,10 @@ What the app does today, and what the owner still has to do before launch.
 - **Rights.** Settings > Privacy: change choices, **Download my data** (`export_my_data()`, a JSON
   file with everything stored about the person), read both documents. Settings > Delete my account
   erases everything (AI cost rows are kept with the user link removed).
+- **Drafts on the phone.** Unsent rough notes and unsaved résumé edits are kept in the app's local
+  storage, keyed by user id, so they survive closing the app, going offline and signing out. They are
+  deleted once saved, after 30 days, when the résumé is deleted, and on Delete my account. The notice
+  says so under "How long we keep it". Details: `docs/offline-drafts.md`.
 - **Withdrawing consent** to the notice means deleting the account; the optional choices can be
   switched off at any time.
 

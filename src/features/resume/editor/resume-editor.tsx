@@ -26,18 +26,21 @@ import { SaveIndicator } from './save-indicator';
 import { SectionBody } from './section-body';
 import { SectionCard } from './section-card';
 import { firstIncomplete, missingSkillKeywords, SECTION_EMOJI, SECTION_IDS, sectionForFix, sectionStatus, type SectionId } from './section-status';
+import { clearResumeDraft, hashSnapshot, saveResumeDraft } from '@/lib/drafts';
+import { serverHash, type RestoredDraft } from './resume-draft';
 import { useAiAssist } from './use-ai-assist';
 import { useAutosave } from './use-autosave';
 import { useTargetKeywords } from './use-target-keywords';
 import { track } from '@/lib/observability';
 
-type Props = { row: ResumeRow; jobId: string | null };
+/** `restored`: unsaved changes kept on this phone, opened in place of the server copy and saved straight away. */
+type Props = { row: ResumeRow; jobId: string | null; userId?: string; restored?: RestoredDraft | null };
 
-export function ResumeEditor({ row, jobId }: Props) {
-  const { t } = useTranslation('resume');
-  const [state, dispatch] = useReducer(keyedReducer, row.content, initEditorState);
+export function ResumeEditor({ row, jobId, userId, restored }: Props) {
+  const { t } = useTranslation(['resume', 'drafts']);
+  const [state, dispatch] = useReducer(keyedReducer, restored?.content ?? row.content, initEditorState);
   const content = state.content;
-  const [template, setTemplate] = useState<ResumeTemplate>(row.template);
+  const [template, setTemplate] = useState<ResumeTemplate>(restored?.template ?? row.template);
   const [tab, setTab] = useState<EditorTab>('edit');
   const [open, setOpen] = useState<ReadonlySet<SectionId>>(() => new Set([firstIncomplete(row.content)]));
   const [fixKeywords, setFixKeywords] = useState<string[]>([]);
@@ -63,9 +66,29 @@ export function ResumeEditor({ row, jobId }: Props) {
   // Until the target keywords load, keep the stored score rather than save one computed without them.
   const atsScore = target.ready ? report.score : row.ats_score;
   const snapshot = useMemo(() => ({ content, template, ats_score: atsScore }), [content, template, atsScore]);
-  const { status, flush } = useAutosave(snapshot, async (s) => {
-    await updateResume(row.id, s);
+  // The server copy this phone's edits start from. A local draft records it, so a later open can tell
+  // "only this phone changed" from "it was edited elsewhere too" (see lib/drafts).
+  const base = useRef({ updatedAt: row.updated_at, hash: serverHash(row) });
+  const { status, flush } = useAutosave(snapshot, (s) => updateResume(row.id, s), {
+    dirty: !!restored,
+    writeLocal: (s) =>
+      userId
+        ? saveResumeDraft(userId, row.id, {
+            baseUpdatedAt: base.current.updatedAt,
+            baseHash: base.current.hash,
+            snapshot: { content: s.content, template: s.template },
+          })
+        : Promise.resolve(false),
+    onSaved: (s, result, newer) => {
+      base.current = { updatedAt: result.updated_at, hash: hashSnapshot(s) };
+      if (userId && !newer) clearResumeDraft(userId, row.id);
+    },
   });
+  useEffect(() => {
+    if (restored) show(t('drafts:editor.kept'));
+    // Once, when the editor opens with a restored draft.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   useFocusEffect(
     useCallback(
       () => () => {

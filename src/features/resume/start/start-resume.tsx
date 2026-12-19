@@ -24,6 +24,7 @@ import { pickResumePdf } from './pick-pdf';
 import { ReadySummary } from './ready-summary';
 import { MIN_ROUGH_CHARS, RoughNotesForm } from './rough-notes-form';
 import { StartOptionCard } from './start-option-card';
+import { useNotesDraft } from './use-notes-draft';
 import { track } from '@/lib/observability';
 
 type Source = 'profile' | 'pdf' | 'rough';
@@ -71,11 +72,13 @@ export function titleFromHeadline(headline: string): string {
 }
 
 export function StartResume() {
-  const { profile } = useAuth();
+  const { profile, session } = useAuth();
   const { t } = useTranslation('resume');
   const [step, setStep] = useState<Step>('choose');
   const [source, setSource] = useState<Source>('profile');
-  const [notes, setNotes] = useState('');
+  // Rough notes are kept on the phone as they type; a restored draft reopens the notes step.
+  const notesDraft = useNotesDraft(session?.user.id, () => setStep((s) => (s === 'choose' ? 'rough' : s)));
+  const { notes, setNotes } = notesDraft;
   const [error, setError] = useState<string | null>(null);
   // Set when trying the same thing again can help (network, busy AI); shown as "Try again".
   const [retry, setRetry] = useState<(() => void) | null>(null);
@@ -167,6 +170,7 @@ export function StartResume() {
     try {
       const res = await structureResume({ kind: 'rough', text: notes.trim() }, target.roleTitle ?? undefined);
       await save('rough', res.resume, res.warnings, target.roleId, { meta: res.meta, notes: notes.trim() });
+      await notesDraft.finish();
     } catch (err) {
       fail('rough', err, startFromNotes);
     }
@@ -260,7 +264,7 @@ export function StartResume() {
             <Text muted>{t('rough.subheading')}</Text>
           </View>
           <ErrorBanner message={error} onRetry={retry ?? undefined} />
-          <RoughNotesForm value={notes} onChange={setNotes} />
+          <RoughNotesForm value={notes} onChange={setNotes} restoredAt={notesDraft.restoredAt} onClear={notesDraft.clear} />
         </Animated.View>
       ) : null}
 
