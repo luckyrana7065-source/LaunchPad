@@ -89,16 +89,57 @@ select * from ai_feedback_reasons order by week desc, feature, count desc;
 
 ## 5. The weekly improver
 
-Planned in `supabase/functions/_tools/prompt-improver/`, run by `.github/workflows/improve-prompts.yml`:
+Code in `supabase/functions/_tools/prompt-improver/`, run every Monday at 03:17 UTC by
+`.github/workflows/improve-prompts.yml` (or by hand: Actions → "Improve AI prompts (weekly)").
 
-1. Read last week's numbers, reasons and unexpired shared examples.
-2. Pick the feature with the worst rates that has enough ratings to trust.
-3. Ask the AI for a revised system prompt that fixes the top complaints. Every `${...}` placeholder
-   must survive unchanged.
-4. Run the existing evals (`resume-ai/evals`) on the old and the new prompt.
-5. Open a pull request only if the new prompt does no worse on every check. It contains the new
-   prompt, the eval scores side by side, and the counts that led to it.
-6. Purge expired examples.
+What it does, in order:
 
-It needs two GitHub secrets, added by the owner: `ANTHROPIC_API_KEY` and
-`SUPABASE_SERVICE_ROLE_KEY`. Its spending counts towards the ₹1,000 a month eval budget.
+1. Deletes expired shared examples (`purge_expired_feedback_examples()`).
+2. Reads `ai_quality_weekly` and `ai_feedback_reasons` for the last 4 full weeks plus the current one,
+   counting only the **current** prompt version of each feature (`select.ts`).
+3. Picks the feature to improve. A feature needs at least 30 ratings (👍, 👎, used and dismissed
+   together). Its score is the lower of the 👍 rate and the used rate (a rate with no data is
+   ignored). The lowest score wins; if it is 85% or more, nothing happens. Features without evals
+   are skipped and the log says so: today that is `job_screenshot`.
+4. Asks the AI for a revised prompt (`draft.ts`), giving it the current prompt, the reason counts and
+   up to 8 shared examples, with emails, phone numbers and links removed and each cut to 1,500 characters.
+5. Throws the draft away (`validate.ts`) if it drops a `${...}` placeholder or an XML-style tag such as
+   `<resume_notes>`, changes or removes any line containing "never" or "do not", grows by more than
+   50%, or quotes a shared example.
+6. Runs the feature's evals (`resume-ai/evals`) on the old and the new prompt (`evaluate.ts`). The new
+   prompt must pass every case the old one passes, and at least as many in total.
+7. Only then writes the new prompt into its source file (`apply.ts`) and the pull request body
+   (`report.ts`): numbers, reasons, eval results side by side and the prompt diff. The body never
+   contains shared examples, user ids or call ids; the tool refuses to write one that does.
+
+If any step finds nothing to do, it prints why and exits without changing anything. The pull request
+is titled "Improve <feature> AI instructions (weekly)" on a `prompt-improver/<date>` branch.
+
+### Owner setup (once)
+
+In GitHub, Settings → Secrets and variables → Actions:
+
+- secret `ANTHROPIC_API_KEY`
+- secret `SUPABASE_SERVICE_ROLE_KEY` (Supabase dashboard → Project settings → API)
+- variable `SUPABASE_URL`, e.g. `https://<project-ref>.supabase.co`
+
+And Settings → Actions → General → Workflow permissions: tick **"Allow GitHub Actions to create and
+approve pull requests"**. Without the secrets the workflow skips itself with a notice.
+
+Pull requests opened by Actions don't start the CI checks on their own; close and reopen the pull
+request to run them. After merging, redeploy the Edge Functions.
+
+### Running it yourself
+
+From `supabase/functions`, with the three values above in your environment:
+
+```sh
+deno run --allow-env --allow-net --allow-read --allow-write _tools/prompt-improver/main.ts --dry-run --report /tmp/report.md
+```
+
+`--dry-run` skips the purge and leaves the source files alone, but still drafts, runs the evals and
+writes the report. Without it the new prompt is written into the source file, ready to commit. To try
+it from GitHub, run the workflow with "Dry run" ticked: the report appears in the run summary.
+
+A run that gets as far as the evals costs one draft plus running that feature's evals twice, about
+$1-2 at most; this counts towards the ₹1,000 a month eval budget.

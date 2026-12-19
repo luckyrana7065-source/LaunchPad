@@ -1,0 +1,84 @@
+name: Improve AI prompts (weekly)
+
+# Once a week: finds the weakest AI feature from people's ratings, drafts better instructions,
+# runs the evals on the old and new instructions and, only if the new ones do no worse, opens a
+# pull request for the owner. Nothing reaches users until that pull request is merged.
+# See docs/ai-feedback-loop.md, section 5. Needs (Settings → Secrets and variables → Actions):
+#   secret   ANTHROPIC_API_KEY          key for the AI provider (spending counts toward the eval budget)
+#   secret   SUPABASE_SERVICE_ROLE_KEY  service role key; reads the rating views, purges old examples
+#   variable SUPABASE_URL               the project URL, https://<project-ref>.supabase.co
+# and Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
+on:
+  schedule:
+    - cron: '17 3 * * 1' # Mondays 03:17 UTC
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Dry run: no purge, no file change, no pull request (the report goes to the run summary)'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: improve-prompts
+  cancel-in-progress: false
+
+jobs:
+  improve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check settings
+        id: settings
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] || [ -z "$SUPABASE_URL" ]; then
+            echo "::notice::Skipped: add the ANTHROPIC_API_KEY and SUPABASE_SERVICE_ROLE_KEY secrets and the SUPABASE_URL variable (docs/ai-feedback-loop.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.settings.outputs.ready == 'true'
+
+      - uses: denoland/setup-deno@v2
+        if: steps.settings.outputs.ready == 'true'
+        with:
+          deno-version: v2.x
+
+      - name: Run the prompt improver
+        id: improve
+        if: steps.settings.outputs.ready == 'true'
+        working-directory: supabase/functions
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
+          DRY_RUN: ${{ inputs.dry_run }}
+          REPORT: ${{ runner.temp }}/prompt-improver-report.md
+        run: |
+          echo "date=$(date -u +%Y-%m-%d)" >> "$GITHUB_OUTPUT"
+          flags=""
+          if [ "$DRY_RUN" = "true" ]; then flags="--dry-run"; fi
+          deno run --allow-env --allow-net --allow-read --allow-write _tools/prompt-improver/main.ts $flags --report "$REPORT"
+          # The report holds only counts, eval results and the prompt diff (never people's text).
+          if [ -f "$REPORT" ]; then cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      # main.ts sets changed=true only when it wrote a new prompt (never in a dry run).
+      - name: Open a pull request
+        if: steps.improve.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: prompt-improver/${{ steps.improve.outputs.date }}
+          title: Improve ${{ steps.improve.outputs.feature }} AI instructions (weekly)
+          commit-message: Improve ${{ steps.improve.outputs.feature }} AI instructions (weekly)
+          body-path: ${{ runner.temp }}/prompt-improver-report.md
+          add-paths: supabase/functions/**/prompts.ts
+          delete-branch: true
