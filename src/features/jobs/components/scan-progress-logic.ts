@@ -1,18 +1,12 @@
-export const SCAN_MESSAGES = [
-  'Reading your screenshot…',
-  'Finding the job title and company…',
-  'Picking out the skills they want…',
-  'Checking experience and salary…',
-  'Comparing it with your résumé…',
-  'Working out your fit…',
-] as const;
-const SLOW_MESSAGE = 'Long post! Taking a few more seconds…';
+import { i18n } from '@/i18n';
+
+/** The rotating status lines, in order (keys under jobs:progress.steps). */
+export const SCAN_STEPS = ['reading', 'title', 'skills', 'details', 'compare', 'fit'] as const;
 const MESSAGE_MS = 3200;
 const SLOW_AFTER_MS = 30_000;
 
 /** Which status line to show after `elapsedMs`: cycles through the list, then a "still working" line. */
 export function scanMessageAt(elapsedMs: number): string {
-  if (elapsedMs >= SLOW_AFTER_MS) return SLOW_MESSAGE;
-  return SCAN_MESSAGES[Math.min(SCAN_MESSAGES.length - 1, Math.floor(elapsedMs / MESSAGE_MS))];
+  if (elapsedMs >= SLOW_AFTER_MS) return i18n.t('jobs:progress.slow');
+  return i18n.t(`jobs:progress.steps.${SCAN_STEPS[Math.min(SCAN_STEPS.length - 1, Math.floor(elapsedMs / MESSAGE_MS))]}`);
 }
-

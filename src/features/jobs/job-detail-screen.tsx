@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
@@ -38,6 +39,7 @@ export function JobDetailScreen() {
   const id = typeof params.id === 'string' ? params.id : '';
   const fresh = params.fresh === '1';
   const { colors } = useTheme();
+  const { t } = useTranslation('jobs');
 
   const [detail, setDetail] = useState<UserJobDetail | null>(() => peekJobDetail(id));
   const [load, setLoad] = useState<LoadState>(() => (peekJobDetail(id) ? 'ready' : 'loading'));
@@ -117,7 +119,7 @@ export function JobDetailScreen() {
       await WebBrowser.openBrowserAsync(url, { presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET });
       if (detail?.trackerStatus === 'saved') setAskApplied(true);
     } catch {
-      setError('We couldn’t open the application page. Please try again.');
+      setError(t('errors.openApplyFailed'));
     }
   }
 
@@ -139,7 +141,7 @@ export function JobDetailScreen() {
       <>
         <Stack.Screen options={{ title: '' }} />
         <Screen>
-          <View style={styles.center} accessibilityLabel="Loading job">
+          <View style={styles.center} accessibilityLabel={t('detail.loadingA11y')}>
             <ActivityIndicator color={colors.primary} size="large" />
           </View>
         </Screen>
@@ -151,14 +153,14 @@ export function JobDetailScreen() {
     return (
       <>
         <Stack.Screen options={{ title: '' }} />
-        <Screen footer={<Button title="Go to your jobs" onPress={() => router.replace('/(app)/jobs')} />}>
+        <Screen footer={<Button title={t('detail.goToJobs')} onPress={() => router.replace('/(app)/jobs')} />}>
           <View style={styles.center}>
             <Ionicons name={load === 'error' ? 'cloud-offline-outline' : 'search-outline'} size={48} color={colors.textMuted} />
             <Text variant="heading" center>
-              {load === 'error' ? 'We couldn’t load this job' : 'This job isn’t on your list'}
+              {load === 'error' ? t('detail.loadFailed') : t('detail.missingTitle')}
             </Text>
             <Text muted center>
-              {load === 'error' ? (error ?? 'Please try again.') : 'It may have been removed. Scan it again to see your fit.'}
+              {load === 'error' ? (error ?? t('detail.tryAgain')) : t('detail.missingBody')}
             </Text>
           </View>
         </Screen>
@@ -175,7 +177,7 @@ export function JobDetailScreen() {
       <Screen
         footer={
           job.apply_url ? (
-            <Button title="Apply" onPress={apply} icon={<Ionicons name="open-outline" size={18} color={colors.primaryText} />} testID="job-apply" />
+            <Button title={t('detail.apply')} onPress={apply} icon={<Ionicons name="open-outline" size={18} color={colors.primaryText} />} testID="job-apply" />
           ) : null
         }
       >
@@ -183,7 +185,7 @@ export function JobDetailScreen() {
           <Animated.View entering={FadeInDown.duration(350)} style={[styles.savedNote, { backgroundColor: colors.primarySoft }]}>
             <Ionicons name="bookmark" size={16} color={colors.primary} />
             <Text variant="caption" color={colors.primary} style={styles.bold}>
-              Saved to Your jobs
+              {t('detail.savedNote')}
             </Text>
           </Animated.View>
         ) : null}
@@ -193,7 +195,7 @@ export function JobDetailScreen() {
 
         {fit ? (
           <SectionCard index={1}>
-            <View style={styles.fitTop} accessible accessibilityLabel={`Job fit ${fit.score} percent. ${verdict?.title}. ${verdict?.body}`}>
+            <View style={styles.fitTop} accessible accessibilityLabel={t('detail.fitA11y', { score: fit.score, title: verdict?.title ?? '', body: verdict?.body ?? '' })}>
               <FitRing key={fit.score} score={fit.score} size={168} thickness={13} delay={200} />
               <Animated.View entering={FadeIn.delay(700)} style={styles.verdict}>
                 <Text variant="heading" center color={scoreColor(fit.score, colors)}>
@@ -205,62 +207,62 @@ export function JobDetailScreen() {
                 {delta != null && delta !== 0 ? (
                   <Animated.View entering={ZoomIn.springify()} style={[styles.delta, { backgroundColor: delta > 0 ? colors.success : colors.surfaceAlt }]}>
                     <Text variant="caption" color={delta > 0 ? colors.primaryText : colors.text} style={styles.bold}>
-                      {delta > 0 ? `+${delta}` : delta} since last check
+                      {t('detail.delta', { delta: delta > 0 ? `+${delta}` : `${delta}` })}
                     </Text>
                   </Animated.View>
                 ) : null}
               </Animated.View>
             </View>
             <KnockoutList knockouts={fit.knockouts} />
-            <Button title="Re-check fit" variant="secondary" onPress={recheck} loading={rescoring} icon={<Ionicons name="refresh" size={16} color={colors.text} />} />
+            <Button title={t('detail.recheck')} variant="secondary" onPress={recheck} loading={rescoring} icon={<Ionicons name="refresh" size={16} color={colors.text} />} />
           </SectionCard>
         ) : (
-          <SectionCard index={1} title="See your fit for this job" subtitle="Add your résumé or skills and we’ll score how well you match.">
-            <Button title="Build my résumé" onPress={() => router.push('/(app)/resume/new')} />
-            <Button title="Re-check fit" variant="ghost" onPress={recheck} loading={rescoring} />
+          <SectionCard index={1} title={t('detail.noFitTitle')} subtitle={t('detail.noFitSubtitle')}>
+            <Button title={t('detail.buildResume')} onPress={() => router.push('/(app)/resume/new')} />
+            <Button title={t('detail.recheck')} variant="ghost" onPress={recheck} loading={rescoring} />
           </SectionCard>
         )}
 
         {askApplied ? (
           <Animated.View entering={FadeInDown.springify().damping(18)} style={[styles.ask, { backgroundColor: colors.surface, borderColor: colors.primary }]}>
-            <Text variant="label">Did you apply?</Text>
+            <Text variant="label">{t('detail.askApplied')}</Text>
             <View style={styles.askRow}>
               <View style={styles.flex}>
-                <Button title="Yes, mark applied" onPress={() => changeStatus('applied')} />
+                <Button title={t('detail.markApplied')} onPress={() => changeStatus('applied')} />
               </View>
               <View style={styles.flex}>
-                <Button title="Not yet" variant="ghost" onPress={() => setAskApplied(false)} />
+                <Button title={t('detail.notYet')} variant="ghost" onPress={() => setAskApplied(false)} />
               </View>
             </View>
           </Animated.View>
         ) : null}
 
-        <SectionCard index={2} title="Application status">
+        <SectionCard index={2} title={t('detail.statusTitle')}>
           <TrackerPicker value={detail.trackerStatus} onChange={changeStatus} disabled={savingStatus} />
         </SectionCard>
 
         {fit ? (
-          <SectionCard index={3} title="Why this score" subtitle="Each part is weighted by how much recruiters care about it.">
+          <SectionCard index={3} title={t('detail.whyTitle')} subtitle={t('detail.whySubtitle')}>
             <JobFitBreakdown fit={fit} job={job} />
           </SectionCard>
         ) : null}
 
         {fit && (fit.matchedSkills.length > 0 || fit.missingRequiredSkills.length > 0 || fit.missingPreferredSkills.length > 0) ? (
-          <SectionCard index={4} title="Skills">
-            <SkillChipGroup title="You have" names={fit.matchedSkills} tone="match" />
-            <SkillChipGroup title="Missing must-haves" hint="Learn these or show them on your résumé first." names={fit.missingRequiredSkills} tone="missing" />
-            <SkillChipGroup title="Nice to have" hint="Not required, but they’ll make you stand out." names={fit.missingPreferredSkills} tone="bonus" />
+          <SectionCard index={4} title={t('detail.skillsTitle')}>
+            <SkillChipGroup title={t('detail.youHave')} names={fit.matchedSkills} tone="match" />
+            <SkillChipGroup title={t('detail.missingMust')} hint={t('detail.missingMustHint')} names={fit.missingRequiredSkills} tone="missing" />
+            <SkillChipGroup title={t('detail.niceToHave')} hint={t('detail.niceToHaveHint')} names={fit.missingPreferredSkills} tone="bonus" />
           </SectionCard>
         ) : !fit && (job.required_skills.length > 0 || job.preferred_skills.length > 0) ? (
-          <SectionCard index={4} title="Skills they want">
-            <SkillChipGroup title="Must-have" names={job.required_skills} tone="missing" />
-            <SkillChipGroup title="Nice to have" names={job.preferred_skills} tone="bonus" />
+          <SectionCard index={4} title={t('detail.skillsTheyWant')}>
+            <SkillChipGroup title={t('detail.mustHave')} names={job.required_skills} tone="missing" />
+            <SkillChipGroup title={t('detail.niceToHave')} names={job.preferred_skills} tone="bonus" />
           </SectionCard>
         ) : null}
 
-        <SectionCard index={5} title="Tailor your résumé" subtitle="Rewrite your résumé around this job’s keywords to beat ATS filters.">
+        <SectionCard index={5} title={t('detail.tailorTitle')} subtitle={t('detail.tailorSubtitle')}>
           <Button
-            title="Tailor my résumé for this job"
+            title={t('detail.tailorButton')}
             variant="secondary"
             onPress={tailor}
             loading={tailoring}
@@ -269,19 +271,19 @@ export function JobDetailScreen() {
         </SectionCard>
 
         {job.education ? (
-          <SectionCard index={6} title="Education">
+          <SectionCard index={6} title={t('detail.education')}>
             <Text>{job.education}</Text>
           </SectionCard>
         ) : null}
 
         {job.description_text ? (
-          <SectionCard index={6} title="Job description">
+          <SectionCard index={6} title={t('detail.description')}>
             <CollapsibleText text={job.description_text} />
           </SectionCard>
         ) : null}
 
         <Text variant="caption" muted center style={styles.footnote}>
-          Read from your screenshots. Double-check details on the company’s own page before applying.
+          {t('detail.footnote')}
         </Text>
       </Screen>
     </>

@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
 import { radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { formatAddedAt } from '../format';
-import { TRACKER_LABELS, type JobListItem } from '../types';
+import { trackerLabel, type JobListItem } from '../types';
 import { FitBadge } from './fit-badge';
 import { type Tone, toneColors } from './tones';
 
@@ -22,15 +23,21 @@ const STATUS_TONE: Record<JobListItem['trackerStatus'], Tone> = {
 /** One job in "Your jobs": fit badge, title, company and tracker status. */
 export function JobRow({ item, index, onPress }: { item: JobListItem; index: number; onPress: () => void }) {
   const { colors, dark } = useTheme();
+  const { t } = useTranslation('jobs');
   const tone = toneColors(STATUS_TONE[item.trackerStatus], colors, dark);
   const sub = [item.company, item.location].filter(Boolean).join(' · ');
   const added = formatAddedAt(item.addedAt);
+  const status = trackerLabel(item.trackerStatus);
+  const fit = item.fitScore == null ? t('badge.noScore') : t('badge.percent', { score: item.fitScore });
+  const a11y = item.company
+    ? t('row.a11yWithCompany', { title: item.title, company: item.company, fit, status })
+    : t('row.a11y', { title: item.title, fit, status });
   return (
     <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 45).duration(320)}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
-        accessibilityLabel={`${item.title}${item.company ? ` at ${item.company}` : ''}. ${item.fitScore == null ? 'No fit score yet' : `${item.fitScore} percent fit`}. Status: ${TRACKER_LABELS[item.trackerStatus]}.`}
+        accessibilityLabel={a11y}
         style={({ pressed }) => [styles.row, { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.85 : 1 }]}
       >
         <FitBadge score={item.fitScore} />
@@ -46,7 +53,7 @@ export function JobRow({ item, index, onPress }: { item: JobListItem; index: num
           <View style={styles.meta}>
             <View style={[styles.status, { backgroundColor: tone.bg }]}>
               <Text variant="caption" color={tone.fg} style={styles.statusText}>
-                {TRACKER_LABELS[item.trackerStatus]}
+                {status}
               </Text>
             </View>
             {added ? (

@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
@@ -17,13 +18,17 @@ const ICONS: Record<Props['tone'], keyof typeof Ionicons.glyphMap> = {
 /** A titled group of skill chips: green for matched, red for missing must-haves, amber for missing nice-to-haves. */
 export function SkillChipGroup({ title, hint, names, tone }: Props) {
   const { colors, dark } = useTheme();
+  const { t } = useTranslation('jobs');
   if (names.length === 0) return null;
   const c = toneColors(tone, colors, dark);
   return (
-    <View style={styles.group} accessible accessibilityLabel={`${title}: ${names.join(', ')}`}>
+    <View style={styles.group} accessible accessibilityLabel={t('detail.chipsA11y', { title, skills: names.join(', ') })}>
       <View style={styles.head}>
         <Text variant="label">
-          {title} <Text variant="label" muted>· {names.length}</Text>
+          {title}{' '}
+          <Text variant="label" muted>
+            {`· ${names.length}`}
+          </Text>
         </Text>
         {hint ? (
           <Text variant="caption" muted>

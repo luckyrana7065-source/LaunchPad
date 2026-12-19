@@ -1,3 +1,4 @@
+import { i18n } from '@/i18n';
 import type { ColorTokens } from '@/theme/tokens';
 import { ATS_READY_SCORE, type AtsCheck, type AtsReport } from './types';
 
@@ -8,11 +9,10 @@ export function gradeFor(score: number): AtsGrade {
   return score >= ATS_READY_SCORE ? 'ats_ready' : score >= 70 ? 'good' : 'needs_work';
 }
 
-export const GRADE_LABELS: Record<AtsGrade, string> = {
-  ats_ready: 'ATS-ready',
-  good: 'Good',
-  needs_work: 'Needs work',
-};
+/** "ATS-ready", "Good" or "Needs work" in the current language. */
+export function gradeLabel(grade: AtsGrade): string {
+  return i18n.t(`ats:grade.${grade}`);
+}
 
 /** Green when ready, brand colour when good, orange when it needs work. */
 export function gradeColor(grade: AtsGrade, colors: ColorTokens): string {
@@ -23,14 +23,10 @@ export function gradeColor(grade: AtsGrade, colors: ColorTokens): string {
 
 export const CATEGORY_ORDER: AtsCheck['category'][] = ['keywords', 'content', 'sections', 'contact', 'length', 'parse'];
 
-export const CATEGORY_LABELS: Record<AtsCheck['category'], string> = {
-  keywords: 'Keywords',
-  content: 'Bullets & wording',
-  sections: 'Sections',
-  contact: 'Contact details',
-  length: 'Length',
-  parse: 'Parsing & dates',
-};
+/** A category's heading ("Keywords", "Bullets & wording"…) in the current language. */
+export function categoryLabel(category: AtsCheck['category']): string {
+  return i18n.t(`ats:category.${category}`);
+}
 
 /** Checks grouped by category in display order, with the group's points. Empty groups are dropped. */
 export function groupChecks(checks: AtsCheck[]) {
@@ -38,7 +34,7 @@ export function groupChecks(checks: AtsCheck[]) {
     const items = checks.filter((c) => c.category === category);
     return {
       category,
-      label: CATEGORY_LABELS[category],
+      label: categoryLabel(category),
       items,
       points: Math.round(items.reduce((s, c) => s + c.points, 0) * 10) / 10,
       weight: items.reduce((s, c) => s + c.weight, 0),

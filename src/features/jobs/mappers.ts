@@ -1,4 +1,5 @@
 import { EMPLOYMENT_TYPES, type JobFitComponent, type JobFitResult, type JobSummary, JOB_FIT_WEIGHTS, SALARY_PERIODS, WORK_MODES } from '@contracts/job';
+import { i18n } from '@/i18n';
 import { type JobListItem, TRACKER_STATUSES, type TrackerStatus, type UserJobDetail } from './types';
 
 // Rows come from the database (jsonb, joins, numeric strings). Nothing here
@@ -40,7 +41,7 @@ export function mapUserJobRow(row: unknown): JobListItem | null {
   if (!job || !jobId) return null;
   return {
     jobId,
-    title: str(job.title)?.trim() ?? 'Untitled role',
+    title: str(job.title)?.trim() ?? i18n.t('jobs:format.untitled'),
     company: str(job.company_name)?.trim() ?? null,
     location: str(job.location)?.trim() ?? null,
     fitScore: toFitScore(row.fit_score),
@@ -64,7 +65,7 @@ export function toJobSummary(v: unknown): JobSummary | null {
   if (!job || !id) return null;
   return {
     id,
-    title: str(job.title)?.trim() ?? 'Untitled role',
+    title: str(job.title)?.trim() ?? i18n.t('jobs:format.untitled'),
     company_name: str(job.company_name),
     location: str(job.location),
     work_mode: oneOf(job.work_mode, WORK_MODES, 'unknown'),

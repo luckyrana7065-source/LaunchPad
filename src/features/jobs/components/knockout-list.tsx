@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { JobFitKnockout } from '@contracts/job';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { radius, spacing } from '@/theme/tokens';
@@ -9,6 +10,7 @@ import { toneColors } from './tones';
 /** Hard blockers the fit formula found, each with what it cost. */
 export function KnockoutList({ knockouts }: { knockouts: JobFitKnockout[] }) {
   const { colors, dark } = useTheme();
+  const { t } = useTranslation('jobs');
   if (knockouts.length === 0) return null;
   const c = toneColors('bonus', colors, dark);
   return (
@@ -22,7 +24,7 @@ export function KnockoutList({ knockouts }: { knockouts: JobFitKnockout[] }) {
             </Text>
             {k.penalty > 0 ? (
               <Text variant="caption" color={c.fg}>
-                −{Math.round(k.penalty)} points
+                {t('detail.penalty', { points: Math.round(k.penalty) })}
               </Text>
             ) : null}
           </View>

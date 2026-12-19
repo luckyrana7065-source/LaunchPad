@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
@@ -12,11 +13,12 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
+import { i18n } from '@/i18n';
 import { Text } from '@/components/ui/text';
 import { palette, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { AtsRing } from './ats-ring';
-import { formatPoints, gradeColor, gradeFor, GRADE_LABELS, groupChecks } from './grade';
+import { formatPoints, gradeColor, gradeFor, gradeLabel, groupChecks } from './grade';
 import { topFixes } from './score';
 import { ATS_READY_SCORE, type AtsCheck, type AtsFixAction, type AtsReport } from './types';
 
@@ -112,10 +114,11 @@ function ScoreRing({ score, color, size }: { score: number; color: string; size:
 
 function FixButton({ fix, onFix, label }: { fix: AtsFixAction; onFix: (fix: AtsFixAction) => void; label: string }) {
   const { colors } = useTheme();
+  const { t } = useTranslation('ats');
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`Fix: ${label}`}
+      accessibilityLabel={t('panel.fixA11y', { label })}
       hitSlop={8}
       onPress={() => {
         haptic.tap();
@@ -125,7 +128,7 @@ function FixButton({ fix, onFix, label }: { fix: AtsFixAction; onFix: (fix: AtsF
     >
       <Ionicons name="sparkles-outline" size={13} color={colors.primary} />
       <Text variant="caption" color={colors.primary} style={styles.bold}>
-        Fix
+        {t('panel.fix')}
       </Text>
     </Pressable>
   );
@@ -139,14 +142,15 @@ function statusIcon(check: AtsCheck): { name: keyof typeof Ionicons.glyphMap; to
 
 function CheckRow({ check, onFix }: { check: AtsCheck; onFix?: (fix: AtsFixAction) => void }) {
   const { colors } = useTheme();
+  const { t } = useTranslation('ats');
   const icon = statusIcon(check);
   const color = icon.tone === 'success' ? colors.success : icon.tone === 'accent' ? colors.accent : colors.danger;
-  const pts = `${formatPoints(check.points)} of ${check.weight} points`;
+  const a11y = { label: check.label, points: formatPoints(check.points), weight: check.weight, tip: check.tip ?? '' };
   return (
     <View
       style={styles.checkRow}
       accessible={!(check.fix && onFix)}
-      accessibilityLabel={`${check.label}: ${check.passed ? 'passed' : 'needs work'}, ${pts}.${check.tip ? ` ${check.tip}` : ''}`}
+      accessibilityLabel={(check.passed ? t('panel.checkPassedA11y', a11y) : t('panel.checkFailingA11y', a11y)).trim()}
     >
       <Ionicons name={icon.name} size={20} color={color} style={styles.checkIcon} />
       <View style={styles.flex}>
@@ -155,7 +159,7 @@ function CheckRow({ check, onFix }: { check: AtsCheck; onFix?: (fix: AtsFixActio
             {check.label}
           </Text>
           <Text variant="caption" muted style={styles.points}>
-            {formatPoints(check.points)}/{check.weight}
+            {t('panel.points', { points: formatPoints(check.points), weight: check.weight })}
           </Text>
         </View>
         {check.tip ? (
@@ -175,6 +179,7 @@ function CheckRow({ check, onFix }: { check: AtsCheck; onFix?: (fix: AtsFixActio
 
 function KeywordChips({ matched, missing, onFix }: { matched: string[]; missing: string[]; onFix?: (fix: AtsFixAction) => void }) {
   const { colors, dark } = useTheme();
+  const { t } = useTranslation('ats');
   if (matched.length === 0 && missing.length === 0) return null;
   const haveBg = dark ? 'rgba(52,211,153,0.14)' : 'rgba(22,163,74,0.10)';
   return (
@@ -182,7 +187,7 @@ function KeywordChips({ matched, missing, onFix }: { matched: string[]; missing:
       {missing.length > 0 ? (
         <View style={styles.kwBlock}>
           <Text variant="caption" muted style={styles.kwTitle}>
-            Missing ({missing.length}){onFix ? ' · tap to add' : ''}
+            {onFix ? t('panel.missingTapToAdd', { n: missing.length }) : t('panel.missing', { n: missing.length })}
           </Text>
           <View style={styles.chips}>
             {missing.map((k) => (
@@ -190,7 +195,7 @@ function KeywordChips({ matched, missing, onFix }: { matched: string[]; missing:
                 key={k}
                 disabled={!onFix}
                 accessibilityRole="button"
-                accessibilityLabel={`Missing keyword ${k}. Add it`}
+                accessibilityLabel={t('panel.missingKeywordA11y', { keyword: k })}
                 onPress={() => {
                   haptic.tap();
                   onFix?.({ kind: 'add_keywords', keywords: [k] });
@@ -207,9 +212,9 @@ function KeywordChips({ matched, missing, onFix }: { matched: string[]; missing:
         </View>
       ) : null}
       {matched.length > 0 ? (
-        <View style={styles.kwBlock} accessibilityLabel={`Keywords found: ${matched.join(', ')}`} accessible>
+        <View style={styles.kwBlock} accessibilityLabel={t('panel.foundA11y', { keywords: matched.join(', ') })} accessible>
           <Text variant="caption" muted style={styles.kwTitle}>
-            Found ({matched.length})
+            {t('panel.found', { n: matched.length })}
           </Text>
           <View style={styles.chips}>
             {matched.map((k) => (
@@ -234,16 +239,15 @@ function GradeLabel({ report, start }: { report: AtsReport; start?: boolean }) {
     <View style={[styles.gradePill, start && styles.alignStart, { backgroundColor: `${color}1F` }]}>
       <View style={[styles.dot, { backgroundColor: color }]} />
       <Text variant="label" color={color}>
-        {GRADE_LABELS[report.grade]}
+        {gradeLabel(report.grade)}
       </Text>
     </View>
   );
 }
 
 function headline(report: AtsReport): string {
-  if (report.grade === 'ats_ready') return 'Your résumé is ready for ATS screening.';
-  const gap = ATS_READY_SCORE - report.score;
-  return `${gap} more ${gap === 1 ? 'point' : 'points'} to ATS-ready.`;
+  if (report.grade === 'ats_ready') return i18n.t('ats:panel.headlineReady');
+  return i18n.t('ats:panel.headlineGap', { count: ATS_READY_SCORE - report.score });
 }
 
 // ---------------------------------------------------------------------------
@@ -253,9 +257,10 @@ function headline(report: AtsReport): string {
 /** Score ring, grade, checks grouped by category with tips and Fix buttons, keyword chips. */
 export function AtsPanel({ report, onFix, compact, pending }: AtsPanelProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation('ats');
   if (pending) return <AtsPanelSkeleton compact={compact} />;
   const color = gradeColor(report.grade, colors);
-  const summary = `ATS score ${report.score} out of 100, ${GRADE_LABELS[report.grade]}. ${headline(report)}`;
+  const summary = t('panel.summaryA11y', { score: report.score, grade: gradeLabel(report.grade), headline: headline(report) });
 
   if (compact) {
     const fixes = topFixes(report, 3);
@@ -280,7 +285,7 @@ export function AtsPanel({ report, onFix, compact, pending }: AtsPanelProps) {
                   <Text variant="label">
                     {c.label}{' '}
                     <Text variant="caption" color={colors.accent}>
-                      +{formatPoints(Math.round((c.weight - c.points) * 10) / 10)}
+                      {t('panel.gain', { points: formatPoints(Math.round((c.weight - c.points) * 10) / 10) })}
                     </Text>
                   </Text>
                   {c.tip ? (
@@ -318,7 +323,7 @@ export function AtsPanel({ report, onFix, compact, pending }: AtsPanelProps) {
               {g.label}
             </Text>
             <Text variant="label" muted style={styles.points}>
-              {formatPoints(g.points)}/{g.weight}
+              {t('panel.points', { points: formatPoints(g.points), weight: g.weight })}
             </Text>
           </View>
           {g.category === 'keywords' ? <KeywordChips matched={report.matchedKeywords} missing={report.missingKeywords} onFix={onFix} /> : null}
@@ -334,17 +339,14 @@ export function AtsPanel({ report, onFix, compact, pending }: AtsPanelProps) {
 /** Small "ATS 87" pill for lists. */
 export function AtsScoreBadge({ score }: { score: number }) {
   const { colors } = useTheme();
+  const { t } = useTranslation('ats');
   const grade = gradeFor(score);
   const color = gradeColor(grade, colors);
   return (
-    <View
-      style={[styles.badge, { backgroundColor: `${color}1F` }]}
-      accessible
-      accessibilityLabel={`ATS score ${score}, ${GRADE_LABELS[grade]}`}
-    >
+    <View style={[styles.badge, { backgroundColor: `${color}1F` }]} accessible accessibilityLabel={t('panel.badgeA11y', { score, grade: gradeLabel(grade) })}>
       <View style={[styles.dot, { backgroundColor: color }]} />
       <Text variant="caption" color={color} style={styles.badgeText}>
-        ATS {score}
+        {t('panel.badge', { score })}
       </Text>
     </View>
   );
@@ -353,12 +355,13 @@ export function AtsScoreBadge({ score }: { score: number }) {
 /** Same footprint as the compact panel, so nothing jumps when the score arrives. */
 function AtsPanelSkeleton({ compact }: { compact?: boolean }) {
   const { colors } = useTheme();
+  const { t } = useTranslation('ats');
   const bar = (width: `${number}%`) => <View style={[styles.skelBar, { width, backgroundColor: colors.surfaceAlt }]} />;
   return (
     <View
       style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
       accessible
-      accessibilityLabel="Checking your ATS score"
+      accessibilityLabel={t('panel.checkingA11y')}
       accessibilityState={{ busy: true }}
     >
       <View style={compact ? styles.compactHead : [styles.hero, styles.gapSm]}>

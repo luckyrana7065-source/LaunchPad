@@ -1,12 +1,13 @@
 import type { JobFitResult, JobSummary } from '@contracts/job';
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
 import { scoreColor } from '@/features/career/components/format';
 import { radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { explainComponent, FIT_COMPONENT_LABELS, FIT_COMPONENT_ORDER, weightPct } from '../fit-copy';
+import { explainComponent, fitComponentLabel, FIT_COMPONENT_ORDER, weightPct } from '../fit-copy';
 
 function Bar({ value, delay, color, track }: { value: number; delay: number; color: string; track: string }) {
   const reduceMotion = useReducedMotion();
@@ -25,12 +26,13 @@ function Bar({ value, delay, color, track }: { value: number; delay: number; col
 /** The six Job Fit components with their weight, an animated bar and a plain-English why. */
 export function JobFitBreakdown({ fit, job }: { fit: JobFitResult; job: JobSummary }) {
   const { colors } = useTheme();
+  const { t } = useTranslation('jobs');
   return (
     <View style={styles.wrap}>
       {FIT_COMPONENT_ORDER.map((key, i) => {
         const value = Math.max(0, Math.min(1, fit.components[key] ?? 0));
         const pct = Math.round(value * 100);
-        const label = FIT_COMPONENT_LABELS[key];
+        const label = fitComponentLabel(key);
         const why = explainComponent(key, fit, job);
         return (
           <View
@@ -38,7 +40,7 @@ export function JobFitBreakdown({ fit, job }: { fit: JobFitResult; job: JobSumma
             style={styles.row}
             accessible
             accessibilityRole="progressbar"
-            accessibilityLabel={`${label}, ${weightPct(key)} percent of your score: ${pct} percent. ${why}`}
+            accessibilityLabel={t('fit.a11y', { label, weight: weightPct(key), pct, why })}
             accessibilityValue={{ min: 0, max: 100, now: pct }}
           >
             <View style={styles.top}>
@@ -46,11 +48,11 @@ export function JobFitBreakdown({ fit, job }: { fit: JobFitResult; job: JobSumma
                 {label}
                 <Text variant="caption" muted>
                   {'  '}
-                  {weightPct(key)}%
+                  {t('fit.weight', { pct: weightPct(key) })}
                 </Text>
               </Text>
               <Text variant="label" style={styles.pct} color={scoreColor(pct, colors)}>
-                {pct}%
+                {t('fit.value', { pct })}
               </Text>
             </View>
             <Bar value={value} delay={150 + i * 80} color={scoreColor(pct, colors)} track={colors.surfaceAlt} />

@@ -1,4 +1,5 @@
 import { AI_ERROR_CODES, type AiErrorCode } from '@contracts/ai-api';
+import { i18n } from '@/i18n';
 import { isNetworkError } from '@/lib/errors';
 
 /** Server codes plus the ones the app raises itself. */
@@ -55,54 +56,38 @@ export type FriendlyJobError = {
   action: 'retry' | 'pick_other' | 'dismiss' | 'sign_in';
 };
 
-const NOT_CHARGED = 'This didn’t use up a free match.';
+type ErrorCopyKey = 'quota' | 'notAJob' | 'unreadable' | 'tooLarge' | 'aiUnavailable' | 'network' | 'unauthorized' | 'badRequest' | 'notConfigured' | 'cancelled' | 'internal';
 
-/** Plain-English copy for every error the job features can hit. */
+function copy(key: ErrorCopyKey, action: FriendlyJobError['action']): FriendlyJobError {
+  return { title: i18n.t(`jobs:errors.${key}.title`), message: i18n.t(`jobs:errors.${key}.message`), action };
+}
+
+/** Plain-language copy (in the current language) for every error the job features can hit. */
 export function friendlyJobError(code: JobErrorCode): FriendlyJobError {
   switch (code) {
     case 'quota_exceeded':
-      return {
-        title: 'That’s today’s matches',
-        message: 'You’ve used today’s 3 free job matches – they reset tomorrow. Pro gives you 50 a day.',
-        action: 'dismiss',
-      };
+      return copy('quota', 'dismiss');
     case 'not_a_job_posting':
-      return {
-        title: 'That doesn’t look like a job post',
-        message: 'We couldn’t find a job posting in these screenshots. Try ones that show the job title and description.',
-        action: 'pick_other',
-      };
+      return copy('notAJob', 'pick_other');
     case 'unreadable':
-      return {
-        title: 'We couldn’t read that',
-        message: `The screenshot may be blurry, cut off or in a format we can’t open. Try a clearer screenshot. ${NOT_CHARGED}`,
-        action: 'pick_other',
-      };
+      return copy('unreadable', 'pick_other');
     case 'payload_too_large':
     case 'image_too_large':
-      return {
-        title: 'That image is too big',
-        message: 'Try a regular screenshot instead of a photo or a very long scrolling capture.',
-        action: 'pick_other',
-      };
+      return copy('tooLarge', 'pick_other');
     case 'ai_unavailable':
-      return {
-        title: 'Our job reader is busy',
-        message: `It’s not you – the AI is overloaded right now. Please try again in a minute. ${NOT_CHARGED}`,
-        action: 'retry',
-      };
+      return copy('aiUnavailable', 'retry');
     case 'network':
-      return { title: 'You seem to be offline', message: 'Check your connection and try again.', action: 'retry' };
+      return copy('network', 'retry');
     case 'unauthorized':
-      return { title: 'Please sign in again', message: 'Your session expired. Sign in and try once more.', action: 'sign_in' };
+      return copy('unauthorized', 'sign_in');
     case 'bad_request':
-      return { title: 'Something didn’t look right', message: 'Please pick your screenshots again and retry.', action: 'pick_other' };
+      return copy('badRequest', 'pick_other');
     case 'not_configured':
-      return { title: 'Not connected yet', message: 'The app isn’t connected to its server yet. Please try again later.', action: 'dismiss' };
+      return copy('notConfigured', 'dismiss');
     case 'cancelled':
-      return { title: 'Cancelled', message: 'No problem. Pick screenshots whenever you’re ready.', action: 'dismiss' };
+      return copy('cancelled', 'dismiss');
     case 'internal_error':
     default:
-      return { title: 'Something went wrong', message: `That’s on us. Please try again. ${NOT_CHARGED}`, action: 'retry' };
+      return copy('internal', 'retry');
   }
 }

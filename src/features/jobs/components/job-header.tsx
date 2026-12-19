@@ -1,32 +1,38 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { JobSummary } from '@contracts/job';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
 import { radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { EMPLOYMENT_LABELS, formatDeadline, formatExperience, formatSalary, WORK_MODE_LABELS } from '../format';
+import { i18n } from '@/i18n';
+import { employmentLabel, formatDeadline, formatExperience, formatSalary, workModeLabel } from '../format';
 
 type Fact = { icon: keyof typeof Ionicons.glyphMap; label: string; a11y: string };
 
 export function jobFacts(job: JobSummary): Fact[] {
   const facts: Fact[] = [];
-  const mode = WORK_MODE_LABELS[job.work_mode];
-  if (mode) facts.push({ icon: job.work_mode === 'remote' ? 'home-outline' : 'business-outline', label: mode, a11y: `Work mode: ${mode}` });
-  const type = job.employment_type ? EMPLOYMENT_LABELS[job.employment_type] : null;
+  const mode = workModeLabel(job.work_mode);
+  if (mode) facts.push({ icon: job.work_mode === 'remote' ? 'home-outline' : 'business-outline', label: mode, a11y: i18n.t('jobs:header.workModeA11y', { mode }) });
+  const type = job.employment_type ? employmentLabel(job.employment_type) : null;
   if (type) facts.push({ icon: 'time-outline', label: type, a11y: type });
   const salary = formatSalary(job);
-  if (salary) facts.push({ icon: 'cash-outline', label: salary, a11y: `Salary: ${salary}` });
+  if (salary) facts.push({ icon: 'cash-outline', label: salary, a11y: i18n.t('jobs:header.salaryA11y', { salary }) });
   const exp = formatExperience(job.experience_min, job.experience_max);
-  if (exp) facts.push({ icon: 'trending-up-outline', label: exp, a11y: `Experience: ${exp}` });
+  if (exp) facts.push({ icon: 'trending-up-outline', label: exp, a11y: i18n.t('jobs:header.experienceA11y', { experience: exp }) });
   const deadline = formatDeadline(job.deadline);
-  if (deadline) facts.push({ icon: 'calendar-outline', label: `Apply by ${deadline}`, a11y: `Apply by ${deadline}` });
+  if (deadline) {
+    const applyBy = i18n.t('jobs:header.applyBy', { date: deadline });
+    facts.push({ icon: 'calendar-outline', label: applyBy, a11y: applyBy });
+  }
   return facts;
 }
 
 /** Title, company and location, then key facts (mode, type, salary, experience, deadline) as chips. */
 export function JobHeader({ job }: { job: JobSummary }) {
   const { colors } = useTheme();
+  const { t } = useTranslation('jobs');
   const where = [job.company_name, job.location].filter(Boolean).join(' · ');
   const facts = jobFacts(job);
   return (
@@ -39,7 +45,7 @@ export function JobHeader({ job }: { job: JobSummary }) {
       <Text variant="title" accessibilityRole="header">
         {job.title}
       </Text>
-      {where ? <Text muted>{where}</Text> : <Text muted>Company not shown in the post</Text>}
+      {where ? <Text muted>{where}</Text> : <Text muted>{t('header.companyMissing')}</Text>}
       {facts.length > 0 ? (
         <View style={styles.facts}>
           {facts.map((f) => (
