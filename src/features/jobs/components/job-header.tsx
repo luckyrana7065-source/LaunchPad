@@ -3,8 +3,9 @@ import type { JobSummary } from '@contracts/job';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Chip } from '@/components/ui/chip';
 import { Text } from '@/components/ui/text';
-import { radius, spacing } from '@/theme/tokens';
+import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { i18n } from '@/i18n';
 import { employmentLabel, formatDeadline, formatExperience, formatSalary, workModeLabel } from '../format';
@@ -36,8 +37,8 @@ export function JobHeader({ job }: { job: JobSummary }) {
   const where = [job.company_name, job.location].filter(Boolean).join(' · ');
   const facts = jobFacts(job);
   return (
-    <Animated.View entering={FadeInDown.duration(380)} style={styles.wrap}>
-      <View style={[styles.logo, { backgroundColor: colors.primarySoft }]}>
+    <Animated.View entering={FadeInDown.duration(motion.slow)} style={styles.wrap}>
+      <View style={[styles.logo, { backgroundColor: colors.primarySoft }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         <Text variant="heading" color={colors.primary}>
           {(job.company_name ?? job.title).trim().charAt(0).toUpperCase() || '?'}
         </Text>
@@ -49,11 +50,8 @@ export function JobHeader({ job }: { job: JobSummary }) {
       {facts.length > 0 ? (
         <View style={styles.facts}>
           {facts.map((f) => (
-            <View key={f.label} style={[styles.fact, { backgroundColor: colors.surfaceAlt }]} accessible accessibilityLabel={f.a11y}>
-              <Ionicons name={f.icon} size={14} color={colors.textMuted} />
-              <Text variant="caption" style={styles.factText}>
-                {f.label}
-              </Text>
+            <View key={f.label} accessible accessibilityLabel={f.a11y}>
+              <Chip label={f.label} icon={<Ionicons name={f.icon} size={iconSize.sm} color={colors.textMuted} />} />
             </View>
           ))}
         </View>
@@ -66,6 +64,4 @@ const styles = StyleSheet.create({
   wrap: { gap: spacing.sm },
   logo: { width: 48, height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
-  fact: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill },
-  factText: { fontWeight: '600' },
 });

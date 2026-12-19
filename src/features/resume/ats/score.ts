@@ -259,7 +259,7 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
         !summary
           ? i18n.t('ats:checks.sections.summary.tipMissing')
           : sWords < minSW
-            ? i18n.t('ats:checks.sections.summary.tipShort', { words: sWords, min: minSW, max: maxSW })
+            ? i18n.t('ats:checks.sections.summary.tipShort', { count: sWords, min: minSW, max: maxSW })
             : sWords > maxSW
               ? i18n.t('ats:checks.sections.summary.tipLong', { words: sWords, max: maxSW })
               : i18n.t('ats:checks.sections.summary.tipSentences', { sentences: sSentences }),
@@ -358,7 +358,10 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
       'bullets.verbs',
       items,
       (b) => isActionVerb(firstWord(b)),
-      (failing, total, example) => i18n.t('ats:checks.bullets.verbs.tip', { failing, total, example }),
+      (failing, total, example) =>
+        total === 1
+          ? i18n.t('ats:checks.bullets.verbs.tipSingle', { example })
+          : i18n.t('ats:checks.bullets.verbs.tip', { count: failing, total, example }),
       noBullets,
       emptySection,
     ),
@@ -368,7 +371,10 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
       'bullets.metrics',
       items,
       isQuantified,
-      (failing, total, example) => i18n.t('ats:checks.bullets.metrics.tip', { failing, total, example }),
+      (failing, total, example) =>
+        total === 1
+          ? i18n.t('ats:checks.bullets.metrics.tipSingle', { example })
+          : i18n.t('ats:checks.bullets.metrics.tip', { count: failing, total, example }),
       noBullets,
       emptySection,
     ),
@@ -382,7 +388,10 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
         const w = wordCount(b);
         return w >= minBW && w <= maxBW;
       },
-      (failing, total, example) => i18n.t('ats:checks.bullets.length.tip', { failing, total, example, min: minBW, max: maxBW }),
+      (failing, total, example) =>
+        total === 1
+          ? i18n.t('ats:checks.bullets.length.tipSingle', { example, min: minBW, max: maxBW })
+          : i18n.t('ats:checks.bullets.length.tip', { count: failing, total, example, min: minBW, max: maxBW }),
       noBullets,
       emptySection,
     ),
@@ -392,7 +401,10 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
       'bullets.pronouns',
       items,
       (b) => !hasFirstPerson(b),
-      (failing, total, example) => i18n.t('ats:checks.bullets.pronouns.tip', { failing, total, example }),
+      (failing, total, example) =>
+        total === 1
+          ? i18n.t('ats:checks.bullets.pronouns.tipSingle', { example })
+          : i18n.t('ats:checks.bullets.pronouns.tip', { count: failing, total, example }),
       noBullets,
       emptySection,
     ),
@@ -402,7 +414,10 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
       'bullets.weak',
       items,
       (b) => weakPhrase(b) === null,
-      (failing, total, example) => i18n.t('ats:checks.bullets.weak.tip', { failing, total, example }),
+      (failing, total, example) =>
+        total === 1
+          ? i18n.t('ats:checks.bullets.weak.tipSingle', { example })
+          : i18n.t('ats:checks.bullets.weak.tip', { count: failing, total, example }),
       noBullets,
       emptySection,
     ),
@@ -484,7 +499,7 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
       lengthRatio,
       () =>
         words < minW
-          ? i18n.t('ats:checks.length.words.tipShort', { words, min: minW, max: maxW })
+          ? i18n.t('ats:checks.length.words.tipShort', { count: words, min: minW, max: maxW })
           : years < 3
             ? i18n.t('ats:checks.length.words.tipLongOnePage', { words, max: maxW })
             : i18n.t('ats:checks.length.words.tipLong', { words, max: maxW }),
@@ -507,7 +522,7 @@ export function scoreResume(resume: ResumeContent, opts: AtsOptions = {}): AtsRe
         () =>
           i18n.t('ats:checks.keywords.coverage.tipTarget', {
             have: matchedKeywords.length,
-            total: targets.length,
+            count: targets.length,
             examples: missingKeywords.slice(0, 4).join(', '),
           }),
         { kind: 'add_keywords', keywords: missingKeywords.slice(0, 10) },

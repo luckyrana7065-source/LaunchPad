@@ -15,13 +15,16 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
+import { announce } from '@/components/ui/announce';
 import { Text } from '@/components/ui/text';
-import { radius, spacing } from '@/theme/tokens';
+import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { scanMessageAt } from './scan-progress-logic';
 
 const FRAME_W = 210;
 const FRAME_H = 300;
+/** The bar eases toward 92% over a typical scan; it is pacing for a long wait, not a transition. */
+const EXPECTED_SCAN_MS = 26_000;
 
 function useElapsed(stepMs: number): number {
   const [elapsed, setElapsed] = useState(0);
@@ -49,6 +52,9 @@ export function ScanProgress({ uris }: { uris: string[] }) {
   const elapsed = useElapsed(400);
   const message = scanMessageAt(elapsed);
 
+  // Speak each new step. Android reads the live region below; iOS needs an announcement.
+  useEffect(() => announce(message), [message]);
+
   const sweep = useSharedValue(0);
   const progress = useSharedValue(0);
   const pulse = useSharedValue(1);
@@ -57,15 +63,15 @@ export function ScanProgress({ uris }: { uris: string[] }) {
       sweep.set(
         withRepeat(
           withSequence(
-            withTiming(1, { duration: 1700, easing: Easing.inOut(Easing.cubic) }),
-            withTiming(0, { duration: 1700, easing: Easing.inOut(Easing.cubic) }),
+            withTiming(1, { duration: motion.loop, easing: Easing.inOut(Easing.cubic) }),
+            withTiming(0, { duration: motion.loop, easing: Easing.inOut(Easing.cubic) }),
           ),
           -1,
         ),
       );
-      pulse.set(withRepeat(withSequence(withTiming(1.03, { duration: 900 }), withTiming(1, { duration: 900 })), -1));
+      pulse.set(withRepeat(withSequence(withTiming(1.03, { duration: motion.loop / 2 }), withTiming(1, { duration: motion.loop / 2 })), -1));
     }
-    progress.set(withTiming(0.92, { duration: 26_000, easing: Easing.out(Easing.quad) }));
+    progress.set(withTiming(0.92, { duration: EXPECTED_SCAN_MS, easing: Easing.out(Easing.quad) }));
   }, [reduceMotion, sweep, progress, pulse]);
 
   const lineStyle = useAnimatedStyle(() => ({ transform: [{ translateY: sweep.value * (FRAME_H - 56) }] }));
@@ -75,12 +81,19 @@ export function ScanProgress({ uris }: { uris: string[] }) {
 
   const back = uris.slice(1, 3);
   return (
-    <View style={styles.wrap} accessibilityLiveRegion="polite" accessible accessibilityLabel={t('progress.a11y', { message })}>
+    <View
+      style={styles.wrap}
+      accessibilityLiveRegion="polite"
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityState={{ busy: true }}
+      accessibilityLabel={t('progress.a11y', { message })}
+    >
       <Animated.View style={[styles.stage, frameStyle]}>
         {back.map((uri, i) => (
           <Animated.View
             key={uri}
-            entering={FadeIn.delay(100 * i)}
+            entering={FadeIn.delay(motion.stagger * 2 * i).duration(motion.base)}
             style={[styles.card, styles.backCard, { borderColor: colors.border, transform: [{ rotate: i === 0 ? '-7deg' : '7deg' }, { translateX: i === 0 ? -22 : 22 }] }]}
           >
             <Image source={{ uri }} style={StyleSheet.absoluteFill} contentFit="cover" />
@@ -94,7 +107,7 @@ export function ScanProgress({ uris }: { uris: string[] }) {
               colors={['transparent', colors.primary, colors.accent, colors.primary, 'transparent']}
               start={{ x: 0, y: 0.5 }}
               end={{ x: 1, y: 0.5 }}
-              style={styles.lineInner}
+              style={[styles.lineInner, { shadowColor: colors.primary }]}
             />
           </Animated.View>
           <Corner color={colors.primaryText} style={styles.tl} />
@@ -105,7 +118,7 @@ export function ScanProgress({ uris }: { uris: string[] }) {
       </Animated.View>
 
       <View style={styles.messageBox}>
-        <Animated.View key={message} entering={FadeInDown.duration(320)} exiting={FadeOutUp.duration(220)}>
+        <Animated.View key={message} entering={FadeInDown.duration(motion.base)} exiting={FadeOutUp.duration(motion.fast)}>
           <Text variant="heading" center>
             {message}
           </Text>
@@ -127,13 +140,13 @@ const styles = StyleSheet.create({
   card: { position: 'absolute', width: FRAME_W, height: FRAME_H, borderRadius: radius.lg, borderWidth: 2, overflow: 'hidden' },
   backCard: { opacity: 0.55 },
   glow: { position: 'absolute', left: 0, right: 0, top: 0 },
-  line: { position: 'absolute', left: 0, right: 0, top: 14, height: 28, justifyContent: 'center' },
-  lineInner: { height: 3, borderRadius: 2, shadowColor: '#7C83F7', shadowOpacity: 0.9, shadowRadius: 8, shadowOffset: { width: 0, height: 0 } },
+  line: { position: 'absolute', left: 0, right: 0, top: spacing.md, height: 28, justifyContent: 'center' },
+  lineInner: { height: 3, borderRadius: radius.pill, shadowOpacity: 0.9, shadowRadius: spacing.sm, shadowOffset: { width: 0, height: 0 } },
   corner: { position: 'absolute', width: 22, height: 22, borderWidth: 0 },
-  tl: { top: 10, left: 10, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 6 },
-  tr: { top: 10, right: 10, borderTopWidth: 3, borderRightWidth: 3, borderTopRightRadius: 6 },
-  bl: { bottom: 10, left: 10, borderBottomWidth: 3, borderLeftWidth: 3, borderBottomLeftRadius: 6 },
-  br: { bottom: 10, right: 10, borderBottomWidth: 3, borderRightWidth: 3, borderBottomRightRadius: 6 },
+  tl: { top: spacing.md, left: spacing.md, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 6 },
+  tr: { top: spacing.md, right: spacing.md, borderTopWidth: 3, borderRightWidth: 3, borderTopRightRadius: 6 },
+  bl: { bottom: spacing.md, left: spacing.md, borderBottomWidth: 3, borderLeftWidth: 3, borderBottomLeftRadius: 6 },
+  br: { bottom: spacing.md, right: spacing.md, borderBottomWidth: 3, borderRightWidth: 3, borderBottomRightRadius: 6 },
   messageBox: { minHeight: 56, justifyContent: 'center', alignSelf: 'stretch' },
   track: { alignSelf: 'stretch', height: 6, borderRadius: radius.pill, overflow: 'hidden' },
   bar: { height: '100%', borderRadius: radius.pill },

@@ -48,7 +48,8 @@ const ats = {
       summary: {
         label: 'Short summary (2–4 sentences)',
         tipMissing: 'Add a 2–4 sentence summary: who you are, your strongest skills, and one result you are proud of.',
-        tipShort: 'Your summary is {{words}} words. Grow it to {{min}}–{{max}} words with your top skills and one result.',
+        tipShort_one: 'Your summary is {{count}} word. Grow it to {{min}}–{{max}} words with your top skills and one result.',
+        tipShort_other: 'Your summary is {{count}} words. Grow it to {{min}}–{{max}} words with your top skills and one result.',
         tipLong: 'Your summary is {{words}} words. Cut it to {{max}} or fewer. Recruiters skim it in seconds.',
         tipSentences: 'Write your summary as 2–4 full sentences (it has {{sentences}} now).',
       },
@@ -83,23 +84,33 @@ const ats = {
       },
       verbs: {
         label: 'Bullets start with action verbs',
-        tip: '{{failing}} of {{total}} bullets don’t start with an action verb. Start with words like Built, Led, Reduced, Analysed. E.g. rewrite “{{example}}”.',
+        tip_one: '{{count}} of {{total}} bullets doesn’t start with an action verb. Start with words like Built, Led, Reduced, Analysed. E.g. rewrite “{{example}}”.',
+        tip_other: '{{count}} of {{total}} bullets don’t start with an action verb. Start with words like Built, Led, Reduced, Analysed. E.g. rewrite “{{example}}”.',
+        tipSingle: 'Your only bullet doesn’t start with an action verb. Start with words like Built, Led, Reduced, Analysed. E.g. rewrite “{{example}}”.',
       },
       metrics: {
         label: 'Bullets show numbers',
-        tip: '{{failing}} of {{total}} bullets have no number. Add a result: % growth, ₹ saved, time cut, users or records handled. E.g. “{{example}}”.',
+        tip_one: '{{count}} of {{total}} bullets has no number. Add a result: % growth, ₹ saved, time cut, users or records handled. E.g. “{{example}}”.',
+        tip_other: '{{count}} of {{total}} bullets have no number. Add a result: % growth, ₹ saved, time cut, users or records handled. E.g. “{{example}}”.',
+        tipSingle: 'Your only bullet has no number. Add a result: % growth, ₹ saved, time cut, users or records handled. E.g. “{{example}}”.',
       },
       length: {
         label: 'Bullets are 8–35 words',
-        tip: '{{failing}} of {{total}} bullets are too short or too long. Aim for {{min}}–{{max}} words: action, what you did, result. E.g. “{{example}}”.',
+        tip_one: '{{count}} of {{total}} bullets is too short or too long. Aim for {{min}}–{{max}} words: action, what you did, result. E.g. “{{example}}”.',
+        tip_other: '{{count}} of {{total}} bullets are too short or too long. Aim for {{min}}–{{max}} words: action, what you did, result. E.g. “{{example}}”.',
+        tipSingle: 'Your only bullet is too short or too long. Aim for {{min}}–{{max}} words: action, what you did, result. E.g. “{{example}}”.',
       },
       pronouns: {
         label: 'No “I” or “my”',
-        tip: '{{failing}} of {{total}} bullets use “I” or “my”. Drop them and start with the verb. E.g. “{{example}}”.',
+        tip_one: '{{count}} of {{total}} bullets uses “I” or “my”. Drop them and start with the verb. E.g. “{{example}}”.',
+        tip_other: '{{count}} of {{total}} bullets use “I” or “my”. Drop them and start with the verb. E.g. “{{example}}”.',
+        tipSingle: 'Your only bullet uses “I” or “my”. Drop them and start with the verb. E.g. “{{example}}”.',
       },
       weak: {
         label: 'No “responsible for”',
-        tip: '{{failing}} of {{total}} bullets use phrases like “responsible for” or “worked on”. Say what you achieved instead. E.g. “{{example}}”.',
+        tip_one: '{{count}} of {{total}} bullets uses phrases like “responsible for” or “worked on”. Say what you achieved instead. E.g. “{{example}}”.',
+        tip_other: '{{count}} of {{total}} bullets use phrases like “responsible for” or “worked on”. Say what you achieved instead. E.g. “{{example}}”.',
+        tipSingle: 'Your only bullet uses phrases like “responsible for” or “worked on”. Say what you achieved instead. E.g. “{{example}}”.',
       },
       tipEmpty: 'Add 2–4 bullet points under each role or project first.',
     },
@@ -140,7 +151,8 @@ const ats = {
     length: {
       words: {
         label: 'Right length',
-        tipShort: 'Your résumé has about {{words}} words. Aim for {{min}}–{{max}}: add projects, results and skills.',
+        tipShort_one: 'Your résumé has about {{count}} word. Aim for {{min}}–{{max}}: add projects, results and skills.',
+        tipShort_other: 'Your résumé has about {{count}} words. Aim for {{min}}–{{max}}: add projects, results and skills.',
         tipLong: 'Your résumé has about {{words}} words. Trim it to {{max}} or fewer: cut older or weaker bullets.',
         tipLongOnePage: 'Your résumé has about {{words}} words. Trim it to {{max}} or fewer so it fits on one page: cut older or weaker bullets.',
       },
@@ -148,7 +160,8 @@ const ats = {
     keywords: {
       coverage: {
         label: 'Keywords recruiters search for',
-        tipTarget: 'Your résumé has {{have}} of {{total}} keywords for this job. Add the ones you genuinely have, such as {{examples}}, to your skills and bullets.',
+        tipTarget_one: 'Your résumé has {{have}} of {{count}} keyword for this job. Add the ones you genuinely have, such as {{examples}}, to your skills and bullets.',
+        tipTarget_other: 'Your résumé has {{have}} of {{count}} keywords for this job. Add the ones you genuinely have, such as {{examples}}, to your skills and bullets.',
         tipNoTarget_one:
           'We found {{count}} searchable skill in your résumé. Name at least {{target}} specific tools and skills (e.g. Excel, SQL, Canva), or pick a target job to check its keywords.',
         tipNoTarget_other:
@@ -163,8 +176,10 @@ const ats = {
     summaryA11y: 'ATS score {{score}} out of 100, {{grade}}. {{headline}}',
     checkingA11y: 'Checking your ATS score',
     points: '{{points}}/{{weight}}',
-    checkPassedA11y: '{{label}}: passed, {{points}} of {{weight}} points.',
-    checkFailingA11y: '{{label}}: needs work, {{points}} of {{weight}} points. {{tip}}',
+    checkPassedA11y_one: '{{label}}: passed, {{points}} of {{count}} point.',
+    checkPassedA11y_other: '{{label}}: passed, {{points}} of {{count}} points.',
+    checkFailingA11y_one: '{{label}}: needs work, {{points}} of {{count}} point. {{tip}}',
+    checkFailingA11y_other: '{{label}}: needs work, {{points}} of {{count}} points. {{tip}}',
     gain: '+{{points}}',
     fix: 'Fix',
     fixA11y: 'Fix: {{label}}',
@@ -175,6 +190,7 @@ const ats = {
     foundA11y: 'Keywords found: {{keywords}}',
     badge: 'ATS {{score}}',
     badgeA11y: 'ATS score {{score}}, {{grade}}',
+    ringCaption: 'ATS',
   },
 } as const;
 

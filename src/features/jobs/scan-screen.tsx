@@ -7,10 +7,11 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { haptic } from '@/components/ui/haptics';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
-import { radius, spacing } from '@/theme/tokens';
+import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { scanJob } from './api';
 import { ScanProgress } from './components/scan-progress';
@@ -106,7 +107,7 @@ export function ScanJobScreen() {
       title={images.length > 1 ? t('scan.submitMany', { n: images.length }) : t('scan.submit')}
       onPress={read}
       disabled={images.length === 0}
-      icon={<Ionicons name="sparkles" size={18} color={colors.primaryText} />}
+      icon={<Ionicons name="sparkles" size={iconSize.md} color={colors.primaryText} />}
       testID="scan-submit"
     />
   );
@@ -116,12 +117,12 @@ export function ScanJobScreen() {
       <Stack.Screen options={{ title: t('scan.title'), headerBackVisible: !reading, gestureEnabled: !reading }} />
       <Screen footer={footer}>
         {reading ? (
-          <Animated.View entering={FadeIn.duration(250)}>
+          <Animated.View entering={FadeIn.duration(motion.slow)}>
             <ScanProgress uris={images.map((i) => i.uri)} />
           </Animated.View>
         ) : (
           <>
-            <Animated.View entering={FadeInDown.duration(380)} style={styles.intro}>
+            <Animated.View entering={FadeInDown.duration(motion.slow)} style={styles.intro}>
               <Text variant="title" accessibilityRole="header">
                 {t('scan.heading')}
               </Text>
@@ -131,11 +132,12 @@ export function ScanJobScreen() {
             {error ? (
               <Animated.View
                 entering={FadeInDown.springify().damping(18)}
-                exiting={FadeOut}
+                exiting={FadeOut.duration(motion.fast)}
                 accessibilityRole="alert"
+                accessibilityLiveRegion="assertive"
                 style={[styles.error, { backgroundColor: colors.dangerSoft, borderColor: colors.danger }]}
               >
-                <Ionicons name={phase.kind === 'error' && phase.code === 'quota_exceeded' ? 'hourglass-outline' : 'alert-circle-outline'} size={22} color={colors.danger} />
+                <Ionicons name={phase.kind === 'error' && phase.code === 'quota_exceeded' ? 'hourglass-outline' : 'alert-circle-outline'} size={iconSize.lg} color={colors.danger} />
                 <View style={styles.errorText}>
                   <Text variant="label" color={colors.danger}>
                     {error.title}
@@ -148,7 +150,7 @@ export function ScanJobScreen() {
             ) : null}
 
             {images.length === 0 ? (
-              <Animated.View entering={FadeInDown.delay(80).duration(380)}>
+              <Animated.View entering={FadeInDown.delay(motion.stagger * 2).duration(motion.slow)}>
                 <Pressable
                   onPress={() => pick(false)}
                   accessibilityRole="button"
@@ -158,7 +160,7 @@ export function ScanJobScreen() {
                   testID="scan-pick"
                 >
                   <View style={[styles.dropIcon, { backgroundColor: colors.primary }]}>
-                    <Ionicons name="images-outline" size={30} color={colors.primaryText} />
+                    <Ionicons name="images-outline" size={iconSize.xl} color={colors.primaryText} />
                   </View>
                   <Text variant="heading" color={colors.primary}>
                     {t('scan.choose')}
@@ -169,7 +171,7 @@ export function ScanJobScreen() {
                 </Pressable>
               </Animated.View>
             ) : (
-              <Animated.View entering={FadeIn.duration(250)} style={styles.trayWrap}>
+              <Animated.View entering={FadeIn.duration(motion.slow)} style={styles.trayWrap}>
                 <ScreenshotTray
                   images={images}
                   max={MAX_IMAGES_PER_JOB}
@@ -183,16 +185,20 @@ export function ScanJobScreen() {
               </Animated.View>
             )}
 
-            <Animated.View entering={FadeInDown.delay(160).duration(380)} style={[styles.tips, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text variant="label">{t('scan.tipsTitle')}</Text>
-              {TIPS.map((tip) => (
-                <View key={tip.key} style={styles.tip}>
-                  <Ionicons name={tip.icon} size={18} color={colors.primary} style={styles.tipIcon} />
-                  <Text variant="caption" style={styles.tipText}>
-                    {t(`scan.tips.${tip.key}`)}
-                  </Text>
-                </View>
-              ))}
+            <Animated.View entering={FadeInDown.delay(motion.stagger * 4).duration(motion.slow)}>
+              <Card padding="md">
+                <Text variant="label" accessibilityRole="header">
+                  {t('scan.tipsTitle')}
+                </Text>
+                {TIPS.map((tip) => (
+                  <View key={tip.key} style={styles.tip}>
+                    <Ionicons name={tip.icon} size={iconSize.md} color={colors.primary} />
+                    <Text variant="caption" style={styles.tipText}>
+                      {t(`scan.tips.${tip.key}`)}
+                    </Text>
+                  </View>
+                ))}
+              </Card>
             </Animated.View>
           </>
         )}
@@ -247,10 +253,8 @@ const styles = StyleSheet.create({
   drop: { borderWidth: 2, borderStyle: 'dashed', borderRadius: radius.xl, paddingVertical: spacing.xxxl, paddingHorizontal: spacing.xl, alignItems: 'center', gap: spacing.sm },
   dropIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
   trayWrap: { gap: spacing.md },
-  tips: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
   tip: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
-  tipIcon: { marginTop: 1 },
   tipText: { flex: 1 },
   error: { flexDirection: 'row', gap: spacing.md, borderWidth: 1, borderRadius: radius.md, padding: spacing.md, alignItems: 'flex-start' },
-  errorText: { flex: 1, gap: 2 },
+  errorText: { flex: 1, gap: spacing.xs },
 });

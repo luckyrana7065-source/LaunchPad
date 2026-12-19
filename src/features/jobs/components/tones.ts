@@ -1,17 +1,36 @@
+import type { ChipTone } from '@/components/ui/chip';
 import type { ColorTokens } from '@/theme/tokens';
 
 export type Tone = 'match' | 'missing' | 'bonus' | 'neutral';
 
-/** Foreground/background pairs for status chips, tuned for contrast in light and dark. */
-export function toneColors(tone: Tone, colors: ColorTokens, dark: boolean): { fg: string; bg: string; border: string } {
+/** Status tones map onto the shared Chip tones: matched = success, missing = danger, nice-to-have = warning. */
+export const CHIP_TONE: Record<Tone, ChipTone> = {
+  match: 'success',
+  missing: 'danger',
+  bonus: 'warning',
+  neutral: 'neutral',
+};
+
+/** Foreground/background token pairs for status panels; every pair is AA (src/theme/tokens.test.ts). */
+export function toneColors(tone: Tone, colors: ColorTokens): { fg: string; bg: string } {
   switch (tone) {
     case 'match':
-      return { fg: colors.success, bg: dark ? 'rgba(52,211,153,0.14)' : 'rgba(22,163,74,0.10)', border: 'transparent' };
+      return { fg: colors.success, bg: colors.successSoft };
     case 'missing':
-      return { fg: colors.danger, bg: colors.dangerSoft, border: 'transparent' };
+      return { fg: colors.danger, bg: colors.dangerSoft };
     case 'bonus':
-      return { fg: dark ? '#FBBF24' : '#B45309', bg: dark ? 'rgba(251,191,36,0.14)' : '#FEF3C7', border: 'transparent' };
+      return { fg: colors.warning, bg: colors.warningSoft };
     case 'neutral':
-      return { fg: colors.text, bg: colors.surfaceAlt, border: 'transparent' };
+      return { fg: colors.text, bg: colors.surfaceAlt };
   }
+}
+
+/**
+ * Colour for a Job Fit percentage, safe as text: green from 75, brand from 55,
+ * orange (accentText) below. Same bands as the career fit ring.
+ */
+export function fitColor(score: number, colors: ColorTokens): string {
+  if (score >= 75) return colors.success;
+  if (score >= 55) return colors.primary;
+  return colors.accentText;
 }

@@ -1,3 +1,4 @@
+import type { ChipTone } from '@/components/ui/chip';
 import { i18n } from '@/i18n';
 import type { ColorTokens } from '@/theme/tokens';
 import { ATS_READY_SCORE, type AtsCheck, type AtsReport } from './types';
@@ -14,11 +15,29 @@ export function gradeLabel(grade: AtsGrade): string {
   return i18n.t(`ats:grade.${grade}`);
 }
 
-/** Green when ready, brand colour when good, orange when it needs work. */
+/**
+ * Green when ready, orange when good, red when it needs work. Every colour is AA as
+ * text on surface and on its soft background (gradeSoftColor), so it can colour the
+ * ring, the grade label and the score badge alike.
+ */
 export function gradeColor(grade: AtsGrade, colors: ColorTokens): string {
   if (grade === 'ats_ready') return colors.success;
-  if (grade === 'good') return colors.primary;
-  return colors.accent;
+  if (grade === 'good') return colors.accentText;
+  return colors.danger;
+}
+
+/** The soft background that goes with gradeColor. */
+export function gradeSoftColor(grade: AtsGrade, colors: ColorTokens): string {
+  if (grade === 'ats_ready') return colors.successSoft;
+  if (grade === 'good') return colors.accentSoft;
+  return colors.dangerSoft;
+}
+
+/** The Chip tone for a grade (same colours as gradeColor / gradeSoftColor). */
+export function gradeTone(grade: AtsGrade): ChipTone {
+  if (grade === 'ats_ready') return 'success';
+  if (grade === 'good') return 'accent';
+  return 'danger';
 }
 
 export const CATEGORY_ORDER: AtsCheck['category'][] = ['keywords', 'content', 'sections', 'contact', 'length', 'parse'];

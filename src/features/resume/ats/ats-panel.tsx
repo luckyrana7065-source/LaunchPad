@@ -12,13 +12,16 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
+import { Card } from '@/components/ui/card';
+import { Chip } from '@/components/ui/chip';
 import { haptic } from '@/components/ui/haptics';
+import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { i18n } from '@/i18n';
 import { Text } from '@/components/ui/text';
-import { palette, radius, spacing } from '@/theme/tokens';
+import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { AtsRing } from './ats-ring';
-import { formatPoints, gradeColor, gradeFor, gradeLabel, groupChecks } from './grade';
+import { formatPoints, gradeColor, gradeFor, gradeLabel, gradeSoftColor, gradeTone, groupChecks } from './grade';
 import { topFixes } from './score';
 import { ATS_READY_SCORE, type AtsCheck, type AtsFixAction, type AtsReport } from './types';
 
@@ -37,14 +40,13 @@ export type AtsPanelProps = {
 // ---------------------------------------------------------------------------
 
 const PIECES = 18;
-const CONFETTI = [palette.indigo500, palette.orange500, palette.green400, palette.indigo400, palette.orange400, '#FACC15'];
 /** Deterministic pseudo-random 0..1, so renders stay pure. */
 const rand = (i: number, salt: number) => {
   const x = Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453;
   return x - Math.floor(x);
 };
 
-function Piece({ i }: { i: number }) {
+function Piece({ i, color }: { i: number; color: string }) {
   const t = useSharedValue(0);
   const angle = (i / PIECES) * Math.PI * 2 + rand(i, 1) * 0.5;
   const dist = 60 + rand(i, 2) * 50;
@@ -53,20 +55,22 @@ function Piece({ i }: { i: number }) {
   const spin = (rand(i, 3) - 0.5) * 540;
   const w = 5 + rand(i, 4) * 4;
   useEffect(() => {
-    t.set(withDelay(rand(i, 5) * 100, withTiming(1, { duration: 900, easing: Easing.out(Easing.quad) })));
+    t.set(withDelay(rand(i, 5) * motion.stagger * 2, withTiming(1, { duration: motion.countUp, easing: Easing.out(Easing.quad) })));
   }, [i, t]);
   const style = useAnimatedStyle(() => ({
     opacity: t.value < 0.6 ? 1 : Math.max(0, 1 - (t.value - 0.6) / 0.4),
     transform: [{ translateX: dx * t.value }, { translateY: dy * t.value + 70 * t.value * t.value }, { rotate: `${spin * t.value}deg` }],
   }));
-  return <Animated.View pointerEvents="none" style={[styles.piece, { width: w, height: w * 0.5, backgroundColor: CONFETTI[i % CONFETTI.length] }, style]} />;
+  return <Animated.View pointerEvents="none" style={[styles.piece, { width: w, height: w * 0.5, backgroundColor: color }, style]} />;
 }
 
+/** Decorative confetti in the theme's confetti colours. Only mounted when motion is allowed. */
 function Burst() {
+  const { colors } = useTheme();
   return (
-    <View pointerEvents="none" style={styles.burst}>
+    <View pointerEvents="none" style={styles.burst} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
       {Array.from({ length: PIECES }, (_, i) => (
-        <Piece key={i} i={i} />
+        <Piece key={i} i={i} color={colors.confetti[i % colors.confetti.length]} />
       ))}
     </View>
   );
@@ -95,7 +99,7 @@ function ScoreRing({ score, color, size }: { score: number; color: string; size:
   useEffect(() => {
     if (crossings === 0) return;
     haptic.success();
-    if (!reduceMotion) scale.set(withSequence(withSpring(1.08, { damping: 6, stiffness: 260 }), withSpring(1, { damping: 12, stiffness: 200 })));
+    if (!reduceMotion) scale.set(withSequence(withSpring(1.08, motion.pressSpring), withSpring(1, motion.spring)));
   }, [crossings, reduceMotion, scale]);
   const pulse = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
@@ -119,15 +123,15 @@ function FixButton({ fix, onFix, label }: { fix: AtsFixAction; onFix: (fix: AtsF
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={t('panel.fixA11y', { label })}
-      hitSlop={8}
+      hitSlop={(minTouch - FIX_HEIGHT) / 2}
       onPress={() => {
         haptic.tap();
         onFix(fix);
       }}
       style={({ pressed }) => [styles.fixBtn, { backgroundColor: colors.primarySoft, opacity: pressed ? 0.7 : 1 }]}
     >
-      <Ionicons name="sparkles-outline" size={13} color={colors.primary} />
-      <Text variant="caption" color={colors.primary} style={styles.bold}>
+      <Ionicons name="sparkles-outline" size={iconSize.sm} color={colors.primary} />
+      <Text variant="label" color={colors.primary}>
         {t('panel.fix')}
       </Text>
     </Pressable>
@@ -144,16 +148,16 @@ function CheckRow({ check, onFix }: { check: AtsCheck; onFix?: (fix: AtsFixActio
   const { colors } = useTheme();
   const { t } = useTranslation('ats');
   const icon = statusIcon(check);
-  const color = icon.tone === 'success' ? colors.success : icon.tone === 'accent' ? colors.accent : colors.danger;
-  const a11y = { label: check.label, points: formatPoints(check.points), weight: check.weight, tip: check.tip ?? '' };
+  const color = icon.tone === 'success' ? colors.success : icon.tone === 'accent' ? colors.accentText : colors.danger;
+  const a11y = { label: check.label, points: formatPoints(check.points), count: check.weight, tip: check.tip ?? '' };
   return (
     <View
       style={styles.checkRow}
       accessible={!(check.fix && onFix)}
       accessibilityLabel={(check.passed ? t('panel.checkPassedA11y', a11y) : t('panel.checkFailingA11y', a11y)).trim()}
     >
-      <Ionicons name={icon.name} size={20} color={color} style={styles.checkIcon} />
-      <View style={styles.flex}>
+      <Ionicons name={icon.name} size={iconSize.md} color={color} />
+      <View style={[styles.flex, styles.gapXs]}>
         <View style={styles.checkHead}>
           <Text variant="label" style={styles.flex}>
             {check.label}
@@ -163,7 +167,7 @@ function CheckRow({ check, onFix }: { check: AtsCheck; onFix?: (fix: AtsFixActio
           </Text>
         </View>
         {check.tip ? (
-          <Text variant="caption" muted style={styles.tip}>
+          <Text variant="caption" muted>
             {check.tip}
           </Text>
         ) : null}
@@ -178,52 +182,38 @@ function CheckRow({ check, onFix }: { check: AtsCheck; onFix?: (fix: AtsFixActio
 }
 
 function KeywordChips({ matched, missing, onFix }: { matched: string[]; missing: string[]; onFix?: (fix: AtsFixAction) => void }) {
-  const { colors, dark } = useTheme();
+  const { colors } = useTheme();
   const { t } = useTranslation('ats');
   if (matched.length === 0 && missing.length === 0) return null;
-  const haveBg = dark ? 'rgba(52,211,153,0.14)' : 'rgba(22,163,74,0.10)';
   return (
     <View style={styles.kwWrap}>
       {missing.length > 0 ? (
         <View style={styles.kwBlock}>
-          <Text variant="caption" muted style={styles.kwTitle}>
+          <Text variant="overline" muted>
             {onFix ? t('panel.missingTapToAdd', { n: missing.length }) : t('panel.missing', { n: missing.length })}
           </Text>
           <View style={styles.chips}>
             {missing.map((k) => (
-              <Pressable
+              <Chip
                 key={k}
-                disabled={!onFix}
-                accessibilityRole="button"
+                label={k}
+                tone="accent"
+                icon={<Ionicons name="add-circle-outline" size={iconSize.sm} color={colors.accentText} />}
                 accessibilityLabel={t('panel.missingKeywordA11y', { keyword: k })}
-                onPress={() => {
-                  haptic.tap();
-                  onFix?.({ kind: 'add_keywords', keywords: [k] });
-                }}
-                style={({ pressed }) => [styles.chip, { borderColor: colors.accent, borderStyle: 'dashed', opacity: pressed ? 0.6 : 1 }]}
-              >
-                <Ionicons name="add-circle-outline" size={14} color={colors.accent} />
-                <Text variant="caption" style={styles.bold}>
-                  {k}
-                </Text>
-              </Pressable>
+                onPress={onFix ? () => onFix({ kind: 'add_keywords', keywords: [k] }) : undefined}
+              />
             ))}
           </View>
         </View>
       ) : null}
       {matched.length > 0 ? (
         <View style={styles.kwBlock} accessibilityLabel={t('panel.foundA11y', { keywords: matched.join(', ') })} accessible>
-          <Text variant="caption" muted style={styles.kwTitle}>
+          <Text variant="overline" muted>
             {t('panel.found', { n: matched.length })}
           </Text>
           <View style={styles.chips}>
             {matched.map((k) => (
-              <View key={k} style={[styles.chip, { backgroundColor: haveBg, borderColor: 'transparent' }]}>
-                <Ionicons name="checkmark-circle" size={14} color={colors.success} />
-                <Text variant="caption" color={colors.success} style={styles.bold}>
-                  {k}
-                </Text>
-              </View>
+              <Chip key={k} label={k} tone="success" icon={<Ionicons name="checkmark-circle" size={iconSize.sm} color={colors.success} />} />
             ))}
           </View>
         </View>
@@ -232,17 +222,10 @@ function KeywordChips({ matched, missing, onFix }: { matched: string[]; missing:
   );
 }
 
-function GradeLabel({ report, start }: { report: AtsReport; start?: boolean }) {
+function GradeLabel({ report }: { report: AtsReport }) {
   const { colors } = useTheme();
   const color = gradeColor(report.grade, colors);
-  return (
-    <View style={[styles.gradePill, start && styles.alignStart, { backgroundColor: `${color}1F` }]}>
-      <View style={[styles.dot, { backgroundColor: color }]} />
-      <Text variant="label" color={color}>
-        {gradeLabel(report.grade)}
-      </Text>
-    </View>
-  );
+  return <Chip label={gradeLabel(report.grade)} tone={gradeTone(report.grade)} icon={<View style={[styles.dot, { backgroundColor: color }]} />} />;
 }
 
 function headline(report: AtsReport): string {
@@ -265,13 +248,13 @@ export function AtsPanel({ report, onFix, compact, pending }: AtsPanelProps) {
   if (compact) {
     const fixes = topFixes(report, 3);
     return (
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Card padding="md">
         <View style={styles.compactHead}>
           <View accessible accessibilityRole="summary" accessibilityLabel={summary}>
             <ScoreRing score={report.score} color={color} size={72} />
           </View>
           <View style={[styles.flex, styles.gapXs]}>
-            <GradeLabel report={report} start />
+            <GradeLabel report={report} />
             <Text variant="caption" muted>
               {headline(report)}
             </Text>
@@ -284,7 +267,7 @@ export function AtsPanel({ report, onFix, compact, pending }: AtsPanelProps) {
                 <View style={styles.flex}>
                   <Text variant="label">
                     {c.label}{' '}
-                    <Text variant="caption" color={colors.accent}>
+                    <Text variant="caption" color={colors.accentText}>
                       {t('panel.gain', { points: formatPoints(Math.round((c.weight - c.points) * 10) / 10) })}
                     </Text>
                   </Text>
@@ -299,14 +282,14 @@ export function AtsPanel({ report, onFix, compact, pending }: AtsPanelProps) {
             ))}
           </View>
         ) : null}
-      </View>
+      </Card>
     );
   }
 
   const groups = groupChecks(report.checks);
   return (
     <View style={styles.gapLg}>
-      <View style={[styles.card, styles.hero, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Card padding="md" style={styles.hero}>
         <View accessible accessibilityRole="summary" accessibilityLabel={summary}>
           <ScoreRing score={report.score} color={color} size={132} />
         </View>
@@ -314,10 +297,10 @@ export function AtsPanel({ report, onFix, compact, pending }: AtsPanelProps) {
         <Text muted center>
           {headline(report)}
         </Text>
-      </View>
+      </Card>
 
       {groups.map((g) => (
-        <View key={g.category} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Card key={g.category} padding="md">
           <View style={styles.groupHead}>
             <Text variant="heading" accessibilityRole="header" style={styles.flex}>
               {g.label}
@@ -330,7 +313,7 @@ export function AtsPanel({ report, onFix, compact, pending }: AtsPanelProps) {
           {g.items.map((c) => (
             <CheckRow key={c.id} check={c} onFix={onFix} />
           ))}
-        </View>
+        </Card>
       ))}
     </View>
   );
@@ -343,71 +326,59 @@ export function AtsScoreBadge({ score }: { score: number }) {
   const grade = gradeFor(score);
   const color = gradeColor(grade, colors);
   return (
-    <View style={[styles.badge, { backgroundColor: `${color}1F` }]} accessible accessibilityLabel={t('panel.badgeA11y', { score, grade: gradeLabel(grade) })}>
+    <View style={[styles.badge, { backgroundColor: gradeSoftColor(grade, colors) }]} accessible accessibilityLabel={t('panel.badgeA11y', { score, grade: gradeLabel(grade) })}>
       <View style={[styles.dot, { backgroundColor: color }]} />
-      <Text variant="caption" color={color} style={styles.badgeText}>
+      <Text variant="label" color={color} style={styles.badgeText}>
         {t('panel.badge', { score })}
       </Text>
     </View>
   );
 }
 
-/** Same footprint as the compact panel, so nothing jumps when the score arrives. */
+/** Same footprint as the panel, so nothing jumps when the score arrives. */
 function AtsPanelSkeleton({ compact }: { compact?: boolean }) {
-  const { colors } = useTheme();
   const { t } = useTranslation('ats');
-  const bar = (width: `${number}%`) => <View style={[styles.skelBar, { width, backgroundColor: colors.surfaceAlt }]} />;
   return (
-    <View
-      style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}
-      accessible
-      accessibilityLabel={t('panel.checkingA11y')}
-      accessibilityState={{ busy: true }}
-    >
-      <View style={compact ? styles.compactHead : [styles.hero, styles.gapSm]}>
-        <View style={[styles.skelRing, { borderColor: colors.surfaceAlt }]} />
-        <View style={[compact ? styles.flex : styles.skelHeroText, styles.gapSm]}>
-          {bar('45%')}
-          {bar('85%')}
+    <Card padding="md">
+      <Skeleton label={t('panel.checkingA11y')}>
+        <View style={compact ? styles.compactHead : styles.hero}>
+          <SkeletonBlock width={compact ? 72 : 132} height={compact ? 72 : 132} round />
+          <View style={[compact ? styles.flex : styles.skelHeroText, styles.gapSm]}>
+            <SkeletonBlock width="45%" height={12} round />
+            <SkeletonBlock width="85%" height={12} round />
+          </View>
         </View>
-      </View>
-      {bar('92%')}
-      {bar('70%')}
-    </View>
+        <SkeletonBlock width="92%" height={12} round />
+        <SkeletonBlock width="70%" height={12} round />
+      </Skeleton>
+    </Card>
   );
 }
 
+/** Fix pill height; hitSlop grows its touch area to minTouch. */
+const FIX_HEIGHT = 32;
+
 const styles = StyleSheet.create({
-  skelBar: { height: 12, borderRadius: radius.pill },
-  skelRing: { width: 72, height: 72, borderRadius: 36, borderWidth: 8 },
   skelHeroText: { width: '70%', alignItems: 'center' },
   flex: { flex: 1 },
   gapXs: { gap: spacing.xs },
   gapSm: { gap: spacing.sm },
   gapLg: { gap: spacing.lg },
-  bold: { fontWeight: '600' },
-  card: { borderWidth: 1, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
-  hero: { alignItems: 'center', paddingVertical: spacing.xl },
+  hero: { alignItems: 'center', gap: spacing.md, paddingVertical: spacing.xl },
   compactHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   compactFix: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: spacing.sm },
-  groupHead: { flexDirection: 'row', alignItems: 'center' },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   points: { fontVariant: ['tabular-nums'] },
   checkRow: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
-  checkIcon: { marginTop: 1 },
   checkHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  tip: { marginTop: 2 },
-  fixRow: { flexDirection: 'row', marginTop: spacing.xs },
-  fixBtn: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, paddingVertical: 6, borderRadius: radius.pill, minHeight: 32 },
+  fixRow: { flexDirection: 'row' },
+  fixBtn: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radius.pill, minHeight: FIX_HEIGHT },
   kwWrap: { gap: spacing.md },
-  kwBlock: { gap: spacing.xs },
-  kwTitle: { textTransform: 'uppercase', letterSpacing: 0.6, fontSize: 11 },
+  kwBlock: { gap: spacing.sm },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  chip: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, borderWidth: 1, minHeight: 30 },
-  gradePill: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'center', paddingHorizontal: 12, paddingVertical: 4, borderRadius: radius.pill },
-  alignStart: { alignSelf: 'flex-start' },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  badge: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, alignSelf: 'flex-start' },
-  badgeText: { fontWeight: '700', fontVariant: ['tabular-nums'] },
-  piece: { position: 'absolute', borderRadius: 2 },
+  dot: { width: spacing.sm, height: spacing.sm, borderRadius: radius.pill },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.sm, borderRadius: radius.pill, alignSelf: 'flex-start' },
+  badgeText: { fontVariant: ['tabular-nums'] },
+  piece: { position: 'absolute', borderRadius: radius.sm / 4 },
   burst: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center' },
 });

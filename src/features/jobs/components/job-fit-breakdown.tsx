@@ -4,16 +4,16 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
-import { scoreColor } from '@/features/career/components/format';
-import { radius, spacing } from '@/theme/tokens';
+import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { explainComponent, fitComponentLabel, FIT_COMPONENT_ORDER, weightPct } from '../fit-copy';
+import { fitColor } from './tones';
 
 function Bar({ value, delay, color, track }: { value: number; delay: number; color: string; track: string }) {
   const reduceMotion = useReducedMotion();
   const w = useSharedValue(reduceMotion ? value : 0);
   useEffect(() => {
-    w.set(reduceMotion ? value : withDelay(delay, withTiming(value, { duration: 750, easing: Easing.out(Easing.cubic) })));
+    w.set(reduceMotion ? value : withDelay(delay, withTiming(value, { duration: motion.countUp, easing: Easing.out(Easing.cubic) })));
   }, [value, delay, reduceMotion, w]);
   const fill = useAnimatedStyle(() => ({ width: `${Math.round(w.value * 100)}%` }));
   return (
@@ -51,11 +51,11 @@ export function JobFitBreakdown({ fit, job }: { fit: JobFitResult; job: JobSumma
                   {t('fit.weight', { pct: weightPct(key) })}
                 </Text>
               </Text>
-              <Text variant="label" style={styles.pct} color={scoreColor(pct, colors)}>
+              <Text variant="label" style={styles.pct} color={fitColor(pct, colors)}>
                 {t('fit.value', { pct })}
               </Text>
             </View>
-            <Bar value={value} delay={150 + i * 80} color={scoreColor(pct, colors)} track={colors.surfaceAlt} />
+            <Bar value={value} delay={motion.fast + i * motion.stagger * 2} color={fitColor(pct, colors)} track={colors.surfaceAlt} />
             <Text variant="caption" muted>
               {why}
             </Text>
@@ -68,7 +68,7 @@ export function JobFitBreakdown({ fit, job }: { fit: JobFitResult; job: JobSumma
 
 const styles = StyleSheet.create({
   wrap: { gap: spacing.lg },
-  row: { gap: 6 },
+  row: { gap: spacing.sm },
   top: { flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: spacing.md },
   label: { flex: 1 },
   pct: { fontVariant: ['tabular-nums'] },

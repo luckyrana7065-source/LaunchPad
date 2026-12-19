@@ -3,14 +3,16 @@ import { router, Stack, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useSharedValue, withSpring, ZoomIn } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring, ZoomIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorBanner } from '@/components/ui/error-banner';
+import { ErrorState } from '@/components/ui/error-state';
 import { haptic } from '@/components/ui/haptics';
+import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { toFriendlyError } from '@/lib/errors';
-import { maxContentWidth, radius, spacing } from '@/theme/tokens';
+import { iconSize, maxContentWidth, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { listMyJobs } from './api';
 import { JobRow } from './components/job-row';
@@ -26,9 +28,9 @@ function ScanFab() {
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
     <AnimatedPressable
-      entering={ZoomIn.delay(250).springify().damping(14)}
-      onPressIn={() => scale.set(withSpring(0.94, { damping: 15, stiffness: 400 }))}
-      onPressOut={() => scale.set(withSpring(1, { damping: 15, stiffness: 400 }))}
+      entering={ZoomIn.delay(motion.slow).springify().damping(motion.spring.damping)}
+      onPressIn={() => scale.set(withSpring(0.94, motion.pressSpring))}
+      onPressOut={() => scale.set(withSpring(1, motion.pressSpring))}
       onPress={() => {
         haptic.tap();
         router.push('/(app)/jobs/scan');
@@ -38,50 +40,47 @@ function ScanFab() {
       style={[styles.fab, { backgroundColor: colors.primary, shadowColor: colors.primary }, style]}
       testID="jobs-fab"
     >
-      <Ionicons name="scan" size={20} color={colors.primaryText} />
-      <Text variant="label" color={colors.primaryText} style={styles.fabText}>
+      <Ionicons name="scan" size={iconSize.md} color={colors.primaryText} />
+      <Text variant="button" color={colors.primaryText}>
         {t('list.scan')}
       </Text>
     </AnimatedPressable>
   );
 }
 
-function EmptyState() {
+function JobsEmpty() {
   const { colors } = useTheme();
   const { t } = useTranslation('jobs');
   return (
-    <Animated.View entering={FadeInDown.duration(400)} style={styles.empty}>
-      <View style={[styles.emptyIcon, { backgroundColor: colors.primarySoft }]}>
-        <Ionicons name="briefcase-outline" size={40} color={colors.primary} />
-      </View>
-      <Text variant="heading" center>
-        {t('list.emptyTitle')}
-      </Text>
-      <Text muted center>
-        {t('list.emptyBody')}
-      </Text>
-      <View style={styles.emptyCta}>
-        <Button title={t('list.emptyCta')} onPress={() => router.push('/(app)/jobs/scan')} icon={<Ionicons name="scan" size={18} color={colors.primaryText} />} />
-      </View>
-    </Animated.View>
+    <EmptyState
+      art={<Ionicons name="briefcase-outline" size={iconSize.xl} color={colors.primary} />}
+      title={t('list.emptyTitle')}
+      body={t('list.emptyBody')}
+      actionLabel={t('list.emptyCta')}
+      onAction={() => router.push('/(app)/jobs/scan')}
+    />
   );
 }
 
-function Skeleton() {
+/** Three placeholder rows shaped like JobRow: fit badge, title and company, status chip. */
+function JobsSkeleton() {
   const { colors } = useTheme();
   const { t } = useTranslation('jobs');
   return (
-    <Animated.View entering={FadeIn} style={styles.skeleton} accessibilityLabel={t('list.loadingA11y')}>
-      {[0, 1, 2].map((i) => (
-        <View key={i} style={[styles.skelRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <View style={[styles.skelCircle, { backgroundColor: colors.surfaceAlt }]} />
-          <View style={styles.skelLines}>
-            <View style={[styles.skelLine, { width: '70%', backgroundColor: colors.surfaceAlt }]} />
-            <View style={[styles.skelLine, { width: '45%', backgroundColor: colors.surfaceAlt }]} />
+    <Skeleton label={t('list.loadingA11y')}>
+      <View style={styles.skeleton}>
+        {[0, 1, 2].map((i) => (
+          <View key={i} style={[styles.skelRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+            <SkeletonBlock width={56} height={56} round />
+            <View style={styles.skelLines}>
+              <SkeletonBlock width="70%" height={16} />
+              <SkeletonBlock width="45%" height={12} />
+              <SkeletonBlock width={72} height={24} round />
+            </View>
           </View>
-        </View>
-      ))}
-    </Animated.View>
+        ))}
+      </View>
+    </Skeleton>
   );
 }
 
@@ -91,8 +90,10 @@ export function JobsListScreen() {
   const { t } = useTranslation('jobs');
   const [items, setItems] = useState<JobListItem[] | null>(null);
   const [refreshing, setRefreshing] = useState(false);
+  const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // On failure the last list stays on screen (with a banner); on a first load it stays null (error state).
   const load = useCallback(async () => {
     try {
       const rows = await listMyJobs();
@@ -100,7 +101,6 @@ export function JobsListScreen() {
       setError(null);
     } catch (err) {
       setError(err instanceof JobError ? friendlyJobError(err.code).message : toFriendlyError(err).message);
-      setItems((prev) => prev ?? []);
     }
   }, []);
 
@@ -117,12 +117,22 @@ export function JobsListScreen() {
     setRefreshing(false);
   }
 
+  async function retry() {
+    setRetrying(true);
+    await load();
+    setRetrying(false);
+  }
+
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={['bottom']}>
       <Stack.Screen options={{ title: t('list.title') }} />
-      {items === null ? (
+      {items === null && error ? (
         <View style={styles.content}>
-          <Skeleton />
+          <ErrorState title={t('list.loadFailed')} message={error} onRetry={retry} retrying={retrying} />
+        </View>
+      ) : items === null ? (
+        <View style={styles.content}>
+          <JobsSkeleton />
         </View>
       ) : (
         <FlatList
@@ -131,8 +141,8 @@ export function JobsListScreen() {
           renderItem={({ item, index }) => <JobRow item={item} index={index} onPress={() => router.push({ pathname: '/(app)/jobs/[id]', params: { id: item.jobId } })} />}
           contentContainerStyle={[styles.content, styles.list]}
           ItemSeparatorComponent={Separator}
-          ListHeaderComponent={error ? <ErrorBanner message={error} /> : items.length > 0 ? <ListHeader count={items.length} /> : undefined}
-          ListEmptyComponent={EmptyState}
+          ListHeaderComponent={error ? <ErrorBanner message={error} onRetry={retry} /> : items.length > 0 ? <ListHeader count={items.length} /> : undefined}
+          ListEmptyComponent={JobsEmpty}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]} />}
         />
       )}
@@ -157,12 +167,10 @@ function ListHeader({ count }: { count: number }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', padding: spacing.xl },
-  list: { flexGrow: 1, paddingBottom: 120 },
+  // Room for the floating scan button.
+  list: { flexGrow: 1, paddingBottom: spacing.xxxl * 2 + spacing.xl },
   sep: { height: spacing.md },
   header: { marginBottom: spacing.md },
-  empty: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.xxxl },
-  emptyIcon: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
-  emptyCta: { alignSelf: 'stretch', marginTop: spacing.md },
   fab: {
     position: 'absolute',
     right: spacing.xl,
@@ -178,10 +186,7 @@ const styles = StyleSheet.create({
     shadowOffset: { width: 0, height: 6 },
     elevation: 6,
   },
-  fabText: { fontSize: 16 },
   skeleton: { gap: spacing.md },
   skelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1 },
-  skelCircle: { width: 56, height: 56, borderRadius: 28 },
   skelLines: { flex: 1, gap: spacing.sm },
-  skelLine: { height: 12, borderRadius: 6 },
 });

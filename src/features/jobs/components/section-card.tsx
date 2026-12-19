@@ -1,33 +1,34 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Card } from '@/components/ui/card';
 import { Text } from '@/components/ui/text';
-import { radius, spacing } from '@/theme/tokens';
-import { useTheme } from '@/theme/use-theme';
+import { motion, spacing } from '@/theme/tokens';
 
-/** Rounded surface with an optional heading, fading in with a small stagger. */
+/** Card with an optional heading, fading in with a small stagger. */
 export function SectionCard({ title, subtitle, children, index = 0 }: { title?: string; subtitle?: string; children: ReactNode; index?: number }) {
-  const { colors } = useTheme();
   return (
-    <Animated.View entering={FadeInDown.delay(60 * index).duration(380)} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-      {title ? (
-        <View style={styles.head}>
-          <Text variant="heading" accessibilityRole="header">
-            {title}
-          </Text>
-          {subtitle ? (
-            <Text variant="caption" muted>
-              {subtitle}
+    <Animated.View entering={FadeInDown.delay(motion.stagger * index).duration(motion.slow)}>
+      <Card style={styles.card}>
+        {title ? (
+          <View style={styles.head}>
+            <Text variant="heading" accessibilityRole="header">
+              {title}
             </Text>
-          ) : null}
-        </View>
-      ) : null}
-      {children}
+            {subtitle ? (
+              <Text variant="caption" muted>
+                {subtitle}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+        {children}
+      </Card>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.lg, borderWidth: 1, padding: spacing.xl, gap: spacing.lg },
-  head: { gap: 2 },
+  card: { gap: spacing.lg },
+  head: { gap: spacing.xs },
 });

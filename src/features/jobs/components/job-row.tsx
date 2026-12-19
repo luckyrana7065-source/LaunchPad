@@ -2,13 +2,14 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Chip } from '@/components/ui/chip';
 import { Text } from '@/components/ui/text';
-import { radius, spacing } from '@/theme/tokens';
+import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { formatAddedAt } from '../format';
 import { trackerLabel, type JobListItem } from '../types';
 import { FitBadge } from './fit-badge';
-import { type Tone, toneColors } from './tones';
+import { CHIP_TONE, type Tone } from './tones';
 
 const STATUS_TONE: Record<JobListItem['trackerStatus'], Tone> = {
   saved: 'neutral',
@@ -22,9 +23,8 @@ const STATUS_TONE: Record<JobListItem['trackerStatus'], Tone> = {
 
 /** One job in "Your jobs": fit badge, title, company and tracker status. */
 export function JobRow({ item, index, onPress }: { item: JobListItem; index: number; onPress: () => void }) {
-  const { colors, dark } = useTheme();
+  const { colors } = useTheme();
   const { t } = useTranslation('jobs');
-  const tone = toneColors(STATUS_TONE[item.trackerStatus], colors, dark);
   const sub = [item.company, item.location].filter(Boolean).join(' · ');
   const added = formatAddedAt(item.addedAt);
   const status = trackerLabel(item.trackerStatus);
@@ -33,7 +33,7 @@ export function JobRow({ item, index, onPress }: { item: JobListItem; index: num
     ? t('row.a11yWithCompany', { title: item.title, company: item.company, fit, status })
     : t('row.a11y', { title: item.title, fit, status });
   return (
-    <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * 45).duration(320)}>
+    <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * motion.stagger).duration(motion.slow)}>
       <Pressable
         onPress={onPress}
         accessibilityRole="button"
@@ -42,7 +42,7 @@ export function JobRow({ item, index, onPress }: { item: JobListItem; index: num
       >
         <FitBadge score={item.fitScore} />
         <View style={styles.body}>
-          <Text variant="label" numberOfLines={2} style={styles.title}>
+          <Text variant="button" numberOfLines={2}>
             {item.title}
           </Text>
           {sub ? (
@@ -51,11 +51,7 @@ export function JobRow({ item, index, onPress }: { item: JobListItem; index: num
             </Text>
           ) : null}
           <View style={styles.meta}>
-            <View style={[styles.status, { backgroundColor: tone.bg }]}>
-              <Text variant="caption" color={tone.fg} style={styles.statusText}>
-                {status}
-              </Text>
-            </View>
+            <Chip label={status} tone={CHIP_TONE[STATUS_TONE[item.trackerStatus]]} />
             {added ? (
               <Text variant="caption" muted>
                 {added}
@@ -63,7 +59,7 @@ export function JobRow({ item, index, onPress }: { item: JobListItem; index: num
             ) : null}
           </View>
         </View>
-        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+        <Ionicons name="chevron-forward" size={iconSize.md} color={colors.textMuted} />
       </Pressable>
     </Animated.View>
   );
@@ -71,9 +67,6 @@ export function JobRow({ item, index, onPress }: { item: JobListItem; index: num
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1 },
-  body: { flex: 1, gap: 3 },
-  title: { fontSize: 16, lineHeight: 21 },
-  meta: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, marginTop: 4 },
-  status: { paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill },
-  statusText: { fontWeight: '700', fontSize: 12 },
+  body: { flex: 1, gap: spacing.xs },
+  meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
 });

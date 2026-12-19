@@ -1,12 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
+import { motion } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 type Props = { score: number; color: string; size?: number; thickness?: number; delay?: number; label?: string };
 
-const DURATION = 900;
+/** Rings at least this wide use the big `metric` number; smaller ones use `metricSmall`. */
+const LARGE_RING = 100;
+/**
+ * The number sits inside a fixed-size circle, so it grows less than body text. The
+ * score is also read out by the panel's spoken summary ("ATS score 79 out of 100, Good").
+ */
+const RING_FONT_SCALE = 1.2;
 
 /** Counts towards `target` from the last shown value with an ease-out curve. */
 function useCountUp(target: number, delay: number, reduceMotion: boolean): number {
@@ -19,7 +27,7 @@ function useCountUp(target: number, delay: number, reduceMotion: boolean): numbe
     const from = last.current;
     const tick = (t: number) => {
       if (!start) start = t;
-      const k = Math.min(1, Math.max(0, (t - start - delay) / DURATION));
+      const k = Math.min(1, Math.max(0, (t - start - delay) / motion.countUp));
       const v = Math.round(from + (target - from) * (1 - (1 - k) ** 3));
       last.current = v;
       setValue(v);
@@ -35,16 +43,18 @@ function useCountUp(target: number, delay: number, reduceMotion: boolean): numbe
  * Score ring adapted from the career FitRing (two clipped halves of bordered
  * circles, no SVG), with a caller-chosen colour and caption, and animation from
  * the previous score rather than from 0 so live edits feel continuous.
+ * Decorative: the caller gives the score a spoken label.
  */
-export function AtsRing({ score, color, size = 120, thickness = 10, delay = 0, label = 'ATS' }: Props) {
+export function AtsRing({ score, color, size = 120, thickness = 10, delay = 0, label }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation('ats');
   const reduceMotion = useReducedMotion();
   const progress = useSharedValue(reduceMotion ? score / 100 : 0);
   const shown = useCountUp(score, delay, reduceMotion);
 
   useEffect(() => {
     const target = Math.min(1, Math.max(0, score / 100));
-    progress.set(reduceMotion ? target : withDelay(delay, withTiming(target, { duration: DURATION, easing: Easing.out(Easing.cubic) })));
+    progress.set(reduceMotion ? target : withDelay(delay, withTiming(target, { duration: motion.countUp, easing: Easing.out(Easing.cubic) })));
   }, [score, delay, reduceMotion, progress]);
 
   const rightStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${-135 + 360 * Math.min(progress.value, 0.5)}deg` }] }));
@@ -66,9 +76,11 @@ export function AtsRing({ score, color, size = 120, thickness = 10, delay = 0, l
         <Animated.View style={[styles.abs, ring, { borderColor: 'transparent', borderBottomColor: color, borderLeftColor: color }, leftStyle]} />
       </Animated.View>
       <View style={[styles.abs, styles.center, { width: size, height: size }]}>
-        <Text style={{ fontSize: size * 0.3, lineHeight: size * 0.36, fontWeight: '800', fontVariant: ['tabular-nums'] }}>{shown}</Text>
-        <Text variant="caption" muted style={{ fontSize: Math.max(9, size * 0.1), lineHeight: Math.max(11, size * 0.13), letterSpacing: 0.8 }}>
-          {label}
+        <Text variant={size >= LARGE_RING ? 'metric' : 'metricSmall'} maxFontSizeMultiplier={RING_FONT_SCALE} style={styles.number}>
+          {shown}
+        </Text>
+        <Text variant="overline" muted maxFontSizeMultiplier={RING_FONT_SCALE}>
+          {label ?? t('panel.ringCaption')}
         </Text>
       </View>
     </View>
@@ -79,4 +91,5 @@ const styles = StyleSheet.create({
   abs: { position: 'absolute', top: 0, left: 0 },
   clip: { overflow: 'hidden' },
   center: { alignItems: 'center', justifyContent: 'center' },
+  number: { fontVariant: ['tabular-nums'] },
 });

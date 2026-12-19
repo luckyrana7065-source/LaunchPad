@@ -3,17 +3,21 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
+import { announce } from '@/components/ui/announce';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorBanner } from '@/components/ui/error-banner';
+import { ErrorState } from '@/components/ui/error-state';
 import { haptic } from '@/components/ui/haptics';
 import { Screen } from '@/components/ui/screen';
+import { Skeleton, SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { FitRing } from '@/features/career/components/fit-ring';
-import { scoreColor } from '@/features/career/components/format';
 import { toFriendlyError } from '@/lib/errors';
-import { radius, spacing } from '@/theme/tokens';
+import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { getMyJob, getPrimaryResumeId, peekJobDetail, rescoreJob, setTrackerStatus } from './api';
 import { CollapsibleText } from './components/collapsible-text';
@@ -22,6 +26,7 @@ import { JobHeader } from './components/job-header';
 import { KnockoutList } from './components/knockout-list';
 import { SectionCard } from './components/section-card';
 import { SkillChipGroup } from './components/skill-chip-group';
+import { fitColor } from './components/tones';
 import { TrackerPicker } from './components/tracker-picker';
 import { friendlyJobError, JobError, readFunctionError } from './errors';
 import { fitVerdict } from './format';
@@ -31,6 +36,30 @@ type LoadState = 'loading' | 'ready' | 'missing' | 'error';
 
 function messageFor(err: unknown): string {
   return err instanceof JobError ? friendlyJobError(err.code).message : toFriendlyError(err).message;
+}
+
+/** Placeholder shaped like the job: logo, title, company, fact chips, then the fit card. */
+function DetailSkeleton() {
+  const { t } = useTranslation('jobs');
+  return (
+    <Skeleton label={t('detail.loadingA11y')}>
+      <SkeletonBlock width={48} height={48} />
+      <SkeletonBlock width="80%" height={28} />
+      <SkeletonBlock width="55%" height={16} />
+      <View style={styles.skelChips}>
+        <SkeletonBlock width={88} height={32} round />
+        <SkeletonBlock width={112} height={32} round />
+        <SkeletonBlock width={72} height={32} round />
+      </View>
+      <Card>
+        <View style={styles.fitTop}>
+          <SkeletonBlock width={168} height={168} round />
+          <SkeletonBlock width="50%" height={20} />
+          <SkeletonText lines={2} />
+        </View>
+      </Card>
+    </Skeleton>
+  );
 }
 
 /** One matched job: header, Job Fit ring and breakdown, skills, description and actions. */
@@ -49,6 +78,7 @@ export function JobDetailScreen() {
   const [savingStatus, setSavingStatus] = useState(false);
   const [tailoring, setTailoring] = useState(false);
   const [askApplied, setAskApplied] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -72,7 +102,13 @@ export function JobDetailScreen() {
     return () => {
       active = false;
     };
-  }, [id]);
+  }, [id, attempt]);
+
+  function retryLoad() {
+    setError(null);
+    setLoad('loading');
+    setAttempt((n) => n + 1);
+  }
 
   async function recheck() {
     if (!detail) return;
@@ -84,6 +120,7 @@ export function JobDetailScreen() {
       setDetail((d) => (d ? { ...d, fit } : d));
       setDelta(before != null && fit ? fit.score - before : null);
       haptic.success();
+      if (fit) announce(t('detail.recheckDone', { score: fit.score }));
     } catch (err) {
       haptic.error();
       setError(friendlyJobError(await readFunctionError(err)).message);
@@ -141,9 +178,7 @@ export function JobDetailScreen() {
       <>
         <Stack.Screen options={{ title: '' }} />
         <Screen>
-          <View style={styles.center} accessibilityLabel={t('detail.loadingA11y')}>
-            <ActivityIndicator color={colors.primary} size="large" />
-          </View>
+          <DetailSkeleton />
         </Screen>
       </>
     );
@@ -154,15 +189,15 @@ export function JobDetailScreen() {
       <>
         <Stack.Screen options={{ title: '' }} />
         <Screen footer={<Button title={t('detail.goToJobs')} onPress={() => router.replace('/(app)/jobs')} />}>
-          <View style={styles.center}>
-            <Ionicons name={load === 'error' ? 'cloud-offline-outline' : 'search-outline'} size={48} color={colors.textMuted} />
-            <Text variant="heading" center>
-              {load === 'error' ? t('detail.loadFailed') : t('detail.missingTitle')}
-            </Text>
-            <Text muted center>
-              {load === 'error' ? (error ?? t('detail.tryAgain')) : t('detail.missingBody')}
-            </Text>
-          </View>
+          {load === 'error' ? (
+            <ErrorState title={t('detail.loadFailed')} message={error ?? t('detail.tryAgain')} onRetry={retryLoad} />
+          ) : (
+            <EmptyState
+              art={<Ionicons name="search-outline" size={iconSize.xl} color={colors.primary} />}
+              title={t('detail.missingTitle')}
+              body={t('detail.missingBody')}
+            />
+          )}
         </Screen>
       </>
     );
@@ -177,14 +212,18 @@ export function JobDetailScreen() {
       <Screen
         footer={
           job.apply_url ? (
-            <Button title={t('detail.apply')} onPress={apply} icon={<Ionicons name="open-outline" size={18} color={colors.primaryText} />} testID="job-apply" />
+            <Button title={t('detail.apply')} onPress={apply} icon={<Ionicons name="open-outline" size={iconSize.md} color={colors.primaryText} />} testID="job-apply" />
           ) : null
         }
       >
         {fresh ? (
-          <Animated.View entering={FadeInDown.duration(350)} style={[styles.savedNote, { backgroundColor: colors.primarySoft }]}>
-            <Ionicons name="bookmark" size={16} color={colors.primary} />
-            <Text variant="caption" color={colors.primary} style={styles.bold}>
+          <Animated.View
+            entering={FadeInDown.duration(motion.slow)}
+            style={[styles.savedNote, { backgroundColor: colors.primarySoft }]}
+            accessibilityLiveRegion="polite"
+          >
+            <Ionicons name="bookmark" size={iconSize.sm} color={colors.primary} />
+            <Text variant="label" color={colors.primary}>
               {t('detail.savedNote')}
             </Text>
           </Animated.View>
@@ -197,24 +236,24 @@ export function JobDetailScreen() {
           <SectionCard index={1}>
             <View style={styles.fitTop} accessible accessibilityLabel={t('detail.fitA11y', { score: fit.score, title: verdict?.title ?? '', body: verdict?.body ?? '' })}>
               <FitRing key={fit.score} score={fit.score} size={168} thickness={13} delay={200} />
-              <Animated.View entering={FadeIn.delay(700)} style={styles.verdict}>
-                <Text variant="heading" center color={scoreColor(fit.score, colors)}>
+              <Animated.View entering={FadeIn.delay(motion.countUp).duration(motion.base)} style={styles.verdict}>
+                <Text variant="heading" center color={fitColor(fit.score, colors)}>
                   {verdict?.title}
                 </Text>
                 <Text muted center>
                   {verdict?.body}
                 </Text>
-                {delta != null && delta !== 0 ? (
-                  <Animated.View entering={ZoomIn.springify()} style={[styles.delta, { backgroundColor: delta > 0 ? colors.success : colors.surfaceAlt }]}>
-                    <Text variant="caption" color={delta > 0 ? colors.primaryText : colors.text} style={styles.bold}>
-                      {t('detail.delta', { delta: delta > 0 ? `+${delta}` : `${delta}` })}
+                {delta != null ? (
+                  <Animated.View key={`${fit.score}`} entering={ZoomIn.springify()} style={[styles.delta, { backgroundColor: delta > 0 ? colors.successSoft : colors.surfaceAlt }]}>
+                    <Text variant="label" color={delta > 0 ? colors.success : colors.text}>
+                      {delta === 0 ? t('detail.deltaNone') : t('detail.delta', { delta: delta > 0 ? `+${delta}` : `${delta}` })}
                     </Text>
                   </Animated.View>
                 ) : null}
               </Animated.View>
             </View>
             <KnockoutList knockouts={fit.knockouts} />
-            <Button title={t('detail.recheck')} variant="secondary" onPress={recheck} loading={rescoring} icon={<Ionicons name="refresh" size={16} color={colors.text} />} />
+            <Button title={t('detail.recheck')} variant="secondary" onPress={recheck} loading={rescoring} icon={<Ionicons name="refresh" size={iconSize.sm} color={colors.text} />} />
           </SectionCard>
         ) : (
           <SectionCard index={1} title={t('detail.noFitTitle')} subtitle={t('detail.noFitSubtitle')}>
@@ -224,8 +263,14 @@ export function JobDetailScreen() {
         )}
 
         {askApplied ? (
-          <Animated.View entering={FadeInDown.springify().damping(18)} style={[styles.ask, { backgroundColor: colors.surface, borderColor: colors.primary }]}>
-            <Text variant="label">{t('detail.askApplied')}</Text>
+          <Animated.View
+            entering={FadeInDown.springify().damping(motion.spring.damping)}
+            style={[styles.ask, { backgroundColor: colors.surface, borderColor: colors.primary }]}
+            accessibilityLiveRegion="polite"
+          >
+            <Text variant="label" accessibilityRole="header">
+              {t('detail.askApplied')}
+            </Text>
             <View style={styles.askRow}>
               <View style={styles.flex}>
                 <Button title={t('detail.markApplied')} onPress={() => changeStatus('applied')} />
@@ -266,7 +311,7 @@ export function JobDetailScreen() {
             variant="secondary"
             onPress={tailor}
             loading={tailoring}
-            icon={<Ionicons name="color-wand-outline" size={18} color={colors.text} />}
+            icon={<Ionicons name="color-wand-outline" size={iconSize.md} color={colors.text} />}
           />
         </SectionCard>
 
@@ -291,12 +336,11 @@ export function JobDetailScreen() {
 }
 
 const styles = StyleSheet.create({
-  center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.md, paddingVertical: spacing.xxxl },
-  savedNote: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, alignSelf: 'flex-start', paddingHorizontal: spacing.md, paddingVertical: 6, borderRadius: radius.pill },
-  bold: { fontWeight: '700' },
+  savedNote: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, alignSelf: 'flex-start', paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill },
   fitTop: { alignItems: 'center', gap: spacing.lg },
   verdict: { alignItems: 'center', gap: spacing.xs },
-  delta: { marginTop: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: 4, borderRadius: radius.pill },
+  delta: { marginTop: spacing.sm, paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill },
+  skelChips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   ask: { borderWidth: 1.5, borderRadius: radius.lg, padding: spacing.lg, gap: spacing.md },
   askRow: { flexDirection: 'row', gap: spacing.md },
   flex: { flex: 1 },
