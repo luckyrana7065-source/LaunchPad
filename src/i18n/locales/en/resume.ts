@@ -204,7 +204,7 @@ const resume = {
     save: {
       retry: 'Retry',
       retryA11y: 'Not saved. Tap to retry',
-      saved: 'Saved ✓',
+      saved: 'Saved',
       savingA11y: 'Saving',
       savedA11y: 'All changes saved',
     },
