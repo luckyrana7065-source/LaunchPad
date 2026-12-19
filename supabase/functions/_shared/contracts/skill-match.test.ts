@@ -1,6 +1,14 @@
 // Jest test (server project). The reference lets `deno check` type the globals too.
 /// <reference types="npm:@types/jest@30" />
-import { aliasCollisions, canonicalSkillKey, catalogSkillName, createSkillMatcher, normalizeWords, uniqueSkills } from './skill-match.ts';
+import {
+  aliasCollisions,
+  canonicalSkillKey,
+  catalogSkillName,
+  createSkillMatcher,
+  normalizeWords,
+  skillAlternatives,
+  uniqueSkills,
+} from './skill-match.ts';
 
 describe('skill matching', () => {
   it('has no alias claimed by two different skills', () => {
@@ -80,5 +88,28 @@ describe('skill matching', () => {
 
   it('de-duplicates by meaning, keeping the first spelling', () => {
     expect(uniqueSkills(['JS', 'JavaScript', ' js ', 'Excel', 'MS Excel', 'excel'])).toEqual(['JS', 'Excel']);
+  });
+});
+
+describe('skill choices in a job post', () => {
+  it('splits "or" and long slash choices, but not short slash terms', () => {
+    expect(skillAlternatives('Power BI or Tableau')).toEqual(['Power BI', 'Tableau']);
+    expect(skillAlternatives('VLOOKUP/XLOOKUP')).toEqual(['VLOOKUP', 'XLOOKUP']);
+    for (const t of ['A/B Testing', 'CI/CD', 'UI/UX', 'SQL', 'Oracle']) expect(skillAlternatives(t)).toEqual([]);
+  });
+
+  it('counts a choice as met when the candidate has any one option', () => {
+    const m = createSkillMatcher(['MS Excel (Pivot Tables, VLOOKUP)', 'Power BI'], 'Built a Power BI dashboard.');
+    expect(m.has('Power BI or Tableau')).toBe(true);
+    expect(m.has('VLOOKUP/XLOOKUP')).toBe(true);
+    expect(m.has('Tableau or Looker')).toBe(false);
+    expect(m.has('A/B Testing')).toBe(false);
+  });
+
+  it('reads the parts of a listed skill like "MS Excel (Pivot Tables, VLOOKUP)"', () => {
+    const m = createSkillMatcher(['MS Excel (Pivot Tables, VLOOKUP)'], '');
+    expect(m.has('Pivot Tables')).toBe(true);
+    expect(m.has('VLOOKUP')).toBe(true);
+    expect(m.has('Microsoft Excel')).toBe(true);
   });
 });

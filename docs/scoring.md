@@ -231,6 +231,8 @@ Used by both scores, so they always agree on what “has this skill” means.
 5. **Filler words:** if a term isn’t a known skill, words like “knowledge of”, “proficiency in”, “strong”, “skills”, “programming” are dropped and it is looked up again. “Proficiency in MS Excel” matches Excel.
 6. **Implied skills:** a short list where one skill clearly includes another, e.g. Advanced Excel, Pivot Tables, VBA or Power Query → Excel; PostgreSQL, MySQL, BigQuery → SQL; Pandas, NumPy, Django → Python; Next.js → React; MERN → MongoDB, Express, React, Node.
 7. **Found in text:** a skill also counts if it, or one of its aliases, appears as a whole phrase in the résumé text (“Java” does not match “JavaScript” or “Javanese”). Skills that are also everyday words (Go, R, C, Swift, Rust, Express, Rest, Spring, Notion, Slack, Word…) are never matched from free text; they only match when listed as skills.
+8. **Choices in a job post:** “Power BI or Tableau” and “VLOOKUP/XLOOKUP” are met by any one option. A slash only splits when every side has 3+ characters, so “A/B Testing”, “CI/CD” and “UI/UX” stay whole. (“HTML/CSS” is read as a choice too: a little lenient, accepted.) The extractor is told to keep such choices as one skill.
+9. **Bracketed parts:** a listed skill like “MS Excel (Pivot Tables, VLOOKUP)” counts as each of its parts as well as the whole.
 
 ## Years of experience
 

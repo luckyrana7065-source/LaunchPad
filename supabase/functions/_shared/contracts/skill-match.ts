@@ -164,6 +164,19 @@ function surfaceForms(term: string): string[] {
   return idx === undefined ? [term] : [term, ...ENTRIES[idx].forms];
 }
 
+/**
+ * The alternatives in a job skill written as a choice: "Power BI or Tableau",
+ * "VLOOKUP/XLOOKUP". A slash splits only when every side has 3+ characters, so
+ * "A/B Testing", "CI/CD" and "UI/UX" stay whole. Returns [] when it is not a choice.
+ */
+export function skillAlternatives(term: string): string[] {
+  const byOr = term.split(/\s+or\s+/i).map((t) => t.trim()).filter(Boolean);
+  if (byOr.length > 1) return byOr;
+  const bySlash = term.split(/\s*\/\s*/).map((t) => t.trim());
+  if (bySlash.length > 1 && bySlash.every((t) => t.length >= 3)) return bySlash;
+  return [];
+}
+
 export type SkillMatcher = {
   /** True when the candidate has this skill (listed, implied, or named in the text). */
   has: (term: string) => boolean;
@@ -175,20 +188,25 @@ export type SkillMatcher = {
  */
 export function createSkillMatcher(skills: readonly string[], text: string): SkillMatcher {
   const keys = new Set<string>();
-  for (const s of skills) {
+  // "MS Excel (Pivot Tables, VLOOKUP)" lists three skills: the whole entry and each part.
+  const parts = skills.flatMap((s) => {
+    const split = s.split(/[(),;]/).map((p) => p.trim()).filter(Boolean);
+    return split.length > 1 ? [s, ...split] : [s];
+  });
+  for (const s of parts) {
     if (!s.trim()) continue;
     keys.add(canonicalSkillKey(s));
     const idx = entryIndex(s);
     if (idx !== undefined) for (const imp of IMPLIED.get(idx) ?? []) keys.add(`#${imp}`);
   }
   const index = indexText(text);
-  return {
-    has: (term) => {
-      if (!term.trim()) return false;
-      if (keys.has(canonicalSkillKey(term))) return true;
-      return surfaceForms(term).some((f) => textHasTerm(index, f));
-    },
+  const hasOne = (term: string) => {
+    if (!term.trim()) return false;
+    if (keys.has(canonicalSkillKey(term))) return true;
+    return surfaceForms(term).some((f) => textHasTerm(index, f));
   };
+  // A choice ("Power BI or Tableau") is met by any one of its alternatives.
+  return { has: (term) => hasOne(term) || skillAlternatives(term).some(hasOne) };
 }
 
 export type CatalogHit = { name: string; kind: SkillKind; count: number; first: number };
