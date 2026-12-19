@@ -227,6 +227,8 @@ const onboarding = {
     addCustomA11y: 'Add {{name}} as a new skill',
     alreadyPicked: 'Already in your list.',
     noMatches: 'No matches. Check the spelling or try a shorter word.',
+    noMatchesTitle: 'No matching skills',
+    clearSearch: 'Clear search',
     loading: 'Loading skills',
     errors: {
       empty: 'Type a skill name first.',

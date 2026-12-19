@@ -32,9 +32,7 @@ export function ToggleRow({ label, description, value, onChange, testID }: Props
       style={[styles.row, { backgroundColor: colors.surface, borderColor: colors.border }]}
     >
       <View style={styles.texts}>
-        <Text variant="label" style={styles.label}>
-          {label}
-        </Text>
+        <Text variant="button">{label}</Text>
         {description ? (
           <Text variant="caption" muted>
             {description}
@@ -64,6 +62,5 @@ const styles = StyleSheet.create({
     borderRadius: radius.lg,
     borderWidth: 1.5,
   },
-  texts: { flex: 1, gap: 2 },
-  label: { fontSize: 16, lineHeight: 22 },
+  texts: { flex: 1 },
 });

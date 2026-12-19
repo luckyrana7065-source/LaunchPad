@@ -1,22 +1,14 @@
-import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import Animated, {
-  FadeIn,
-  FadeInDown,
-  FadeOut,
-  LinearTransition,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withRepeat,
-  withTiming,
-  ZoomIn,
-} from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, ZoomIn } from 'react-native-reanimated';
+import { EmptyState } from '@/components/ui/empty-state';
+import { ErrorBanner } from '@/components/ui/error-banner';
 import { haptic } from '@/components/ui/haptics';
+import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { radius, spacing } from '@/theme/tokens';
+import { minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { useSkillCatalog } from './catalog';
 import { cleanSkillName, validateCustomSkill } from './custom-skill';
@@ -34,6 +26,11 @@ export type SkillPickerProps = {
 
 const RESULT_LIMIT = 8;
 const SUGGESTION_LIMIT = 12;
+/** Skill chip height; hitSlop brings the touch area to minTouch. */
+const CHIP_HEIGHT = 40;
+const CHIP_SLOP = (minTouch - CHIP_HEIGHT) / 2;
+/** Result row height. */
+const ROW_HEIGHT = 52;
 
 /**
  * Searchable skill chips backed by public.skills (name + aliases), with
@@ -65,7 +62,7 @@ export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillP
   const customAlreadyPicked = custom?.ok === true && selected.has(custom.slug);
   const showAddRow = !!trimmed && !hasExact && custom?.ok === true && !customAlreadyPicked;
   const fieldError = custom && !custom.ok && trimmed ? custom.error : null;
-
+  const noMatches = !!trimmed && !showAddRow && !customAlreadyPicked && !suggestion && results.length === 0 && catalog.status !== 'loading';
 
   function add(skill: PickedSkill) {
     if (selected.has(skill.slug)) {
@@ -126,7 +123,7 @@ export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillP
   return (
     <View style={styles.wrap}>
       {value.length > 0 ? (
-        <Animated.View layout={LinearTransition.springify().damping(18)} style={styles.chips}>
+        <Animated.View layout={LinearTransition.springify().damping(motion.spring.damping)} style={styles.chips}>
           {value.map((s) => (
             <SelectedChip key={s.slug} skill={s} onRemove={() => remove(s.slug)} />
           ))}
@@ -157,32 +154,20 @@ export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillP
       />
 
       {notice ? (
-        <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(100)}>
-          <Text variant="caption" color={colors.accent} accessibilityLiveRegion="polite">
+        <Animated.View entering={FadeIn.duration(motion.fast)} exiting={FadeOut.duration(motion.fast)}>
+          {/* Needs attention, not an error: already in the list, or at the limit. */}
+          <Text variant="caption" color={colors.warning} accessibilityLiveRegion="polite">
             {notice}
           </Text>
         </Animated.View>
       ) : null}
 
       {catalog.status === 'error' ? (
-        <View style={[styles.offline, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]} accessibilityRole="alert">
-          <View style={styles.flex}>
-            <Text variant="label">{catalog.error}</Text>
-            <Text variant="caption" muted>
-              {t('skills.offlineHint')}
-            </Text>
-          </View>
-          <Pressable
-            onPress={catalog.retry}
-            accessibilityRole="button"
-            accessibilityLabel={t('skills.retryA11y')}
-            hitSlop={8}
-            style={({ pressed }) => [styles.retry, { borderColor: colors.primary, opacity: pressed ? 0.6 : 1 }]}
-          >
-            <Text variant="label" color={colors.primary}>
-              {t('skills.retry')}
-            </Text>
-          </Pressable>
+        <View style={styles.section} testID="skill-error">
+          <ErrorBanner message={catalog.error} onRetry={catalog.retry} />
+          <Text variant="caption" muted>
+            {t('skills.offlineHint')}
+          </Text>
         </View>
       ) : null}
 
@@ -190,8 +175,8 @@ export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillP
         catalog.status === 'loading' ? (
           <SkeletonChips />
         ) : suggestions.length > 0 ? (
-          <Animated.View entering={FadeIn.duration(200)} style={styles.section}>
-            <Text variant="label" muted>
+          <Animated.View entering={FadeIn.duration(motion.base)} style={styles.section}>
+            <Text variant="label" muted accessibilityRole="header">
               {suggestFamily ? t('skills.suggested') : t('skills.popular')}
             </Text>
             <View style={styles.chips}>
@@ -201,6 +186,19 @@ export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillP
             </View>
           </Animated.View>
         ) : null
+      ) : noMatches ? (
+        <View accessibilityLiveRegion="polite" testID="skill-no-matches">
+          <EmptyState
+            art={'🔍'}
+            title={t('skills.noMatchesTitle')}
+            body={t('skills.noMatches')}
+            actionLabel={t('skills.clearSearch')}
+            onAction={() => {
+              setQuery('');
+              inputRef.current?.focus();
+            }}
+          />
+        </View>
       ) : (
         <View style={[styles.list, { borderColor: colors.border, backgroundColor: colors.surface }]} accessibilityLabel={t('skills.resultsA11y')}>
           {suggestion ? (
@@ -220,7 +218,7 @@ export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillP
                   t={t}
                   i18nKey="skills.didYouMean"
                   values={{ name: suggestion.name }}
-                  components={{ name: <Text variant="label" color={colors.primary} style={styles.big} /> }}
+                  components={{ name: <Text variant="button" color={colors.primary} /> }}
                 />
               </Text>
               {selected.has(suggestion.slug) ? (
@@ -276,11 +274,6 @@ export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillP
             </View>
           ) : null}
 
-          {!showAddRow && !customAlreadyPicked && !suggestion && results.length === 0 && catalog.status !== 'loading' ? (
-            <View style={styles.row}>
-              <Text muted>{t('skills.noMatches')}</Text>
-            </View>
-          ) : null}
         </View>
       )}
     </View>
@@ -292,23 +285,25 @@ function SelectedChip({ skill, onRemove }: { skill: PickedSkill; onRemove: () =>
   const { t } = useTranslation('onboarding');
   return (
     <Animated.View
-      entering={ZoomIn.springify().damping(14).stiffness(220)}
-      exiting={FadeOut.duration(140)}
-      layout={LinearTransition.springify().damping(18)}
+      entering={ZoomIn.springify().damping(motion.spring.damping).stiffness(motion.spring.stiffness)}
+      exiting={FadeOut.duration(motion.fast)}
+      layout={LinearTransition.springify().damping(motion.spring.damping)}
     >
       <Pressable
         onPress={onRemove}
         accessibilityRole="button"
         accessibilityLabel={t('skills.removeA11y', { name: skill.name })}
-        hitSlop={4}
+        hitSlop={CHIP_SLOP}
         style={({ pressed }) => [styles.chip, { backgroundColor: colors.primary, opacity: pressed ? 0.75 : 1 }]}
       >
         <Text variant="label" color={colors.primaryText} numberOfLines={1} style={styles.chipText}>
           {skill.name}
         </Text>
-        <Text variant="label" color={colors.primaryText} importantForAccessibility="no">
-          {'✕'}
-        </Text>
+        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <Text variant="label" color={colors.primaryText}>
+            {'✕'}
+          </Text>
+        </View>
       </Pressable>
     </Animated.View>
   );
@@ -324,6 +319,7 @@ function SuggestionChip({ skill, onPress, disabled }: { skill: SkillEntry; onPre
       accessibilityRole="button"
       accessibilityLabel={t('skills.addA11y', { name: skill.name })}
       accessibilityState={{ disabled }}
+      hitSlop={CHIP_SLOP}
       style={({ pressed }) => [
         styles.chip,
         {
@@ -334,9 +330,11 @@ function SuggestionChip({ skill, onPress, disabled }: { skill: SkillEntry; onPre
         },
       ]}
     >
-      <Text variant="label" color={colors.primary} importantForAccessibility="no">
-        {'+'}
-      </Text>
+      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+        <Text variant="label" color={colors.primary}>
+          {'+'}
+        </Text>
+      </View>
       <Text variant="label" numberOfLines={1} style={styles.chipText}>
         {skill.name}
       </Text>
@@ -361,7 +359,7 @@ function ResultRow({
 }) {
   const { colors } = useTheme();
   return (
-    <Animated.View entering={FadeInDown.duration(160)}>
+    <Animated.View entering={FadeInDown.duration(motion.fast)}>
       <Pressable
         testID={testID}
         onPress={onPress}
@@ -380,44 +378,33 @@ function ResultRow({
   );
 }
 
-function usePulse() {
-  const reduceMotion = useReducedMotion();
-  const opacity = useSharedValue(0.55);
-  useEffect(() => {
-    if (!reduceMotion) opacity.set(withRepeat(withTiming(1, { duration: 700 }), -1, true));
-  }, [opacity, reduceMotion]);
-  return useAnimatedStyle(() => ({ opacity: opacity.value }));
-}
-
 const SKELETON_WIDTHS = [72, 96, 64, 110, 84, 70, 124, 90];
 
+/** Shaped like the suggestion chips while the catalog loads. */
 function SkeletonChips() {
-  const { colors } = useTheme();
   const { t } = useTranslation('onboarding');
-  const pulse = usePulse();
   return (
-    <Animated.View
-      style={[styles.chips, pulse]}
-      accessible
-      accessibilityLabel={t('skills.loading')}
-      accessibilityRole="progressbar"
-      testID="skill-skeleton"
-    >
-      {SKELETON_WIDTHS.map((w, i) => (
-        <View key={i} style={[styles.skeletonChip, { width: w, backgroundColor: colors.surfaceAlt }]} />
-      ))}
-    </Animated.View>
+    <Skeleton label={t('skills.loading')} testID="skill-skeleton">
+      <View style={styles.chips}>
+        {SKELETON_WIDTHS.map((w, i) => (
+          <SkeletonBlock key={i} width={w} height={CHIP_HEIGHT} round />
+        ))}
+      </View>
+    </Skeleton>
   );
 }
 
+/** One result row while the catalog loads. */
 function SkeletonRow() {
-  const { colors } = useTheme();
   const { t } = useTranslation('onboarding');
-  const pulse = usePulse();
   return (
-    <Animated.View style={[styles.row, pulse]} accessible accessibilityLabel={t('skills.loading')} accessibilityRole="progressbar">
-      <View style={[styles.skeletonLine, { backgroundColor: colors.surfaceAlt }]} />
-    </Animated.View>
+    <View style={styles.row}>
+      <View style={styles.flex}>
+        <Skeleton label={t('skills.loading')}>
+          <SkeletonBlock width="60%" height={spacing.lg} />
+        </Skeleton>
+      </View>
+    </View>
   );
 }
 
@@ -429,9 +416,9 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.xs + 2,
-    minHeight: 40,
-    paddingHorizontal: spacing.md + 2,
+    gap: spacing.sm,
+    minHeight: CHIP_HEIGHT,
+    paddingHorizontal: spacing.md,
     paddingVertical: spacing.xs,
     borderRadius: radius.pill,
     maxWidth: 280,
@@ -442,14 +429,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    minHeight: 52,
+    minHeight: ROW_HEIGHT,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.sm,
   },
-  big: { fontSize: 16 },
   trailing: { marginLeft: 'auto' },
-  offline: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, borderRadius: radius.md, borderWidth: 1 },
-  retry: { borderWidth: 1.5, borderRadius: radius.pill, paddingHorizontal: spacing.lg, minHeight: 40, justifyContent: 'center' },
-  skeletonChip: { height: 40, borderRadius: radius.pill },
-  skeletonLine: { height: 16, width: '60%', borderRadius: radius.sm },
 });

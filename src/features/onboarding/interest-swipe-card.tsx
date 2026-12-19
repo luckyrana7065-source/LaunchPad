@@ -13,7 +13,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { Text } from '@/components/ui/text';
-import { radius, spacing } from '@/theme/tokens';
+import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { decideSwipe, SWIPE_DISTANCE_RATIO } from './interest-deck-logic';
 import type { InterestCard, SwipeValue } from './types';
@@ -23,11 +23,14 @@ export type SwipeCardHandle = { fling: (value: SwipeValue) => void };
 /** Each card behind the top one sits this much lower and smaller. */
 const PEEK_OFFSET = 12;
 const PEEK_SCALE = 0.05;
-const FLY_MS = 240;
-const FADE_MS = 140;
+const FLY_MS = motion.slow;
+const FADE_MS = motion.fast;
 const MAX_ROTATION_DEG = 12;
-const SNAP_SPRING = { damping: 16, stiffness: 200, mass: 0.8 };
-const RETURN_SPRING = { damping: 18, stiffness: 160 };
+/** Snap back after a short drag, and glide back on Undo. */
+const SNAP_SPRING = motion.spring;
+const RETURN_SPRING = motion.spring;
+/** Diameter of the activity's emoji bubble. */
+const ART = 112;
 
 type Props = {
   ref?: Ref<SwipeCardHandle>;
@@ -68,7 +71,7 @@ export function SwipeCard({ ref, card, position, width, reduceMotion, returningF
 
   // Move up the stack when the card in front leaves.
   useEffect(() => {
-    const duration = reduceMotion ? 0 : 200;
+    const duration = reduceMotion ? 0 : motion.base;
     stackY.set(withTiming(position * PEEK_OFFSET, { duration }));
     stackScale.set(withTiming(1 - position * PEEK_SCALE, { duration }));
   }, [position, reduceMotion, stackY, stackScale]);
@@ -147,9 +150,10 @@ export function SwipeCard({ ref, card, position, width, reduceMotion, returningF
     opacity: -ty.value > Math.abs(tx.value) ? interpolate(-ty.value, [12, threshold * 0.85], [0, 1], Extrapolation.CLAMP) : 0,
   }));
 
-  const like = '#16A34A';
-  const nope = '#E11D48';
-  const love = '#DB2777';
+  // Stamps are text on the card's surface: AA text colours, not fills.
+  const like = colors.success;
+  const nope = colors.danger;
+  const love = colors.accentText;
 
   const body = (
     <Animated.View
@@ -159,6 +163,7 @@ export function SwipeCard({ ref, card, position, width, reduceMotion, returningF
         {
           backgroundColor: colors.surface,
           borderColor: colors.border,
+          shadowColor: colors.text,
           shadowOpacity: dark ? 0 : isTop ? 0.12 : 0.06,
           zIndex: 10 - position,
         },
@@ -182,10 +187,12 @@ export function SwipeCard({ ref, card, position, width, reduceMotion, returningF
       testID={isTop ? 'interest-card-top' : undefined}
     >
       <View style={styles.content}>
-        <Text style={styles.emoji} maxFontSizeMultiplier={1.3} importantForAccessibility="no">
-          {card.emoji}
-        </Text>
-        <Text variant="heading" center style={styles.activity}>
+        <View style={[styles.art, { backgroundColor: colors.primarySoft }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          <Text variant="metric" maxFontSizeMultiplier={1.3}>
+            {card.emoji}
+          </Text>
+        </View>
+        <Text variant="heading" center>
           {t(`interests.cards.${card.id}`)}
         </Text>
       </View>
@@ -219,7 +226,7 @@ function Stamp({ text, color, style, rotate }: { text: string; color: string; st
       importantForAccessibility="no-hide-descendants"
       style={[styles.stamp, { borderColor: color, transform: [{ rotate }] }, style]}
     >
-      <Text variant="heading" color={color} style={styles.stampText} maxFontSizeMultiplier={1.2}>
+      <Text variant="title" color={color} style={styles.stampText} maxFontSizeMultiplier={1.2}>
         {text}
       </Text>
     </Animated.View>
@@ -233,7 +240,6 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     paddingTop: spacing.xxxl,
     gap: spacing.lg,
-    shadowColor: '#0F172A',
     shadowRadius: 18,
     shadowOffset: { width: 0, height: 8 },
     elevation: 4,
@@ -244,10 +250,9 @@ const styles = StyleSheet.create({
   // Same box as the top card (the deck's stack padding is xs top, xl bottom).
   behind: { position: 'absolute', left: 0, right: 0, top: spacing.xs, bottom: spacing.xl, overflow: 'hidden' },
   content: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
-  emoji: { fontSize: 72, lineHeight: 88 },
-  activity: { fontSize: 22, lineHeight: 30 },
-  stamp: { position: 'absolute', borderWidth: 3, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: 2 },
-  stampText: { fontSize: 26, lineHeight: 34, fontWeight: '900', letterSpacing: 2 },
+  art: { width: ART, height: ART, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  stamp: { position: 'absolute', borderWidth: 3, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
+  stampText: { letterSpacing: 2 },
   stampLeft: { top: spacing.xl, left: spacing.xl },
   stampRight: { top: spacing.xl, right: spacing.xl },
   stampBottom: { bottom: spacing.xxxl + spacing.lg, alignSelf: 'center' },

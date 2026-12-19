@@ -57,6 +57,7 @@ const career = {
   },
   ring: {
     fit: 'FIT',
+    a11y: '{{score}} percent fit',
   },
   salary: {
     upTo: 'Up to ₹{{max}} LPA',

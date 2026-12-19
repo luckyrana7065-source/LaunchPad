@@ -39,9 +39,13 @@ export function familyLabel(family: string): string {
   return isFamily(family) ? i18n.t(`career:families.${family}`) : humanizeSlug(family);
 }
 
-/** Green for strong fits, brand for good, orange for stretch paths. */
+/**
+ * Green for strong fits, brand for good, orange for stretch paths. Safe as text and as a
+ * fill: every band is an AA text colour (accentText, not the accent fill). Same bands as
+ * the jobs fitColor.
+ */
 export function scoreColor(score: number, colors: ColorTokens): string {
   if (score >= 75) return colors.success;
   if (score >= 55) return colors.primary;
-  return colors.accent;
+  return colors.accentText;
 }
