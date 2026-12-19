@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
@@ -20,6 +21,7 @@ const MAX_WRONG_TRIES = 5;
 export function OtpVerify({ mode, phone }: { mode: 'signin' | 'link'; phone: string }) {
   const { colors } = useTheme();
   const { refreshProfile } = useAuth();
+  const { t } = useTranslation('auth');
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -28,8 +30,8 @@ export function OtpVerify({ mode, phone }: { mode: 'signin' | 'link'; phone: str
   const [wait, setWait] = useState(() => secondsUntilResend(getSendLog(phone)));
 
   useEffect(() => {
-    const t = setInterval(() => setWait(secondsUntilResend(getSendLog(phone))), 1000);
-    return () => clearInterval(t);
+    const timer = setInterval(() => setWait(secondsUntilResend(getSendLog(phone))), 1000);
+    return () => clearInterval(timer);
   }, [phone]);
 
   const locked = wrongTries >= MAX_WRONG_TRIES;
@@ -48,7 +50,7 @@ export function OtpVerify({ mode, phone }: { mode: 'signin' | 'link'; phone: str
       setCode('');
       const tries = wrongTries + 1;
       setWrongTries(tries);
-      setError(tries >= MAX_WRONG_TRIES ? 'Too many wrong codes. Request a new code to try again.' : toFriendlyError(e).message);
+      setError(tries >= MAX_WRONG_TRIES ? t('otp.tooManyWrong') : toFriendlyError(e).message);
     } finally {
       setLoading(false);
     }
@@ -68,15 +70,14 @@ export function OtpVerify({ mode, phone }: { mode: 'signin' | 'link'; phone: str
     }
   }
 
-
   return (
-    <Screen footer={<Button title="Verify" onPress={() => verify()} loading={loading} disabled={code.length !== 6 || locked} testID="verify" />}>
+    <Screen footer={<Button title={t('otp.verify')} onPress={() => verify()} loading={loading} disabled={code.length !== 6 || locked} testID="verify" />}>
       <Animated.View entering={FadeInDown.duration(400)} style={{ gap: 8 }}>
-        <Text variant="title">Enter the code</Text>
+        <Text variant="title">{t('otp.title')}</Text>
         <Text muted>
-          We sent a 6-digit code to <Text variant="label">{phone}</Text>.{' '}
+          <Trans t={t} i18nKey="otp.sentTo" values={{ phone }} components={{ bold: <Text variant="label" /> }} />{' '}
           <Text variant="label" color={colors.primary} onPress={() => router.back()} accessibilityRole="link">
-            Change number
+            {t('otp.changeNumber')}
           </Text>
         </Text>
       </Animated.View>
@@ -92,10 +93,10 @@ export function OtpVerify({ mode, phone }: { mode: 'signin' | 'link'; phone: str
       />
       <View style={{ alignItems: 'center' }}>
         {wait > 0 ? (
-          <Text muted>Resend code in {formatCountdown(wait)}</Text>
+          <Text muted>{t('otp.resendIn', { time: formatCountdown(wait) })}</Text>
         ) : (
           <Pressable onPress={resend} accessibilityRole="button" hitSlop={12}>
-            <Text variant="label" color={colors.primary}>Resend code</Text>
+            <Text variant="label" color={colors.primary}>{t('otp.resend')}</Text>
           </Pressable>
         )}
       </View>

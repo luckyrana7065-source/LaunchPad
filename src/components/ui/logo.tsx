@@ -1,5 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { palette } from '@/theme/tokens';
@@ -7,6 +8,7 @@ import { Text } from './text';
 
 /** Gradient app mark with a gentle floating animation (respects Reduce Motion). */
 export function Logo({ size = 72 }: { size?: number }) {
+  const { t } = useTranslation();
   const y = useSharedValue(0);
   useEffect(() => {
     y.set(
@@ -22,7 +24,7 @@ export function Logo({ size = 72 }: { size?: number }) {
   const float = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
 
   return (
-    <Animated.View style={float} accessibilityLabel="LaunchPad logo">
+    <Animated.View style={float} accessibilityLabel={t('logoLabel')}>
       <LinearGradient
         colors={[palette.indigo600, palette.indigo500, palette.orange500]}
         start={{ x: 0, y: 0 }}
@@ -30,7 +32,7 @@ export function Logo({ size = 72 }: { size?: number }) {
         style={[styles.mark, { width: size, height: size, borderRadius: size * 0.3 }]}
       >
         <Text style={{ fontSize: size * 0.48, lineHeight: size * 0.6, fontWeight: '900' }} color={palette.white}>
-          ↗
+          {'↗'}
         </Text>
         <View style={[styles.dot, { width: size * 0.16, height: size * 0.16, borderRadius: size }]} />
       </LinearGradient>

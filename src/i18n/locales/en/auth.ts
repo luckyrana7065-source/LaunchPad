@@ -1,4 +1,66 @@
 /** English strings for the "auth" namespace. English is the source of truth: add keys here first. */
-const auth = {} as const;
+const auth = {
+  welcome: {
+    headline: 'Land your dream job, faster.',
+    subtitle: 'Your personal AI career coach, from first résumé to final interview.',
+    pills: {
+      careerPath: '🎯 Career path finder',
+      resumes: '📄 85+ ATS résumés',
+      interviews: '🎤 AI mock interviews',
+      sprints: '⚡ Daily skill sprints',
+    },
+    continuePhone: 'Continue with mobile number',
+    continueGoogle: 'Continue with Google',
+    continueApple: 'Continue with Apple',
+    continueEmail: 'Continue with email',
+    or: 'or',
+    legal: 'By continuing you confirm you’re 16 or older and agree to our Terms and Privacy Policy.',
+  },
+  phone: {
+    titleSignin: 'What’s your mobile number?',
+    titleLink: 'Add your mobile number',
+    subtitleSignin: 'We’ll text you a 6-digit code to sign in. No password needed.',
+    subtitleLink: 'We use it to keep your account secure and send interview reminders. We’ll text you a code.',
+    label: 'Mobile number',
+    sendCode: 'Send code',
+    smsRates: 'Standard SMS rates may apply.',
+  },
+  country: {
+    triggerLabel: 'Country code {{country}} plus {{dial}}. Tap to change',
+    title: 'Choose country',
+  },
+  otp: {
+    title: 'Enter the code',
+    sentTo: 'We sent a 6-digit code to <bold>{{phone}}</bold>.',
+    changeNumber: 'Change number',
+    verify: 'Verify',
+    tooManyWrong: 'Too many wrong codes. Request a new code to try again.',
+    resendIn: 'Resend code in {{time}}',
+    resend: 'Resend code',
+  },
+  email: {
+    titleSignin: 'Welcome back',
+    titleSignup: 'Create your account',
+    subtitleSignin: 'Sign in with your email and password.',
+    subtitleSignup: 'It takes less than a minute.',
+    tabSignin: 'Sign in',
+    tabSignup: 'Sign up',
+    submitSignin: 'Sign in',
+    submitSignup: 'Create account',
+    nameLabel: 'Full name',
+    namePlaceholder: 'Asha Verma',
+    emailLabel: 'Email',
+    emailPlaceholder: 'you@example.com',
+    passwordLabel: 'Password',
+    passwordHint: 'At least 8 characters, with a letter and a number',
+    passwordRequired: 'Enter your password',
+    showPassword: 'Show password',
+    hidePassword: 'Hide password',
+    forgot: 'Forgot password?',
+    forgotNeedsEmail: 'Enter your email above, then tap “Forgot password?”',
+    confirmSent: 'We sent a confirmation link to {{email}}. Open it on this phone to continue.',
+    resetSent: 'If an account exists for that email, a reset link is on its way.',
+  },
+} as const;
 
 export default auth;
