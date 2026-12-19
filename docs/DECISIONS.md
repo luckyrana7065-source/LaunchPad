@@ -35,6 +35,9 @@ The open questions waiting on the owner are at the end.
 | 2026-12 | A job skill written as a choice ("Power BI or Tableau", "VLOOKUP/XLOOKUP") is met by any one option; bracketed parts of a listed skill count as skills. | The live test showed false "missing must-haves". |
 | 2026-12 | The onboarding quiz resumes on career paths when answers are already saved. | Closing the app there used to restart all 14 questions. |
 | 2026-12 | The ATS score is not shown until the target keywords have loaded. | It used to show 89 "ATS-ready", then drop to 73. |
+| 2026-12-19 | i18n with i18next, initialised synchronously; English is the typed source, and Hinglish must match its keys (compile-time check). A language change re-mounts the app tree. Guide: `docs/i18n.md`. | No screen can miss a string, and no memoised text can stay in the old language. |
+| 2026-12-19 | Hinglish tone: "aap" with polite `-ein` verbs, gender-neutral grammar, everyday English words kept. Guide: `docs/hinglish-style.md`. | Warm but respectful, and right for every user. |
+| 2026-12-19 | Database content (role titles, skill names, job posts) and AI-written coaching notes stay in English for now. Coaching text in the user's language is a later step. | Translating the database is a separate project; the UI comes first. |
 | 2026-12 | Edge Functions are deployed by a manual GitHub workflow (pinned Supabase CLI 3.7.0). Secrets live only in Supabase and GitHub secrets. | No secrets in code; deploys are deliberate. |
 
 ## Answered by the owner (2026-12-19)

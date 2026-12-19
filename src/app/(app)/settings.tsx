@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { deleteAccount, signOut } from '@/auth/auth-actions';
 import { useAuth } from '@/auth/auth-provider';
 import { Button } from '@/components/ui/button';
 import { ErrorBanner } from '@/components/ui/error-banner';
+import { LanguageSwitch } from '@/components/ui/language-switch';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { toFriendlyError } from '@/lib/errors';
@@ -13,6 +15,7 @@ import { useTheme } from '@/theme/use-theme';
 export default function Settings() {
   const { profile } = useAuth();
   const { colors } = useTheme();
+  const { t } = useTranslation(['settings', 'common']);
   const [error, setError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -28,27 +31,34 @@ export default function Settings() {
   }
 
   function confirmDelete() {
-    const msg = 'This permanently deletes your account, résumés, interview history and all other data. This can’t be undone.';
+    const msg = t('delete.body');
     if (Platform.OS === 'web') {
       if (window.confirm(msg)) doDelete();
       return;
     }
-    Alert.alert('Delete account?', msg, [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Delete', style: 'destructive', onPress: doDelete },
+    Alert.alert(t('delete.title'), msg, [
+      { text: t('common:actions.cancel'), style: 'cancel' },
+      { text: t('delete.confirm'), style: 'destructive', onPress: doDelete },
     ]);
   }
 
   return (
     <Screen>
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Row label="Name" value={profile?.full_name ?? '-'} />
-        <Row label="Mobile" value={profile?.phone ? `${profile.phone} ${profile.phone_verified ? '✓' : ''}` : '-'} />
-        <Row label="Email" value={profile?.email ? `${profile.email} ${profile.email_verified ? '✓' : ''}` : 'Not added'} />
+        <Row label={t('account.name')} value={profile?.full_name ?? '-'} />
+        <Row label={t('account.mobile')} value={profile?.phone ? `${profile.phone} ${profile.phone_verified ? '✓' : ''}` : '-'} />
+        <Row label={t('account.email')} value={profile?.email ? `${profile.email} ${profile.email_verified ? '✓' : ''}` : t('account.notAdded')} />
+      </View>
+      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+        <Text variant="label">{t('common:language.label')}</Text>
+        <LanguageSwitch testID="language-switch" />
+        <Text variant="caption" muted>
+          {t('common:language.hint')}
+        </Text>
       </View>
       <ErrorBanner message={error} />
-      <Button title="Sign out" variant="secondary" onPress={signOut} />
-      <Button title="Delete my account" variant="ghost" onPress={confirmDelete} loading={deleting} />
+      <Button title={t('signOut')} variant="secondary" onPress={signOut} />
+      <Button title={t('delete.button')} variant="ghost" onPress={confirmDelete} loading={deleting} />
     </Screen>
   );
 }
