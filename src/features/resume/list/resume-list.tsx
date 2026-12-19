@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ResumeRow } from '@contracts/resume.ts';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { ErrorBanner } from '@/components/ui/error-banner';
@@ -27,6 +28,7 @@ function openEditor(id: string) {
 
 export function ResumeList() {
   const { colors } = useTheme();
+  const { t } = useTranslation(['resume', 'common']);
   const [rows, setRows] = useState<ResumeRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -75,7 +77,7 @@ export function ResumeList() {
       onPress={() => router.push('/(app)/resume/new')}
       hitSlop={10}
       accessibilityRole="button"
-      accessibilityLabel="New résumé"
+      accessibilityLabel={t('list.newA11y')}
       testID="resume-new-header"
     >
       <Ionicons name="add-circle" size={30} color={colors.primary} />
@@ -84,11 +86,11 @@ export function ResumeList() {
 
   return (
     <Page
-      title="My résumés"
+      title={t('list.title')}
       fallbackHref="/(app)"
       right={rows && rows.length > 0 ? newButton : null}
       overlay={<Notice notice={notice} />}
-      footer={rows && rows.length > 0 ? <Button title="Create a new résumé" onPress={() => router.push('/(app)/resume/new')} /> : undefined}
+      footer={rows && rows.length > 0 ? <Button title={t('list.createNew')} onPress={() => router.push('/(app)/resume/new')} /> : undefined}
     >
       <ErrorBanner message={actionError} />
       {rows === null && !loadError ? (
@@ -99,20 +101,18 @@ export function ResumeList() {
       {loadError && rows === null ? (
         <View style={styles.center}>
           <Text variant="heading" center>
-            Couldn’t load your résumés
+            {t('list.loadError')}
           </Text>
           <Text muted center>
             {loadError}
           </Text>
-          <Button title="Try again" variant="secondary" onPress={() => load()} />
+          <Button title={t('common:actions.retry')} variant="secondary" onPress={() => load()} />
         </View>
       ) : null}
       {rows && rows.length === 0 ? <EmptyResumes onCreate={() => router.push('/(app)/resume/new')} /> : null}
       {rows && rows.length > 0 ? (
         <>
-          <Text muted>
-            {rows.length === 1 ? '1 résumé' : `${rows.length} résumés`}. Tap one to edit, or ••• for more.
-          </Text>
+          <Text muted>{t('list.count', { count: rows.length })}</Text>
           {rows.map((row, i) => (
             <ResumeCard key={row.id} row={row} index={i} onOpen={() => openEditor(row.id)} onMore={() => setModal({ kind: 'menu', row })} />
           ))}
@@ -121,28 +121,31 @@ export function ResumeList() {
 
       <Sheet visible={modal?.kind === 'menu'} onClose={() => setModal(null)} title={target?.title}>
         <View>
-          <ActionRow icon="create-outline" label="Edit"             onPress={() => {
+          <ActionRow
+            icon="create-outline"
+            label={t('common:actions.edit')}
+            onPress={() => {
               if (!target) return;
               setModal(null);
               openEditor(target.id);
             }}
           />
-          <ActionRow icon="text-outline" label="Rename" onPress={() => target && setModal({ kind: 'rename', row: target })} />
+          <ActionRow icon="text-outline" label={t('list.menu.rename')} onPress={() => target && setModal({ kind: 'rename', row: target })} />
           <ActionRow
             icon="copy-outline"
-            label="Duplicate"
-            hint="Tailor a copy for a different job"
+            label={t('list.menu.duplicate')}
+            hint={t('list.menu.duplicateHint')}
             disabled={busy}
-            onPress={() => target && run(async () => void (await duplicateResume(target.id)), 'Duplicated ✓')}
+            onPress={() => target && run(async () => void (await duplicateResume(target.id)), t('list.notices.duplicated'))}
           />
           <ActionRow
             icon={target?.is_primary ? 'star' : 'star-outline'}
-            label={target?.is_primary ? 'Already your primary résumé' : 'Make primary'}
-            hint="Used when we match you to jobs"
+            label={target?.is_primary ? t('list.menu.alreadyPrimary') : t('list.menu.makePrimary')}
+            hint={t('list.menu.primaryHint')}
             disabled={busy || target?.is_primary}
-            onPress={() => target && run(() => setPrimaryResume(target.id), 'Primary résumé updated ★')}
+            onPress={() => target && run(() => setPrimaryResume(target.id), t('list.notices.primaryUpdated'))}
           />
-          <ActionRow icon="trash-outline" label="Delete" danger onPress={() => target && setModal({ kind: 'delete', row: target })} testID="resume-delete" />
+          <ActionRow icon="trash-outline" label={t('common:actions.delete')} danger onPress={() => target && setModal({ kind: 'delete', row: target })} testID="resume-delete" />
         </View>
       </Sheet>
 
@@ -153,19 +156,19 @@ export function ResumeList() {
           initialTitle={modal.row.title}
           saving={busy}
           onClose={() => setModal(null)}
-          onSave={(title) => run(async () => void (await updateResume(modal.row.id, { title })), 'Renamed ✓')}
+          onSave={(title) => run(async () => void (await updateResume(modal.row.id, { title })), t('list.notices.renamed'))}
         />
       ) : null}
 
       <ConfirmSheet
         visible={modal?.kind === 'delete'}
-        title="Delete this résumé?"
-        message={`“${target?.title ?? ''}” will be deleted for good. This can’t be undone.`}
-        confirmLabel="Delete résumé"
+        title={t('list.delete.title')}
+        message={t('list.delete.body', { title: target?.title ?? '' })}
+        confirmLabel={t('list.delete.confirm')}
         destructive
         loading={busy}
         onCancel={() => setModal(null)}
-        onConfirm={() => target && run(() => deleteResume(target.id), 'Deleted')}
+        onConfirm={() => target && run(() => deleteResume(target.id), t('list.notices.deleted'))}
       />
     </Page>
   );

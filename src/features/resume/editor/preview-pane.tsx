@@ -1,11 +1,11 @@
 import { RESUME_TEMPLATES, type ResumeContent, type ResumeTemplate } from '@contracts/resume.ts';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
 import { radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { TEMPLATE_INFO } from '../format';
 import { ResumePreview } from '../render/resume-preview';
 
 const SAMPLE: Record<ResumeTemplate, { align: 'center' | 'flex-start'; accent: string; lines: number }> = {
@@ -29,26 +29,28 @@ function TemplateThumb({ template }: { template: ResumeTemplate }) {
 
 export function TemplatePicker({ value, onChange }: { value: ResumeTemplate; onChange: (t: ResumeTemplate) => void }) {
   const { colors } = useTheme();
+  const { t } = useTranslation('resume');
   return (
-    <View style={styles.picker} accessibilityRole="radiogroup" accessibilityLabel="Template">
-      {RESUME_TEMPLATES.map((t, i) => {
-        const selected = t === value;
+    <View style={styles.picker} accessibilityRole="radiogroup" accessibilityLabel={t('preview.templateGroupA11y')}>
+      {RESUME_TEMPLATES.map((tpl, i) => {
+        const selected = tpl === value;
+        const label = t(`templates.${tpl}.label`);
         return (
-          <Animated.View key={t} entering={FadeInDown.delay(i * 60)} style={styles.flex}>
+          <Animated.View key={tpl} entering={FadeInDown.delay(i * 60)} style={styles.flex}>
             <Pressable
               onPress={() => {
                 haptic.tap();
-                onChange(t);
+                onChange(tpl);
               }}
               accessibilityRole="radio"
               accessibilityState={{ checked: selected }}
-              accessibilityLabel={`${TEMPLATE_INFO[t].label} template. ${TEMPLATE_INFO[t].blurb}`}
+              accessibilityLabel={t('preview.templateA11y', { label, blurb: t(`templates.${tpl}.blurb`) })}
               style={[styles.option, { borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primarySoft : colors.surface }]}
-              testID={`template-${t}`}
+              testID={`template-${tpl}`}
             >
-              <TemplateThumb template={t} />
+              <TemplateThumb template={tpl} />
               <Text variant="label" color={selected ? colors.primary : colors.text}>
-                {TEMPLATE_INFO[t].label}
+                {label}
               </Text>
             </Pressable>
           </Animated.View>
@@ -59,11 +61,12 @@ export function TemplatePicker({ value, onChange }: { value: ResumeTemplate; onC
 }
 
 export function PreviewPane({ content, template, onTemplate }: { content: ResumeContent; template: ResumeTemplate; onTemplate: (t: ResumeTemplate) => void }) {
+  const { t } = useTranslation('resume');
   return (
     <View style={styles.wrap}>
       <TemplatePicker value={template} onChange={onTemplate} />
       <Text variant="caption" muted center>
-        {TEMPLATE_INFO[template].blurb}. All templates are single-column and ATS-safe.
+        {t('preview.note', { blurb: t(`templates.${template}.blurb`) })}
       </Text>
       <Animated.View key={template} entering={FadeIn.duration(250)}>
         <ResumePreview content={content} template={template} />

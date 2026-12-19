@@ -1,4 +1,5 @@
 import { LIMITS } from '@contracts/resume.ts';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, TextInput, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
@@ -19,12 +20,11 @@ type Props = {
   bullets: string[];
 };
 
-const HINT = 'Start with an action verb and add a number if you can: “Built…”, “Grew…”, “Cut…”.';
-
 /** Editable bullet points with reorder, placeholder warnings and "✨ Improve". */
 export function BulletList({ section, index, title, company, bullets }: Props) {
   const { colors, dark } = useTheme();
   const { dispatch, ai } = useEditor();
+  const { t } = useTranslation('resume');
   const improving = ai.improve && ai.improve.section === section && ai.improve.index === index ? ai.improve : null;
   const startImprove = () => ai.startImprove(section, index, { title, company, bullets });
   const warn = dark ? colors.accent : '#9A3412';
@@ -32,7 +32,7 @@ export function BulletList({ section, index, title, company, bullets }: Props) {
   return (
     <View style={styles.wrap}>
       <Text variant="caption" muted style={styles.label}>
-        What did you do? ({bullets.length}/{LIMITS.bulletsPerItem})
+        {t('bullets.label', { used: bullets.length, max: LIMITS.bulletsPerItem })}
       </Text>
       {bullets.map((b, i) => {
         const placeholders = findPlaceholders(b);
@@ -40,27 +40,27 @@ export function BulletList({ section, index, title, company, bullets }: Props) {
           <View key={i} style={styles.bulletWrap}>
             <View style={[styles.bullet, { borderColor: placeholders.length ? warn : colors.border, backgroundColor: colors.background }]}>
               <Text style={styles.dot} muted>
-                •
+                {'•'}
               </Text>
               <TextInput
                 value={b}
                 onChangeText={(value) => dispatch({ type: 'setBullet', section, index, bullet: i, value })}
                 multiline
                 maxLength={LIMITS.bullet}
-                placeholder={i === 0 ? HINT : 'Another thing you did or achieved'}
+                placeholder={i === 0 ? t('bullets.firstPlaceholder') : t('bullets.nextPlaceholder')}
                 placeholderTextColor={colors.textMuted}
-                accessibilityLabel={`Bullet ${i + 1} of ${bullets.length}`}
+                accessibilityLabel={t('bullets.a11y', { n: i + 1, total: bullets.length })}
                 style={[styles.input, { color: colors.text, fontFamily }]}
               />
               <View style={styles.tools}>
-                <IconBtn icon="arrow-up" label={`Move bullet ${i + 1} up`} disabled={i === 0} onPress={() => dispatch({ type: 'moveBullet', section, index, from: i, to: i - 1 })} />
-                <IconBtn icon="close" label={`Remove bullet ${i + 1}`} onPress={() => dispatch({ type: 'removeBullet', section, index, bullet: i })} />
+                <IconBtn icon="arrow-up" label={t('bullets.moveUp', { n: i + 1 })} disabled={i === 0} onPress={() => dispatch({ type: 'moveBullet', section, index, from: i, to: i - 1 })} />
+                <IconBtn icon="close" label={t('bullets.remove', { n: i + 1 })} onPress={() => dispatch({ type: 'removeBullet', section, index, bullet: i })} />
               </View>
             </View>
             {placeholders.length ? (
               <Animated.View entering={FadeIn}>
                 <Text variant="caption" color={warn}>
-                  ✏️ Replace {placeholders.join(', ')} with your real number. Don’t guess: recruiters may ask.
+                  {t('bullets.replaceWarning', { placeholders: placeholders.join(', ') })}
                 </Text>
               </Animated.View>
             ) : null}
@@ -69,7 +69,7 @@ export function BulletList({ section, index, title, company, bullets }: Props) {
       })}
       <View style={styles.actions}>
         <PillButton
-          label="Add bullet"
+          label={t('bullets.add')}
           icon="add"
           size="sm"
           tone="ghost"
@@ -77,14 +77,14 @@ export function BulletList({ section, index, title, company, bullets }: Props) {
           onPress={() => dispatch({ type: 'addBullet', section, index })}
         />
         <PillButton
-          label="Improve"
+          label={t('bullets.improve')}
           emoji="✨"
           size="sm"
           tone="accent"
           loading={improving?.status === 'loading'}
           onPress={startImprove}
-          accessibilityLabel="Improve these bullets with AI"
-          accessibilityHint="Suggests stronger wording. You choose which to keep."
+          accessibilityLabel={t('bullets.improveA11y')}
+          accessibilityHint={t('bullets.improveHint')}
           testID={`improve-${section}-${index}`}
         />
       </View>

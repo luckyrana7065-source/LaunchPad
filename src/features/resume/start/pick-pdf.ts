@@ -1,7 +1,7 @@
 import * as DocumentPicker from 'expo-document-picker';
 import { File } from 'expo-file-system';
 import { Platform } from 'react-native';
-import { checkPdfBase64, checkPickedPdf, PDF_ERRORS, PdfPickError } from './pdf-file';
+import { checkPdfBase64, checkPickedPdf, PdfPickError } from './pdf-file';
 
 export type PickedPdf = { name: string; base64: string };
 
@@ -15,7 +15,7 @@ async function readBase64(asset: DocumentPicker.DocumentPickerAsset): Promise<st
       for (let i = 0; i < buf.length; i += 0x8000) bin += String.fromCharCode(...buf.subarray(i, i + 0x8000));
       return btoa(bin);
     }
-    throw new PdfPickError(PDF_ERRORS.unreadable);
+    throw new PdfPickError('unreadable');
   }
   return new File(asset.uri).base64();
 }
@@ -34,7 +34,7 @@ export async function pickResumePdf(): Promise<PickedPdf | null> {
     raw = await readBase64(asset);
   } catch (err) {
     if (err instanceof PdfPickError) throw err;
-    throw new PdfPickError(PDF_ERRORS.unreadable);
+    throw new PdfPickError('unreadable');
   }
   return { name: asset.name, base64: checkPdfBase64(raw) };
 }

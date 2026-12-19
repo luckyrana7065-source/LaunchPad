@@ -6,7 +6,7 @@ import {
   isResumeLimitError,
   listResumes,
   parseResumeRow,
-  RESUME_LIMIT_MESSAGE,
+  resumeLimitMessage,
   setPrimaryResume,
   toFriendlyResumeError,
   updateResume,
@@ -100,8 +100,8 @@ describe('resume_limit', () => {
     mockResponses.push({ data: null, error: { message: 'resume limit reached', code: 'P0001', hint: 'resume_limit' }, status: 400 });
     const err = await createResume({ content: EMPTY_RESUME }).catch((e: unknown) => e);
     expect(isResumeLimitError(err)).toBe(true);
-    expect(toFriendlyResumeError(err)).toEqual({ message: RESUME_LIMIT_MESSAGE, retryable: false });
-    expect(RESUME_LIMIT_MESSAGE).toBe('You can keep 3 résumés on the free plan. Delete one or upgrade to Pro.');
+    expect(toFriendlyResumeError(err)).toEqual({ message: resumeLimitMessage(), retryable: false });
+    expect(resumeLimitMessage()).toBe('You can keep 3 résumés on the free plan. Delete one or upgrade to Pro.');
   });
 });
 

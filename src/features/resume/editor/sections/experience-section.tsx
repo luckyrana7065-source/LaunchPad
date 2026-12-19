@@ -1,4 +1,5 @@
 import { LIMITS, type ResumeExperience, type ResumeProject } from '@contracts/resume.ts';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { spacing } from '@/theme/tokens';
@@ -12,11 +13,12 @@ import { FIELD_MAX } from '../reducer';
 
 export function ExperienceSection({ items }: { items: ResumeExperience[] }) {
   const { dispatch, keys } = useEditor();
+  const { t } = useTranslation('resume');
   return (
     <View style={styles.wrap}>
       {items.length === 0 ? (
         <Text variant="caption" muted>
-          Internships, part-time jobs, freelancing and family business all count.
+          {t('experience.empty')}
         </Text>
       ) : null}
       {items.map((e, i) => {
@@ -24,34 +26,41 @@ export function ExperienceSection({ items }: { items: ResumeExperience[] }) {
         return (
           <ItemShell
             key={keys.experience[i] ?? i}
-            label={e.title || e.company || `Job ${i + 1}`}
+            label={e.title || e.company || t('experience.fallback', { n: i + 1 })}
             index={i}
             count={items.length}
             onMove={(to) => dispatch({ type: 'moveItem', section: 'experience', from: i, to })}
             onRemove={() => dispatch({ type: 'removeItem', section: 'experience', index: i })}
           >
             <Row>
-              <Field label="Job title" value={e.title} onChangeText={(title) => update({ title })} maxLength={FIELD_MAX.headline} placeholder="Marketing Intern" />
-              <Field label="Company" value={e.company} onChangeText={(company) => update({ company })} maxLength={FIELD_MAX.headline} placeholder="Zomato" />
+              <Field label={t('experience.title')} value={e.title} onChangeText={(title) => update({ title })} maxLength={FIELD_MAX.headline} placeholder={t('experience.titlePlaceholder')} />
+              <Field label={t('experience.company')} value={e.company} onChangeText={(company) => update({ company })} maxLength={FIELD_MAX.headline} placeholder={t('experience.companyPlaceholder')} />
             </Row>
-            <Field label="Location" value={e.location} onChangeText={(location) => update({ location })} maxLength={FIELD_MAX.location} placeholder="Bengaluru or Remote" />
-            <DateRange startDate={e.startDate} endDate={e.endDate} currentLabel="I currently work here" onChange={update} />
+            <Field
+              label={t('experience.location')}
+              value={e.location}
+              onChangeText={(location) => update({ location })}
+              maxLength={FIELD_MAX.location}
+              placeholder={t('experience.locationPlaceholder')}
+            />
+            <DateRange startDate={e.startDate} endDate={e.endDate} currentLabel={t('experience.current')} onChange={update} />
             <BulletList section="experience" index={i} title={e.title} company={e.company} bullets={e.bullets} />
           </ItemShell>
         );
       })}
-      <AddButton label="Add job" count={items.length} limit={LIMITS.experience} onPress={() => dispatch({ type: 'addItem', section: 'experience' })} testID="add-experience" />
+      <AddButton label={t('experience.add')} count={items.length} limit={LIMITS.experience} onPress={() => dispatch({ type: 'addItem', section: 'experience' })} testID="add-experience" />
     </View>
   );
 }
 
 export function ProjectsSection({ items }: { items: ResumeProject[] }) {
   const { dispatch, keys } = useEditor();
+  const { t } = useTranslation('resume');
   return (
     <View style={styles.wrap}>
       {items.length === 0 ? (
         <Text variant="caption" muted>
-          College projects, hackathons, side projects. Great if you don’t have much work experience yet.
+          {t('projects.empty')}
         </Text>
       ) : null}
       {items.map((p, i) => {
@@ -59,23 +68,31 @@ export function ProjectsSection({ items }: { items: ResumeProject[] }) {
         return (
           <ItemShell
             key={keys.projects[i] ?? i}
-            label={p.name || `Project ${i + 1}`}
+            label={p.name || t('projects.fallback', { n: i + 1 })}
             index={i}
             count={items.length}
             onMove={(to) => dispatch({ type: 'moveItem', section: 'projects', from: i, to })}
             onRemove={() => dispatch({ type: 'removeItem', section: 'projects', index: i })}
           >
             <Row>
-              <Field label="Project name" value={p.name} onChangeText={(name) => update({ name })} maxLength={FIELD_MAX.headline} placeholder="Expense tracker app" />
-              <Field label="Your role" value={p.role} onChangeText={(role) => update({ role })} maxLength={FIELD_MAX.headline} placeholder="Team lead (optional)" />
+              <Field label={t('projects.name')} value={p.name} onChangeText={(name) => update({ name })} maxLength={FIELD_MAX.headline} placeholder={t('projects.namePlaceholder')} />
+              <Field label={t('projects.role')} value={p.role} onChangeText={(role) => update({ role })} maxLength={FIELD_MAX.headline} placeholder={t('projects.rolePlaceholder')} />
             </Row>
-            <Field label="Link" value={p.link} onChangeText={(link) => update({ link })} maxLength={FIELD_MAX.link} autoCapitalize="none" keyboardType="url" placeholder="github.com/you/project (optional)" />
-            <DateRange startDate={p.startDate} endDate={p.endDate} currentLabel="Still working on it" onChange={update} />
+            <Field
+              label={t('projects.link')}
+              value={p.link}
+              onChangeText={(link) => update({ link })}
+              maxLength={FIELD_MAX.link}
+              autoCapitalize="none"
+              keyboardType="url"
+              placeholder={t('projects.linkPlaceholder')}
+            />
+            <DateRange startDate={p.startDate} endDate={p.endDate} currentLabel={t('projects.current')} onChange={update} />
             <BulletList section="projects" index={i} title={p.name} bullets={p.bullets} />
           </ItemShell>
         );
       })}
-      <AddButton label="Add project" count={items.length} limit={LIMITS.projects} onPress={() => dispatch({ type: 'addItem', section: 'projects' })} testID="add-project" />
+      <AddButton label={t('projects.add')} count={items.length} limit={LIMITS.projects} onPress={() => dispatch({ type: 'addItem', section: 'projects' })} testID="add-project" />
     </View>
   );
 }
@@ -89,13 +106,14 @@ type RangeProps = {
 
 /** Start / end months plus an "ongoing" switch that stores endDate = null. */
 export function DateRange({ startDate, endDate, currentLabel, onChange }: RangeProps) {
+  const { t } = useTranslation('resume');
   const current = endDate === null;
   const error = dateRangeError(startDate, endDate);
   return (
     <View style={styles.range}>
       <Row>
-        <MonthField label="Start" value={startDate} onChange={(v) => onChange({ startDate: v })} />
-        <MonthField label="End" value={endDate ?? ''} disabled={current} disabledText="Present" onChange={(v) => onChange({ endDate: v })} error={error} />
+        <MonthField label={t('fields.dates.start')} value={startDate} onChange={(v) => onChange({ startDate: v })} />
+        <MonthField label={t('fields.dates.end')} value={endDate ?? ''} disabled={current} disabledText={t('fields.dates.present')} onChange={(v) => onChange({ endDate: v })} error={error} />
       </Row>
       <ToggleRow label={currentLabel} value={current} onChange={(on) => onChange({ endDate: on ? null : '' })} />
     </View>

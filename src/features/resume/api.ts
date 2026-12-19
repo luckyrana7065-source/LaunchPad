@@ -1,4 +1,5 @@
 import { ResumeContentSchema, type ResumeContent, type ResumeRow, type ResumeTemplate } from '@contracts/resume.ts';
+import { i18n } from '@/i18n';
 import { toFriendlyError, type FriendlyError } from '@/lib/errors';
 import { withRetry } from '@/lib/retry';
 import { assertConfigured, supabase } from '@/lib/supabase';
@@ -9,9 +10,13 @@ import { normalizeContent, normalizeTemplate } from './content';
 const COLUMNS = 'id, user_id, title, template, content, target_role_id, target_job_id, ats_score, is_primary, created_at, updated_at';
 export const FREE_RESUME_LIMIT = 3;
 export const TITLE_MAX = 80;
+/** Stored in the database, so it stays English like the rest of the résumé data. */
 export const DEFAULT_TITLE = 'My résumé';
 
-export const RESUME_LIMIT_MESSAGE = `You can keep ${FREE_RESUME_LIMIT} résumés on the free plan. Delete one or upgrade to Pro.`;
+/** "You can keep 3 résumés on the free plan…", in the current language. */
+export function resumeLimitMessage(): string {
+  return i18n.t('resume:errors.limit', { limit: FREE_RESUME_LIMIT });
+}
 
 type PgError = { message?: string; code?: string; hint?: string; details?: string } | null;
 
@@ -34,13 +39,13 @@ export function isResumeLimitError(err: unknown): boolean {
 
 /** Friendly copy for any résumé API failure. */
 export function toFriendlyResumeError(err: unknown): FriendlyError {
-  if (isResumeLimitError(err)) return { message: RESUME_LIMIT_MESSAGE, retryable: false };
+  if (isResumeLimitError(err)) return { message: resumeLimitMessage(), retryable: false };
   const e = err as { code?: string } | null;
   if (e?.code === 'validation_failed') {
-    return { message: 'Some of your résumé details are too long or in the wrong format. Please check and try again.', retryable: false };
+    return { message: i18n.t('resume:errors.validation'), retryable: false };
   }
   if (e?.code === 'not_found' || e?.code === 'PGRST116') {
-    return { message: 'We couldn’t find that résumé. It may have been deleted.', retryable: false };
+    return { message: i18n.t('resume:errors.notFound'), retryable: false };
   }
   return toFriendlyError(err);
 }

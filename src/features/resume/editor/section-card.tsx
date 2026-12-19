@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { FadeIn, LinearTransition, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
@@ -23,6 +24,7 @@ type Props = {
 /** Collapsible editor section with a completion tick and a smooth open/close. */
 export function SectionCard({ title, emoji, summary, done, open, onToggle, onLayout, children, testID }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation('resume');
   const rotation = open ? 90 : 0;
   const chevron = useAnimatedStyle(() => ({ transform: [{ rotate: withTiming(`${rotation}deg`, { duration: 180 }) }] }), [rotation]);
   return (
@@ -37,7 +39,7 @@ export function SectionCard({ title, emoji, summary, done, open, onToggle, onLay
           onToggle();
         }}
         accessibilityRole="button"
-        accessibilityLabel={`${title}. ${summary}${done ? '. Complete' : ''}`}
+        accessibilityLabel={t(done ? 'editor.sectionDoneA11y' : 'editor.sectionA11y', { title, summary })}
         accessibilityState={{ expanded: open }}
         style={styles.header}
         testID={testID}

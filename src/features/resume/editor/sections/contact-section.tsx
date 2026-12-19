@@ -1,4 +1,5 @@
 import { LIMITS, type ResumeContent } from '@contracts/resume.ts';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { spacing } from '@/theme/tokens';
@@ -13,32 +14,56 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function ContactSection({ contact }: { contact: ResumeContent['contact'] }) {
   const { dispatch, keys } = useEditor();
+  const { t } = useTranslation('resume');
   const set = (field: 'fullName' | 'email' | 'phone' | 'location') => (value: string) => dispatch({ type: 'setContact', field, value });
-  const emailError = contact.email.trim() && !EMAIL.test(contact.email.trim()) ? 'This email looks incomplete.' : null;
+  const emailError = contact.email.trim() && !EMAIL.test(contact.email.trim()) ? t('contact.emailError') : null;
 
   return (
     <View style={styles.wrap}>
-      <Field label="Full name" value={contact.fullName} onChangeText={set('fullName')} maxLength={FIELD_MAX.fullName} autoComplete="name" textContentType="name" placeholder="Asha Verma" />
+      <Field
+        label={t('contact.fullName')}
+        value={contact.fullName}
+        onChangeText={set('fullName')}
+        maxLength={FIELD_MAX.fullName}
+        autoComplete="name"
+        textContentType="name"
+        placeholder={t('contact.fullNamePlaceholder')}
+      />
       <Row>
         <Field
-          label="Email"
+          label={t('contact.email')}
           value={contact.email}
           onChangeText={set('email')}
           maxLength={FIELD_MAX.email}
           keyboardType="email-address"
           autoCapitalize="none"
           autoComplete="email"
-          placeholder="you@example.com"
+          placeholder={t('contact.emailPlaceholder')}
           error={emailError}
         />
-        <Field label="Phone" value={contact.phone} onChangeText={set('phone')} maxLength={FIELD_MAX.phone} keyboardType="phone-pad" autoComplete="tel" placeholder="+91 98765 43210" />
+        <Field
+          label={t('contact.phone')}
+          value={contact.phone}
+          onChangeText={set('phone')}
+          maxLength={FIELD_MAX.phone}
+          keyboardType="phone-pad"
+          autoComplete="tel"
+          placeholder={t('contact.phonePlaceholder')}
+        />
       </Row>
-      <Field label="City" value={contact.location} onChangeText={set('location')} maxLength={FIELD_MAX.location} placeholder="Pune, Maharashtra" hint="City and state is enough. No full address." />
+      <Field
+        label={t('contact.city')}
+        value={contact.location}
+        onChangeText={set('location')}
+        maxLength={FIELD_MAX.location}
+        placeholder={t('contact.cityPlaceholder')}
+        hint={t('contact.cityHint')}
+      />
 
-      <Text variant="label">Links</Text>
+      <Text variant="label">{t('contact.links')}</Text>
       {contact.links.length === 0 ? (
         <Text variant="caption" muted>
-          LinkedIn, GitHub or a portfolio helps recruiters check your work.
+          {t('contact.linksEmpty')}
         </Text>
       ) : null}
       {contact.links.map((l, i) => {
@@ -47,33 +72,33 @@ export function ContactSection({ contact }: { contact: ResumeContent['contact'] 
           <View key={keys.links[i] ?? i} style={styles.link}>
             <View style={styles.linkLabel}>
               <Field
-                label="Label"
+                label={t('contact.linkLabel')}
                 value={l.label}
                 onChangeText={(label) => dispatch({ type: 'updateItem', section: 'links', index: i, patch: { label } })}
                 maxLength={40}
-                placeholder="LinkedIn"
+                placeholder={t('contact.linkLabelPlaceholder')}
               />
             </View>
             <View style={styles.linkUrl}>
               <Field
-                label="URL"
+                label={t('contact.url')}
                 value={l.url}
                 onChangeText={(url) => dispatch({ type: 'updateItem', section: 'links', index: i, patch: { url } })}
                 maxLength={LIMITS.textMedium}
                 autoCapitalize="none"
                 keyboardType="url"
-                placeholder="linkedin.com/in/you"
-                error={bad ? 'Check this link.' : null}
+                placeholder={t('contact.urlPlaceholder')}
+                error={bad ? t('contact.urlError') : null}
               />
             </View>
             <View style={styles.remove}>
-              <IconBtn icon="trash-outline" danger label={`Remove link ${l.label || i + 1}`} onPress={() => dispatch({ type: 'removeItem', section: 'links', index: i })} />
+              <IconBtn icon="trash-outline" danger label={t('contact.removeLink', { name: l.label || i + 1 })} onPress={() => dispatch({ type: 'removeItem', section: 'links', index: i })} />
             </View>
           </View>
         );
       })}
       <PillButton
-        label={contact.links.length >= LIMITS.links ? `Max ${LIMITS.links} links` : 'Add link'}
+        label={contact.links.length >= LIMITS.links ? t('contact.maxLinks', { max: LIMITS.links }) : t('contact.addLink')}
         icon="link"
         size="sm"
         tone="ghost"

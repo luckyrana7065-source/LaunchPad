@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ResumeRow } from '@contracts/resume.ts';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut, LinearTransition, ZoomIn } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
 import { radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { ScoreBadge } from '../components/score-badge';
-import { formatEdited, TEMPLATE_INFO } from '../format';
+import { formatEdited } from '../format';
 
 type Props = {
   row: ResumeRow;
@@ -17,6 +18,8 @@ type Props = {
 
 export function ResumeCard({ row, index, onOpen, onMore }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation('resume');
+  const template = t(`templates.${row.template}.label`);
   const headline = row.content.headline || row.content.contact.fullName;
   const edited = formatEdited(row.updated_at);
   return (
@@ -28,8 +31,8 @@ export function ResumeCard({ row, index, onOpen, onMore }: Props) {
       <Pressable
         onPress={onOpen}
         accessibilityRole="button"
-        accessibilityLabel={`${row.title}${row.is_primary ? ', primary résumé' : ''}. ${TEMPLATE_INFO[row.template].label} template. ${edited}`}
-        accessibilityHint="Opens the editor"
+        accessibilityLabel={t(row.is_primary ? 'card.a11yPrimary' : 'card.a11y', { title: row.title, template, edited })}
+        accessibilityHint={t('card.a11yHint')}
         style={({ pressed }) => [
           styles.card,
           {
@@ -62,7 +65,7 @@ export function ResumeCard({ row, index, onOpen, onMore }: Props) {
           <View style={styles.meta}>
             <ScoreBadge score={row.ats_score} />
             <Text variant="caption" muted>
-              {TEMPLATE_INFO[row.template].label}
+              {template}
             </Text>
           </View>
           {edited ? (
@@ -72,7 +75,7 @@ export function ResumeCard({ row, index, onOpen, onMore }: Props) {
           ) : null}
           {row.is_primary ? (
             <Text variant="caption" color={colors.accent} style={styles.primary}>
-              ★ Primary: used for job matching
+              {t('card.primary')}
             </Text>
           ) : null}
         </View>
@@ -80,7 +83,7 @@ export function ResumeCard({ row, index, onOpen, onMore }: Props) {
           onPress={onMore}
           hitSlop={12}
           accessibilityRole="button"
-          accessibilityLabel={`More actions for ${row.title}`}
+          accessibilityLabel={t('card.moreA11y', { title: row.title })}
           style={({ pressed }) => [styles.more, { backgroundColor: pressed ? colors.surfaceAlt : 'transparent' }]}
           testID={`resume-more-${row.id}`}
         >

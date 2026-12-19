@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
@@ -41,6 +42,7 @@ export { IconBtn };
 /** A card around one entry (a job, a project…) with reorder and remove controls. */
 export function ItemShell({ label, index, count, onMove, onRemove, children }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation('resume');
   return (
     <Animated.View
       entering={FadeInDown.duration(260)}
@@ -52,9 +54,9 @@ export function ItemShell({ label, index, count, onMove, onRemove, children }: P
         <Text variant="caption" muted style={styles.label} numberOfLines={1}>
           {label}
         </Text>
-        <IconBtn icon="arrow-up" label={`Move ${label} up`} disabled={index === 0} onPress={() => onMove(index - 1)} />
-        <IconBtn icon="arrow-down" label={`Move ${label} down`} disabled={index === count - 1} onPress={() => onMove(index + 1)} />
-        <IconBtn icon="trash-outline" label={`Remove ${label}`} danger onPress={onRemove} />
+        <IconBtn icon="arrow-up" label={t('editor.item.moveUp', { label })} disabled={index === 0} onPress={() => onMove(index - 1)} />
+        <IconBtn icon="arrow-down" label={t('editor.item.moveDown', { label })} disabled={index === count - 1} onPress={() => onMove(index + 1)} />
+        <IconBtn icon="trash-outline" label={t('editor.item.remove', { label })} danger onPress={onRemove} />
       </View>
       {children}
     </Animated.View>

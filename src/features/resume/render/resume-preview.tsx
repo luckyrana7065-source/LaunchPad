@@ -1,10 +1,12 @@
 import type { ResumeContent, ResumeTemplate } from '@contracts/resume.ts';
+import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, Text, View, type TextStyle } from 'react-native';
 import { buildDocModel, type DocEntry, type DocSection } from './model';
 
 /**
  * Native preview of the exported PDF, drawn from the same DocModel as html.ts so
  * no WebView is needed. Always a white "paper" sheet, in light and dark mode.
+ * The résumé content stays English; only the app's own text around it (a11y, empty hint) is translated.
  */
 
 const SERIF = Platform.select({ ios: 'Georgia', android: 'serif', default: "Georgia, 'Times New Roman', serif" });
@@ -87,19 +89,20 @@ function Section({ s, look }: { s: DocSection; look: Look }) {
 }
 
 export function ResumePreview({ content, template }: { content: ResumeContent; template: ResumeTemplate }) {
+  const { t: translate } = useTranslation('resume');
   const model = buildDocModel(content);
   const look = LOOKS[template];
   const t: TextStyle = { fontFamily: look.font, fontSize: look.base, lineHeight: look.base * 1.4, color: INK, textAlign: look.nameAlign };
   const empty = !model.name && model.sections.length === 0;
   return (
-    <View style={[styles.paper, { padding: look.pad }]} accessibilityLabel={`Preview of your résumé, ${template} template`}>
+    <View style={[styles.paper, { padding: look.pad }]} accessibilityLabel={translate('preview.paperA11y', { template: translate(`templates.${template}.label`) })}>
       {model.name ? <Text style={{ fontFamily: look.font, fontSize: look.name, fontWeight: '700', color: look.accent, textAlign: look.nameAlign }}>{model.name}</Text> : null}
       {model.headline ? <Text style={[t, { fontSize: look.base * 1.1 }]}>{model.headline}</Text> : null}
       {model.contact.length ? <Text style={[t, styles.contact]}>{model.contact.map((c) => c.text).join('  |  ')}</Text> : null}
       {model.sections.map((s) => (
         <Section key={s.id} s={s} look={look} />
       ))}
-      {empty ? <Text style={[t, styles.empty]}>Your résumé preview appears here as you fill it in.</Text> : null}
+      {empty ? <Text style={[t, styles.empty]}>{translate('preview.empty')}</Text> : null}
     </View>
   );
 }

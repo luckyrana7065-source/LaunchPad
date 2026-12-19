@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
@@ -19,13 +20,14 @@ type Props = {
 /** Original vs improved bullets, with accept / keep-mine per bullet. */
 export function ImprovePanel({ state, onDecide, onAcceptAll, onClose, onRetry }: Props) {
   const { colors, dark } = useTheme();
+  const { t } = useTranslation(['resume', 'common']);
   const tint = { backgroundColor: dark ? '#17153A' : '#F5F3FF', borderColor: dark ? '#3730A3' : '#DDD6FE' };
 
   if (state.status === 'loading') {
     return (
       <Animated.View entering={FadeInDown.duration(220)} exiting={FadeOut} style={[styles.panel, tint, styles.loading]} accessibilityLiveRegion="polite">
         <ActivityIndicator color={colors.primary} />
-        <Text muted>✨ Making your bullets stronger…</Text>
+        <Text muted>{t('improve.loading')}</Text>
       </Animated.View>
     );
   }
@@ -34,8 +36,8 @@ export function ImprovePanel({ state, onDecide, onAcceptAll, onClose, onRetry }:
       <Animated.View entering={FadeInDown.duration(220)} exiting={FadeOut} style={[styles.panel, tint]} accessibilityRole="alert">
         <Text>{state.error}</Text>
         <View style={styles.actions}>
-          <PillButton label="Try again" icon="refresh" size="sm" onPress={onRetry} />
-          <PillButton label="Close" tone="ghost" size="sm" onPress={onClose} />
+          <PillButton label={t('common:actions.retry')} icon="refresh" size="sm" onPress={onRetry} />
+          <PillButton label={t('common:actions.close')} tone="ghost" size="sm" onPress={onClose} />
         </View>
       </Animated.View>
     );
@@ -47,37 +49,37 @@ export function ImprovePanel({ state, onDecide, onAcceptAll, onClose, onRetry }:
     <Animated.View entering={FadeInDown.duration(260)} exiting={FadeOut} layout={LinearTransition} style={[styles.panel, tint]}>
       <View style={styles.titleRow}>
         <Text variant="label" style={styles.flex}>
-          ✨ Suggestions
+          {t('improve.title')}
         </Text>
-        {pending.length > 1 ? <PillButton label="Use all" icon="checkmark-done" size="sm" tone="solid" onPress={onAcceptAll} /> : null}
-        <PillButton label="Close" tone="ghost" size="sm" onPress={onClose} accessibilityLabel="Close suggestions" />
+        {pending.length > 1 ? <PillButton label={t('improve.useAll')} icon="checkmark-done" size="sm" tone="solid" onPress={onAcceptAll} /> : null}
+        <PillButton label={t('common:actions.close')} tone="ghost" size="sm" onPress={onClose} accessibilityLabel={t('improve.closeA11y')} />
       </View>
       {anyPlaceholder ? (
         <Text variant="caption" color={dark ? colors.accent : '#9A3412'}>
-          Highlighted bits like [number] need your real numbers. Fill them in after accepting. Never guess.
+          {t('improve.placeholderNote')}
         </Text>
       ) : null}
       {state.suggestions.map((s, i) =>
         s.decision === 'pending' ? (
           <Animated.View key={`${s.bullet}-${i}`} entering={FadeInDown.delay(60 * i)} exiting={FadeOut.duration(150)} layout={LinearTransition} style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text variant="caption" muted style={styles.tag}>
-              BEFORE
+              {t('improve.before')}
             </Text>
             <Text muted style={styles.strike}>
               {s.original}
             </Text>
             <Text variant="caption" color={colors.success} style={styles.tag}>
-              AFTER
+              {t('improve.after')}
             </Text>
             <PlaceholderText text={s.improved} />
             {s.why ? (
               <Text variant="caption" muted>
-                💡 {s.why}
+                {t('improve.why', { why: s.why })}
               </Text>
             ) : null}
             <View style={styles.actions}>
-              <PillButton label="Use this" icon="checkmark" size="sm" tone="solid" onPress={() => onDecide(i, 'accepted')} testID={`improve-accept-${i}`} />
-              <PillButton label="Keep mine" size="sm" tone="ghost" onPress={() => onDecide(i, 'rejected')} />
+              <PillButton label={t('improve.use')} icon="checkmark" size="sm" tone="solid" onPress={() => onDecide(i, 'accepted')} testID={`improve-accept-${i}`} />
+              <PillButton label={t('improve.keepMine')} size="sm" tone="ghost" onPress={() => onDecide(i, 'rejected')} />
             </View>
           </Animated.View>
         ) : null,

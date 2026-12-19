@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
@@ -23,6 +24,7 @@ type Props = {
 /** Big friendly card for one way of starting a résumé. */
 export function StartOptionCard({ emoji, title, body, badge, index, disabled, highlight, onPress, testID }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation('resume');
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
@@ -37,7 +39,7 @@ export function StartOptionCard({ emoji, title, body, badge, index, disabled, hi
         onPressOut={() => scale.set(withSpring(1, { damping: 15, stiffness: 400 }))}
         disabled={disabled}
         accessibilityRole="button"
-        accessibilityLabel={`${title}. ${body}`}
+        accessibilityLabel={t('start.optionA11y', { title, body })}
         accessibilityState={{ disabled: !!disabled }}
         style={[
           styles.card,

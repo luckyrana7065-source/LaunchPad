@@ -1,6 +1,7 @@
 import type { ResumeContent } from '@contracts/resume.ts';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
 import { useAuth } from '@/auth/auth-provider';
@@ -11,7 +12,7 @@ import { Text } from '@/components/ui/text';
 import { radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { AiError, structureResume } from '../ai-client';
-import { canCreateResume, createResume, DEFAULT_TITLE, RESUME_LIMIT_MESSAGE, TITLE_MAX, toFriendlyResumeError } from '../api';
+import { canCreateResume, createResume, DEFAULT_TITLE, resumeLimitMessage, TITLE_MAX, toFriendlyResumeError } from '../api';
 import { AiWorking } from '../components/ai-working';
 import { Page } from '../components/page';
 import { prefillFromProfile } from '../prefill';
@@ -27,19 +28,38 @@ type Step = 'choose' | 'rough' | 'working' | 'ready';
 type Created = { id: string; content: ResumeContent; warnings: string[]; source: Source };
 type Target = { roleId: string | null; roleTitle: string | null };
 
-const WORKING: Record<Source, { title: string; steps: string[]; ms: number }> = {
-  profile: { title: 'Setting things up', steps: ['Gathering your profile…', 'Adding your skills…', 'Almost there…'], ms: 3000 },
+/** Waiting-screen copy (translation keys) and roughly how long each source takes. */
+const WORKING = {
+  profile: {
+    title: 'start.working.profile.title',
+    steps: ['start.working.profile.s1', 'start.working.profile.s2', 'start.working.profile.s3'],
+    ms: 3000,
+  },
   pdf: {
-    title: 'Reading your résumé',
-    steps: ['Opening your PDF…', 'Finding your experience…', 'Spotting your skills…', 'Organising sections for ATS…', 'Polishing the details…', 'Almost there…'],
+    title: 'start.working.pdf.title',
+    steps: [
+      'start.working.pdf.s1',
+      'start.working.pdf.s2',
+      'start.working.pdf.s3',
+      'start.working.pdf.s4',
+      'start.working.pdf.s5',
+      'start.working.pdf.s6',
+    ],
     ms: 25_000,
   },
   rough: {
-    title: 'Writing your résumé',
-    steps: ['Reading your notes…', 'Finding your experience…', 'Turning notes into bullet points…', 'Grouping your skills…', 'Checking ATS rules…', 'Almost there…'],
+    title: 'start.working.rough.title',
+    steps: [
+      'start.working.rough.s1',
+      'start.working.rough.s2',
+      'start.working.rough.s3',
+      'start.working.rough.s4',
+      'start.working.rough.s5',
+      'start.working.rough.s6',
+    ],
     ms: 25_000,
   },
-};
+} as const;
 
 export function titleFromHeadline(headline: string): string {
   const h = headline.trim();
@@ -49,6 +69,7 @@ export function titleFromHeadline(headline: string): string {
 export function StartResume() {
   const { profile } = useAuth();
   const { colors } = useTheme();
+  const { t } = useTranslation('resume');
   const [step, setStep] = useState<Step>('choose');
   const [source, setSource] = useState<Source>('profile');
   const [notes, setNotes] = useState('');
@@ -120,7 +141,7 @@ export function StartResume() {
 
   const startFromNotes = async () => {
     if (notes.trim().length < MIN_ROUGH_CHARS) {
-      setError(`Please write a bit more (at least ${MIN_ROUGH_CHARS} characters) so we have something to work with.`);
+      setError(t('start.tooShort', { min: MIN_ROUGH_CHARS }));
       return;
     }
     setError(null);
@@ -138,7 +159,7 @@ export function StartResume() {
     if (created) router.replace({ pathname: '/(app)/resume/[id]', params: { id: created.id } });
   };
 
-  const title = step === 'rough' ? 'Rough notes' : step === 'ready' ? 'All set' : 'New résumé';
+  const title = t(step === 'rough' ? 'start.titles.rough' : step === 'ready' ? 'start.titles.ready' : 'start.titles.new');
   const onBack =
     step === 'rough'
       ? () => {
@@ -149,9 +170,9 @@ export function StartResume() {
 
   const footer =
     step === 'rough' ? (
-      <Button title="✨ Turn my notes into a résumé" onPress={startFromNotes} disabled={notes.trim().length < MIN_ROUGH_CHARS} testID="rough-submit" />
+      <Button title={t('start.submitNotes')} onPress={startFromNotes} disabled={notes.trim().length < MIN_ROUGH_CHARS} testID="rough-submit" />
     ) : step === 'ready' ? (
-      <Button title="Open my résumé" onPress={openEditor} testID="open-editor" />
+      <Button title={t('start.openResume')} onPress={openEditor} testID="open-editor" />
     ) : undefined;
 
   return (
@@ -159,23 +180,23 @@ export function StartResume() {
       {step === 'choose' ? (
         <>
           <Animated.View entering={FadeIn.duration(300)} style={styles.intro}>
-            <Text variant="title">How do you want to start?</Text>
-            <Text muted>Pick whatever is easiest. You can edit everything afterwards.</Text>
+            <Text variant="title">{t('start.heading')}</Text>
+            <Text muted>{t('start.subheading')}</Text>
           </Animated.View>
           <ErrorBanner message={error} />
           {!canCreate ? (
             <Animated.View entering={FadeInDown} style={[styles.limit, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-              <Text variant="label">{RESUME_LIMIT_MESSAGE}</Text>
-              <Button title="Manage my résumés" variant="secondary" onPress={() => router.replace('/(app)/resume')} />
+              <Text variant="label">{resumeLimitMessage()}</Text>
+              <Button title={t('start.manage')} variant="secondary" onPress={() => router.replace('/(app)/resume')} />
             </Animated.View>
           ) : null}
           <View style={styles.cards}>
             <StartOptionCard
               index={0}
               emoji="🙋"
-              title="Start from my profile"
-              body="We’ll fill in your name, contact, education and skills from LaunchPad. Instant."
-              badge="FASTEST"
+              title={t('start.options.profile.title')}
+              body={t('start.options.profile.body')}
+              badge={t('start.options.profile.badge')}
               highlight
               disabled={!canCreate}
               onPress={startFromProfile}
@@ -184,8 +205,8 @@ export function StartResume() {
             <StartOptionCard
               index={1}
               emoji="📄"
-              title="Upload my résumé (PDF)"
-              body="Have an old résumé? We’ll read it and rebuild it in an ATS-friendly format."
+              title={t('start.options.pdf.title')}
+              body={t('start.options.pdf.body')}
               disabled={!canCreate}
               onPress={startFromPdf}
               testID="start-pdf"
@@ -193,8 +214,8 @@ export function StartResume() {
             <StartOptionCard
               index={2}
               emoji="📝"
-              title="I don’t have a résumé – use rough notes"
-              body="Just type about your studies, jobs and projects, any style. AI writes it up for you."
+              title={t('start.options.rough.title')}
+              body={t('start.options.rough.body')}
               disabled={!canCreate}
               onPress={() => {
                 setError(null);
@@ -204,7 +225,7 @@ export function StartResume() {
             />
           </View>
           <Text variant="caption" muted center>
-            🔒 Uploaded PDFs are read once and never stored.
+            {t('start.privacy')}
           </Text>
         </>
       ) : null}
@@ -212,15 +233,21 @@ export function StartResume() {
       {step === 'rough' ? (
         <Animated.View entering={FadeInDown.duration(350)} style={styles.rough}>
           <View style={styles.intro}>
-            <Text variant="title">Tell us about yourself</Text>
-            <Text muted>No formatting needed. Bullet points, full sentences or Hinglish all work. We’ll never invent facts.</Text>
+            <Text variant="title">{t('rough.heading')}</Text>
+            <Text muted>{t('rough.subheading')}</Text>
           </View>
           <ErrorBanner message={error} />
           <RoughNotesForm value={notes} onChange={setNotes} />
         </Animated.View>
       ) : null}
 
-      {step === 'working' ? <AiWorking title={WORKING[source].title} steps={WORKING[source].steps} expectedMs={WORKING[source].ms} /> : null}
+      {step === 'working' ? (
+        <AiWorking
+          title={t(WORKING[source].title)}
+          steps={WORKING[source].steps.map((key) => t(key))}
+          expectedMs={WORKING[source].ms}
+        />
+      ) : null}
 
       {step === 'ready' && created ? <ReadySummary content={created.content} warnings={created.warnings} source={created.source} /> : null}
     </Page>

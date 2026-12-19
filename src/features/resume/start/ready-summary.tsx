@@ -1,4 +1,5 @@
 import type { ResumeContent } from '@contracts/resume.ts';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
@@ -7,45 +8,42 @@ import { useTheme } from '@/theme/use-theme';
 
 type Props = { content: ResumeContent; warnings: string[]; source: 'profile' | 'pdf' | 'rough' };
 
-function stats(c: ResumeContent): { n: number; label: string }[] {
+type StatKey = 'jobs' | 'projects' | 'education' | 'skills';
+
+function stats(c: ResumeContent): { id: StatKey; n: number }[] {
   return [
-    { n: c.experience.length, label: c.experience.length === 1 ? 'job' : 'jobs' },
-    { n: c.projects.length, label: c.projects.length === 1 ? 'project' : 'projects' },
-    { n: c.education.length, label: 'education' },
-    { n: c.skills.reduce((s, g) => s + g.items.length, 0), label: 'skills' },
+    { id: 'jobs', n: c.experience.length },
+    { id: 'projects', n: c.projects.length },
+    { id: 'education', n: c.education.length },
+    { id: 'skills', n: c.skills.reduce((s, g) => s + g.items.length, 0) },
   ];
 }
 
 /** Friendly "here's what we found" summary shown after creating a résumé. */
 export function ReadySummary({ content, warnings, source }: Props) {
   const { colors, dark } = useTheme();
-  const intro =
-    source === 'profile'
-      ? 'We filled in what we already know about you.'
-      : source === 'pdf'
-        ? 'We read your PDF and organised it into clean, ATS-friendly sections.'
-        : 'We turned your notes into a proper résumé.';
+  const { t } = useTranslation('resume');
   return (
     <View style={styles.wrap}>
       <Animated.Text entering={ZoomIn.springify().damping(10)} style={styles.party} accessibilityElementsHidden importantForAccessibility="no">
-        🎉
+        {'🎉'}
       </Animated.Text>
       <Animated.View entering={FadeInDown.delay(100).duration(400)} style={styles.head}>
         <Text variant="title" center accessibilityRole="header">
-          Your résumé is ready!
+          {t('ready.title')}
         </Text>
         <Text muted center>
-          {intro} Everything is editable, so nothing is final.
+          {t(`ready.intro.${source}`)}
         </Text>
       </Animated.View>
       <Animated.View entering={FadeInDown.delay(200).duration(400)} style={styles.stats}>
         {stats(content).map((s) => (
-          <View key={s.label} style={[styles.stat, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <View key={s.id} style={[styles.stat, { backgroundColor: colors.surface, borderColor: colors.border }]}>
             <Text variant="heading" color={colors.primary}>
               {s.n}
             </Text>
             <Text variant="caption" muted>
-              {s.label}
+              {t(`ready.stats.${s.id}`, { count: s.n })}
             </Text>
           </View>
         ))}
@@ -55,10 +53,10 @@ export function ReadySummary({ content, warnings, source }: Props) {
           entering={FadeInDown.delay(300).duration(400)}
           style={[styles.notes, { backgroundColor: dark ? '#2A1D0E' : '#FFF7ED', borderColor: dark ? '#7C4A14' : '#FED7AA' }]}
         >
-          <Text variant="label">👀 A few things to check</Text>
+          <Text variant="label">{t('ready.checkTitle')}</Text>
           {warnings.slice(0, 8).map((w, i) => (
             <View key={i} style={styles.note}>
-              <Text muted>•</Text>
+              <Text muted>{'•'}</Text>
               <Text style={styles.noteText}>{w}</Text>
             </View>
           ))}
