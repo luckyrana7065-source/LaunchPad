@@ -5,12 +5,12 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '@/auth/auth-provider';
-import { Button } from '@/components/ui/button';
+import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
-import { Text } from '@/components/ui/text';
 import { useTheme } from '@/theme/use-theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -19,9 +19,10 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
   const { t } = useTranslation();
   return (
-    <Screen footer={<Button title={t('actions.retry')} onPress={retry} />}>
-      <Text variant="title">{t('crash.title')}</Text>
-      <Text muted>{t('crash.body')}</Text>
+    <Screen>
+      <View style={styles.center}>
+        <ErrorState title={t('crash.title')} message={t('crash.body')} onRetry={retry} />
+      </View>
     </Screen>
   );
 }
@@ -63,7 +64,7 @@ function RootNavigator() {
 
 export default function RootLayout() {
   return (
-    <GestureHandlerRootView style={{ flex: 1 }}>
+    <GestureHandlerRootView style={styles.flex}>
       <SafeAreaProvider>
         <AuthProvider>
           <RootNavigator />
@@ -72,3 +73,8 @@ export default function RootLayout() {
     </GestureHandlerRootView>
   );
 }
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  center: { flexGrow: 1, justifyContent: 'center' },
+});

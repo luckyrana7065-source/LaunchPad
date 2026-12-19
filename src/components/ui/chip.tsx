@@ -10,10 +10,16 @@ export type ChipTone = 'neutral' | 'brand' | 'accent' | 'success' | 'warning' | 
 type Props = {
   label: string;
   tone?: ChipTone;
+  /** Decorative: the label is what screen readers hear. */
   icon?: ReactNode;
   /** Makes the chip a button (44pt touch target via hitSlop). */
   onPress?: () => void;
   selected?: boolean;
+  /**
+   * What a pressable chip is to a screen reader. 'button' (default) reports `selected`;
+   * 'radio' (one of a group) and 'checkbox' (many of a group) report `checked`.
+   */
+  role?: 'button' | 'radio' | 'checkbox';
   /** Screen-reader text when it should differ from the label. */
   accessibilityLabel?: string;
   accessibilityHint?: string;
@@ -21,7 +27,7 @@ type Props = {
 };
 
 /** Small rounded tag. Static by default; pass onPress to make it a toggle or action. */
-export function Chip({ label, tone = 'neutral', icon, onPress, selected, accessibilityLabel, accessibilityHint, testID }: Props) {
+export function Chip({ label, tone = 'neutral', icon, onPress, selected, role = 'button', accessibilityLabel, accessibilityHint, testID }: Props) {
   const { colors } = useTheme();
   const tones = {
     neutral: { bg: colors.surfaceAlt, fg: colors.text },
@@ -34,13 +40,18 @@ export function Chip({ label, tone = 'neutral', icon, onPress, selected, accessi
   const { bg, fg } = selected ? { bg: colors.primary, fg: colors.primaryText } : tones[tone];
   const body = (
     <View style={[styles.chip, { backgroundColor: bg }]}>
-      {icon}
-      <Text variant="label" color={fg}>
+      {icon ? (
+        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+          {icon}
+        </View>
+      ) : null}
+      <Text variant="label" color={fg} style={styles.label}>
         {label}
       </Text>
     </View>
   );
   if (!onPress) return <View testID={testID}>{body}</View>;
+  const state = selected === undefined ? undefined : role === 'button' ? { selected } : { checked: selected };
   return (
     <Pressable
       testID={testID}
@@ -49,10 +60,10 @@ export function Chip({ label, tone = 'neutral', icon, onPress, selected, accessi
         onPress();
       }}
       hitSlop={(minTouch - CHIP_HEIGHT) / 2}
-      accessibilityRole="button"
+      accessibilityRole={role}
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
-      accessibilityState={selected === undefined ? undefined : { selected }}
+      accessibilityState={state}
       style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
       {body}
@@ -63,5 +74,16 @@ export function Chip({ label, tone = 'neutral', icon, onPress, selected, accessi
 const CHIP_HEIGHT = 32;
 
 const styles = StyleSheet.create({
-  chip: { minHeight: CHIP_HEIGHT, flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, borderRadius: radius.pill, alignSelf: 'flex-start' },
+  chip: {
+    minHeight: CHIP_HEIGHT,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.xs,
+    paddingHorizontal: spacing.md,
+    paddingVertical: spacing.xs,
+    borderRadius: radius.pill,
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+  },
+  label: { flexShrink: 1 },
 });

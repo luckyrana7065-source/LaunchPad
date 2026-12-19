@@ -6,7 +6,8 @@ import { useTheme } from '@/theme/use-theme';
 import { haptic } from './haptics';
 import { Text } from './text';
 
-type Variant = 'primary' | 'secondary' | 'ghost';
+/** 'danger' is for destructive actions (delete): red text on a soft red fill. */
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
 
 type Props = {
   title: string;
@@ -14,27 +15,35 @@ type Props = {
   variant?: Variant;
   loading?: boolean;
   disabled?: boolean;
+  /** Decorative: the title is what screen readers hear. */
   icon?: ReactNode;
+  accessibilityHint?: string;
   testID?: string;
 };
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
 /** Springs down on press, gives haptic feedback, and blocks double taps while loading. */
-export function Button({ title, onPress, variant = 'primary', loading, disabled, icon, testID }: Props) {
+export function Button({ title, onPress, variant = 'primary', loading, disabled, icon, accessibilityHint, testID }: Props) {
   const { colors } = useTheme();
   const scale = useSharedValue(1);
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   const inactive = disabled || loading;
 
-  const bg = variant === 'primary' ? colors.primary : variant === 'secondary' ? colors.surface : 'transparent';
-  const fg = variant === 'primary' ? colors.primaryText : variant === 'secondary' ? colors.text : colors.primary;
+  const looks = {
+    primary: { bg: colors.primary, fg: colors.primaryText, border: undefined },
+    secondary: { bg: colors.surface, fg: colors.text, border: colors.border },
+    ghost: { bg: 'transparent', fg: colors.primary, border: undefined },
+    danger: { bg: colors.dangerSoft, fg: colors.danger, border: undefined },
+  } as const;
+  const { bg, fg, border } = looks[variant];
 
   return (
     <AnimatedPressable
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={title}
+      accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       disabled={inactive}
       onPressIn={() => scale.set(withSpring(0.97, motion.pressSpring))}
@@ -43,19 +52,18 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
         haptic.tap();
         onPress();
       }}
-      style={[
-        styles.base,
-        { backgroundColor: bg, opacity: disabled ? 0.5 : 1 },
-        variant === 'secondary' && { borderWidth: 1, borderColor: colors.border },
-        animated,
-      ]}
+      style={[styles.base, { backgroundColor: bg, opacity: disabled ? 0.5 : 1 }, border ? { borderWidth: 1, borderColor: border } : null, animated]}
     >
       {loading ? (
         <ActivityIndicator color={fg} />
       ) : (
         <View style={styles.row}>
-          {icon}
-          <Text variant="button" color={fg} center>
+          {icon ? (
+            <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
+              {icon}
+            </View>
+          ) : null}
+          <Text variant="button" color={fg} center style={styles.label}>
             {title}
           </Text>
         </View>
@@ -65,7 +73,15 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
 }
 
 const styles = StyleSheet.create({
-  // 56 = 14 grid steps; well above the minTouch target.
-  base: { minHeight: Math.max(minTouch, 56), borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xl },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  // 56 = 14 grid steps; well above the minTouch target. Grows when large text wraps.
+  base: {
+    minHeight: Math.max(minTouch, 56),
+    borderRadius: radius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.xl,
+    paddingVertical: spacing.md,
+  },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, maxWidth: '100%' },
+  label: { flexShrink: 1 },
 });

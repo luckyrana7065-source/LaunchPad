@@ -1,8 +1,9 @@
-import { forwardRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { forwardRef, useEffect, useState, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
 import Animated, { FadeIn, FadeOut, useAnimatedStyle, withTiming } from 'react-native-reanimated';
-import { fontFamily, radius, spacing } from '@/theme/tokens';
+import { fontFamily, maxFontScale, motion, radius, spacing, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
+import { announce } from './announce';
 import { Text } from './text';
 
 type Props = TextInputProps & { label: string; error?: string | null; hint?: string; prefix?: ReactNode };
@@ -15,16 +16,22 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, Props>(funct
   const { colors } = useTheme();
   const [focused, setFocused] = useState(false);
   const borderColor = error ? colors.danger : focused ? colors.primary : colors.border;
-  const border = useAnimatedStyle(() => ({ borderColor: withTiming(borderColor, { duration: 160 }) }), [borderColor]);
+  useEffect(() => announce(error), [error]);
+  const border = useAnimatedStyle(() => ({ borderColor: withTiming(borderColor, { duration: motion.fast }) }), [borderColor]);
 
   return (
     <View style={styles.wrap}>
-      <Text variant="label">{label}</Text>
+      <Text variant="label" importantForAccessibility="no" accessibilityElementsHidden>
+        {label}
+      </Text>
       <Animated.View style={[styles.box, { backgroundColor: colors.surface }, border]}>
         {prefix}
         <TextInput
           ref={ref}
           accessibilityLabel={label}
+          // Screen readers hear the error (or the hint) right after the label.
+          accessibilityHint={error ?? hint}
+          maxFontSizeMultiplier={maxFontScale}
           placeholderTextColor={colors.textMuted}
           style={[styles.input, { color: colors.text, fontFamily }, style]}
           onFocus={(e) => {
@@ -39,7 +46,7 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, Props>(funct
         />
       </Animated.View>
       {error ? (
-        <Animated.View entering={FadeIn.duration(150)} exiting={FadeOut.duration(100)}>
+        <Animated.View entering={FadeIn.duration(motion.fast)} exiting={FadeOut.duration(motion.fast)}>
           <Text variant="caption" color={colors.danger} accessibilityLiveRegion="polite">
             {error}
           </Text>
@@ -54,7 +61,7 @@ export const TextField = forwardRef<ComponentRef<typeof TextInput>, Props>(funct
 });
 
 const styles = StyleSheet.create({
-  wrap: { gap: spacing.xs + 2 },
+  wrap: { gap: spacing.sm },
   box: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderRadius: radius.md, paddingHorizontal: spacing.lg },
-  input: { flex: 1, minHeight: 52, fontSize: 16, outlineStyle: 'none' } as object,
+  input: { flex: 1, minHeight: 52, fontSize: typography.body.fontSize, paddingVertical: spacing.md, outlineStyle: 'none' } as object,
 });

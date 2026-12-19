@@ -1,46 +1,56 @@
+import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
-import { palette } from '@/theme/tokens';
-import { Text } from './text';
+import Animated, {
+  cancelAnimation,
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withRepeat,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
+import { motion } from '@/theme/tokens';
+import { useTheme } from '@/theme/use-theme';
 
-/** Gradient app mark with a gentle floating animation (respects Reduce Motion). */
+/** Gradient app mark with a gentle floating animation; stays still with Reduce Motion on. */
 export function Logo({ size = 72 }: { size?: number }) {
   const { t } = useTranslation();
+  const { colors } = useTheme();
+  const reduceMotion = useReducedMotion();
   const y = useSharedValue(0);
   useEffect(() => {
-    y.set(
-      withRepeat(
-      withSequence(
-        withTiming(-6, { duration: 1400, easing: Easing.inOut(Easing.quad) }),
-        withTiming(0, { duration: 1400, easing: Easing.inOut(Easing.quad) }),
-      ),
-      -1,
-      ),
-    );
-  }, [y]);
+    if (reduceMotion) {
+      cancelAnimation(y);
+      y.set(0);
+      return;
+    }
+    const ease = { duration: motion.loop, easing: Easing.inOut(Easing.quad) };
+    y.set(withRepeat(withSequence(withTiming(-size / 12, ease), withTiming(0, ease)), -1));
+    return () => cancelAnimation(y);
+  }, [y, reduceMotion, size]);
   const float = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
 
   return (
-    <Animated.View style={float} accessibilityLabel={t('logoLabel')}>
+    <Animated.View style={float} accessible accessibilityRole="image" accessibilityLabel={t('logoLabel')}>
       <LinearGradient
-        colors={[palette.indigo600, palette.indigo500, palette.orange500]}
+        colors={colors.heroGradient}
         start={{ x: 0, y: 0 }}
         end={{ x: 1, y: 1 }}
-        style={[styles.mark, { width: size, height: size, borderRadius: size * 0.3 }]}
+        style={[styles.mark, { width: size, height: size, borderRadius: size * 0.3, borderColor: colors.heroGlassBorder }]}
       >
-        <Text style={{ fontSize: size * 0.48, lineHeight: size * 0.6, fontWeight: '900' }} color={palette.white}>
-          {'↗'}
-        </Text>
-        <View style={[styles.dot, { width: size * 0.16, height: size * 0.16, borderRadius: size }]} />
+        <Ionicons name="arrow-up" size={size * 0.52} color={colors.onHero} style={styles.arrow} />
+        <View style={[styles.dot, { width: size * 0.16, height: size * 0.16, borderRadius: size, backgroundColor: colors.onHero }]} />
       </LinearGradient>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  mark: { alignItems: 'center', justifyContent: 'center' },
-  dot: { position: 'absolute', top: '16%', right: '16%', backgroundColor: palette.white, opacity: 0.85 },
+  mark: { alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth * 2 },
+  arrow: { transform: [{ rotate: '45deg' }] },
+  dot: { position: 'absolute', top: '16%', right: '16%', opacity: 0.85 },
 });

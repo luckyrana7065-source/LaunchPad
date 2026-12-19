@@ -1,8 +1,10 @@
+import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useTranslation } from 'react-i18next';
 import { motion, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
+import { announce } from './announce';
 import { Button } from './button';
 import { Text } from './text';
 
@@ -19,14 +21,16 @@ type Props = {
 export function ErrorState({ message, onRetry, retrying, title, testID }: Props) {
   const { t } = useTranslation('common');
   const { colors } = useTheme();
+  const heading = title ?? t('errorState.title');
+  useEffect(() => announce(`${heading}. ${message}`), [heading, message]);
   return (
-    <Animated.View entering={FadeIn.duration(motion.base)} style={styles.wrap} accessibilityRole="alert" testID={testID}>
+    <Animated.View entering={FadeIn.duration(motion.base)} style={styles.wrap} testID={testID}>
       <View style={[styles.art, { backgroundColor: colors.dangerSoft }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         <Text variant="title">{'😕'}</Text>
       </View>
-      <View style={styles.text}>
-        <Text variant="heading" center>
-          {title ?? t('errorState.title')}
+      <View style={styles.text} accessibilityRole="alert" accessibilityLiveRegion="polite">
+        <Text variant="heading" center accessibilityRole="header">
+          {heading}
         </Text>
         <Text muted center>
           {message}

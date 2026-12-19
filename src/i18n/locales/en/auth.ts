@@ -28,6 +28,7 @@ const auth = {
   country: {
     triggerLabel: 'Country code {{country}} plus {{dial}}. Tap to change',
     title: 'Choose country',
+    optionLabel: '{{country}}, plus {{dial}}',
   },
   otp: {
     title: 'Enter the code',

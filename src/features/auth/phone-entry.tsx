@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { StyleSheet } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
 import { ErrorBanner } from '@/components/ui/error-banner';
@@ -11,6 +12,7 @@ import { TextField } from '@/components/ui/text-field';
 import { sendLinkPhoneOtp, sendPhoneOtp } from '@/auth/auth-actions';
 import { toFriendlyError } from '@/lib/errors';
 import { DEFAULT_COUNTRY, toE164 } from '@/lib/validation';
+import { motion, spacing } from '@/theme/tokens';
 import { CountryPicker } from './country-picker';
 import { recordSend } from './send-log';
 
@@ -49,14 +51,14 @@ export function PhoneEntry({ mode, verifyPath }: { mode: 'signin' | 'link'; veri
 
   return (
     <Screen footer={<Button title={t('phone.sendCode')} onPress={submit} loading={loading} disabled={number.length < 6} testID="send-code" />}>
-      <Animated.View entering={FadeInDown.duration(400)} style={{ gap: 8 }}>
-        <Text variant="title">{mode === 'signin' ? t('phone.titleSignin') : t('phone.titleLink')}</Text>
+      <Animated.View entering={FadeInDown.duration(motion.slow)} style={styles.intro}>
+        <Text variant="title" accessibilityRole="header">{mode === 'signin' ? t('phone.titleSignin') : t('phone.titleLink')}</Text>
         <Text muted>
           {mode === 'signin' ? t('phone.subtitleSignin') : t('phone.subtitleLink')}
         </Text>
       </Animated.View>
       <ErrorBanner message={error} />
-      <Animated.View entering={FadeInDown.delay(100).duration(400)}>
+      <Animated.View entering={FadeInDown.delay(motion.fast).duration(motion.slow)}>
         <TextField
           label={t('phone.label')}
           value={number}
@@ -79,3 +81,7 @@ export function PhoneEntry({ mode, verifyPath }: { mode: 'signin' | 'link'; veri
     </Screen>
   );
 }
+
+const styles = StyleSheet.create({
+  intro: { gap: spacing.sm },
+});

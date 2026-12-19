@@ -1,22 +1,44 @@
+import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { deleteAccount, signOut } from '@/auth/auth-actions';
 import { useAuth } from '@/auth/auth-provider';
 import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
 import { ErrorBanner } from '@/components/ui/error-banner';
+import { haptic } from '@/components/ui/haptics';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { toFriendlyError } from '@/lib/errors';
-import { radius, spacing } from '@/theme/tokens';
+import { iconSize, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
+
+type Failure = { message: string; retry: (() => void) | null };
 
 export default function Settings() {
   const { profile } = useAuth();
-  const { colors } = useTheme();
   const { t } = useTranslation(['settings', 'common']);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<Failure | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [signingOut, setSigningOut] = useState(false);
+
+  function fail(e: unknown, retry: () => void) {
+    haptic.error();
+    const friendly = toFriendlyError(e);
+    setError({ message: friendly.message, retry: friendly.retryable ? retry : null });
+  }
+
+  async function doSignOut() {
+    setSigningOut(true);
+    setError(null);
+    try {
+      await signOut();
+    } catch (e) {
+      fail(e, doSignOut);
+      setSigningOut(false);
+    }
+  }
 
   async function doDelete() {
     setDeleting(true);
@@ -24,7 +46,8 @@ export default function Settings() {
     try {
       await deleteAccount();
     } catch (e) {
-      setError(toFriendlyError(e).message);
+      // Retrying asks again, so a delete is never repeated without a fresh confirmation.
+      fail(e, confirmDelete);
       setDeleting(false);
     }
   }
@@ -43,28 +66,50 @@ export default function Settings() {
 
   return (
     <Screen>
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Card padding="md">
         <Row label={t('account.name')} value={profile?.full_name ?? '-'} />
-        <Row label={t('account.mobile')} value={profile?.phone ? `${profile.phone} ${profile.phone_verified ? '✓' : ''}` : '-'} />
-        <Row label={t('account.email')} value={profile?.email ? `${profile.email} ${profile.email_verified ? '✓' : ''}` : t('account.notAdded')} />
-      </View>
-      <ErrorBanner message={error} />
-      <Button title={t('signOut')} variant="secondary" onPress={signOut} />
-      <Button title={t('delete.button')} variant="ghost" onPress={confirmDelete} loading={deleting} />
+        <Row label={t('account.mobile')} value={profile?.phone ?? '-'} verified={!!profile?.phone && !!profile.phone_verified} />
+        <Row
+          label={t('account.email')}
+          value={profile?.email ?? t('account.notAdded')}
+          verified={!!profile?.email && !!profile.email_verified}
+        />
+      </Card>
+      <ErrorBanner message={error?.message ?? null} onRetry={error?.retry ?? undefined} />
+      <Button title={t('signOut')} variant="secondary" onPress={doSignOut} loading={signingOut} disabled={deleting} />
+      <Button title={t('delete.button')} variant="danger" onPress={confirmDelete} loading={deleting} disabled={signingOut} />
     </Screen>
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+/** One account detail. Read as one stop: "Mobile, +91 98765 43210, Verified". */
+function Row({ label, value, verified }: { label: string; value: string; verified?: boolean }) {
+  const { colors } = useTheme();
+  const { t } = useTranslation('settings');
   return (
-    <View style={styles.row}>
+    <View style={styles.row} accessible>
       <Text muted>{label}</Text>
-      <Text variant="label">{value}</Text>
+      <View style={styles.value}>
+        <Text variant="label" style={styles.valueText}>
+          {value}
+        </Text>
+        {verified ? (
+          <Ionicons
+            name="checkmark-circle"
+            size={iconSize.sm}
+            color={colors.success}
+            accessible
+            accessibilityRole="image"
+            accessibilityLabel={t('account.verified')}
+          />
+        ) : null}
+      </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.lg, borderWidth: 1, padding: spacing.lg, gap: spacing.md },
-  row: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
+  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
+  value: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 1 },
+  valueText: { flexShrink: 1, textAlign: 'right' },
 });

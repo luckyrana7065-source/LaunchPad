@@ -1,12 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { type Href, router } from 'expo-router';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useAuth } from '@/auth/auth-provider';
+import { Card } from '@/components/ui/card';
+import { IconButton } from '@/components/ui/icon-button';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
-import { radius, spacing } from '@/theme/tokens';
+import { withoutEmoji } from '@/lib/without-emoji';
+import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 // `id` picks the card's text under common:home.<id>.
@@ -24,40 +27,52 @@ export default function Home() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const first = profile?.full_name?.split(' ')[0];
+  const greeting = first ? t('home.greeting', { name: first }) : t('home.greetingNoName');
   return (
     <Screen>
       <View style={styles.header}>
-        <Text variant="title">{first ? t('home.greeting', { name: first }) : t('home.greetingNoName')}</Text>
-        <Pressable onPress={() => router.push('/(app)/settings')} accessibilityLabel={t('home.settings')} accessibilityRole="button" hitSlop={12}>
-          <Ionicons name="settings-outline" size={24} color={colors.text} />
-        </Pressable>
+        <Text variant="title" accessibilityRole="header" accessibilityLabel={withoutEmoji(greeting)} style={styles.flex}>
+          {greeting}
+        </Text>
+        <IconButton icon="settings-outline" accessibilityLabel={t('home.settings')} onPress={() => router.push('/(app)/settings')} />
       </View>
-      {ENTRIES.map((e, i) => (
-        <Animated.View key={e.id} entering={FadeInDown.delay(80 * i).duration(450)}>
-          <Pressable
-            onPress={() => router.push(e.href)}
-            accessibilityRole="button"
-            accessibilityLabel={t(`home.${e.id}.title`)}
-            style={({ pressed }) => [
-              styles.card,
-              { backgroundColor: i === 0 ? colors.primarySoft : colors.surface, borderColor: colors.border, opacity: pressed ? 0.85 : 1 },
-            ]}
-          >
-            <Ionicons name={e.icon} size={28} color={colors.primary} />
-            <View style={styles.cardText}>
-              <Text variant="heading">{t(`home.${e.id}.title`)}</Text>
-              <Text muted>{t(`home.${e.id}.body`)}</Text>
-            </View>
-            <Ionicons name="chevron-forward" size={20} color={colors.textMuted} />
-          </Pressable>
-        </Animated.View>
-      ))}
+      {ENTRIES.map((e, i) => {
+        // The first card is the main next step, so it gets the brand highlight.
+        const brand = i === 0;
+        return (
+          <Animated.View key={e.id} entering={FadeInDown.delay(motion.stagger * i).duration(motion.base)}>
+            <Card
+              tone={brand ? 'brand' : 'outlined'}
+              onPress={() => router.push(e.href)}
+              accessibilityLabel={t(`home.${e.id}.title`)}
+              accessibilityHint={t(`home.${e.id}.body`)}
+              style={styles.card}
+            >
+              <View style={[styles.icon, { backgroundColor: brand ? colors.surface : colors.primarySoft }]}>
+                <Ionicons name={e.icon} size={iconSize.lg} color={colors.primary} />
+              </View>
+              <View style={styles.cardText}>
+                <Text variant="heading">{t(`home.${e.id}.title`)}</Text>
+                {/* textMuted isn't AA on the tinted brand card, so it uses text there. */}
+                <Text variant="bodySmall" muted={!brand}>
+                  {t(`home.${e.id}.body`)}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={iconSize.md} color={brand ? colors.primary : colors.textMuted} />
+            </Card>
+          </Animated.View>
+        );
+      })}
     </Screen>
   );
 }
 
+const ICON_BUBBLE = 48;
+
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  card: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, borderRadius: radius.lg, borderWidth: 1, padding: spacing.xl },
+  flex: { flex: 1 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
+  card: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
+  icon: { width: ICON_BUBBLE, height: ICON_BUBBLE, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   cardText: { flex: 1, gap: spacing.xs },
 });

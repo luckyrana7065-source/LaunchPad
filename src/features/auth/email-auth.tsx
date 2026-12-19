@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, LinearTransition } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
+import { announce } from '@/components/ui/announce';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { haptic } from '@/components/ui/haptics';
 import { Screen } from '@/components/ui/screen';
@@ -11,7 +12,7 @@ import { TextField } from '@/components/ui/text-field';
 import { sendPasswordReset, signInWithEmail, signUpWithEmail } from '@/auth/auth-actions';
 import { toFriendlyError } from '@/lib/errors';
 import { emailSchema, firstError, nameSchema, passwordSchema } from '@/lib/validation';
-import { radius, spacing } from '@/theme/tokens';
+import { minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 type Mode = 'signin' | 'signup';
@@ -28,6 +29,7 @@ export function EmailAuth() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  useEffect(() => announce(notice), [notice]);
 
   function validate(): boolean {
     const next = {
@@ -73,13 +75,14 @@ export function EmailAuth() {
     } catch {
       // Same message either way, so nobody can test which emails are registered.
     }
+    haptic.success();
     setNotice(t('email.resetSent'));
   }
 
   return (
     <Screen footer={<Button title={mode === 'signin' ? t('email.submitSignin') : t('email.submitSignup')} onPress={submit} loading={loading} testID="email-submit" />}>
-      <Animated.View entering={FadeInDown.duration(400)} style={{ gap: 8 }}>
-        <Text variant="title">{mode === 'signin' ? t('email.titleSignin') : t('email.titleSignup')}</Text>
+      <Animated.View entering={FadeInDown.duration(motion.slow)} style={styles.intro}>
+        <Text variant="title" accessibilityRole="header">{mode === 'signin' ? t('email.titleSignin') : t('email.titleSignup')}</Text>
         <Text muted>{mode === 'signin' ? t('email.subtitleSignin') : t('email.subtitleSignup')}</Text>
       </Animated.View>
 
@@ -104,14 +107,16 @@ export function EmailAuth() {
 
       <ErrorBanner message={error} />
       {notice ? (
-        <Animated.View entering={FadeIn} style={[styles.notice, { backgroundColor: colors.primarySoft }]}>
-          <Text variant="label" color={colors.primary}>{notice}</Text>
+        <Animated.View entering={FadeIn.duration(motion.base)} style={[styles.notice, { backgroundColor: colors.primarySoft }]} accessibilityLiveRegion="polite">
+          <Text variant="label" color={colors.primary}>
+            {notice}
+          </Text>
         </Animated.View>
       ) : null}
 
-      <Animated.View layout={LinearTransition.springify().damping(18)} style={{ gap: spacing.lg }}>
+      <Animated.View layout={LinearTransition.duration(motion.base)} style={styles.fields}>
         {mode === 'signup' ? (
-          <Animated.View entering={FadeInDown}>
+          <Animated.View entering={FadeInDown.duration(motion.base)}>
             <TextField label={t('email.nameLabel')} value={name} onChangeText={setName} error={errors.name} autoComplete="name" textContentType="name" placeholder={t('email.namePlaceholder')} maxLength={80} />
           </Animated.View>
         ) : null}
@@ -143,11 +148,11 @@ export function EmailAuth() {
           prefix={null}
         />
         <View style={styles.row}>
-          <Pressable onPress={() => setShowPassword((s) => !s)} accessibilityRole="button" hitSlop={8}>
+          <Pressable onPress={() => setShowPassword((s) => !s)} accessibilityRole="button" hitSlop={LINK_SLOP}>
             <Text variant="label" color={colors.primary}>{showPassword ? t('email.hidePassword') : t('email.showPassword')}</Text>
           </Pressable>
           {mode === 'signin' ? (
-            <Pressable onPress={forgot} accessibilityRole="button" hitSlop={8}>
+            <Pressable onPress={forgot} accessibilityRole="button" hitSlop={LINK_SLOP}>
               <Text variant="label" color={colors.primary}>{t('email.forgot')}</Text>
             </Pressable>
           ) : null}
@@ -157,9 +162,14 @@ export function EmailAuth() {
   );
 }
 
+// Text links are one line of `label` text (20pt); hitSlop brings them to 44pt.
+const LINK_SLOP = (minTouch - 20) / 2;
+
 const styles = StyleSheet.create({
-  tabs: { flexDirection: 'row', borderRadius: radius.md, padding: 4 },
-  tab: { flex: 1, alignItems: 'center', paddingVertical: 10, borderRadius: radius.sm },
+  intro: { gap: spacing.sm },
+  fields: { gap: spacing.lg },
+  tabs: { flexDirection: 'row', borderRadius: radius.md, padding: spacing.xs },
+  tab: { flex: 1, alignItems: 'center', justifyContent: 'center', minHeight: minTouch, paddingVertical: spacing.sm, borderRadius: radius.sm },
   notice: { borderRadius: radius.md, padding: spacing.md },
-  row: { flexDirection: 'row', justifyContent: 'space-between' },
+  row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', gap: spacing.md },
 });

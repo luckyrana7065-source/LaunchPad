@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
 import { ErrorBanner } from '@/components/ui/error-banner';
@@ -13,6 +13,7 @@ import { sendLinkPhoneOtp, sendPhoneOtp, verifyLinkPhoneOtp, verifyPhoneOtp } fr
 import { useAuth } from '@/auth/auth-provider';
 import { toFriendlyError } from '@/lib/errors';
 import { formatCountdown, secondsUntilResend } from '@/lib/otp-cooldown';
+import { minTouch, motion, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { getSendLog, recordSend } from './send-log';
 
@@ -65,21 +66,27 @@ export function OtpVerify({ mode, phone }: { mode: 'signin' | 'link'; phone: str
       setWait(secondsUntilResend(getSendLog(phone)));
       setWrongTries(0);
       setCode('');
+      haptic.success();
     } catch (e) {
+      haptic.error();
       setError(toFriendlyError(e).message);
     }
   }
 
   return (
     <Screen footer={<Button title={t('otp.verify')} onPress={() => verify()} loading={loading} disabled={code.length !== 6 || locked} testID="verify" />}>
-      <Animated.View entering={FadeInDown.duration(400)} style={{ gap: 8 }}>
-        <Text variant="title">{t('otp.title')}</Text>
+      <Animated.View entering={FadeInDown.duration(motion.slow)} style={styles.intro}>
+        <Text variant="title" accessibilityRole="header">
+          {t('otp.title')}
+        </Text>
         <Text muted>
-          <Trans t={t} i18nKey="otp.sentTo" values={{ phone }} components={{ bold: <Text variant="label" /> }} />{' '}
-          <Text variant="label" color={colors.primary} onPress={() => router.back()} accessibilityRole="link">
+          <Trans t={t} i18nKey="otp.sentTo" values={{ phone }} components={{ bold: <Text variant="label" /> }} />
+        </Text>
+        <Pressable onPress={() => router.back()} accessibilityRole="link" hitSlop={LINK_SLOP} style={styles.link}>
+          <Text variant="label" color={colors.primary}>
             {t('otp.changeNumber')}
           </Text>
-        </Text>
+        </Pressable>
       </Animated.View>
       <ErrorBanner message={error} />
       <OtpInput
@@ -91,11 +98,11 @@ export function OtpVerify({ mode, phone }: { mode: 'signin' | 'link'; phone: str
         error={!!error}
         shakeKey={shakeKey}
       />
-      <View style={{ alignItems: 'center' }}>
+      <View style={styles.resend}>
         {wait > 0 ? (
           <Text muted>{t('otp.resendIn', { time: formatCountdown(wait) })}</Text>
         ) : (
-          <Pressable onPress={resend} accessibilityRole="button" hitSlop={12}>
+          <Pressable onPress={resend} accessibilityRole="button" hitSlop={LINK_SLOP}>
             <Text variant="label" color={colors.primary}>{t('otp.resend')}</Text>
           </Pressable>
         )}
@@ -103,3 +110,12 @@ export function OtpVerify({ mode, phone }: { mode: 'signin' | 'link'; phone: str
     </Screen>
   );
 }
+
+// Text links are one line of `label` text (20pt); hitSlop brings them to 44pt.
+const LINK_SLOP = (minTouch - 20) / 2;
+
+const styles = StyleSheet.create({
+  intro: { gap: spacing.sm },
+  link: { alignSelf: 'flex-start' },
+  resend: { alignItems: 'center' },
+});

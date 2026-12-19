@@ -1,7 +1,7 @@
 import { useEffect, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View, type DimensionValue } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
+import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
@@ -31,11 +31,24 @@ export function Skeleton({ children, label, testID }: { children: ReactNode; lab
   const reduceMotion = useReducedMotion();
   const opacity = useSharedValue(1);
   useEffect(() => {
-    if (!reduceMotion) opacity.set(withRepeat(withTiming(0.5, { duration: motion.loop / 2, easing: Easing.inOut(Easing.quad) }), -1, true));
+    if (reduceMotion) {
+      cancelAnimation(opacity);
+      opacity.set(1);
+      return;
+    }
+    opacity.set(withRepeat(withTiming(0.5, { duration: motion.loop / 2, easing: Easing.inOut(Easing.quad) }), -1, true));
+    return () => cancelAnimation(opacity);
   }, [opacity, reduceMotion]);
   const pulse = useAnimatedStyle(() => ({ opacity: opacity.value }));
   return (
-    <Animated.View testID={testID} style={[styles.wrap, pulse]} accessible accessibilityRole="progressbar" accessibilityLabel={label ?? t('states.loading')}>
+    <Animated.View
+      testID={testID}
+      style={[styles.wrap, pulse]}
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel={label ?? t('states.loading')}
+      accessibilityState={{ busy: true }}
+    >
       {children}
     </Animated.View>
   );
