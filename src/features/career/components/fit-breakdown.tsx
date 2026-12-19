@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
@@ -9,13 +10,8 @@ import { FIT_WEIGHTS } from '../fit';
 
 type Components = CareerFitResult['components'];
 
-const ROWS: { key: keyof Components; label: string }[] = [
-  { key: 'interest', label: 'Interests' },
-  { key: 'skills', label: 'Skills' },
-  { key: 'values', label: 'Values' },
-  { key: 'readiness', label: 'Readiness' },
-  { key: 'demand', label: 'Demand' },
-];
+/** Row order. Labels: career:breakdown.<key>. */
+const ROWS: (keyof Components)[] = ['interest', 'skills', 'values', 'readiness', 'demand'];
 
 function Bar({ value, delay, color, track }: { value: number; delay: number; color: string; track: string }) {
   const reduceMotion = useReducedMotion();
@@ -34,26 +30,29 @@ function Bar({ value, delay, color, track }: { value: number; delay: number; col
 /** The five Career Fit components as labelled, animated bars. */
 export function FitBreakdown({ components }: { components: Components }) {
   const { colors } = useTheme();
+  const { t } = useTranslation('career');
   return (
     <View style={styles.wrap}>
-      {ROWS.map((row, i) => {
-        const pct = Math.round(components[row.key] * 100);
+      {ROWS.map((key, i) => {
+        const pct = Math.round(components[key] * 100);
+        const weight = Math.round(FIT_WEIGHTS[key] * 100);
+        const label = t(`breakdown.${key}`);
         return (
           <View
-            key={row.key}
+            key={key}
             style={styles.row}
             accessible
             accessibilityRole="progressbar"
-            accessibilityLabel={`${row.label}: ${pct} percent, weighted ${Math.round(FIT_WEIGHTS[row.key] * 100)} percent of your fit`}
+            accessibilityLabel={t('breakdown.rowA11y', { label, pct, weight })}
             accessibilityValue={{ min: 0, max: 100, now: pct }}
           >
             <View style={styles.labelCol}>
-              <Text variant="label">{row.label}</Text>
+              <Text variant="label">{label}</Text>
               <Text variant="caption" muted style={styles.weight}>
-                {Math.round(FIT_WEIGHTS[row.key] * 100)}% of score
+                {t('breakdown.weight', { weight })}
               </Text>
             </View>
-            <Bar value={components[row.key]} delay={i * 70} color={colors.primary} track={colors.surfaceAlt} />
+            <Bar value={components[key]} delay={i * 70} color={colors.primary} track={colors.surfaceAlt} />
             <Text variant="label" style={styles.pct}>
               {pct}
             </Text>

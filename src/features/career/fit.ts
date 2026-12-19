@@ -1,8 +1,8 @@
+import { i18n } from '@/i18n';
 import {
   EXPERIENCE_LEVELS,
   INTEREST_CARDS,
   RIASEC_LETTERS,
-  RIASEC_NAMES,
   type CareerFitInput,
   type CareerFitResult,
   type EducationLevel,
@@ -65,7 +65,7 @@ const CARDS_PER_LETTER: Record<RiasecLetter, number> = RIASEC_LETTERS.reduce(
   (acc, l) => ({ ...acc, [l]: INTEREST_CARDS.filter((c) => c.letter === l).length }),
   {} as Record<RiasecLetter, number>,
 );
-const CARD_LETTER = new Map(INTEREST_CARDS.map((c) => [c.id, c.letter]));
+const CARD_LETTER = new Map<string, RiasecLetter>(INTEREST_CARDS.map((c) => [c.id, c.letter]));
 
 /**
  * Per letter: sum of swipe values for that letter's cards ÷ the maximum
@@ -97,9 +97,14 @@ export function topRiasecLetters(scores: RiasecScores, n = 2): RiasecLetter[] {
     .slice(0, n);
 }
 
+/** "Thinker", in the current language. */
+export function riasecName(letter: RiasecLetter): string {
+  return i18n.t(`career:riasec.${letter}.name`);
+}
+
 /** "Thinker + Organizer" */
 export function riasecLabel(letters: RiasecLetter[]): string {
-  return letters.map((l) => RIASEC_NAMES[l].name).join(' + ');
+  return letters.map(riasecName).join(' + ');
 }
 
 // ---------------------------------------------------------------------------
@@ -235,33 +240,20 @@ export function fitScore(components: FitComponents, interested = false): number 
 // Explanations
 // ---------------------------------------------------------------------------
 
-const VALUE_PHRASES: Record<WorkValue, string> = {
-  salary: 'the high salary',
-  stability: 'the job stability',
-  creativity: 'the creative work',
-  helping: 'the chance to help people',
-  remote: 'the remote work',
-  growth: 'the fast growth',
-  prestige: 'the prestige',
-};
+// Explanation text is translated at call time (career:fit.*), so it follows the current language.
+function valuePhrase(v: WorkValue): string {
+  return i18n.t(`career:fit.values.${v}`);
+}
 
-const EDUCATION_NAMES: Record<EducationLevel, string> = {
-  1: '10th / 12th',
-  2: 'a diploma',
-  3: 'a bachelor’s degree',
-  4: 'a master’s degree',
-  5: 'a doctorate',
-};
+function educationName(level: EducationLevel): string {
+  return i18n.t(`career:fit.education.level${level}`);
+}
 
 function dedupe<T>(xs: T[]): T[] {
   return [...new Set(xs)];
 }
 
-function joinAnd(xs: string[]): string {
-  return xs.length <= 1 ? (xs[0] ?? '') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`;
-}
-
-/** 2–4 short, plain-English reasons, strongest first. */
+/** 2–4 short, plain-language reasons, strongest first. */
 export function explainFit(input: CareerFitInput, role: Role, c: FitComponents, matched: string[], interested: boolean): string[] {
   const scored: { weight: number; text: string }[] = [];
 
@@ -272,10 +264,13 @@ export function explainFit(input: CareerFitInput, role: Role, c: FitComponents, 
   if (c.interest >= 0.6 && shared.length > 0) {
     scored.push({
       weight: FIT_WEIGHTS.interest * c.interest,
-      text: shared.length > 1 ? `Matches your ${riasecLabel(shared)} interests` : `Suits your ${RIASEC_NAMES[shared[0]].name} side`,
+      text:
+        shared.length > 1
+          ? i18n.t('career:fit.matchesInterests', { types: riasecLabel(shared) })
+          : i18n.t('career:fit.suitsSide', { type: riasecName(shared[0]) }),
     });
   } else if (c.interest >= 0.75) {
-    scored.push({ weight: FIT_WEIGHTS.interest * c.interest, text: 'Lines up well with what you enjoy' });
+    scored.push({ weight: FIT_WEIGHTS.interest * c.interest, text: i18n.t('career:fit.enjoy') });
   }
 
   // Skills
@@ -283,7 +278,10 @@ export function explainFit(input: CareerFitInput, role: Role, c: FitComponents, 
   if (keyCount > 0 && matched.length > 0) {
     scored.push({
       weight: FIT_WEIGHTS.skills * Math.max(c.skills, 0.4),
-      text: matched.length === keyCount ? `You already have all ${keyCount} key skills` : `You already have ${matched.length} of ${keyCount} key skills`,
+      text:
+        matched.length === keyCount
+          ? i18n.t('career:fit.allSkills', { count: keyCount })
+          : i18n.t('career:fit.someSkills', { have: matched.length, total: keyCount }),
     });
   }
 
@@ -291,27 +289,33 @@ export function explainFit(input: CareerFitInput, role: Role, c: FitComponents, 
   const offered = new Set(role.workValues);
   const hits = dedupe(input.workValues ?? []).slice(0, 3).filter((v) => offered.has(v)).slice(0, 2);
   if (hits.length > 0) {
-    scored.push({ weight: FIT_WEIGHTS.values * Math.max(c.values, 0.5), text: `Offers ${joinAnd(hits.map((v) => VALUE_PHRASES[v]))} you value` });
+    const text =
+      hits.length > 1
+        ? i18n.t('career:fit.offersTwo', { first: valuePhrase(hits[0]), second: valuePhrase(hits[1]) })
+        : i18n.t('career:fit.offersOne', { value: valuePhrase(hits[0]) });
+    scored.push({ weight: FIT_WEIGHTS.values * Math.max(c.values, 0.5), text });
   }
 
   // Demand
-  if (c.demand >= 0.75) scored.push({ weight: FIT_WEIGHTS.demand * c.demand, text: 'High demand for this role' });
-  else if (c.demand >= 0.55) scored.push({ weight: FIT_WEIGHTS.demand * c.demand * 0.8, text: 'Steady demand for this role' });
+  if (c.demand >= 0.75) scored.push({ weight: FIT_WEIGHTS.demand * c.demand, text: i18n.t('career:fit.highDemand') });
+  else if (c.demand >= 0.55) scored.push({ weight: FIT_WEIGHTS.demand * c.demand * 0.8, text: i18n.t('career:fit.steadyDemand') });
 
   // Readiness
-  if (c.readiness >= 1) scored.push({ weight: FIT_WEIGHTS.readiness * 0.9, text: 'You meet the usual entry requirements' });
+  if (c.readiness >= 1) scored.push({ weight: FIT_WEIGHTS.readiness * 0.9, text: i18n.t('career:fit.meetsEntry') });
 
-  if (interested) scored.push({ weight: 0.03, text: 'On your shortlist' });
+  if (interested) scored.push({ weight: 0.03, text: i18n.t('career:fit.shortlist') });
 
   const reasons = scored.sort((a, b) => b.weight - a.weight).map((r) => r.text).slice(0, 4);
 
   // Always give at least two reasons, so the card never looks empty.
-  const fallbacks = [
-    role.skills.length > 0 && matched.length === 0 ? `Learn ${Math.min(3, role.skills.length)} key skills to get started` : null,
-    input.educationLevel != null && input.educationLevel < role.minEducation ? `Usually needs ${EDUCATION_NAMES[role.minEducation]}` : null,
-    role.family ? `A growing path in ${role.family}` : null,
-    'A realistic path to explore',
-  ].filter((x): x is string => !!x);
+  const fallbacks = ([
+    role.skills.length > 0 && matched.length === 0 ? i18n.t('career:fit.learnSkills', { count: Math.min(3, role.skills.length) }) : null,
+    input.educationLevel != null && input.educationLevel < role.minEducation
+      ? i18n.t('career:fit.usuallyNeeds', { education: educationName(role.minEducation) })
+      : null,
+    role.family ? i18n.t('career:fit.growingPath', { family: role.family }) : null,
+    i18n.t('career:fit.realistic'),
+  ] as (string | null)[]).filter((x): x is string => !!x);
   for (const f of fallbacks) {
     if (reasons.length >= 2) break;
     if (!reasons.includes(f)) reasons.push(f);

@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
@@ -31,6 +32,7 @@ const spring = { damping: 15, stiffness: 400 };
 
 export function CareerCard({ result, rank, skillNames, onChoose, busy, error, disabled, enterDelay = 0, initiallyExpanded = false }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation('career');
   const { role, score } = result;
   const [expanded, setExpanded] = useState(initiallyExpanded);
   const [confirming, setConfirming] = useState(false);
@@ -65,7 +67,11 @@ export function CareerCard({ result, rank, skillNames, onChoose, busy, error, di
       <View
         style={styles.header}
         accessible
-        accessibilityLabel={`${role.title}, ${score} percent fit${salary ? `, indicative salary ${salary.replace('–', ' to ')}` : ''}`}
+        accessibilityLabel={
+          salary
+            ? t('card.a11yWithSalary', { title: role.title, score, salary: salary.replace('–', ' to ') })
+            : t('card.a11y', { title: role.title, score })
+        }
       >
         <FitRing score={score} delay={enterDelay + 150} size={top ? 80 : 72} />
         <View style={styles.headerText}>
@@ -73,7 +79,7 @@ export function CareerCard({ result, rank, skillNames, onChoose, busy, error, di
             {top ? (
               <View style={[styles.badge, { backgroundColor: colors.primary }]}>
                 <Text variant="caption" color={colors.primaryText} style={styles.badgeText}>
-                  Best match
+                  {t('card.bestMatch')}
                 </Text>
               </View>
             ) : null}
@@ -90,7 +96,7 @@ export function CareerCard({ result, rank, skillNames, onChoose, busy, error, di
             <View style={styles.salaryRow}>
               <Text variant="label">{salary}</Text>
               <Text variant="caption" muted style={styles.indicative}>
-                indicative · entry level
+                {t('card.salaryNote')}
               </Text>
             </View>
           ) : null}
@@ -117,13 +123,13 @@ export function CareerCard({ result, rank, skillNames, onChoose, busy, error, di
         onPressIn={() => pressScale.set(withSpring(0.98, spring))}
         onPressOut={() => pressScale.set(withSpring(1, spring))}
         accessibilityRole="button"
-        accessibilityLabel="Why this fits you"
+        accessibilityLabel={t('card.why')}
         accessibilityState={{ expanded }}
         style={[styles.toggle, { backgroundColor: colors.surfaceAlt }, pressStyle]}
         testID={`why-${role.id}`}
       >
         <Text variant="label" color={colors.primary}>
-          Why this fits you
+          {t('card.why')}
         </Text>
         <Animated.View style={chevronStyle}>
           <Ionicons name="chevron-down" size={18} color={colors.primary} />
@@ -146,7 +152,7 @@ export function CareerCard({ result, rank, skillNames, onChoose, busy, error, di
           {result.matchedSkills.length > 0 ? (
             <View style={styles.section}>
               <Text variant="label" muted>
-                Skills you have
+                {t('card.skillsHave')}
               </Text>
               <SkillChips names={result.matchedSkills.map(name)} variant="have" />
             </View>
@@ -154,7 +160,7 @@ export function CareerCard({ result, rank, skillNames, onChoose, busy, error, di
           {result.missingSkills.length > 0 ? (
             <View style={styles.section}>
               <Text variant="label" muted>
-                Skills to learn
+                {t('card.skillsLearn')}
               </Text>
               <SkillChips names={result.missingSkills.map(name)} variant="learn" />
             </View>
@@ -164,23 +170,23 @@ export function CareerCard({ result, rank, skillNames, onChoose, busy, error, di
 
       {confirming ? (
         <Animated.View entering={FadeIn.duration(180)} style={[styles.confirm, { backgroundColor: colors.primarySoft }]}>
-          <Text variant="label">Make {role.title} your goal?</Text>
+          <Text variant="label">{t('card.confirmTitle', { title: role.title })}</Text>
           <Text variant="caption" muted>
-            We’ll build your skill plan, résumé and practice around it. You can change it anytime.
+            {t('card.confirmBody')}
           </Text>
           <ErrorBanner message={error ?? null} />
           <View style={styles.confirmRow}>
             <View style={styles.flex}>
-              <Button title="Not now" variant="secondary" onPress={() => setConfirming(false)} disabled={busy} />
+              <Button title={t('card.notNow')} variant="secondary" onPress={() => setConfirming(false)} disabled={busy} />
             </View>
             <View style={styles.flex}>
-              <Button title="Yes, choose" onPress={() => onChoose(role.id)} loading={busy} disabled={disabled} testID={`confirm-${role.id}`} />
+              <Button title={t('card.yesChoose')} onPress={() => onChoose(role.id)} loading={busy} disabled={disabled} testID={`confirm-${role.id}`} />
             </View>
           </View>
         </Animated.View>
       ) : (
         <Button
-          title="Choose this path"
+          title={t('card.choose')}
           variant={rank < 3 ? 'primary' : 'secondary'}
           onPress={() => setConfirming(true)}
           disabled={disabled || busy}

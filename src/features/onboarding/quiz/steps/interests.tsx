@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
@@ -26,6 +27,7 @@ export function SkillsStep({ answers, dispatch }: StepProps) {
 }
 
 export function InterestsStep({ answers, dispatch, cards, onComplete }: StepProps & { cards: InterestCard[]; onComplete: () => void }) {
+  const { t } = useTranslation('onboarding');
   const done = INTEREST_CARDS.filter((c) => answers.riasecSwipes[c.id] !== undefined).length;
   return (
     <View style={styles.section}>
@@ -36,13 +38,14 @@ export function InterestsStep({ answers, dispatch, cards, onComplete }: StepProp
         onComplete={onComplete}
       />
       <Text variant="caption" muted center accessibilityLiveRegion="polite">
-        {done} of {INTEREST_CARDS.length} answered
+        {t('interests.answered', { done, total: INTEREST_CARDS.length })}
       </Text>
     </View>
   );
 }
 
 export function ValuesStep({ answers, dispatch }: StepProps) {
+  const { t } = useTranslation('onboarding');
   const picked = answers.workValues;
   const full = picked.length >= MAX_WORK_VALUES;
   return (
@@ -57,8 +60,8 @@ export function ValuesStep({ answers, dispatch }: StepProps) {
               index={i}
               role="checkbox"
               emoji={v.emoji}
-              label={v.label}
-              description={selected ? `Your #${rank + 1}` : undefined}
+              label={t(`options.values.${v.id}`)}
+              description={selected ? t('values.rank', { rank: rank + 1 }) : undefined}
               badge={selected ? String(rank + 1) : undefined}
               selected={selected}
               disabled={full && !selected}
@@ -70,10 +73,10 @@ export function ValuesStep({ answers, dispatch }: StepProps) {
       </View>
       <Text variant="caption" muted center accessibilityLiveRegion="polite">
         {picked.length === 0
-          ? 'Pick at least 1'
+          ? t('values.pickOne')
           : full
-            ? 'That’s your top 3. Tap one to change it.'
-            : `${picked.length} of ${MAX_WORK_VALUES} picked`}
+            ? t('values.full')
+            : t('values.progress', { picked: picked.length, max: MAX_WORK_VALUES })}
       </Text>
     </View>
   );
@@ -93,6 +96,7 @@ function getRoles(): Promise<Role[]> {
 
 export function RolesStep({ answers, dispatch }: StepProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation('onboarding');
   const [state, setState] = useState<RolesState>({ status: 'loading' });
   const [query, setQuery] = useState('');
 
@@ -109,7 +113,7 @@ export function RolesStep({ answers, dispatch }: StepProps) {
   if (state.status === 'loading') {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={colors.primary} accessibilityLabel="Loading roles" />
+        <ActivityIndicator color={colors.primary} accessibilityLabel={t('roles.loading')} />
       </View>
     );
   }
@@ -117,9 +121,9 @@ export function RolesStep({ answers, dispatch }: StepProps) {
   if (state.status === 'unavailable') {
     return (
       <Animated.View entering={FadeIn} style={[styles.note, { backgroundColor: colors.primarySoft }]}>
-        <Text style={styles.noteEmoji}>🧭</Text>
+        <Text style={styles.noteEmoji}>{'🧭'}</Text>
         <Text variant="label" color={colors.primary} style={styles.noteText}>
-          No problem. We’ll suggest roles that fit you on the next screen.
+          {t('roles.unavailable')}
         </Text>
       </Animated.View>
     );
@@ -135,9 +139,15 @@ export function RolesStep({ answers, dispatch }: StepProps) {
   return (
     <View style={styles.section}>
       {state.roles.length > 12 ? (
-        <TextField label="Search roles" value={query} onChangeText={setQuery} placeholder="e.g. analyst, designer" autoCorrect={false} />
+        <TextField
+          label={t('roles.searchLabel')}
+          value={query}
+          onChangeText={setQuery}
+          placeholder={t('roles.searchPlaceholder')}
+          autoCorrect={false}
+        />
       ) : null}
-      <ChipGroup label="Roles">
+      <ChipGroup label={t('roles.groupA11y')}>
         {roles.map((r) => {
           const selected = picked.includes(r.id);
           return (
@@ -154,11 +164,11 @@ export function RolesStep({ answers, dispatch }: StepProps) {
       </ChipGroup>
       {roles.length === 0 ? (
         <Text muted center>
-          No roles match “{query.trim()}”.
+          {t('roles.noMatch', { query: query.trim() })}
         </Text>
       ) : null}
       <Text variant="caption" muted center accessibilityLiveRegion="polite">
-        {full ? `That’s the maximum of ${LIMITS.roles}.` : `${picked.length} picked`}
+        {full ? t('roles.max', { max: LIMITS.roles }) : t('roles.picked', { picked: picked.length })}
       </Text>
     </View>
   );

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Animated, {
   FadeIn,
@@ -34,10 +35,6 @@ export type SkillPickerProps = {
 const RESULT_LIMIT = 8;
 const SUGGESTION_LIMIT = 12;
 
-function countLabel(n: number) {
-  return n === 1 ? '1 skill selected' : `${n} skills selected`;
-}
-
 /**
  * Searchable skill chips backed by public.skills (name + aliases), with
  * "Did you mean…" for typos and "+ Add '<text>'" for custom skills
@@ -45,6 +42,7 @@ function countLabel(n: number) {
  */
 export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillPickerProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation('onboarding');
   const catalog = useSkillCatalog();
   const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
   const [query, setQuery] = useState('');
@@ -68,25 +66,22 @@ export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillP
   const showAddRow = !!trimmed && !hasExact && custom?.ok === true && !customAlreadyPicked;
   const fieldError = custom && !custom.ok && trimmed ? custom.error : null;
 
-  function announce(next: PickedSkill[], what: string) {
-    AccessibilityInfo.announceForAccessibility(`${what}. ${countLabel(next.length)}`);
-  }
 
   function add(skill: PickedSkill) {
     if (selected.has(skill.slug)) {
-      setNotice(`${skill.name} is already in your list.`);
+      setNotice(t('skills.alreadyInList', { name: skill.name }));
       setQuery('');
       return;
     }
     if (atMax) {
       haptic.error();
-      setNotice(`That’s ${max} skills, plenty for now! Remove one to add another.`);
+      setNotice(t('skills.atMax', { max }));
       return;
     }
     haptic.tap();
     const next = [...value, skill];
     onChange(next);
-    announce(next, `Added ${skill.name}`);
+    AccessibilityInfo.announceForAccessibility(t('skills.announceAdded', { name: skill.name, count: next.length }));
     setNotice(null);
     setQuery('');
     inputRef.current?.focus();
@@ -111,7 +106,7 @@ export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillP
     haptic.tap();
     const next = value.filter((s) => s.slug !== slug);
     onChange(next);
-    announce(next, `Removed ${skill.name}`);
+    AccessibilityInfo.announceForAccessibility(t('skills.announceRemoved', { name: skill.name, count: next.length }));
     setNotice(null);
   }
 
@@ -139,18 +134,18 @@ export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillP
       ) : null}
 
       <Text variant="caption" muted accessibilityLiveRegion="polite" testID="skill-count">
-        {value.length === 0 ? `Add the skills you already have, up to ${max}.` : `${countLabel(value.length)} · up to ${max}`}
+        {value.length === 0 ? t('skills.empty', { max }) : t('skills.countWithMax', { count: value.length, max })}
       </Text>
 
       <TextField
         ref={inputRef}
-        label="Search skills"
+        label={t('skills.searchLabel')}
         value={query}
-        onChangeText={(t) => {
-          setQuery(t);
+        onChangeText={(text) => {
+          setQuery(text);
           if (notice) setNotice(null);
         }}
-        placeholder="e.g. Python, Excel, Public speaking"
+        placeholder={t('skills.searchPlaceholder')}
         autoCapitalize="none"
         autoCorrect={false}
         maxLength={80}
@@ -174,18 +169,18 @@ export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillP
           <View style={styles.flex}>
             <Text variant="label">{catalog.error}</Text>
             <Text variant="caption" muted>
-              You can still add skills by typing them.
+              {t('skills.offlineHint')}
             </Text>
           </View>
           <Pressable
             onPress={catalog.retry}
             accessibilityRole="button"
-            accessibilityLabel="Retry loading skills"
+            accessibilityLabel={t('skills.retryA11y')}
             hitSlop={8}
             style={({ pressed }) => [styles.retry, { borderColor: colors.primary, opacity: pressed ? 0.6 : 1 }]}
           >
             <Text variant="label" color={colors.primary}>
-              Retry
+              {t('skills.retry')}
             </Text>
           </Pressable>
         </View>
@@ -197,7 +192,7 @@ export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillP
         ) : suggestions.length > 0 ? (
           <Animated.View entering={FadeIn.duration(200)} style={styles.section}>
             <Text variant="label" muted>
-              {suggestFamily ? 'Suggested for you' : 'Popular skills'}
+              {suggestFamily ? t('skills.suggested') : t('skills.popular')}
             </Text>
             <View style={styles.chips}>
               {suggestions.map((s) => (
@@ -207,29 +202,30 @@ export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillP
           </Animated.View>
         ) : null
       ) : (
-        <View style={[styles.list, { borderColor: colors.border, backgroundColor: colors.surface }]} accessibilityLabel="Matching skills">
+        <View style={[styles.list, { borderColor: colors.border, backgroundColor: colors.surface }]} accessibilityLabel={t('skills.resultsA11y')}>
           {suggestion ? (
             <ResultRow
               testID="did-you-mean"
               onPress={() => addStandard(suggestion)}
               label={
                 selected.has(suggestion.slug)
-                  ? `Did you mean ${suggestion.name}? Already added`
-                  : `Did you mean ${suggestion.name}? Add it`
+                  ? t('skills.didYouMeanAddedA11y', { name: suggestion.name })
+                  : t('skills.didYouMeanAddA11y', { name: suggestion.name })
               }
               selected={selected.has(suggestion.slug)}
               disabled={atMax || selected.has(suggestion.slug)}
             >
-              <Text>
-                <Text muted>Did you mean </Text>
-                <Text variant="label" color={colors.primary} style={styles.big}>
-                  {suggestion.name}
-                </Text>
-                <Text muted>?</Text>
+              <Text muted>
+                <Trans
+                  t={t}
+                  i18nKey="skills.didYouMean"
+                  values={{ name: suggestion.name }}
+                  components={{ name: <Text variant="label" color={colors.primary} style={styles.big} /> }}
+                />
               </Text>
               {selected.has(suggestion.slug) ? (
                 <Text variant="label" color={colors.success} style={styles.trailing}>
-                  ✓ Added
+                  {t('skills.added')}
                 </Text>
               ) : null}
             </ResultRow>
@@ -241,7 +237,11 @@ export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillP
               <ResultRow
                 key={skill.id}
                 onPress={() => toggle(skill)}
-                label={`${isOn ? 'Remove' : 'Add'} ${skill.name}${skill.category ? `, ${skill.category}` : ''}`}
+                label={
+                  skill.category
+                    ? t(isOn ? 'skills.removeWithCategoryA11y' : 'skills.addWithCategoryA11y', { name: skill.name, category: skill.category })
+                    : t(isOn ? 'skills.removeA11y' : 'skills.addA11y', { name: skill.name })
+                }
                 selected={isOn}
                 disabled={!isOn && atMax}
               >
@@ -254,7 +254,7 @@ export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillP
                   ) : null}
                 </View>
                 <Text variant="label" color={isOn ? colors.success : colors.primary}>
-                  {isOn ? '✓ Added' : '+'}
+                  {isOn ? t('skills.added') : '+'}
                 </Text>
               </ResultRow>
             );
@@ -263,22 +263,22 @@ export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillP
           {catalog.status === 'loading' ? <SkeletonRow /> : null}
 
           {showAddRow && custom?.ok ? (
-            <ResultRow testID="add-custom" onPress={addCustom} label={`Add ${custom.name} as a new skill`} disabled={atMax}>
+            <ResultRow testID="add-custom" onPress={addCustom} label={t('skills.addCustomA11y', { name: custom.name })} disabled={atMax}>
               <Text variant="label" color={colors.primary} style={styles.flex} numberOfLines={2}>
-                + Add “{cleanSkillName(query)}”
+                {t('skills.addCustom', { name: cleanSkillName(query) })}
               </Text>
             </ResultRow>
           ) : null}
 
           {customAlreadyPicked ? (
             <View style={styles.row}>
-              <Text muted>Already in your list.</Text>
+              <Text muted>{t('skills.alreadyPicked')}</Text>
             </View>
           ) : null}
 
           {!showAddRow && !customAlreadyPicked && !suggestion && results.length === 0 && catalog.status !== 'loading' ? (
             <View style={styles.row}>
-              <Text muted>No matches. Check the spelling or try a shorter word.</Text>
+              <Text muted>{t('skills.noMatches')}</Text>
             </View>
           ) : null}
         </View>
@@ -289,6 +289,7 @@ export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillP
 
 function SelectedChip({ skill, onRemove }: { skill: PickedSkill; onRemove: () => void }) {
   const { colors } = useTheme();
+  const { t } = useTranslation('onboarding');
   return (
     <Animated.View
       entering={ZoomIn.springify().damping(14).stiffness(220)}
@@ -298,7 +299,7 @@ function SelectedChip({ skill, onRemove }: { skill: PickedSkill; onRemove: () =>
       <Pressable
         onPress={onRemove}
         accessibilityRole="button"
-        accessibilityLabel={`Remove ${skill.name}`}
+        accessibilityLabel={t('skills.removeA11y', { name: skill.name })}
         hitSlop={4}
         style={({ pressed }) => [styles.chip, { backgroundColor: colors.primary, opacity: pressed ? 0.75 : 1 }]}
       >
@@ -306,7 +307,7 @@ function SelectedChip({ skill, onRemove }: { skill: PickedSkill; onRemove: () =>
           {skill.name}
         </Text>
         <Text variant="label" color={colors.primaryText} importantForAccessibility="no">
-          ✕
+          {'✕'}
         </Text>
       </Pressable>
     </Animated.View>
@@ -315,12 +316,13 @@ function SelectedChip({ skill, onRemove }: { skill: PickedSkill; onRemove: () =>
 
 function SuggestionChip({ skill, onPress, disabled }: { skill: SkillEntry; onPress: () => void; disabled: boolean }) {
   const { colors } = useTheme();
+  const { t } = useTranslation('onboarding');
   return (
     <Pressable
       onPress={onPress}
       disabled={disabled}
       accessibilityRole="button"
-      accessibilityLabel={`Add ${skill.name}`}
+      accessibilityLabel={t('skills.addA11y', { name: skill.name })}
       accessibilityState={{ disabled }}
       style={({ pressed }) => [
         styles.chip,
@@ -333,7 +335,7 @@ function SuggestionChip({ skill, onPress, disabled }: { skill: SkillEntry; onPre
       ]}
     >
       <Text variant="label" color={colors.primary} importantForAccessibility="no">
-        +
+        {'+'}
       </Text>
       <Text variant="label" numberOfLines={1} style={styles.chipText}>
         {skill.name}
@@ -391,12 +393,13 @@ const SKELETON_WIDTHS = [72, 96, 64, 110, 84, 70, 124, 90];
 
 function SkeletonChips() {
   const { colors } = useTheme();
+  const { t } = useTranslation('onboarding');
   const pulse = usePulse();
   return (
     <Animated.View
       style={[styles.chips, pulse]}
       accessible
-      accessibilityLabel="Loading skills"
+      accessibilityLabel={t('skills.loading')}
       accessibilityRole="progressbar"
       testID="skill-skeleton"
     >
@@ -409,9 +412,10 @@ function SkeletonChips() {
 
 function SkeletonRow() {
   const { colors } = useTheme();
+  const { t } = useTranslation('onboarding');
   const pulse = usePulse();
   return (
-    <Animated.View style={[styles.row, pulse]} accessible accessibilityLabel="Loading skills" accessibilityRole="progressbar">
+    <Animated.View style={[styles.row, pulse]} accessible accessibilityLabel={t('skills.loading')} accessibilityRole="progressbar">
       <View style={[styles.skeletonLine, { backgroundColor: colors.surfaceAlt }]} />
     </Animated.View>
   );

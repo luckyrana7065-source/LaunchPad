@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
@@ -14,32 +15,33 @@ import { LIMITS } from '../schema';
 import type { StepProps } from './types';
 
 export function LocationStep({ answers, dispatch }: StepProps) {
+  const { t } = useTranslation('onboarding');
   const tooLong = answers.preferredCity.trim().length > LIMITS.text;
   return (
     <View style={styles.section}>
       <TextField
-        label="Preferred city"
+        label={t('location.cityLabel')}
         value={answers.preferredCity}
         onChangeText={(preferredCity) => dispatch({ type: 'patch', patch: { preferredCity } })}
-        placeholder="e.g. Bengaluru, Pune, Hyderabad"
+        placeholder={t('location.cityPlaceholder')}
         autoComplete="postal-address-locality"
         textContentType="addressCity"
         autoCapitalize="words"
         maxLength={LIMITS.text}
-        error={tooLong ? `Keep it under ${LIMITS.text} characters` : null}
+        error={tooLong ? t('tooLong', { max: LIMITS.text }) : null}
         testID="quiz-city"
       />
       <View style={styles.list}>
         <ToggleRow
-          label="Open to relocating"
-          description="Show me good roles in other cities too"
+          label={t('location.relocate')}
+          description={t('location.relocateHint')}
           value={answers.openToRelocate}
           onChange={(openToRelocate) => dispatch({ type: 'patch', patch: { openToRelocate } })}
           testID="quiz-relocate"
         />
         <ToggleRow
-          label="Prefer remote work"
-          description="Work from home where possible"
+          label={t('location.remote')}
+          description={t('location.remoteHint')}
           value={answers.remotePreferred}
           onChange={(remotePreferred) => dispatch({ type: 'patch', patch: { remotePreferred } })}
           testID="quiz-remote"
@@ -51,15 +53,16 @@ export function LocationStep({ answers, dispatch }: StepProps) {
 
 export function SalaryStep({ answers, dispatch }: StepProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation('onboarding');
   const current = chipForSalary(answers.expectedSalary);
   return (
     <View style={styles.section}>
-      <ChipGroup label="Expected yearly salary">
+      <ChipGroup label={t('salary.groupA11y')}>
         {SALARY_CHIPS.map((c) => (
           <Chip
             key={c.id}
             role="radio"
-            label={c.label}
+            label={t(`salary.chips.${c.id}`)}
             selected={current === c.id}
             onPress={() => dispatch({ type: 'patch', patch: { expectedSalary: current === c.id ? null : c.value, salaryCurrency: 'INR' } })}
             testID={`salary-${c.id}`}
@@ -68,26 +71,28 @@ export function SalaryStep({ answers, dispatch }: StepProps) {
       </ChipGroup>
       <Animated.View entering={FadeIn.delay(200)} style={[styles.tip, { backgroundColor: colors.surfaceAlt }]}>
         <Text variant="caption" muted>
-          💡 LPA = lakh per annum. Most freshers in India start between ₹3 and ₹8 LPA. We’ll show real ranges for each role.
+          {t('salary.tip')}
         </Text>
       </Animated.View>
     </View>
   );
 }
 
-const CONFIDENCE: readonly ScaleOption<1 | 2 | 3 | 4 | 5>[] = [
-  { value: 1, emoji: '😰', label: 'Very nervous' },
-  { value: 2, emoji: '😟', label: 'A bit nervous' },
-  { value: 3, emoji: '😐', label: 'Okay' },
-  { value: 4, emoji: '🙂', label: 'Fairly confident' },
-  { value: 5, emoji: '😎', label: 'Very confident' },
-];
+const CONFIDENCE = [
+  { value: 1, emoji: '😰' },
+  { value: 2, emoji: '😟' },
+  { value: 3, emoji: '😐' },
+  { value: 4, emoji: '🙂' },
+  { value: 5, emoji: '😎' },
+] as const;
 
 export function ConfidenceStep({ answers, dispatch }: StepProps) {
+  const { t } = useTranslation('onboarding');
+  const options: ScaleOption<1 | 2 | 3 | 4 | 5>[] = CONFIDENCE.map((o) => ({ ...o, label: t(`confidence.levels.level${o.value}`) }));
   return (
     <EmojiScale
-      label="Interview confidence"
-      options={CONFIDENCE}
+      label={t('confidence.groupA11y')}
+      options={options}
       value={answers.interviewConfidence}
       onChange={(interviewConfidence) => dispatch({ type: 'patch', patch: { interviewConfidence } })}
     />
@@ -95,12 +100,13 @@ export function ConfidenceStep({ answers, dispatch }: StepProps) {
 }
 
 const TIME_OPTIONS = [
-  { value: 5, emoji: '☕', label: '5 minutes', description: 'A quick daily nudge' },
-  { value: 10, emoji: '⚡', label: '10 minutes', description: 'Steady progress, most popular' },
-  { value: 20, emoji: '🚀', label: '20 minutes', description: 'Fast track to job-ready' },
+  { value: 5, emoji: '☕' },
+  { value: 10, emoji: '⚡' },
+  { value: 20, emoji: '🚀' },
 ] as const;
 
 export function TimeStep({ answers, dispatch }: StepProps) {
+  const { t } = useTranslation('onboarding');
   return (
     <View style={styles.list} accessibilityRole="radiogroup">
       {TIME_OPTIONS.map((o, i) => (
@@ -108,8 +114,8 @@ export function TimeStep({ answers, dispatch }: StepProps) {
           key={o.value}
           index={i}
           emoji={o.emoji}
-          label={o.label}
-          description={o.description}
+          label={t(`time.min${o.value}.label`)}
+          description={t(`time.min${o.value}.description`)}
           selected={answers.dailyMinutes === o.value}
           onPress={() => dispatch({ type: 'patch', patch: { dailyMinutes: o.value } })}
           testID={`time-${o.value}`}
@@ -119,23 +125,25 @@ export function TimeStep({ answers, dispatch }: StepProps) {
   );
 }
 
-const RESUME_OPTIONS: readonly { value: ResumeSource; emoji: string; label: string; description: string }[] = [
-  { value: 'upload', emoji: '📄', label: 'Upload my résumé', description: 'PDF or Word. We’ll tune it for ATS.' },
-  { value: 'rough_notes', emoji: '📝', label: 'Upload rough notes', description: 'A photo or doc. We’ll turn it into a résumé.' },
-  { value: 'build_with_me', emoji: '🛠️', label: 'Build it with me', description: 'Answer a few questions, we write it with you.' },
-  { value: 'skip', emoji: '⏭️', label: 'Skip for now', description: 'You can add one anytime.' },
+/** Labels and descriptions: onboarding:resume.options.<value>. */
+const RESUME_OPTIONS: readonly { value: ResumeSource; emoji: string }[] = [
+  { value: 'upload', emoji: '📄' },
+  { value: 'rough_notes', emoji: '📝' },
+  { value: 'build_with_me', emoji: '🛠️' },
+  { value: 'skip', emoji: '⏭️' },
 ];
 
 export function ResumeStep({ answers, dispatch }: StepProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation('onboarding');
   const source = answers.resumeSource;
   const note =
     source === 'upload' || source === 'rough_notes'
-      ? 'Great! You’ll add it right after this.'
+      ? t('resume.noteUpload')
       : source === 'build_with_me'
-        ? 'Great! We’ll build it together right after this.'
+        ? t('resume.noteBuild')
         : source === 'skip'
-          ? 'No problem. You can add one from your profile anytime.'
+          ? t('resume.noteSkip')
           : null;
   return (
     <View style={styles.section}>
@@ -145,8 +153,8 @@ export function ResumeStep({ answers, dispatch }: StepProps) {
           key={o.value}
           index={i}
           emoji={o.emoji}
-          label={o.label}
-          description={o.description}
+          label={t(`resume.options.${o.value}.label`)}
+          description={t(`resume.options.${o.value}.description`)}
           selected={answers.resumeSource === o.value}
           onPress={() => dispatch({ type: 'patch', patch: { resumeSource: o.value } })}
           testID={`resume-${o.value}`}

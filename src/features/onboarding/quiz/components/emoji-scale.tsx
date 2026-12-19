@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, withSpring, withTiming } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
@@ -43,6 +44,7 @@ function Face<T extends number>({
   onPress: () => void;
 }) {
   const { colors } = useTheme();
+  const { t } = useTranslation('onboarding');
   const scale = selected ? 1.18 : 1;
   const opacity = anySelected && !selected ? 0.55 : 1;
   const bg = selected ? colors.primarySoft : colors.surface;
@@ -63,7 +65,7 @@ function Face<T extends number>({
         onPress();
       }}
       accessibilityRole="radio"
-      accessibilityLabel={`${option.value} of 5: ${option.label}`}
+      accessibilityLabel={t('confidence.optionA11y', { value: option.value, total: 5, label: option.label })}
       accessibilityState={{ checked: selected }}
       style={styles.facePress}
     >

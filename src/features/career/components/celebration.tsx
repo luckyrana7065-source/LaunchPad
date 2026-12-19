@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
@@ -54,6 +55,7 @@ function Piece({ i }: { i: number }) {
 /** A short confetti burst with a check badge, shown after choosing a path. */
 export function Celebration({ title }: { title: string }) {
   const { colors } = useTheme();
+  const { t } = useTranslation('career');
   const reduceMotion = useReducedMotion();
   const scale = useSharedValue(reduceMotion ? 1 : 0.6);
   useEffect(() => {
@@ -76,10 +78,10 @@ export function Celebration({ title }: { title: string }) {
       </View>
       <Animated.View entering={reduceMotion ? undefined : ZoomIn.delay(150).springify().damping(14)} style={styles.text}>
         <Text variant="title" center accessibilityRole="header">
-          Great choice!
+          {t('celebration.title')}
         </Text>
         <Text muted center>
-          {title} is now your goal. Let’s build your plan.
+          {t('celebration.body', { title })}
         </Text>
       </Animated.View>
     </Animated.View>

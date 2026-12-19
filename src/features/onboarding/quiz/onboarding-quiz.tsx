@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInLeft, FadeInRight, FadeOut } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -33,6 +34,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** The 14-question onboarding quiz. Ends on the career-paths screen. */
 export function OnboardingQuiz() {
   const { colors } = useTheme();
+  const { t } = useTranslation(['onboarding', 'common']);
   const { session, profile } = useAuth();
   const { state, dispatch, phase, clearDraft } = useQuizDraft(session?.user.id, profile?.full_name ?? '', hasSavedQuizAnswers);
   const [saving, setSaving] = useState(false);
@@ -100,7 +102,7 @@ export function OnboardingQuiz() {
   if (phase !== 'quiz') {
     return (
       <View style={[styles.flex, styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator color={colors.primary} accessibilityLabel="Loading your answers" />
+        <ActivityIndicator color={colors.primary} accessibilityLabel={t('quiz.loadingAnswers')} />
       </View>
     );
   }
@@ -162,7 +164,7 @@ export function OnboardingQuiz() {
                   onPress={back}
                   hitSlop={12}
                   accessibilityRole="button"
-                  accessibilityLabel="Back to the previous question"
+                  accessibilityLabel={t('quiz.backA11y')}
                   style={[styles.iconButton, { backgroundColor: colors.surfaceAlt }]}
                   testID="quiz-back"
                 >
@@ -174,9 +176,9 @@ export function OnboardingQuiz() {
           <ProgressBar current={step + 1} total={STEP_COUNT} />
           <View style={[styles.side, styles.sideRight]}>
             {optional ? (
-              <Pressable onPress={skip} hitSlop={12} accessibilityRole="button" accessibilityLabel="Skip this question" testID="quiz-skip">
+              <Pressable onPress={skip} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('quiz.skipA11y')} testID="quiz-skip">
                 <Text variant="label" color={colors.primary}>
-                  Skip
+                  {t('common:actions.skip')}
                 </Text>
               </Pressable>
             ) : null}
@@ -193,8 +195,7 @@ export function OnboardingQuiz() {
           <Animated.View entering={entering} style={[styles.content, styles.body]}>
             <View style={styles.titleBlock}>
               <Text variant="caption" muted>
-                Question {step + 1} of {STEP_COUNT}
-                {optional ? ' · Optional' : ''}
+                {t(optional ? 'quiz.questionOfOptional' : 'quiz.questionOf', { current: step + 1, total: STEP_COUNT })}
               </Text>
               <QuestionHeader title={copy.title} subtitle={copy.subtitle} />
             </View>
@@ -205,7 +206,7 @@ export function OnboardingQuiz() {
         <View style={[styles.content, styles.footer]}>
           <ErrorBanner message={error} />
           <Button
-            title={last ? (error ? 'Try again' : 'Build my career profile') : 'Continue'}
+            title={last ? (error ? t('common:actions.retry') : t('quiz.finish')) : t('common:actions.continue')}
             onPress={next}
             disabled={!valid}
             testID="quiz-continue"

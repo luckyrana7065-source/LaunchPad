@@ -1,37 +1,41 @@
+import { i18n } from '@/i18n';
 import type { StepId } from './steps';
 
 type Copy = { title: string; subtitle?: string };
 
-/** Question wording. `first` is the user's first name, or '' when unknown. */
+/**
+ * Question wording, in the current language. `first` is the user's first name, or '' when unknown.
+ * Translated here at call time, so it always follows the language in use.
+ */
 export function stepCopy(step: StepId, first: string): Copy {
   switch (step) {
     case 'name':
-      return { title: 'What should we call you?', subtitle: 'Your coach will use this name. You can change it later.' };
+      return { title: i18n.t('onboarding:steps.name.title'), subtitle: i18n.t('onboarding:steps.name.subtitle') };
     case 'status':
-      return { title: first ? `Nice to meet you, ${first}! Which describes you right now?` : 'Which describes you right now?' };
+      return { title: first ? i18n.t('onboarding:steps.status.titleNamed', { name: first }) : i18n.t('onboarding:steps.status.title') };
     case 'education':
-      return { title: 'What’s your highest education?', subtitle: 'Pick the level you’ve finished or are studying for now.' };
+      return { title: i18n.t('onboarding:steps.education.title'), subtitle: i18n.t('onboarding:steps.education.subtitle') };
     case 'graduation':
-      return { title: 'When did you finish, or when will you finish, studying?', subtitle: 'This helps us time internships and job openings.' };
+      return { title: i18n.t('onboarding:steps.graduation.title'), subtitle: i18n.t('onboarding:steps.graduation.subtitle') };
     case 'experience':
-      return { title: 'How much work experience do you have?', subtitle: 'Internships, part-time and freelance work all count.' };
+      return { title: i18n.t('onboarding:steps.experience.title'), subtitle: i18n.t('onboarding:steps.experience.subtitle') };
     case 'skills':
-      return { title: 'Which skills do you already have?', subtitle: 'Pick as many as you like. Even beginner level counts.' };
+      return { title: i18n.t('onboarding:steps.skills.title'), subtitle: i18n.t('onboarding:steps.skills.subtitle') };
     case 'interests':
-      return { title: 'Which activities sound fun?', subtitle: 'Go with your gut. There are no wrong answers.' };
+      return { title: i18n.t('onboarding:steps.interests.title'), subtitle: i18n.t('onboarding:steps.interests.subtitle') };
     case 'values':
-      return { title: 'What matters most to you in a job?', subtitle: 'Tap up to 3, most important first. Tap again to remove.' };
+      return { title: i18n.t('onboarding:steps.values.title'), subtitle: i18n.t('onboarding:steps.values.subtitle') };
     case 'roles':
-      return { title: 'Any roles already on your mind?', subtitle: 'Optional. Pick up to 10, or skip and we’ll suggest some.' };
+      return { title: i18n.t('onboarding:steps.roles.title'), subtitle: i18n.t('onboarding:steps.roles.subtitle') };
     case 'location':
-      return { title: 'Where would you like to work?' };
+      return { title: i18n.t('onboarding:steps.location.title') };
     case 'salary':
-      return { title: 'What starting salary are you hoping for?', subtitle: 'Yearly, before tax. A rough range is fine.' };
+      return { title: i18n.t('onboarding:steps.salary.title'), subtitle: i18n.t('onboarding:steps.salary.subtitle') };
     case 'confidence':
-      return { title: 'How confident do you feel in interviews?', subtitle: 'Be honest. We’ll pitch practice at the right level.' };
+      return { title: i18n.t('onboarding:steps.confidence.title'), subtitle: i18n.t('onboarding:steps.confidence.subtitle') };
     case 'time':
-      return { title: 'How much time can you give each day?', subtitle: 'Small daily steps beat big weekend sprints. You can change this anytime.' };
+      return { title: i18n.t('onboarding:steps.time.title'), subtitle: i18n.t('onboarding:steps.time.subtitle') };
     case 'resume':
-      return { title: 'Do you have a résumé?', subtitle: 'Just tell us how you’d like to start. No upload needed on this screen.' };
+      return { title: i18n.t('onboarding:steps.resume.title'), subtitle: i18n.t('onboarding:steps.resume.subtitle') };
   }
 }

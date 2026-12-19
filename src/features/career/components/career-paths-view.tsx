@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
-import { RIASEC_NAMES, type CareerFitResult, type RiasecScores } from '@/features/onboarding/types';
+import type { CareerFitResult, RiasecScores } from '@/features/onboarding/types';
 import { radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { riasecLabel, topRiasecLetters } from '../fit';
@@ -35,14 +36,15 @@ type Props = {
 
 function InterestHeader({ riasec }: { riasec: RiasecScores }) {
   const { colors } = useTheme();
+  const { t } = useTranslation('career');
   const top = topRiasecLetters(riasec, 2);
   return (
     <Animated.View entering={FadeInDown.duration(450)} style={styles.header}>
       <Text variant="caption" color={colors.primary} style={styles.eyebrow}>
-        YOUR CAREER PATHS
+        {t('paths.eyebrow')}
       </Text>
       <Text variant="title" accessibilityRole="header">
-        {top.length > 0 ? `You’re a ${riasecLabel(top)}` : 'Your best-fit careers'}
+        {top.length > 0 ? t('paths.youAre', { types: riasecLabel(top) }) : t('paths.bestFit')}
       </Text>
       {top.length > 0 ? (
         <View style={styles.types}>
@@ -54,17 +56,17 @@ function InterestHeader({ riasec }: { riasec: RiasecScores }) {
                     {l}
                   </Text>
                 </View>
-                <Text variant="label">{RIASEC_NAMES[l].name}</Text>
+                <Text variant="label">{t(`riasec.${l}.name`)}</Text>
               </View>
               <Text variant="caption" muted numberOfLines={3}>
-                {RIASEC_NAMES[l].blurb}
+                {t(`riasec.${l}.blurb`)}
               </Text>
             </View>
           ))}
         </View>
       ) : null}
       <Text muted variant="caption" style={styles.sub}>
-        Ranked by how well each role fits your interests, skills, values and goals.
+        {t('paths.rankedBy')}
       </Text>
     </Animated.View>
   );
@@ -73,6 +75,7 @@ function InterestHeader({ riasec }: { riasec: RiasecScores }) {
 /** Presentational Career Path Finder results. Data loading lives in the route. */
 export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseError, celebrating, initiallyExpandedId }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation(['career', 'common']);
   const [showMore, setShowMore] = useState(false);
 
   let body;
@@ -80,8 +83,8 @@ export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseEr
     body = (
       <>
         <View style={styles.header}>
-          <Text variant="title">Finding your best-fit careers…</Text>
-          <Text muted>Matching your interests, skills and values against every role.</Text>
+          <Text variant="title">{t('paths.loadingTitle')}</Text>
+          <Text muted>{t('paths.loadingBody')}</Text>
         </View>
         <CareerSkeleton />
       </>
@@ -91,10 +94,10 @@ export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseEr
       <Animated.View entering={FadeInDown.duration(400)} style={styles.centered}>
         <Ionicons name="cloud-offline-outline" size={48} color={colors.textMuted} />
         <Text variant="heading" center>
-          We couldn’t load your matches
+          {t('paths.errorTitle')}
         </Text>
         <ErrorBanner message={state.message} />
-        <Button title="Try again" onPress={onRetry} testID="career-retry" />
+        <Button title={t('common:actions.retry')} onPress={onRetry} testID="career-retry" />
       </Animated.View>
     );
   } else if (state.results.length === 0) {
@@ -102,12 +105,12 @@ export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseEr
       <Animated.View entering={FadeInDown.duration(400)} style={styles.centered}>
         <Ionicons name="compass-outline" size={48} color={colors.textMuted} />
         <Text variant="heading" center>
-          No career paths yet
+          {t('paths.emptyTitle')}
         </Text>
         <Text muted center>
-          We’re still adding roles. Please check back in a little while.
+          {t('paths.emptyBody')}
         </Text>
-        <Button title="Try again" variant="secondary" onPress={onRetry} />
+        <Button title={t('common:actions.retry')} variant="secondary" onPress={onRetry} />
       </Animated.View>
     );
   } else {
@@ -134,13 +137,13 @@ export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseEr
         {more.length > 0 ? (
           showMore ? (
             <View style={styles.list}>
-              <Text variant="heading">More roles to explore</Text>
+              <Text variant="heading">{t('paths.moreTitle')}</Text>
               {more.map((r, i) => card(r, TOP_COUNT + i, i * 70))}
             </View>
           ) : (
             <Animated.View entering={FadeInDown.delay(500)}>
               <Button
-                title={`See ${more.length} more roles`}
+                title={t('paths.seeMore', { count: more.length })}
                 variant="ghost"
                 onPress={() => setShowMore(true)}
                 icon={<Ionicons name="chevron-down" size={18} color={colors.primary} />}
@@ -152,8 +155,7 @@ export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseEr
         <View style={[styles.note, { borderColor: colors.border }]}>
           <Ionicons name="information-circle-outline" size={16} color={colors.textMuted} />
           <Text variant="caption" muted style={styles.flex}>
-            Fit % blends interests (35%), skills (30%), values (15%), readiness (10%) and job demand (10%). Salaries are indicative
-            entry-level ranges in India and vary by city and company.
+            {t('paths.footnote')}
           </Text>
         </View>
       </>

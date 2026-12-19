@@ -44,7 +44,7 @@ export function withoutAnswer(answers: Answers, id: string): Record<string, Swip
  * covers users who came Back to a deck answered earlier.
  */
 export function undoTarget(cards: readonly InterestCard[], answers: Answers, history: readonly string[]): string | null {
-  const ids = new Set(cards.map((c) => c.id));
+  const ids = new Set<string>(cards.map((c) => c.id));
   for (let i = history.length - 1; i >= 0; i--) {
     const id = history[i];
     if (ids.has(id) && isAnswered(answers, id)) return id;
@@ -78,8 +78,12 @@ export function decideSwipe(
   return far || flick ? 2 : null;
 }
 
-export const SWIPE_LABELS: Record<SwipeValue, { stamp: string; button: string; emoji: string; announce: string }> = {
-  0: { stamp: 'NOPE', button: 'Not for me', emoji: '👎', announce: 'Not for me' },
-  1: { stamp: 'LIKE', button: 'Sounds fun', emoji: '👍', announce: 'Sounds fun' },
-  2: { stamp: 'LOVE', button: 'Love it', emoji: '❤️', announce: 'Love it' },
+/**
+ * What each answer looks like. Text is translated at render time:
+ * onboarding:deck.choice.<key>.stamp / .button.
+ */
+export const SWIPE_CHOICES: Record<SwipeValue, { key: 'nope' | 'like' | 'love'; emoji: string }> = {
+  0: { key: 'nope', emoji: '👎' },
+  1: { key: 'like', emoji: '👍' },
+  2: { key: 'love', emoji: '❤️' },
 };

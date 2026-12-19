@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
 import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
+import { i18n } from '@/i18n';
 import { Text } from '@/components/ui/text';
 import { radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
@@ -10,7 +12,7 @@ import {
   firstUnansweredIndex,
   isAnswered,
   isComplete,
-  SWIPE_LABELS,
+  SWIPE_CHOICES,
   undoTarget,
   withAnswer,
   withoutAnswer,
@@ -35,6 +37,7 @@ const BUTTON_ORDER: SwipeValue[] = [0, 2, 1];
  */
 export function InterestSwipeDeck({ cards, value, onChange, onComplete }: InterestSwipeDeckProps) {
   const { colors } = useTheme();
+  const { t } = useTranslation('onboarding');
   const reduceMotion = useReducedMotion();
 
   // Local copy so the deck advances instantly even before the parent re-renders;
@@ -76,8 +79,12 @@ export function InterestSwipeDeck({ cards, value, onChange, onComplete }: Intere
     setReturning(null);
     change(next);
     const upcoming = deck[firstUnansweredIndex(deck, next)];
+    // Translated at call time: this callback is stable across renders.
+    const answer = i18n.t(`onboarding:deck.choice.${SWIPE_CHOICES[v].key}.button`);
     AccessibilityInfo.announceForAccessibility(
-      `${SWIPE_LABELS[v].announce}.${upcoming ? ` Next: ${upcoming.text}` : ' All done.'}`,
+      upcoming
+        ? i18n.t('onboarding:deck.announceNext', { answer, next: i18n.t(`onboarding:interests.cards.${upcoming.id}`) })
+        : i18n.t('onboarding:deck.announceDone', { answer }),
     );
     if (isComplete(deck, next)) complete();
   }, []);
@@ -92,7 +99,7 @@ export function InterestSwipeDeck({ cards, value, onChange, onComplete }: Intere
     setReturning({ id: undoId, from: prevValue });
     onChange(next);
     const card = cards.find((c) => c.id === undoId);
-    if (card) AccessibilityInfo.announceForAccessibility(`Undone. ${card.text}`);
+    if (card) AccessibilityInfo.announceForAccessibility(t('deck.undone', { text: t(`interests.cards.${card.id}`) }));
   };
 
   const choose = (v: SwipeValue) => {
@@ -109,13 +116,13 @@ export function InterestSwipeDeck({ cards, value, onChange, onComplete }: Intere
 
   if (total === 0) return null;
 
-  const progressLabel = done ? `${total} of ${total}` : `${index + 1} of ${total}`;
+  const progress = { current: done ? total : index + 1, total };
 
   return (
     <View style={styles.wrap}>
       <View style={styles.progressRow}>
-        <Text variant="label" muted accessibilityRole="text" accessibilityLabel={`Card ${progressLabel}`} testID="deck-progress">
-          {progressLabel}
+        <Text variant="label" muted accessibilityRole="text" accessibilityLabel={t('deck.progressA11y', progress)} testID="deck-progress">
+          {t('deck.progress', progress)}
         </Text>
         <ProgressBar fraction={answeredCount(cards, answers) / total} />
       </View>
@@ -141,7 +148,7 @@ export function InterestSwipeDeck({ cards, value, onChange, onComplete }: Intere
                 width={width}
                 reduceMotion={reduceMotion}
                 returningFrom={returning?.id === card.id ? returning.from : undefined}
-                label={`Card ${index + 1 + position} of ${total}. ${card.text}`}
+                label={t('deck.cardA11y', { current: index + 1 + position, total, text: t(`interests.cards.${card.id}`) })}
                 onDecided={(v) => commit(card.id, v)}
               />
             );
@@ -161,14 +168,14 @@ export function InterestSwipeDeck({ cards, value, onChange, onComplete }: Intere
         onPress={undo}
         disabled={!undoId}
         accessibilityRole="button"
-        accessibilityLabel="Undo last answer"
+        accessibilityLabel={t('deck.undoA11y')}
         accessibilityState={{ disabled: !undoId }}
         hitSlop={8}
         style={({ pressed }) => [styles.undo, { opacity: !undoId ? 0.35 : pressed ? 0.6 : 1 }]}
         testID="deck-undo"
       >
         <Text variant="label" color={colors.primary}>
-          ↩ Undo
+          {t('deck.undo')}
         </Text>
       </Pressable>
     </View>
@@ -187,13 +194,15 @@ function ProgressBar({ fraction }: { fraction: number }) {
 
 function ChoiceButton({ value, onPress, big }: { value: SwipeValue; onPress: () => void; big?: boolean }) {
   const { colors } = useTheme();
-  const meta = SWIPE_LABELS[value];
+  const { t } = useTranslation('onboarding');
+  const meta = SWIPE_CHOICES[value];
+  const label = t(`deck.choice.${meta.key}.button`);
   const size = big ? 72 : 60;
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
-      accessibilityLabel={meta.button}
+      accessibilityLabel={label}
       testID={`deck-choice-${value}`}
       style={({ pressed }) => [styles.choice, { opacity: pressed ? 0.7 : 1, transform: [{ scale: pressed ? 0.94 : 1 }] }]}
     >
@@ -214,7 +223,7 @@ function ChoiceButton({ value, onPress, big }: { value: SwipeValue; onPress: () 
         </Text>
       </View>
       <Text variant="caption" center numberOfLines={2}>
-        {meta.button}
+        {label}
       </Text>
     </Pressable>
   );
@@ -234,18 +243,19 @@ function DoneState({
   onChangeAnswer: (id: string, v: SwipeValue) => void;
 }) {
   const { colors } = useTheme();
+  const { t } = useTranslation('onboarding');
   const loved = cards.filter((c) => answers[c.id] === 2).length;
   return (
     <Animated.View entering={FadeIn.duration(250)} style={[styles.done, { backgroundColor: colors.surface, borderColor: colors.border }]}>
       <View style={styles.doneHead} accessible accessibilityRole="header">
         <Text style={styles.doneEmoji} importantForAccessibility="no">
-          🎉
+          {'🎉'}
         </Text>
         <Text variant="heading" center>
-          All done ✓
+          {t('deck.done.title')}
         </Text>
         <Text muted center>
-          You reacted to all {cards.length} activities{loved ? ` and loved ${loved}` : ''}.
+          {loved ? t('deck.done.summaryLoved', { total: cards.length, loved }) : t('deck.done.summary', { total: cards.length })}
         </Text>
       </View>
       <Pressable
@@ -256,7 +266,7 @@ function DoneState({
         testID="deck-review"
       >
         <Text variant="label" color={colors.primary}>
-          {reviewOpen ? 'Hide answers' : 'Review answers'}
+          {reviewOpen ? t('deck.done.hide') : t('deck.done.review')}
         </Text>
       </Pressable>
       {reviewOpen ? (
@@ -267,9 +277,9 @@ function DoneState({
                 {c.emoji}
               </Text>
               <Text variant="caption" style={styles.flex}>
-                {c.text}
+                {t(`interests.cards.${c.id}`)}
               </Text>
-              <View style={styles.segment} accessibilityRole="radiogroup" accessibilityLabel={c.text}>
+              <View style={styles.segment} accessibilityRole="radiogroup" accessibilityLabel={t(`interests.cards.${c.id}`)}>
                 {([0, 1, 2] as SwipeValue[]).map((v) => {
                   const on = isAnswered(answers, c.id) && answers[c.id] === v;
                   return (
@@ -277,13 +287,13 @@ function DoneState({
                       key={v}
                       onPress={() => onChangeAnswer(c.id, v)}
                       accessibilityRole="radio"
-                      accessibilityLabel={SWIPE_LABELS[v].button}
+                      accessibilityLabel={t(`deck.choice.${SWIPE_CHOICES[v].key}.button`)}
                       accessibilityState={{ checked: on }}
                       hitSlop={4}
                       style={[styles.segmentBtn, { backgroundColor: on ? colors.primarySoft : 'transparent', borderColor: on ? colors.primary : colors.border }]}
                     >
                       <Text maxFontSizeMultiplier={1.2} style={{ opacity: on ? 1 : 0.45 }}>
-                        {SWIPE_LABELS[v].emoji}
+                        {SWIPE_CHOICES[v].emoji}
                       </Text>
                     </Pressable>
                   );
