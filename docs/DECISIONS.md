@@ -12,7 +12,8 @@ The open questions waiting on the owner are at the end.
 | 2026-12 | No ads in any plan. The free plan is generous but limited, and leads to Pro at clear moments. |
 | 2026-12 | Phone OTP is mandatory at sign-up. Email, Google and Apple are also offered. |
 | 2026-12 | Job screenshots and uploaded PDFs are never stored: they are read once in memory, then discarded. |
-| 2026-12 | Hindi ships first. Every user-facing string goes through i18n so Tamil, Telugu, Kannada, Marathi and Bengali can follow. The AI reads Hinglish and Hindi and writes professional English. |
+| 2026-12 | Every user-facing string goes through i18n so other languages can follow (Hindi in Devanagari, Tamil, Telugu, Kannada, Marathi, Bengali). The AI reads Hinglish and Hindi and writes professional English. |
+| 2026-12-19 | **The second app language is Hinglish** (Hindi in Roman letters, as people write on WhatsApp), not Devanagari Hindi. English stays the default. |
 | 2026-12 | Voice input: transcribe, then structure, with the "never invent facts" rule. |
 | 2026-12 | Salary and demand figures are shown as *estimated*, with their source and date. |
 | 2026-12 | Sentry for crashes, plus privacy-respecting product analytics for the funnel: install → signup → onboarding done → first résumé → first job match → first mock interview → Pro. |
@@ -36,15 +37,15 @@ The open questions waiting on the owner are at the end.
 | 2026-12 | The ATS score is not shown until the target keywords have loaded. | It used to show 89 "ATS-ready", then drop to 73. |
 | 2026-12 | Edge Functions are deployed by a manual GitHub workflow (pinned Supabase CLI 3.7.0). Secrets live only in Supabase and GitHub secrets. | No secrets in code; deploys are deliberate. |
 
-## Waiting on the owner
+## Answered by the owner (2026-12-19)
 
-These cost money, are legal text, or are branding. Each has a recommendation.
-
-1. **Real-device builds.** Expo Go can't run Sentry, RevenueCat, Android push or on-device speech. *Recommend:* free EAS development builds, which need a free Expo account.
-2. **Speech-to-text for voice input.** *Recommend:* on-device recognition (free, supports Hindi and en-IN, needs a dev build). The paid fallback is a cloud speech API.
-3. **AI model per task.** Today every call uses the top model; a first résumé costs about ₹18 in AI. *Recommend:* the small fast model for extraction and short rewrites, wherever the evals show equal quality, plus prompt caching. That could cut the cost several times over.
-4. **Real-API eval budget.** *Recommend:* offline checks on every push, plus a nightly or manual run against the real API with a small monthly cap. The key is stored as a GitHub secret.
-5. **Hindi review.** A native speaker should review the Hindi copy for a natural tone before launch.
-6. **SMS provider for launch.** Production SMS in India needs DLT registration. *Recommend:* MSG91. Twilio is fine for testing now.
-7. **Privacy notice and terms.** I will draft them in plain language; a lawyer should review them before launch.
-8. **Analytics vendor.** PostHog stores data in the US or EU, so it would be opt-in. Approve it, or choose another vendor.
+| # | Question | Decision |
+|---|---|---|
+| 1 | Real-device builds | **Free EAS development builds.** The owner creates a free Expo account when Phase 2 needs it. |
+| 2 | Speech-to-text | **On-device recognition** (free; Hindi and en-IN). Audio never leaves the phone. Needs the dev build. |
+| 3 | AI model per task | **The smaller model where evals show equal quality**, plus prompt caching. The top model stays for résumé building and interview feedback. |
+| 4 | Real-API eval budget | **Up to about ₹1,000 a month.** Offline checks on every push; real-AI checks nightly or before releases, capped. The Anthropic key is stored as a GitHub secret by the owner. |
+| 5 | Second language and review | **Hinglish instead of Hindi** (see above). It's casual WhatsApp-style text, so the owner reviews it informally. |
+| 6 | SMS provider for launch | **MSG91**, with DLT registration before launch. Twilio stays for testing. |
+| 7 | Privacy notice and terms | **Claude drafts them in plain language; a lawyer reviews** before launch. |
+| 8 | Analytics | **PostHog, opt-in only**, EU data region. No résumé content or personal details are sent. |

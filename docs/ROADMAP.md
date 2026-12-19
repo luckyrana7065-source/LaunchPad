@@ -48,10 +48,10 @@ What went well: the AI kept every real fact, wrote nothing invented, turned Hing
 Goal: résumé → match → tailor → apply → track feels effortless and trustworthy. The order follows user value.
 
 ### 2.1 Foundations needed by everything after
-- **i18n.** Move every string to i18next with English and Hindi. Hinglish input is already supported. The Hindi text gets marked for native review.
+- **i18n.** Move every string to i18next with English and **Hinglish** (Roman-script, WhatsApp-style; owner decision). The AI already reads Hinglish notes. The structure leaves room for Devanagari Hindi and regional languages later.
 - **Design-system pass.** One token set on a 4px grid: indigo with an orange accent, a tuned dark mode, and skeleton / empty / error-with-retry / success states on every screen. Respect reduce-motion. Transitions run 150–250 ms.
-- **Observability.** Sentry, plus analytics *if approved* (opt-in) for the funnel events. Add an `ai_calls` table holding feature, tokens, latency and cost per call, with no content stored.
-- **DPDP basics.** Consent at sign-up, an in-app privacy notice (draft for legal review), "Download my data" (JSON export) and the existing full deletion.
+- **Observability.** Sentry, plus PostHog analytics (opt-in, EU data region) for the funnel events. Add an `ai_calls` table holding feature, tokens, latency and cost per call, with no content stored.
+- **DPDP basics.** Consent at sign-up (including the analytics opt-in), an in-app privacy notice and terms (drafted by Claude, reviewed by a lawyer before launch), "Download my data" (JSON export) and the existing full deletion.
 
 ### 2.2 Résumé builder and ATS
 - **Year-only dates.** Allow "2022–2025" when the user doesn't know months. Today such dates are dropped, and most Indian freshers write years only.
@@ -77,7 +77,7 @@ Goal: résumé → match → tailor → apply → track feels effortless and tru
 
 ## Phase 3: mock interviews
 - Questions built from the résumé and the job: HR, behavioural and role-specific.
-- Answers by text, or by voice using on-device speech (DECISIONS #2).
+- Answers by text, or by voice using on-device speech (free; audio never leaves the phone).
 - Per-answer feedback: STAR structure, relevance, clarity, confidence, filler words, a sample answer and a score. Feedback text streams in.
 - Free: a limited number of sessions per week. Pro: unlimited.
 - The interview debrief adapts the prep plan.
@@ -91,12 +91,12 @@ Goal: résumé → match → tailor → apply → track feels effortless and tru
 ## Phase 5: launch
 - **Payments.** RevenueCat paywall: value first, a trial, restore purchases, failed-payment handling, no dark patterns.
 - **Checks.** Security review (RLS, function auth, rate limits, secrets), performance (cold start under 2.5 s on a low-end Android), and accessibility (screen-reader labels, 44 pt targets, AA contrast, dynamic type).
-- **Store and launch.** Store listings, screenshots and privacy labels. DLT-registered SMS.
+- **Store and launch.** Store listings, screenshots and privacy labels. MSG91 SMS with DLT registration.
 
 ## Where I disagree or want a decision
 
-1. **Hindi before the core loop is polished.** I agree with doing i18n *now*, since it's cheapest before more screens exist. But reviewed Hindi copy should land at the end of Phase 2, not block it.
-2. **The model for every AI call.** Using the top model everywhere is about ₹18 per new user's first résumé. I recommend smaller models for extraction and short rewrites, gated by evals (DECISIONS #3). That needs your approval because it trades a little quality risk for cost.
-3. **Testing on real devices.** Expo Go can't run several planned features (push, Sentry, RevenueCat, speech). A free EAS dev build unblocks all of them (DECISIONS #1).
+1. ~~Hindi review~~ Resolved: the second language is Hinglish.
+2. ~~The model for every AI call~~ Resolved: the smaller model wherever evals show equal quality.
+3. ~~Testing on real devices~~ Resolved: free EAS dev builds.
 4. **Tailor overwrites the main résumé today.** I recommend making a per-job copy instead (planned in 2.3). Most users keep one general résumé and several tailored ones.
 5. **Free-plan limits.** The current 3 job scans per day may be too generous for cost, or too tight to show value. Let's set them with data once analytics is live.
