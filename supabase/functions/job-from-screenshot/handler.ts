@@ -10,7 +10,7 @@ import {
   type JobFromScreenshotResponse,
 } from '../_shared/contracts/ai-api.ts';
 import { ExtractedJobSchema, type JobSummary } from '../_shared/contracts/job.ts';
-import { claudeJson, type ClaudeContent, imageBlock, textBlock } from '../_shared/claude.ts';
+import { claudeJson, type ClaudeContent, imageBlock, newAiMeta, textBlock } from '../_shared/claude.ts';
 import { errorResponse, HttpError, json, preflight, readJsonBody } from '../_shared/http.ts';
 import { loadCandidate, scoreAndLink } from './candidate.ts';
 import { jobFingerprint } from './fingerprint.ts';
@@ -77,11 +77,12 @@ export function createHandler(deps: HandlerDeps): (req: Request) => Promise<Resp
     if (!(await deps.store.consume(userId, FEATURE))) throw new HttpError(429, 'quota_exceeded');
 
     try {
-      const { job, duplicate } = await extractAndSave(userId, images, at, entry);
+      const meta = newAiMeta(EXTRACTION_SYSTEM_PROMPT);
+      const { job, duplicate } = await extractAndSave(userId, images, at, entry, meta.callId);
       const fit = await scoreAndLink(deps.store, userId, job, candidate);
       entry.duplicate = duplicate;
       entry.fit = fit ? fit.score : null;
-      const result: JobFromScreenshotResponse = { job, fit, duplicate };
+      const result: JobFromScreenshotResponse = { job, fit, duplicate, meta };
       return json(result);
     } catch (err) {
       // The user keeps their quota unless the images simply weren't a job posting.
@@ -100,12 +101,14 @@ export function createHandler(deps: HandlerDeps): (req: Request) => Promise<Resp
     images: UploadedImage[],
     at: Date,
     entry: LogEntry,
+    callId: string,
   ): Promise<{ job: JobSummary; duplicate: boolean }> {
     const content: ClaudeContent = [
       ...images.map((img) => imageBlock(img.mediaType, img.base64)),
       textBlock(extractionInstruction(images.length, at.toISOString().slice(0, 10))),
     ];
     const extracted = await claudeJson({
+      callId,
       system: EXTRACTION_SYSTEM_PROMPT,
       content,
       schema: ExtractedJobSchema,

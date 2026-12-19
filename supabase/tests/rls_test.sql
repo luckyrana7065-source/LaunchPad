@@ -64,6 +64,50 @@ do $$ begin
 end $$;
 reset role;
 
+-- AI feedback: only through submit_ai_feedback(), only for your own real calls; examples go
+-- with the account; the quality view counts by prompt version.
+insert into public.ai_calls (user_id, call_id, prompt_version, feature, requested_model, outcome, latency_ms) values
+  ('11111111-1111-1111-1111-111111111111', 'aaaaaaaa-0000-0000-0000-000000000001', 'p1', 'resume_rewrite', 'm', 'ok', 900),
+  ('22222222-2222-2222-2222-222222222222', 'aaaaaaaa-0000-0000-0000-000000000002', 'p1', 'resume_rewrite', 'm', 'ok', 900);
+set role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  perform public.submit_ai_feedback('aaaaaaaa-0000-0000-0000-000000000001', 'resume_rewrite', 'accepted', 0);
+  perform public.submit_ai_feedback('aaaaaaaa-0000-0000-0000-000000000001', 'resume_rewrite', 'rejected', 1);
+  perform public.submit_ai_feedback('aaaaaaaa-0000-0000-0000-000000000001', 'resume_rewrite', 'thumbs_down', null, 'made_up',
+    '{"input":"Made sales reports","output":"Built Power BI dashboards"}');
+  begin
+    perform public.submit_ai_feedback('aaaaaaaa-0000-0000-0000-000000000002', 'resume_rewrite', 'thumbs_down');
+    raise exception 'BROKEN: rated another person''s AI call';
+  exception when invalid_parameter_value then null; end;
+  begin
+    perform public.submit_ai_feedback('aaaaaaaa-0000-0000-0000-000000000001', 'resume_rewrite', 'thumbs_up', null, null, '{"input":"x","output":"y"}');
+    raise exception 'BROKEN: example accepted without thumbs_down';
+  exception when invalid_parameter_value then null; end;
+  begin
+    perform public.submit_ai_feedback('aaaaaaaa-0000-0000-0000-000000000001', 'resume_rewrite', 'thumbs_up', null, 'made_up');
+    raise exception 'BROKEN: reason accepted with thumbs_up';
+  exception when check_violation then null; end;
+  begin perform count(*) from public.ai_feedback; raise exception 'BROKEN: app can read ai_feedback';
+  exception when insufficient_privilege then null; end;
+  begin perform count(*) from public.ai_feedback_examples; raise exception 'BROKEN: app can read examples';
+  exception when insufficient_privilege then null; end;
+  begin perform count(*) from public.ai_quality_weekly; raise exception 'BROKEN: app can read ai_quality_weekly';
+  exception when insufficient_privilege then null; end;
+  assert jsonb_array_length(public.export_my_data() -> 'ai_feedback') = 3, 'export: feedback missing';
+  assert (public.export_my_data() -> 'ai_feedback') @> '[{"shared_example":{"input":"Made sales reports"}}]', 'export: shared example missing';
+end $$;
+reset role;
+do $$ begin
+  assert (select accepted = 1 and rejected = 1 and thumbs_down = 1 and accept_rate = 0.5 and answers = 2
+            from public.ai_quality_weekly where feature = 'resume_rewrite' and prompt_version = 'p1'), 'ai_quality_weekly counts';
+  assert (select times from public.ai_feedback_reasons where reason = 'made_up') = 1, 'reason counts';
+  assert public.purge_expired_feedback_examples() = 0, 'nothing expired yet';
+  update public.ai_feedback_examples set expires_at = now() - interval '1 second';
+  assert public.purge_expired_feedback_examples() = 1, 'expired example not purged';
+  assert (select count(*) from public.ai_feedback where verdict = 'thumbs_down') = 1, 'purge must keep the rating';
+end $$;
+
 -- Logged-out visitors: prices only.
 set role anon;
 do $$ begin

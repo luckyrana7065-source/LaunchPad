@@ -28,6 +28,10 @@ export type AiCallRecord = {
   latencyMs: number;
   /** HTTP status from the provider when the call failed. */
   providerStatus: number | null;
+  /** Returned to the app with the answer, so feedback can point at this call. */
+  callId: string | null;
+  /** Short hash of the system prompt (contracts/ai-feedback.ts promptVersion). */
+  promptVersion: string | null;
 };
 
 export type AiCallRecorder = (record: AiCallRecord) => Promise<void>;
@@ -68,6 +72,8 @@ export function supabaseAiCallRecorder(admin: SupabaseClient): AiCallRecorder {
       cost_usd_micros: r.costMicros,
       latency_ms: r.latencyMs,
       provider_status: r.providerStatus,
+      call_id: r.callId,
+      prompt_version: r.promptVersion,
     });
     if (error) throw new Error(error.message);
   };

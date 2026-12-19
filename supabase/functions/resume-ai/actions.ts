@@ -1,6 +1,6 @@
 // The three resume-ai actions, without HTTP, auth or quota, so the handler and the
 // eval runner share exactly the same prompts and post-processing.
-import { claudeJson } from '../_shared/claude.ts';
+import { claudeJson, newAiMeta } from '../_shared/claude.ts';
 import type {
   AiFeature,
   ResumeAiRequest,
@@ -50,7 +50,9 @@ export function prepareResumeAi(req: ResumeAiRequest): PreparedCall {
         feature,
         inputSize,
         run: async (ctx): Promise<StructureResponse> => {
+          const meta = newAiMeta(STRUCTURE_SYSTEM);
           const out = await claudeJson({
+            callId: meta.callId,
             system: STRUCTURE_SYSTEM,
             content: structureContent(source, targetRoleTitle),
             schema: StructureOutputSchema,
@@ -59,8 +61,8 @@ export function prepareResumeAi(req: ResumeAiRequest): PreparedCall {
             ...settings,
           });
           const resume = sanitizeDates(out.resume);
-          if (source.kind === 'rough') return enforceContactFromNotes(resume, out.warnings, source.text);
-          return { resume, warnings: out.warnings };
+          if (source.kind === 'rough') return { ...enforceContactFromNotes(resume, out.warnings, source.text), meta };
+          return { resume, warnings: out.warnings, meta };
         },
       };
     }
@@ -72,7 +74,9 @@ export function prepareResumeAi(req: ResumeAiRequest): PreparedCall {
         feature,
         inputSize: { bullets: bullets.length, chars: bullets.reduce((n, b) => n + b.length, 0) },
         run: async (ctx): Promise<RewriteBulletsResponse> => {
+          const meta = newAiMeta(REWRITE_SYSTEM);
           const out = await claudeJson({
+            callId: meta.callId,
             system: REWRITE_SYSTEM,
             content: rewriteContent(bullets, context),
             schema: RewriteOutputSchema,
@@ -85,7 +89,7 @@ export function prepareResumeAi(req: ResumeAiRequest): PreparedCall {
             throw new HttpError(502, 'ai_unavailable');
           }
           // The input is the source of truth for `original`, whatever the model echoed.
-          return { bullets: out.bullets.map((b, i) => ({ original: bullets[i], improved: b.improved.trim(), why: b.why.trim() })) };
+          return { bullets: out.bullets.map((b, i) => ({ original: bullets[i], improved: b.improved.trim(), why: b.why.trim() })), meta };
         },
       };
     }
@@ -100,7 +104,9 @@ export function prepareResumeAi(req: ResumeAiRequest): PreparedCall {
         feature,
         inputSize: { chars: JSON.stringify(resume).length },
         run: async (ctx): Promise<WriteSummaryResponse> => {
+          const meta = newAiMeta(SUMMARY_SYSTEM);
           const out = await claudeJson({
+            callId: meta.callId,
             system: SUMMARY_SYSTEM,
             content: summaryContent(resume, targetRoleTitle, jobKeywords),
             schema: SummaryOutputSchema,
@@ -108,7 +114,7 @@ export function prepareResumeAi(req: ResumeAiRequest): PreparedCall {
             userId: ctx?.userId,
             ...settings,
           });
-          return { summary: out.summary.trim() };
+          return { summary: out.summary.trim(), meta };
         },
       };
     }

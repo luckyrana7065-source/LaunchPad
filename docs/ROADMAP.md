@@ -52,6 +52,7 @@ Goal: résumé → match → tailor → apply → track feels effortless and tru
 - **Design-system pass.** One token set on a 4px grid: indigo with an orange accent, a tuned dark mode, and skeleton / empty / error-with-retry / success states on every screen. Respect reduce-motion. Transitions run 150–250 ms.
 - **Observability.** ✅ Done: crash reports (Sentry, anonymous, on by default), usage analytics (PostHog EU, on by default with a switch, event catalogue) with switches in Settings > Privacy, and the `ai_calls` cost log. Turns on once the keys are added. See `docs/observability.md`.
 - **DPDP basics.** ✅ Done: consent screen after sign-in (18+, recorded and versioned), draft privacy notice and terms in the app, "Download my data", existing full deletion. Owner to-do in `docs/privacy.md`.
+- **AI feedback loop.** In progress: every AI answer can be rated (database, server and privacy notice done); in-app rating buttons and the weekly prompt improver next. Guide: `docs/ai-feedback-loop.md`.
 
 ### 2.2 Résumé builder and ATS
 - **Year-only dates.** Allow "2022–2025" when the user doesn't know months. Today such dates are dropped, and most Indian freshers write years only.

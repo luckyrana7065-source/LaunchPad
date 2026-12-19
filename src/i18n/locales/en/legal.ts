@@ -52,6 +52,7 @@ const legal = {
           'Résumés: everything you write or upload into the résumé builder.',
           'Jobs: the job posts you scan and your application status. Screenshots are read and then deleted; we keep only the job details taken from them.',
           'AI use: how many times you used each AI feature, and whether it worked. Not what you wrote.',
+          'AI feedback, if you give it: your thumbs up or down, the reason you picked, and whether you used a suggestion. Not what you wrote, unless you choose to share an example.',
           'Crash reports, if switched on: what went wrong in the app and the phone model. Never your name, contact details or résumé.',
           'Usage stats, unless you switch them off: anonymous counts of which features are used. They don’t include your name, contact details or résumé.',
         ],
@@ -62,6 +63,7 @@ const legal = {
           'To run LaunchPad for you: build and score résumés, match jobs, suggest career paths and track applications.',
           'To verify your mobile number and keep accounts safe, including stopping misuse of free AI limits.',
           'To fix crashes and, unless you switch usage stats off, to learn which features help most.',
+          'To make the AI better: your feedback shows us where suggestions go wrong, so we can improve the instructions we give the AI.',
           'We don’t sell your data, use it for advertising, or show it to employers without your clear permission.',
         ],
       },
@@ -70,6 +72,7 @@ const legal = {
         paragraphs: [
           'When you use an AI feature, the text or screenshot you’re working on is sent to our AI provider, Anthropic (USA), to create suggestions. They process it for us only, and it is not used to train their models.',
           'AI can make mistakes. Suggestions never change your résumé until you accept them, and you can edit everything.',
+          'When you mark a suggestion as unhelpful, you can choose to share that example (your text and the suggestion) to help us fix it. Sharing is off unless you tick it each time. Shared examples are read only by our team and our AI provider while improving the AI, and are deleted after {{exampleDays}} days.',
         ],
       },
       {
@@ -83,7 +86,7 @@ const legal = {
         heading: 'How long we keep it',
         paragraphs: [
           'We keep your data while you have an account. When you delete your account, your data is erased straight away from our live systems and from backups within {{backupDays}} days.',
-          'Records of AI use are kept without anything linking them to you, so they no longer identify you.',
+          'Records of AI use and AI feedback are kept without anything linking them to you, so they no longer identify you. Shared examples are deleted with your account.',
         ],
       },
       {

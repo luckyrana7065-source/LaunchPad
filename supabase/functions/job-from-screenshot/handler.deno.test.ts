@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { assert, assertEquals, assertFalse, assertMatch } from 'jsr:@std/assert@1';
 import { MAX_IMAGE_BYTES } from '../_shared/contracts/ai-api.ts';
+import { promptVersion } from '../_shared/contracts/ai-feedback.ts';
 import { EMPTY_RESUME } from '../_shared/contracts/resume.ts';
 import { setClaudeClientForTests } from '../_shared/claude.ts';
 import { jobFingerprint } from './fingerprint.ts';
@@ -177,6 +178,8 @@ Deno.test('success: images in order then the instruction, low effort, job saved 
   assertEquals(r.json.job.salary_currency, 'INR');
   assert(r.json.fit !== null);
   assertEquals(r.json.fit.formulaVersion, 1);
+  assertMatch(r.json.meta.callId, /^[0-9a-f-]{36}$/);
+  assertEquals(r.json.meta.promptVersion, promptVersion(EXTRACTION_SYSTEM_PROMPT));
 
   const saved = store.jobs[0];
   assertEquals([saved.source, saved.submitted_by], ['user_screenshot', USER]);

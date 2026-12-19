@@ -1,4 +1,5 @@
 import { assert, assertEquals, assertStringIncludes } from 'jsr:@std/assert@1';
+import { promptVersion } from '../_shared/contracts/ai-feedback.ts';
 import Anthropic from '@anthropic-ai/sdk';
 import { CLAUDE_MODEL, setClaudeClientForTests } from '../_shared/claude.ts';
 import { MAX_PDF_BYTES } from '../_shared/contracts/ai-api.ts';
@@ -12,11 +13,24 @@ const NOTES =
 
 const STRUCTURED = { resume: SAMPLE_RESUME, warnings: ['Add numbers to your Zoho internship.'] };
 
-/** Calls the handler with console captured, so tests stay quiet and logs can be inspected. */
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/**
+ * Calls the handler with console captured, so tests stay quiet and logs can be inspected.
+ * A successful answer carries `meta` (a fresh call id each time); it is checked here and moved
+ * out of `body`, so the tests below can compare the answer itself exactly.
+ */
 async function call(req: Request, deps = fakeDeps().deps) {
   const { result: res, lines } = await captureConsole(() => createResumeAiHandler(deps)(req));
   const body = res.status === 204 ? null : await res.json();
-  return { res, body, lines };
+  let meta: { callId: string; promptVersion: string } | undefined;
+  if (body && typeof body === 'object' && 'meta' in body) {
+    meta = body.meta;
+    delete body.meta;
+    assert(UUID.test(meta!.callId), 'meta.callId is a uuid');
+    assert(/^[0-9a-f]{8}$/.test(meta!.promptVersion), 'meta.promptVersion is 8 hex characters');
+  }
+  return { res, body, lines, meta };
 }
 
 function textOf(params: Params): string {
@@ -231,6 +245,27 @@ Deno.test('a refund that fails still returns the original error', async () => {
   const { res, body } = await call(post({ action: 'write_summary', resume: SAMPLE_RESUME }), deps);
   assertEquals(res.status, 503);
   assertEquals(body, { error: 'ai_unavailable' });
+});
+
+Deno.test('every answer carries a fresh call id and the version of the prompt that made it', async () => {
+  fakeClaude(() => STRUCTURED);
+  const a = await call(post({ action: 'structure', source: { kind: 'rough', text: NOTES } }));
+  const b = await call(post({ action: 'structure', source: { kind: 'rough', text: NOTES } }));
+  assertEquals(a.meta?.promptVersion, promptVersion(STRUCTURE_SYSTEM));
+  assert(a.meta?.callId !== b.meta?.callId);
+
+  fakeClaude(() => ({ summary: 'Information Technology student with SQL and Python experience.' }));
+  const s = await call(post({ action: 'write_summary', resume: SAMPLE_RESUME }));
+  assertEquals(s.meta?.promptVersion, promptVersion(SUMMARY_SYSTEM));
+});
+
+Deno.test('a failed answer has no call id to rate', async () => {
+  fakeClaude(() => {
+    throw apiError(503);
+  });
+  const { res, meta } = await call(post({ action: 'write_summary', resume: SAMPLE_RESUME }));
+  assertEquals(res.status, 503);
+  assertEquals(meta, undefined);
 });
 
 Deno.test('success never refunds', async () => {

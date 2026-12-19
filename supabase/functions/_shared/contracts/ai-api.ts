@@ -3,6 +3,7 @@
 import { z } from 'zod';
 import type { ResumeContent } from './resume.ts';
 import type { JobFitResult, JobSummary } from './job.ts';
+import type { AiMeta } from './ai-feedback.ts';
 
 /** Max decoded upload sizes. Clients must check before sending. */
 export const MAX_PDF_BYTES = 4 * 1024 * 1024;
@@ -48,11 +49,14 @@ export type StructureResponse = {
   resume: ResumeContent;
   /** Plain-English notes, e.g. "We couldn't find dates for your internship." */
   warnings: string[];
+  /** Which AI call produced this, for feedback. Absent from older servers. */
+  meta?: AiMeta;
 };
 export type RewriteBulletsResponse = {
   bullets: { original: string; improved: string; why: string }[];
+  meta?: AiMeta;
 };
-export type WriteSummaryResponse = { summary: string };
+export type WriteSummaryResponse = { summary: string; meta?: AiMeta };
 
 // ---- job-from-screenshot ----------------------------------------------------
 
@@ -71,6 +75,8 @@ export type JobFromScreenshotResponse = {
   fit: JobFitResult | null; // null when the user has no résumé or skills yet
   /** true when this posting was already in the jobs table (matched by fingerprint). */
   duplicate: boolean;
+  /** The extraction call, for "did we read this right?" feedback. Absent for duplicates read before. */
+  meta?: AiMeta;
 };
 
 // ---- errors ---------------------------------------------------------------

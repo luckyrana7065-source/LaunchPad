@@ -7,6 +7,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import type { z } from 'zod';
 import { type AiCallOutcome, recordAiCall } from './ai-calls.ts';
+import { promptVersion } from './contracts/ai-feedback.ts';
 import { estimateCallCost } from './ai-cost.ts';
 import { HttpError } from './http.ts';
 
@@ -41,6 +42,8 @@ export type ClaudeJsonOptions<S extends z.ZodType> = {
   feature: string;
   /** Who the call is for, for per-user cost in public.ai_calls; never sent to Anthropic. */
   userId?: string;
+  /** Id the app gets back with the answer (AiMeta), stored in public.ai_calls.call_id. */
+  callId?: string;
 };
 
 export async function claudeJson<S extends z.ZodType>(opts: ClaudeJsonOptions<S>): Promise<z.infer<S>> {
@@ -62,6 +65,8 @@ export async function claudeJson<S extends z.ZodType>(opts: ClaudeJsonOptions<S>
       costMicros: null,
       latencyMs: Date.now() - started,
       providerStatus: null,
+      callId: opts.callId ?? null,
+      promptVersion: promptVersion(opts.system),
       ...extra,
     });
   let response;
@@ -155,4 +160,9 @@ export const textBlock = (text: string): Anthropic.Beta.BetaContentBlockParam =>
 export function wrapUntrusted(tag: string, text: string): string {
   const safe = text.replaceAll(`</${tag}>`, '');
   return `<${tag}>\n${safe}\n</${tag}>`;
+}
+
+/** A fresh call id and the prompt version, for AiMeta in a response. */
+export function newAiMeta(system: string): { callId: string; promptVersion: string } {
+  return { callId: crypto.randomUUID(), promptVersion: promptVersion(system) };
 }

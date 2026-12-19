@@ -1,3 +1,5 @@
+import { FEEDBACK_EXAMPLE_RETENTION_DAYS } from '@contracts/ai-feedback';
+
 /**
  * Company details used in the privacy notice and terms. The owner fills these in before
  * launch (legal text is the owner's decision); until then the documents show the brackets.
@@ -11,6 +13,8 @@ export const LEGAL_ENTITY = {
   region: '[hosting region]',
   backupDays: '30',
   replyDays: '30',
+  /** Matches the database default for shared AI examples. */
+  exampleDays: String(FEEDBACK_EXAMPLE_RETENTION_DAYS),
   updated: '19 December 2026',
 } as const;
 

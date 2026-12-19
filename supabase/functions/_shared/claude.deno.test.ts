@@ -4,7 +4,8 @@ import { assertEquals, assertRejects } from 'jsr:@std/assert@1';
 import { z } from 'zod';
 import { type AiCallRecord, setAiCallRecorder } from './ai-calls.ts';
 import { priceFor } from './ai-cost.ts';
-import { CLAUDE_MODEL, claudeJson, setClaudeClientForTests } from './claude.ts';
+import { CLAUDE_MODEL, claudeJson, newAiMeta, setClaudeClientForTests } from './claude.ts';
+import { promptVersion } from './contracts/ai-feedback.ts';
 import { HttpError } from './http.ts';
 
 const Schema = z.object({ ok: z.boolean() });
@@ -147,4 +148,36 @@ Deno.test('a failing recorder never breaks the AI call', async () => {
   } finally {
     reset();
   }
+});
+
+Deno.test('the call id and prompt version are recorded, so feedback can be tied to the call', async () => {
+  const records = install(() =>
+    Promise.resolve({
+      model: CLAUDE_MODEL,
+      stop_reason: 'end_turn',
+      usage: { input_tokens: 10, output_tokens: 10 },
+      parsed_output: { ok: true },
+    }),
+  );
+  try {
+    const meta = newAiMeta('s');
+    await quietly(() =>
+      claudeJson({ system: 's', content: [], schema: Schema, feature: 'resume_ai', userId: 'user-1', callId: meta.callId }),
+    );
+    assertEquals(records[0].callId, meta.callId);
+    assertEquals(records[0].promptVersion, promptVersion('s'));
+    assertEquals(meta.promptVersion, promptVersion('s'));
+    // Without a call id the row is still written, just not ratable.
+    await quietly(call);
+    assertEquals(records[1].callId, null);
+  } finally {
+    reset();
+  }
+});
+
+Deno.test('prompt versions are short, stable and change with the prompt', () => {
+  assertEquals(promptVersion('abc'), promptVersion('abc'));
+  assertEquals(/^[0-9a-f]{8}$/.test(promptVersion('abc')), true);
+  assertEquals(promptVersion('abc') === promptVersion('abd'), false);
+  assertEquals(newAiMeta('x').callId === newAiMeta('x').callId, false);
 });
