@@ -8,6 +8,7 @@ import {
   type WriteSummaryResponse,
 } from '@contracts/ai-api.ts';
 import { LIMITS, type ResumeContent } from '@contracts/resume.ts';
+import { i18n } from '@/i18n';
 import { isNetworkError } from '@/lib/errors';
 import { assertConfigured } from '@/lib/supabase';
 import { invokeFunction } from '@/lib/functions';
@@ -17,20 +18,10 @@ import { normalizeContent } from './content';
 
 export type AiClientErrorCode = AiErrorCode | 'network' | 'timeout';
 
-export const AI_ERROR_MESSAGES: Record<AiClientErrorCode, string> = {
-  unauthorized: 'Your session has expired. Please sign in again.',
-  bad_request: 'We couldn’t use that. Please check what you entered and try again.',
-  payload_too_large: 'That’s too big for us to read. Please use a PDF under 4 MB, or shorter notes.',
-  quota_exceeded:
-    'You’ve used today’s free AI credits for this. They reset tomorrow, and Pro raises the limit. You can keep editing by hand meanwhile.',
-  not_a_job_posting: 'That doesn’t look like a job posting. Please try a different one.',
-  unreadable:
-    'We couldn’t read that file. If it’s a scanned or image-only PDF, try “I don’t have a résumé” and type your details instead.',
-  ai_unavailable: 'Our AI helper is very busy right now. Please try again in a minute.',
-  internal_error: 'Something went wrong on our side. Please try again.',
-  network: 'You seem to be offline. Check your connection and try again.',
-  timeout: 'That took too long. Please check your connection and try again.',
-};
+/** Friendly copy for an AI error code, in the current language (resume:ai.errors.<code>). */
+export function aiErrorText(code: AiClientErrorCode): string {
+  return i18n.t(`resume:ai.errors.${code}`);
+}
 
 const RETRYABLE: ReadonlySet<AiClientErrorCode> = new Set(['ai_unavailable', 'internal_error', 'network', 'timeout']);
 
@@ -39,7 +30,7 @@ export class AiError extends Error {
   readonly retryable: boolean;
   readonly errorId?: string;
   constructor(code: AiClientErrorCode, errorId?: string) {
-    super(AI_ERROR_MESSAGES[code]);
+    super(aiErrorText(code));
     this.name = 'AiError';
     this.code = code;
     this.retryable = RETRYABLE.has(code);
@@ -165,5 +156,5 @@ export async function writeSummary(
 
 /** Friendly message for anything an AI call can throw. */
 export function aiErrorMessage(err: unknown): string {
-  return err instanceof AiError ? err.message : AI_ERROR_MESSAGES.internal_error;
+  return err instanceof AiError ? err.message : aiErrorText('internal_error');
 }

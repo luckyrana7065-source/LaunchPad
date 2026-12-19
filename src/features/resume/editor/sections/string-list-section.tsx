@@ -1,4 +1,5 @@
 import { LIMITS } from '@contracts/resume.ts';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
@@ -9,52 +10,38 @@ import { Field } from '../fields';
 import { IconBtn } from '../item-shell';
 import { SECTION_LIMITS, type StringSection } from '../reducer';
 
-const COPY: Record<StringSection, { empty: string; placeholder: string; add: string; max: number; noun: string }> = {
-  achievements: {
-    empty: 'Awards, ranks, scholarships, competitions, leadership. Anything you’re proud of.',
-    placeholder: 'Won 1st place in college hackathon (120 teams)',
-    add: 'Add achievement',
-    max: LIMITS.bullet,
-    noun: 'achievement',
-  },
-  languages: {
-    empty: 'Languages you speak. Many Indian employers value Hindi and regional languages.',
-    placeholder: 'Hindi (native)',
-    add: 'Add language',
-    max: 40,
-    noun: 'language',
-  },
-};
+/** Max length per entry. Copy lives in resume:achievements.* and resume:languages.*. */
+const MAX_CHARS: Record<StringSection, number> = { achievements: LIMITS.bullet, languages: 40 };
 
 export function StringListSection({ section, items }: { section: StringSection; items: string[] }) {
   const { dispatch, keys } = useEditor();
-  const copy = COPY[section];
+  const { t } = useTranslation('resume');
   return (
     <View style={styles.wrap}>
       {items.length === 0 ? (
         <Text variant="caption" muted>
-          {copy.empty}
+          {t(`${section}.empty`)}
         </Text>
       ) : null}
       {items.map((value, i) => (
         <Animated.View key={keys[section][i] ?? i} entering={FadeInDown.duration(220)} exiting={FadeOut.duration(150)} layout={LinearTransition} style={styles.row}>
           <View style={styles.flex}>
             <Field
-              label={`${copy.noun[0].toUpperCase()}${copy.noun.slice(1)} ${i + 1}`}
+              label={t(`${section}.item`, { n: i + 1 })}
               value={value}
               onChangeText={(v) => dispatch({ type: 'setString', section, index: i, value: v })}
-              maxLength={copy.max}
+              maxLength={MAX_CHARS[section]}
               multiline={section === 'achievements'}
-              placeholder={copy.placeholder}
+              placeholder={t(`${section}.placeholder`)}
             />
           </View>
           <View style={styles.tools}>
-            <IconBtn icon="arrow-up" label={`Move ${copy.noun} ${i + 1} up`} disabled={i === 0} onPress={() => dispatch({ type: 'moveString', section, from: i, to: i - 1 })} />
-            <IconBtn icon="trash-outline" danger label={`Remove ${copy.noun} ${i + 1}`} onPress={() => dispatch({ type: 'removeString', section, index: i })} />
+            <IconBtn icon="arrow-up" label={t(`${section}.moveUp`, { n: i + 1 })} disabled={i === 0} onPress={() => dispatch({ type: 'moveString', section, from: i, to: i - 1 })} />
+            <IconBtn icon="trash-outline" danger label={t(`${section}.remove`, { n: i + 1 })} onPress={() => dispatch({ type: 'removeString', section, index: i })} />
           </View>
         </Animated.View>
       ))}
-      <AddButton label={copy.add} count={items.length} limit={SECTION_LIMITS[section]} onPress={() => dispatch({ type: 'addString', section })} />
+      <AddButton label={t(`${section}.add`)} count={items.length} limit={SECTION_LIMITS[section]} onPress={() => dispatch({ type: 'addString', section })} />
     </View>
   );
 }

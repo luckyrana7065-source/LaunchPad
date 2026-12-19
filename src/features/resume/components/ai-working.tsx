@@ -1,5 +1,6 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, {
   Easing,
@@ -30,6 +31,7 @@ type Props = {
  */
 export function AiWorking({ title, steps, expectedMs = 25_000 }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation('resume');
   const reduceMotion = useReducedMotion();
   const pulse = useSharedValue(1);
   const spin = useSharedValue(0);
@@ -61,7 +63,7 @@ export function AiWorking({ title, steps, expectedMs = 25_000 }: Props) {
   const bar = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
 
   return (
-    <Animated.View entering={FadeIn.duration(300)} style={styles.wrap} accessibilityLiveRegion="polite" accessibilityLabel={`${title}. ${steps[step] ?? ''}`}>
+    <Animated.View entering={FadeIn.duration(300)} style={styles.wrap} accessibilityLiveRegion="polite" accessibilityLabel={t('aiWorking.a11y', { title, step: steps[step] ?? '' })}>
       <Animated.View style={orb}>
         <LinearGradient
           colors={[palette.indigo600, palette.indigo400, palette.orange400]}
@@ -69,7 +71,7 @@ export function AiWorking({ title, steps, expectedMs = 25_000 }: Props) {
           end={{ x: 1, y: 1 }}
           style={styles.orb}
         >
-          <Text style={styles.sparkle}>✨</Text>
+          <Text style={styles.sparkle}>{'✨'}</Text>
         </LinearGradient>
       </Animated.View>
       <Text variant="title" center>
@@ -88,7 +90,7 @@ export function AiWorking({ title, steps, expectedMs = 25_000 }: Props) {
         </Animated.View>
       </View>
       <Text variant="caption" muted center>
-        This usually takes 10–30 seconds. Please keep the app open.
+        {t('aiWorking.wait')}
       </Text>
     </Animated.View>
   );

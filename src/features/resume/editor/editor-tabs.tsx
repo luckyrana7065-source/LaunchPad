@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
@@ -7,17 +8,14 @@ import { maxContentWidth, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 export type EditorTab = 'edit' | 'score' | 'preview';
-const TABS: { id: EditorTab; label: string }[] = [
-  { id: 'edit', label: 'Edit' },
-  { id: 'score', label: 'ATS score' },
-  { id: 'preview', label: 'Preview' },
-];
+const TABS: readonly EditorTab[] = ['edit', 'score', 'preview'];
 
 /** Segmented control with a sliding thumb. */
 export function EditorTabs({ value, onChange, score }: { value: EditorTab; onChange: (t: EditorTab) => void; score: number | null }) {
   const { colors } = useTheme();
+  const { t } = useTranslation('resume');
   const [width, setWidth] = useState(0);
-  const index = TABS.findIndex((t) => t.id === value);
+  const index = TABS.indexOf(value);
   const segment = width / TABS.length;
   const thumb = useAnimatedStyle(
     () => ({ width: segment - 4, transform: [{ translateX: withSpring(index * segment + 2, { damping: 20, stiffness: 220 }) }] }),
@@ -31,24 +29,26 @@ export function EditorTabs({ value, onChange, score }: { value: EditorTab; onCha
         accessibilityRole="tablist"
       >
         {width > 0 ? <Animated.View style={[styles.thumb, { backgroundColor: colors.surface }, thumb]} /> : null}
-        {TABS.map((t) => {
-          const active = t.id === value;
+        {TABS.map((id) => {
+          const active = id === value;
+          const label = id === 'score' && score !== null ? t('editor.tabs.scoreValue', { score }) : t(`editor.tabs.${id}`);
+          const a11y =
+            id === 'score' ? (score === null ? t('editor.tabs.scoreCheckingA11y') : t('editor.tabs.scoreA11y', { score })) : t(`editor.tabs.${id}`);
           return (
             <Pressable
-              key={t.id}
+              key={id}
               style={styles.tab}
               onPress={() => {
                 if (!active) haptic.tap();
-                onChange(t.id);
+                onChange(id);
               }}
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
-              accessibilityLabel={t.id === 'score' ? (score === null ? 'ATS score, checking' : `ATS score, ${score} out of 100`) : t.label}
-              testID={`tab-${t.id}`}
+              accessibilityLabel={a11y}
+              testID={`tab-${id}`}
             >
               <Text variant="label" color={active ? colors.text : colors.textMuted}>
-                {t.label}
-                {t.id === 'score' && score !== null ? ` · ${score}` : ''}
+                {label}
               </Text>
             </Pressable>
           );

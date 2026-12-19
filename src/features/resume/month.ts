@@ -1,6 +1,10 @@
 import { MONTH_PATTERN } from '@contracts/resume.ts';
+import { i18n } from '@/i18n';
 
-/** Month helpers for résumé dates. Stored as "YYYY-MM", "" when unknown, null for "Present". */
+/**
+ * Month helpers for résumé dates. Stored as "YYYY-MM", "" when unknown, null for "Present".
+ * formatMonth/formatRange feed the résumé itself, so they stay English; dateRangeError is app UI.
+ */
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'] as const;
 const MONTH_NAMES: Record<string, number> = {
@@ -73,9 +77,9 @@ export function compareMonths(a: string | null, b: string | null): number {
 
 /** A friendly problem with a start/end pair, or null when it's fine. */
 export function dateRangeError(start: string, end: string | null, now: Date = new Date()): string | null {
-  if (start && !isValidMonth(start)) return 'Use a month like 2024-03.';
-  if (end && !isValidMonth(end)) return 'Use a month like 2024-03.';
-  if (start && end && end < start) return 'The end date is before the start date.';
-  if (start && start > currentMonth(now)) return 'The start date is in the future.';
+  if (start && !isValidMonth(start)) return i18n.t('resume:fields.month.badFormat');
+  if (end && !isValidMonth(end)) return i18n.t('resume:fields.month.badFormat');
+  if (start && end && end < start) return i18n.t('resume:fields.month.endBeforeStart');
+  if (start && start > currentMonth(now)) return i18n.t('resume:fields.month.startInFuture');
   return null;
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -18,11 +19,12 @@ type Props = {
 export function Sheet({ visible, onClose, title, subtitle, children }: Props) {
   const { colors, dark } = useTheme();
   const insets = useSafeAreaInsets();
+  const { t } = useTranslation('common');
   return (
     <Modal visible={visible} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
       <KeyboardAvoidingView style={styles.fill} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <Animated.View entering={FadeIn.duration(180)} style={[StyleSheet.absoluteFill, { backgroundColor: dark ? 'rgba(0,0,0,0.6)' : 'rgba(15,23,42,0.4)' }]}>
-          <Pressable style={styles.fill} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
+          <Pressable style={styles.fill} onPress={onClose} accessibilityRole="button" accessibilityLabel={t('actions.close')} />
         </Animated.View>
         <View style={styles.bottom} pointerEvents="box-none">
           <Animated.View

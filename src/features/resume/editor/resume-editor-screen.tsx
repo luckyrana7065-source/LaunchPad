@@ -1,6 +1,7 @@
 import type { ResumeRow } from '@contracts/resume.ts';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -21,6 +22,7 @@ export function ResumeEditorScreen() {
   const id = param(params.id);
   const jobId = param(params.jobId);
   const { colors } = useTheme();
+  const { t } = useTranslation(['resume', 'common']);
   const [row, setRow] = useState<ResumeRow | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -45,23 +47,23 @@ export function ResumeEditorScreen() {
 
   if (row && row.id === id) return <ResumeEditor key={row.id} row={row} jobId={jobId} />;
 
-  const message = !id ? 'We couldn’t find that résumé.' : error;
+  const message = !id ? t('editor.notFound') : error;
   return (
-    <Page title="Résumé">
+    <Page title={t('editor.title')}>
       <View style={styles.center}>
         {message ? (
           <>
             <Text variant="heading" center>
-              Couldn’t open this résumé
+              {t('editor.openError')}
             </Text>
             <Text muted center>
               {message}
             </Text>
-            {id ? <Button title="Try again" variant="secondary" onPress={() => setAttempt((a) => a + 1)} /> : null}
-            <Button title="Back to my résumés" variant="ghost" onPress={() => router.replace('/(app)/resume')} />
+            {id ? <Button title={t('common:actions.retry')} variant="secondary" onPress={() => setAttempt((a) => a + 1)} /> : null}
+            <Button title={t('editor.backToList')} variant="ghost" onPress={() => router.replace('/(app)/resume')} />
           </>
         ) : (
-          <ActivityIndicator color={colors.primary} accessibilityLabel="Loading résumé" />
+          <ActivityIndicator color={colors.primary} accessibilityLabel={t('editor.loadingA11y')} />
         )}
       </View>
     </Page>

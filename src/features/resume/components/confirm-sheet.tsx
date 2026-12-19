@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { spacing } from '@/theme/tokens';
@@ -17,7 +18,8 @@ type Props = {
 };
 
 /** Cross-platform confirm dialog (Alert.alert shows no buttons on web). */
-export function ConfirmSheet({ visible, title, message, confirmLabel, cancelLabel = 'Cancel', destructive, loading, onConfirm, onCancel }: Props) {
+export function ConfirmSheet({ visible, title, message, confirmLabel, cancelLabel, destructive, loading, onConfirm, onCancel }: Props) {
+  const { t } = useTranslation('common');
   return (
     <Sheet visible={visible} onClose={onCancel} title={title} subtitle={message}>
       <View style={styles.actions}>
@@ -26,7 +28,7 @@ export function ConfirmSheet({ visible, title, message, confirmLabel, cancelLabe
         ) : (
           <Button title={confirmLabel} onPress={onConfirm} loading={loading} testID="confirm-sheet-confirm" />
         )}
-        <Button title={cancelLabel} onPress={onCancel} variant="ghost" />
+        <Button title={cancelLabel ?? t('actions.cancel')} onPress={onCancel} variant="ghost" />
       </View>
     </Sheet>
   );

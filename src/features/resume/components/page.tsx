@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, type Href } from 'expo-router';
 import type { ComponentRef, ReactNode, Ref } from 'react';
+import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui/text';
@@ -28,6 +29,7 @@ type Props = {
 /** Résumé builder page: own header bar, safe areas, keyboard avoidance, centred max width. */
 export function Page({ title, children, right, footer, overlay, fallbackHref = '/(app)/resume', onBack, scrollRef, onScroll, subheader }: Props) {
   const { colors } = useTheme();
+  const { t } = useTranslation('common');
   const back = () => {
     if (onBack) return onBack();
     if (router.canGoBack()) router.back();
@@ -36,7 +38,7 @@ export function Page({ title, children, right, footer, overlay, fallbackHref = '
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
       <View style={styles.header}>
-        <Pressable onPress={back} hitSlop={12} accessibilityRole="button" accessibilityLabel="Back" style={styles.headerBtn}>
+        <Pressable onPress={back} hitSlop={12} accessibilityRole="button" accessibilityLabel={t('actions.back')} style={styles.headerBtn}>
           <Ionicons name="chevron-back" size={26} color={colors.text} />
         </Pressable>
         <Text variant="label" style={styles.headerTitle} numberOfLines={1} accessibilityRole="header">

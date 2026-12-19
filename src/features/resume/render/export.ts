@@ -3,6 +3,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Print from 'expo-print';
 import * as Sharing from 'expo-sharing';
 import { Platform } from 'react-native';
+import { i18n } from '@/i18n';
 import { renderResumeHtml, resumeFileName } from './html';
 
 /** A4 at 72 PPI, the unit expo-print uses for page size. */
@@ -28,7 +29,7 @@ export async function exportResumePdf(content: ResumeContent, template: ResumeTe
     await Print.printAsync({ uri: fileUri });
     return 'saved';
   }
-  await Sharing.shareAsync(fileUri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: 'Share your résumé' });
+  await Sharing.shareAsync(fileUri, { mimeType: 'application/pdf', UTI: 'com.adobe.pdf', dialogTitle: i18n.t('resume:export.shareTitle') });
   return 'shared';
 }
 

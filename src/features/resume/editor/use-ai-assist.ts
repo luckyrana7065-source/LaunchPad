@@ -1,6 +1,7 @@
 import type { ResumeContent } from '@contracts/resume.ts';
 import { useState, type Dispatch } from 'react';
 import { haptic } from '@/components/ui/haptics';
+import { i18n } from '@/i18n';
 import { aiErrorMessage, rewriteBullets, writeSummary } from '../ai-client';
 import { compactContent } from '../content';
 import type { BulletSection, EditorAction } from './reducer';
@@ -43,7 +44,7 @@ export function useAiAssist({ dispatch, roleTitle, keywords }: Opts) {
   const startImprove = async (section: BulletSection, index: number, item: { title: string; company?: string; bullets: string[] }) => {
     const sent = item.bullets.map((text, bullet) => ({ bullet, text: text.trim() })).filter((b) => b.text.length >= MIN_BULLET_CHARS);
     if (sent.length === 0) {
-      setImprove({ section, index, status: 'error', error: 'Write at least one bullet first (a few words is fine), then tap Improve.' });
+      setImprove({ section, index, status: 'error', error: i18n.t('resume:improve.noBullets') });
       return;
     }
     setImprove({ section, index, status: 'loading' });
@@ -57,7 +58,7 @@ export function useAiAssist({ dispatch, roleTitle, keywords }: Opts) {
       setImprove(
         suggestions.length
           ? { section, index, status: 'ready', suggestions }
-          : { section, index, status: 'error', error: 'These bullets already look strong. Nothing to change!' },
+          : { section, index, status: 'error', error: i18n.t('resume:improve.alreadyStrong') },
       );
     } catch (err) {
       haptic.error();

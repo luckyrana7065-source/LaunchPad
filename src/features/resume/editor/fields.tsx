@@ -1,4 +1,5 @@
 import { Children, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, Switch, TextInput, View, type TextInputProps } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
@@ -73,7 +74,7 @@ export function Field({ label, value, onChangeText, error, hint, counter, right,
           )}
           {counter && maxLength ? (
             <Text variant="caption" color={value.length > maxLength * 0.9 ? colors.accent : colors.textMuted}>
-              {value.length}/{maxLength}
+              {`${value.length}/${maxLength}`}
             </Text>
           ) : null}
         </View>
@@ -97,6 +98,7 @@ type MonthProps = {
  * Commits while typing only once the text is a complete month, and normalises on blur.
  */
 export function MonthField({ label, value, onChange, disabled, disabledText, error }: MonthProps) {
+  const { t } = useTranslation('resume');
   const [text, setText] = useState(value);
   const [lastValue, setLastValue] = useState(value);
   const [invalid, setInvalid] = useState(false);
@@ -114,15 +116,15 @@ export function MonthField({ label, value, onChange, disabled, disabledText, err
     <Field
       label={label}
       value={text}
-      placeholder="YYYY-MM"
+      placeholder={t('fields.month.placeholder')}
       maxLength={14}
       autoCorrect={false}
       autoCapitalize="none"
       inputMode="text"
-      onChangeText={(t) => {
-        setText(t);
+      onChangeText={(next) => {
+        setText(next);
         setInvalid(false);
-        const trimmed = t.trim();
+        const trimmed = next.trim();
         if (trimmed === '' || isValidMonth(trimmed)) {
           setLastValue(trimmed);
           onChange(trimmed);
@@ -138,8 +140,8 @@ export function MonthField({ label, value, onChange, disabled, disabledText, err
         setLastValue(parsed);
         if (parsed !== value) onChange(parsed);
       }}
-      error={invalid ? 'Use a month like 2024-03 or Mar 2024.' : error}
-      hint={pretty || 'e.g. 2024-03'}
+      error={invalid ? t('fields.month.invalid') : error}
+      hint={pretty || t('fields.month.hint')}
     />
   );
 }

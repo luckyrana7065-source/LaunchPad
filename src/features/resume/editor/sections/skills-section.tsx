@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { LIMITS, type ResumeSkillGroup } from '@contracts/resume.ts';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn, ZoomOut, LinearTransition } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
@@ -14,6 +15,7 @@ import { ItemShell } from '../item-shell';
 
 function SkillChip({ label, onRemove }: { label: string; onRemove: () => void }) {
   const { colors } = useTheme();
+  const { t } = useTranslation('resume');
   return (
     <Animated.View entering={ZoomIn.duration(160)} exiting={ZoomOut.duration(120)} layout={LinearTransition}>
       <Pressable
@@ -22,7 +24,7 @@ function SkillChip({ label, onRemove }: { label: string; onRemove: () => void })
           onRemove();
         }}
         accessibilityRole="button"
-        accessibilityLabel={`Remove ${label}`}
+        accessibilityLabel={t('skills.removeA11y', { skill: label })}
         style={[styles.chip, { backgroundColor: colors.primarySoft }]}
       >
         <Text variant="caption" color={colors.primary} style={styles.chipText}>
@@ -37,6 +39,7 @@ function SkillChip({ label, onRemove }: { label: string; onRemove: () => void })
 function GroupEditor({ group, index }: { group: ResumeSkillGroup; index: number }) {
   const { colors } = useTheme();
   const { dispatch } = useEditor();
+  const { t } = useTranslation('resume');
   const [draft, setDraft] = useState('');
   const full = group.items.length >= LIMITS.skillsPerGroup;
   const add = () => {
@@ -49,11 +52,11 @@ function GroupEditor({ group, index }: { group: ResumeSkillGroup; index: number 
   return (
     <>
       <Field
-        label="Group name"
+        label={t('skills.groupName')}
         value={group.label}
         onChangeText={(label) => dispatch({ type: 'updateItem', section: 'skills', index, patch: { label } })}
         maxLength={40}
-        placeholder="Tools, Languages, Soft skills…"
+        placeholder={t('skills.groupNamePlaceholder')}
       />
       <View style={styles.chips}>
         {group.items.map((s, k) => (
@@ -61,18 +64,18 @@ function GroupEditor({ group, index }: { group: ResumeSkillGroup; index: number 
         ))}
       </View>
       <Field
-        label={full ? `Max ${LIMITS.skillsPerGroup} skills in a group` : 'Add a skill'}
+        label={full ? t('skills.maxInGroup', { max: LIMITS.skillsPerGroup }) : t('skills.addSkill')}
         value={draft}
         onChangeText={setDraft}
         editable={!full}
         maxLength={200}
-        placeholder="e.g. Excel, SQL"
+        placeholder={t('skills.addSkillPlaceholder')}
         returnKeyType="done"
         blurOnSubmit={false}
         onSubmitEditing={add}
         right={
           draft.trim() ? (
-            <Pressable onPress={add} accessibilityRole="button" accessibilityLabel="Add skill" hitSlop={8}>
+            <Pressable onPress={add} accessibilityRole="button" accessibilityLabel={t('skills.addSkillA11y')} hitSlop={8}>
               <Ionicons name="add-circle" size={26} color={colors.primary} />
             </Pressable>
           ) : null
@@ -85,13 +88,14 @@ function GroupEditor({ group, index }: { group: ResumeSkillGroup; index: number 
 export function SkillsSection({ groups }: { groups: ResumeSkillGroup[] }) {
   const { colors } = useTheme();
   const { dispatch, keys, missingKeywords } = useEditor();
+  const { t } = useTranslation('resume');
   return (
     <View style={styles.wrap}>
       {missingKeywords.length ? (
         <Animated.View entering={FadeIn} style={[styles.suggest, { backgroundColor: colors.surfaceAlt, borderColor: colors.border }]}>
-          <Text variant="label">🎯 Skills your target job asks for</Text>
+          <Text variant="label">{t('skills.suggestTitle')}</Text>
           <Text variant="caption" muted>
-            Tap to add only the ones you really have. Recruiters will ask about them.
+            {t('skills.suggestBody')}
           </Text>
           <View style={styles.chips}>
             {missingKeywords.slice(0, 15).map((k) => (
@@ -102,7 +106,7 @@ export function SkillsSection({ groups }: { groups: ResumeSkillGroup[] }) {
                   dispatch({ type: 'addKeywords', keywords: [k] });
                 }}
                 accessibilityRole="button"
-                accessibilityLabel={`Add ${k} to skills`}
+                accessibilityLabel={t('skills.suggestA11y', { skill: k })}
                 style={[styles.chip, styles.suggestChip, { borderColor: colors.primary }]}
               >
                 <Ionicons name="add" size={13} color={colors.primary} />
@@ -117,7 +121,7 @@ export function SkillsSection({ groups }: { groups: ResumeSkillGroup[] }) {
       {groups.map((g, i) => (
         <ItemShell
           key={keys.skills[i] ?? i}
-          label={g.label || `Skill group ${i + 1}`}
+          label={g.label || t('skills.fallback', { n: i + 1 })}
           index={i}
           count={groups.length}
           onMove={(to) => dispatch({ type: 'moveItem', section: 'skills', from: i, to })}
@@ -126,7 +130,7 @@ export function SkillsSection({ groups }: { groups: ResumeSkillGroup[] }) {
           <GroupEditor group={g} index={i} />
         </ItemShell>
       ))}
-      <AddButton label="Add skill group" count={groups.length} limit={LIMITS.skillGroups} onPress={() => dispatch({ type: 'addItem', section: 'skills' })} />
+      <AddButton label={t('skills.addGroup')} count={groups.length} limit={LIMITS.skillGroups} onPress={() => dispatch({ type: 'addItem', section: 'skills' })} />
     </View>
   );
 }

@@ -1,6 +1,6 @@
 import { AI_ERROR_CODES } from '@contracts/ai-api.ts';
 import { EMPTY_RESUME } from '@contracts/resume.ts';
-import { AI_ERROR_MESSAGES, AiError, aiErrorMessage, rewriteBullets, structureResume, toAiError, writeSummary } from './ai-client';
+import { AiError, aiErrorMessage, aiErrorText, rewriteBullets, structureResume, toAiError, writeSummary } from './ai-client';
 
 const mockInvoke = jest.fn();
 
@@ -26,18 +26,18 @@ describe('toAiError', () => {
   it.each(AI_ERROR_CODES)('reads the %s code from the response body', async (code) => {
     const err = await toAiError(httpError(400, { error: code }));
     expect(err.code).toBe(code);
-    expect(err.message).toBe(AI_ERROR_MESSAGES[code]);
+    expect(err.message).toBe(aiErrorText(code));
   });
 
   it('has friendly copy for every code, never the raw code', () => {
     for (const code of AI_ERROR_CODES) {
-      expect(AI_ERROR_MESSAGES[code].length).toBeGreaterThan(20);
-      expect(AI_ERROR_MESSAGES[code]).not.toContain(code);
+      expect(aiErrorText(code).length).toBeGreaterThan(20);
+      expect(aiErrorText(code)).not.toContain(code);
     }
   });
 
   it('explains the daily quota', () => {
-    const msg = AI_ERROR_MESSAGES.quota_exceeded;
+    const msg = aiErrorText('quota_exceeded');
     expect(msg).toMatch(/today’s free AI credits/);
     expect(msg).toMatch(/reset tomorrow/);
     expect(msg).toMatch(/Pro/);
@@ -61,7 +61,7 @@ describe('toAiError', () => {
     expect((await toAiError({ name: 'FunctionsFetchError', context: { name: 'AbortError' } })).code).toBe('timeout');
     expect((await toAiError({ name: 'FunctionsRelayError', context: {} })).code).toBe('ai_unavailable');
     expect((await toAiError(new Error('boom'))).code).toBe('internal_error');
-    expect(aiErrorMessage('???')).toBe(AI_ERROR_MESSAGES.internal_error);
+    expect(aiErrorMessage('???')).toBe(aiErrorText('internal_error'));
   });
 });
 
@@ -88,7 +88,7 @@ describe('calls', () => {
     mockInvoke.mockResolvedValue({ data: null, error: httpError(429, { error: 'quota_exceeded' }) });
     await expect(rewriteBullets(['Did sales calls'], { title: 'Intern' })).rejects.toMatchObject({
       code: 'quota_exceeded',
-      message: AI_ERROR_MESSAGES.quota_exceeded,
+      message: aiErrorText('quota_exceeded'),
       retryable: false,
     });
   });

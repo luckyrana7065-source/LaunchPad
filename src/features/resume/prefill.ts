@@ -1,7 +1,11 @@
 import { LIMITS, type ResumeContent, type ResumeSkillGroup } from '@contracts/resume.ts';
+import { i18n } from '@/i18n';
 import { emptyResume } from './content';
 
-/** Pure mapping from what we already know about the user to a starter résumé. No I/O. */
+/**
+ * Pure mapping from what we already know about the user to a starter résumé. No I/O.
+ * Résumé content (degree names, skill group labels) stays English; the warnings are app UI.
+ */
 
 export type PrefillSource = {
   profile: { full_name: string | null; email: string | null; phone: string | null } | null;
@@ -102,8 +106,8 @@ export function prefillFromProfile(src: PrefillSource): PrefillResult {
     });
     warnings.push(
       ob?.graduation_year
-        ? `Add your college or school name and dates (you finish in ${ob.graduation_year}).`
-        : 'Add your college or school name and dates.',
+        ? i18n.t('resume:prefill.addSchoolBy', { year: ob.graduation_year })
+        : i18n.t('resume:prefill.addSchool'),
     );
   }
 
@@ -111,10 +115,10 @@ export function prefillFromProfile(src: PrefillSource): PrefillResult {
   resume.skills = groups;
   resume.languages = languages;
 
-  if (!resume.contact.fullName) warnings.push('Add your full name at the top.');
-  if (!resume.contact.email) warnings.push('Add an email address so recruiters can reach you.');
-  if (groups.length === 0) warnings.push('Add a few skills. Recruiters search by skill names.');
-  warnings.push('Add internships, part-time jobs or college projects. Everything counts!');
+  if (!resume.contact.fullName) warnings.push(i18n.t('resume:prefill.addName'));
+  if (!resume.contact.email) warnings.push(i18n.t('resume:prefill.addEmail'));
+  if (groups.length === 0) warnings.push(i18n.t('resume:prefill.addSkills'));
+  warnings.push(i18n.t('resume:prefill.addExperience'));
 
   return { resume, warnings };
 }

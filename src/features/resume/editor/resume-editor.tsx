@@ -2,6 +2,7 @@ import { yearsOfExperience } from '@contracts/resume-text.ts';
 import type { ResumeRow, ResumeTemplate } from '@contracts/resume.ts';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type ComponentRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
@@ -24,7 +25,7 @@ import { PreviewPane } from './preview-pane';
 import { SaveIndicator } from './save-indicator';
 import { SectionBody } from './section-body';
 import { SectionCard } from './section-card';
-import { firstIncomplete, missingSkillKeywords, SECTION_IDS, SECTION_META, sectionForFix, sectionStatus, type SectionId } from './section-status';
+import { firstIncomplete, missingSkillKeywords, SECTION_EMOJI, SECTION_IDS, sectionForFix, sectionStatus, type SectionId } from './section-status';
 import { useAiAssist } from './use-ai-assist';
 import { useAutosave } from './use-autosave';
 import { useTargetKeywords } from './use-target-keywords';
@@ -32,6 +33,7 @@ import { useTargetKeywords } from './use-target-keywords';
 type Props = { row: ResumeRow; jobId: string | null };
 
 export function ResumeEditor({ row, jobId }: Props) {
+  const { t } = useTranslation('resume');
   const [state, dispatch] = useReducer(keyedReducer, row.content, initEditorState);
   const content = state.content;
   const [template, setTemplate] = useState<ResumeTemplate>(row.template);
@@ -139,10 +141,10 @@ export function ResumeEditor({ row, jobId }: Props) {
       await flush();
       const result = await exportResumePdf(compactContent(content), template);
       haptic.success();
-      show(result === 'printed' ? 'Choose “Save as PDF” to download' : 'PDF ready ✓');
+      show(result === 'printed' ? t('export.printed') : t('export.ready'));
     } catch {
       haptic.error();
-      setError('We couldn’t create the PDF. Please try again.');
+      setError(t('export.failed'));
     } finally {
       setExporting(false);
     }
@@ -158,25 +160,26 @@ export function ResumeEditor({ row, jobId }: Props) {
         subheader={
           <EditorTabs
             value={tab}
-            onChange={(t) => {
-              setTab(t);
+            onChange={(next) => {
+              setTab(next);
               scrollRef.current?.scrollTo({ y: 0, animated: false });
             }}
             score={target.ready ? report.score : null}
           />
         }
         overlay={<Notice notice={notice} />}
-        footer={tab === 'preview' ? <Button title="Export PDF" onPress={onExport} loading={exporting} testID="export-pdf" /> : undefined}
+        footer={tab === 'preview' ? <Button title={t('export.button')} onPress={onExport} loading={exporting} testID="export-pdf" /> : undefined}
       >
         <ErrorBanner message={error} />
         {target.job ? (
           <Text variant="caption" muted>
-            🎯 Tailoring for {target.job.title}
-            {target.job.company ? ` at ${target.job.company}` : ''}
+            {target.job.company
+              ? t('editor.tailoringAt', { title: target.job.title, company: target.job.company })
+              : t('editor.tailoring', { title: target.job.title })}
           </Text>
         ) : target.roleTitle ? (
           <Text variant="caption" muted>
-            🎯 Target role: {target.roleTitle}
+            {t('editor.targetRole', { role: target.roleTitle })}
           </Text>
         ) : null}
 
@@ -194,8 +197,8 @@ export function ResumeEditor({ row, jobId }: Props) {
               return (
                 <SectionCard
                   key={id}
-                  title={SECTION_META[id].title}
-                  emoji={SECTION_META[id].emoji}
+                  title={t(`sections.${id}.title`)}
+                  emoji={SECTION_EMOJI[id]}
                   summary={s.summary}
                   done={s.done}
                   open={open.has(id)}
@@ -209,7 +212,7 @@ export function ResumeEditor({ row, jobId }: Props) {
             })}
             <View style={styles.tail}>
               <Text variant="caption" muted center>
-                Changes save automatically.
+                {t('editor.autosave')}
               </Text>
             </View>
           </Animated.View>
@@ -229,10 +232,10 @@ export function ResumeEditor({ row, jobId }: Props) {
       </Page>
       <ConfirmSheet
         visible={confirmExport}
-        title="Fill in the blanks first?"
-        message={`Your résumé still has ${placeholders} placeholder${placeholders === 1 ? '' : 's'} like [number]. Recruiters will see them as-is.`}
-        confirmLabel="Export anyway"
-        cancelLabel="Go back and fix"
+        title={t('export.confirm.title')}
+        message={t('export.confirm.body', { count: placeholders })}
+        confirmLabel={t('export.confirm.confirm')}
+        cancelLabel={t('export.confirm.cancel')}
         onConfirm={doExport}
         onCancel={() => setConfirmExport(false)}
       />
