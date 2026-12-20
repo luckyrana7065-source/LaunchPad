@@ -8,7 +8,7 @@ The open questions waiting on the owner are at the end.
 
 | Date | Decision |
 |---|---|
-| 2026-12 | Pricing: free plan; Pro at ₹199/month or ₹1,999/year. |
+| 2026-12-20 | **Pricing: free plan; Pro at ₹499/month or ₹2,499 for 6 months** (prices include GST). Replaces ₹199/month or ₹1,999/year. The 6-month plan matches one placement season. The terms state the price, so the policy version was bumped and everyone agrees again. |
 | 2026-12 | No ads in any plan. The free plan is generous but limited, and leads to Pro at clear moments. |
 | 2026-12 | Phone OTP is mandatory at sign-up. Email, Google and Apple are also offered. |
 | 2026-12 | Job screenshots and uploaded PDFs are never stored: they are read once in memory, then discarded. |

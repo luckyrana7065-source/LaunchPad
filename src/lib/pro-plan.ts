@@ -1,8 +1,8 @@
 /**
- * Pro plan facts the app states in its copy (DECISIONS: ₹199 a month or ₹1,999 a year).
+ * Pro plan facts the app states in its copy (DECISIONS: ₹499 a month or ₹2,499 for 6 months).
  * Pro can't be bought yet, so screens say "coming soon" and never link to a paywall.
  */
-export const PRO_PRICE_INR = { monthly: 199, yearly: 1999 } as const;
+export const PRO_PRICE_INR = { monthly: 499, sixMonths: 2499 } as const;
 export const PRO_AVAILABLE = false;
 
 /** Rupees with Indian digit grouping: 1999 → "₹1,999", 150000 → "₹1,50,000". */
@@ -15,6 +15,6 @@ export function formatInr(amount: number): string {
 }
 
 /** Interpolation values for copy that mentions the Pro price. */
-export function proPriceParams(): { monthly: string; yearly: string } {
-  return { monthly: formatInr(PRO_PRICE_INR.monthly), yearly: formatInr(PRO_PRICE_INR.yearly) };
+export function proPriceParams(): { monthly: string; sixMonths: string } {
+  return { monthly: formatInr(PRO_PRICE_INR.monthly), sixMonths: formatInr(PRO_PRICE_INR.sixMonths) };
 }

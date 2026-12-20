@@ -133,7 +133,7 @@ do $$ begin
   exception when insufficient_privilege then null; end;
   begin update public.profiles set phone_verified = true; raise exception 'BROKEN: client set phone_verified';
   exception when insufficient_privilege then null; end;
-  begin insert into public.subscriptions (user_id, plan_id) values ('22222222-2222-2222-2222-222222222222', 'pro_yearly');
+  begin insert into public.subscriptions (user_id, plan_id) values ('22222222-2222-2222-2222-222222222222', 'pro_6_months');
         raise exception 'BROKEN: client granted itself Pro';
   exception when insufficient_privilege then null; end;
   begin insert into public.jobs (source, title) values ('user_manual', 'x'); raise exception 'BROKEN: client inserted job';

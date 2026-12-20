@@ -14,7 +14,7 @@ describe('formatInr', () => {
 });
 
 it('states the Pro price from DECISIONS and that Pro is not for sale yet', () => {
-  expect(PRO_PRICE_INR).toEqual({ monthly: 199, yearly: 1999 });
-  expect(proPriceParams()).toEqual({ monthly: '₹199', yearly: '₹1,999' });
+  expect(PRO_PRICE_INR).toEqual({ monthly: 499, sixMonths: 2499 });
+  expect(proPriceParams()).toEqual({ monthly: '₹499', sixMonths: '₹2,499' });
   expect(PRO_AVAILABLE).toBe(false);
 });

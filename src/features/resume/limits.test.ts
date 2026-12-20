@@ -28,8 +28,8 @@ it('matches the résumé limits the database enforces', () => {
 it('states the free limit and Pro as coming soon, with its price', () => {
   const msg = resumeLimitMessage();
   expect(msg).toContain(`${RESUME_LIMITS.free} résumés`);
-  expect(msg).toContain('₹199/month');
-  expect(msg).toContain('₹1,999/year');
+  expect(msg).toContain('₹499/month');
+  expect(msg).toContain('₹2,499 for 6 months');
   expect(msg).toMatch(/coming soon/i);
   expect(msg).not.toMatch(/upgrade/i);
 });

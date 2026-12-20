@@ -157,7 +157,7 @@ const legal = {
       {
         heading: 'Free and Pro plans',
         paragraphs: [
-          'LaunchPad is free with daily limits on AI features. When Pro is available, it costs ₹199 a month or ₹1,999 a year, paid and renewed through the App Store or Google Play.',
+          'LaunchPad is free with daily limits on AI features. When Pro is available, it costs ₹499 a month or ₹2,499 for 6 months, paid and renewed through the App Store or Google Play.',
           'You can cancel any time in your store account; Pro then stays on until the end of the period you paid for. Refunds follow the store’s rules.',
         ],
       },

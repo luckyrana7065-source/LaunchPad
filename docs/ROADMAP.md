@@ -116,7 +116,7 @@ Employers post jobs in LaunchPad. When a candidate applies, the employer sees th
 - Shared data is deleted once the job closes plus a retention period. (Open decision 7.)
 
 **Data model (outline)**
-- `employers`, `employer_members`, `employer_jobs`.
+- Builds on what already exists behind the `employer_portal` flag (off): `organizations` with members, work-email verification for employers, jobs with source `employer_posted` (new employer jobs need manual review), and candidate opt-ins in the consents table.
 - `applications`: candidate, job, status, the consent record (what was shared, consent wording version, time) and `withdrawn_at`.
 - `application_snapshots`: the frozen results the candidate agreed to share.
 - `employer_access_log`: who viewed which application and when.
