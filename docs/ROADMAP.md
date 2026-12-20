@@ -94,6 +94,38 @@ Goal: résumé → match → tailor → apply → track feels effortless and tru
 - **Checks.** Security review (RLS, function auth, rate limits, secrets), performance (cold start under 2.5 s on a low-end Android), and accessibility (screen-reader labels, 44 pt targets, AA contrast, dynamic type).
 - **Store and launch.** Store listings, screenshots and privacy labels. MSG91 SMS with DLT registration.
 
+## Phase 6: employers (after Phases 3 and 4, about year 2)
+Employers post jobs in LaunchPad. When a candidate applies, the employer sees the candidate's verified results, but only the ones the candidate chose to share.
+
+**Start only when** there are enough active candidates in a few launch cities or colleges for employers to get good applicants. Begin with startups and small companies hiring freshers and interns. Large companies come through college placement cells, so college partnerships come first.
+
+**Candidate side (phone app)**
+- Before **Apply**, one screen shows exactly what this employer will see:
+  - **Always shared:** the résumé and the Job Fit score for that job, with its reasons (matched skills, gaps).
+  - **Optional, off by default:** the mock-interview score and the top career paths from the quiz.
+- **Practice stays private.** Mock interviews are never shared automatically. The candidate shares one attempt they pick, or a dedicated "interview for this job" round. (Open decision 6.)
+- The quiz is shown as career interests ("Top paths: Data analyst, Product"), never as a score. It measures interests, not ability. Phase 4 skill tests and badges can be shared as real scores.
+- Results are **frozen when the candidate applies**. The employer sees what the candidate agreed to share, with the date and scoring version. The candidate can choose to send an update.
+- Withdrawing an application removes the employer's access at once. The candidate sees who viewed their application and when.
+- Under-18s can't share with employers until verifiable parental consent exists (the app is 18+ today).
+
+**Employer side (web dashboard, not the phone app)**
+- Company account with team members, job posting, an applicant list with the shared results, and statuses (shortlisted, interview, hired, rejected).
+- No photo, gender, age, caste, religion or home address is shown, to avoid biased filtering.
+- No editing or bulk download. Employer terms forbid re-sharing the data or using it for anything else, and every view is logged.
+- Shared data is deleted once the job closes plus a retention period. (Open decision 7.)
+
+**Data model (outline)**
+- `employers`, `employer_members`, `employer_jobs`.
+- `applications`: candidate, job, status, the consent record (what was shared, consent wording version, time) and `withdrawn_at`.
+- `application_snapshots`: the frozen results the candidate agreed to share.
+- `employer_access_log`: who viewed which application and when.
+- RLS: an employer member reads only applications to their own company's jobs, and only the items consented to. Every score is computed on the server and can't be changed by the candidate or the employer.
+
+**Revenue** (prices to be set by the owner; open decision 8): free basic job posts, promoted posts with an AI shortlist, a yearly campus-hiring pack, and a fee per successful hire.
+
+**Done when:** an employer can post a job, receive applications with exactly the consented results, and move candidates through statuses; withdrawal and deletion remove access; RLS tests prove one employer can't see another's applicants; a lawyer has reviewed the consent wording and employer terms.
+
 ## Where I disagree or want a decision
 
 1. ~~Hindi review~~ Resolved: English only for now.
@@ -101,3 +133,6 @@ Goal: résumé → match → tailor → apply → track feels effortless and tru
 3. ~~Testing on real devices~~ Resolved: free EAS dev builds.
 4. **Tailor overwrites the main résumé today.** I recommend making a per-job copy instead (planned in 2.3). Most users keep one general résumé and several tailored ones.
 5. **Free-plan limits.** The current 3 job scans per day may be too generous for cost, or too tight to show value. Let's set them with data once analytics is live.
+6. **Phase 6: how interview results are shared.** The candidate picks their best practice attempt, or takes a separate interview round for that job. I recommend the separate round: it is fairer to compare and keeps practice private.
+7. **Phase 6: how long employers keep shared data.** I suggest 6 months after the job closes. A lawyer should confirm.
+8. **Phase 6: employer prices.** Promoted posts, the campus-hiring pack and the per-hire fee. To set before the employer pilot.

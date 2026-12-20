@@ -19,6 +19,7 @@ The open questions waiting on the owner are at the end.
 | 2026-12 | Sentry for crashes, plus privacy-respecting product analytics for the funnel: install → signup → onboarding done → first résumé → first job match → first mock interview → Pro. |
 | 2026-12 | DPDP Act: consent at sign-up, a plain-language privacy notice, data export and full deletion. |
 | 2026-12 | Dependabot PRs 5–8 are never merged. |
+| 2026-12-20 | **Employers come later (Phase 6).** Employers will post jobs in the app. When a candidate applies, the employer sees the résumé and Job Fit score, plus the mock-interview and quiz results only if the candidate opts in for that application. Practice stays private, results are frozen at the moment of applying, and withdrawing removes access. Details in `docs/ROADMAP.md`, Phase 6. |
 
 ## Engineering
 
