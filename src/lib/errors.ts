@@ -44,6 +44,6 @@ export function isNetworkError(err: unknown): boolean {
   const e = err as { name?: string; message?: string } | null;
   return (
     e?.name === 'AuthRetryableFetchError' ||
-    /network request failed|failed to fetch|networkerror|load failed|timeout/i.test(e?.message ?? '')
+    /network request failed|failed to fetch|networkerror|load failed|timeout|timed out/i.test(e?.message ?? '')
   );
 }

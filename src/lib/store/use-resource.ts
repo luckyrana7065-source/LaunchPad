@@ -1,21 +1,37 @@
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
+import { AppState } from 'react-native';
 import type { Resource, ResourceSnapshot } from './resource';
 
 /**
  * A shared resource for a screen: what is in memory now, loaded (or refreshed when old) each time
- * the screen is shown. `reload` always goes to the server (Try again, pull to refresh).
+ * the screen is shown and each time the app comes back to the foreground while it's shown.
+ * `reload` always goes to the server (Try again, pull to refresh).
  */
 export function useResource<T>(resource: Resource<T>): ResourceSnapshot<T> & { reload: () => Promise<void> } {
   const snap = useSyncExternalStore(resource.subscribe, resource.snapshot, resource.snapshot);
+  const [focused, setFocused] = useState(false);
   useFocusEffect(
     useCallback(() => {
+      setFocused(true);
       resource.load().catch(() => {});
-    }, [resource]),
+      return () => setFocused(false);
+    }, [resource, setFocused]),
   );
-  const reload = useCallback(() => resource.load({ force: true }).then(
-    () => undefined,
-    () => undefined,
-  ), [resource]);
+  useEffect(() => {
+    if (!focused) return;
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') resource.load().catch(() => {});
+    });
+    return () => sub.remove();
+  }, [focused, resource]);
+  const reload = useCallback(
+    () =>
+      resource.load({ force: true }).then(
+        () => undefined,
+        () => undefined,
+      ),
+    [resource],
+  );
   return { ...snap, reload };
 }

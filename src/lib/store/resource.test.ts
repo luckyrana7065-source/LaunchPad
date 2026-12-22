@@ -1,3 +1,4 @@
+import { isNetworkError } from '@/lib/errors';
 import { createResource } from './resource';
 
 const deferred = <T,>() => {
@@ -96,4 +97,22 @@ describe('createResource', () => {
     await r.load();
     expect(onLoaded).toHaveBeenCalledWith('x');
   });
+
+  it('a load that never answers fails after the time limit, and the next load starts afresh', async () => {
+    jest.useFakeTimers();
+    try {
+      let calls = 0;
+      const r = createResource(() => (++calls === 1 ? new Promise<string>(() => {}) : Promise.resolve('ok')), { timeoutMs: 1000 });
+      const first = r.load();
+      jest.advanceTimersByTime(1000);
+      await expect(first).rejects.toThrow(/timed out/);
+      expect(r.snapshot()).toMatchObject({ data: undefined, loading: false });
+      expect(isNetworkError(r.snapshot().error)).toBe(true);
+      await expect(r.load()).resolves.toBe('ok');
+      expect(calls).toBe(2);
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });
+

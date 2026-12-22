@@ -7,6 +7,9 @@
  *   `invalidate` (the next look reloads), so screens never disagree.
  * - A failed load keeps the last value and records the error; a newer success clears it.
  * - `clear` (sign-out) drops everything, including a load still running for the last person.
+ * - A load that doesn't answer within `timeoutMs` fails (as a network error) instead of waiting
+ *   for ever: on iOS a request cut off while the app was in the background can hang, and since
+ *   loads are shared, one hung load would otherwise keep every screen on its placeholder.
  */
 export type ResourceSnapshot<T> = {
   /** undefined until the first load succeeds. */
@@ -30,12 +33,19 @@ export type Resource<T> = {
 };
 
 export const DEFAULT_STALE_MS = 30_000;
+/** Long enough for withRetry's three tries on a slow network. */
+export const DEFAULT_TIMEOUT_MS = 20_000;
+
+export function timeoutError(): Error {
+  return Object.assign(new Error('Network request timed out'), { name: 'TimeoutError' });
+}
 
 export function createResource<T>(
   fetcher: () => Promise<T>,
-  opts: { staleMs?: number; onLoaded?: (value: T) => void; now?: () => number } = {},
+  opts: { staleMs?: number; timeoutMs?: number; onLoaded?: (value: T) => void; now?: () => number } = {},
 ): Resource<T> {
   const staleMs = opts.staleMs ?? DEFAULT_STALE_MS;
+  const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
   const now = opts.now ?? Date.now;
   let snap: ResourceSnapshot<T> = { data: undefined, error: undefined, loading: false };
   let fetchedAt = 0;
@@ -53,7 +63,11 @@ export function createResource<T>(
   function fetchNow(): Promise<T> {
     const gen = ++generation;
     set({ loading: true });
-    const p = fetcher().then(
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const limit = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(timeoutError()), timeoutMs);
+    });
+    const p = Promise.race([fetcher(), limit]).finally(() => clearTimeout(timer)).then(
       (value) => {
         if (gen !== generation) return value;
         fetchedAt = now();
