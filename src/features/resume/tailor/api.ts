@@ -1,0 +1,92 @@
+import type { OnboardingFitRow } from '@contracts/candidate.ts';
+import type { ResumeContent, ResumeRow } from '@contracts/resume.ts';
+import { getMyJob, peekJobDetail, rescoreJob } from '@/features/jobs/api';
+import type { UserJobDetail } from '@/features/jobs/types';
+import { clearDraftsForResume } from '@/lib/drafts';
+import { withRetry } from '@/lib/retry';
+import { assertConfigured, supabase } from '@/lib/supabase';
+import { canCreateResume, createResume, listResumes, updateResume } from '../api';
+import { loadUserSkills } from '../sources';
+import { tailoredTitle } from './apply';
+
+export type TailorContext = {
+  detail: UserJobDetail;
+  /** The résumé the suggestions are made from: this job's tailored copy if there is one, else the primary. */
+  source: ResumeRow;
+  /** This job's existing tailored copy, updated in place on save. Null: saving makes a new copy. */
+  copy: ResumeRow | null;
+  /** False when a new copy is needed but the résumé limit is reached (checked before any AI is spent). */
+  canSave: boolean;
+  skillNames: string[];
+  onboarding: OnboardingFitRow | null;
+};
+
+async function loadOnboardingFit(): Promise<OnboardingFitRow | null> {
+  const { data: session } = await supabase.auth.getSession();
+  const uid = session.session?.user.id;
+  if (!uid) return null;
+  return withRetry(async () => {
+    const { data, error } = await supabase
+      .from('onboarding_profiles')
+      .select('education_level, experience_level, preferred_city, open_to_relocate, remote_preferred')
+      .eq('user_id', uid)
+      .maybeSingle();
+    if (error) throw error;
+    return (data as OnboardingFitRow | null) ?? null;
+  });
+}
+
+/**
+ * Everything the tailor screen needs, in one parallel round trip: the job, the user's résumés,
+ * their skills and onboarding answers. Null `detail` means the job isn't on their list;
+ * null `source` means they have no résumé yet.
+ */
+export async function loadTailorContext(jobId: string): Promise<Omit<TailorContext, 'detail' | 'source'> & { detail: UserJobDetail | null; source: ResumeRow | null }> {
+  assertConfigured();
+  const cached = peekJobDetail(jobId);
+  const [detail, resumes, skills, onboarding, roomForCopy] = await Promise.all([
+    cached ? Promise.resolve(cached) : getMyJob(jobId),
+    listResumes(),
+    loadUserSkills().catch(() => []),
+    loadOnboardingFit().catch(() => null),
+    canCreateResume(),
+  ]);
+  // listResumes is primary first, then most recently edited.
+  const copy = resumes.find((r) => r.target_job_id === jobId) ?? null;
+  const source = copy ?? resumes[0] ?? null;
+  const canSave = copy !== null || (source !== null && roomForCopy);
+  return { detail, source, copy, canSave, skillNames: skills.map((s) => s.name), onboarding };
+}
+
+/**
+ * Saves the tailored content as this job's copy (a new résumé, or the existing copy updated),
+ * then stores the job's fit against that copy. Returns the copy's id.
+ */
+export async function saveTailoredResume(args: {
+  ctx: Pick<TailorContext, 'source' | 'copy'>;
+  job: { id: string; title: string; company_name: string | null };
+  content: ResumeContent;
+  atsScore: number;
+}): Promise<string> {
+  const { ctx, job, content, atsScore } = args;
+  let id: string;
+  if (ctx.copy) {
+    id = ctx.copy.id;
+    await updateResume(id, { content, ats_score: atsScore });
+    // A local draft of the old copy would otherwise offer to bring back the untailored text.
+    await clearDraftsForResume(id).catch(() => {});
+  } else {
+    const row = await createResume({
+      content,
+      title: tailoredTitle(job),
+      template: ctx.source.template,
+      target_role_id: ctx.source.target_role_id,
+      target_job_id: job.id,
+      ats_score: atsScore,
+    });
+    id = row.id;
+  }
+  // Best effort: the job screen offers "Re-check fit" if this fails.
+  await rescoreJob(job.id, id).catch(() => {});
+  return id;
+}

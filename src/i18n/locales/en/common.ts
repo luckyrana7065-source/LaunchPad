@@ -33,6 +33,7 @@ const common = {
       summary: 'Is this summary helpful?',
       structure: 'Did we read your résumé correctly?',
       job: 'Did we read this job post correctly?',
+      tailor: 'Are these changes right for this job?',
     },
     helpful: 'Yes, helpful',
     notHelpful: 'No, not helpful',

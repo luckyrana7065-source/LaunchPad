@@ -14,7 +14,7 @@ import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { clipExample, submitAiFeedback, type FeedbackTarget } from './api';
 
-export type FeedbackQuestion = 'rewrite' | 'summary' | 'structure' | 'job';
+export type FeedbackQuestion = 'rewrite' | 'summary' | 'structure' | 'job' | 'tailor';
 
 type Props = {
   /** Which answer is being rated. Nothing renders without it (older servers send no meta). */

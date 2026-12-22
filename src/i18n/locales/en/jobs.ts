@@ -147,7 +147,7 @@ const jobs = {
     mustHave: 'Must-have',
     chipsA11y: '{{title}}: {{skills}}',
     tailorTitle: 'Tailor your résumé',
-    tailorSubtitle: 'Rewrite your résumé around this job’s keywords to beat ATS filters.',
+    tailorSubtitle: 'Rewrite your summary and key bullets in this job’s words, in a separate copy. We never add a skill you don’t have.',
     tailorButton: 'Tailor my résumé for this job',
     education: 'Education',
     description: 'Job description',

@@ -1,6 +1,6 @@
 // Jest test (server project). The reference lets `deno check` type the globals too.
 /// <reference types="npm:@types/jest@30" />
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { AI_FEATURES } from './ai-api.ts';
 import {
@@ -13,11 +13,20 @@ import {
 } from './ai-feedback.ts';
 
 const CALL = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
-const MIGRATION = readFileSync(join(__dirname, '../../../migrations/20261224000001_ai_feedback.sql'), 'utf8');
+const MIGRATIONS_DIR = join(__dirname, '../../../migrations');
+const FEEDBACK_FILE = '20261224000001_ai_feedback.sql';
+const MIGRATION = readFileSync(join(MIGRATIONS_DIR, FEEDBACK_FILE), 'utf8');
+/** Migrations after the one that made the table, which may replace a check (e.g. a new AI feature). */
+const LATER = readdirSync(MIGRATIONS_DIR)
+  .filter((f) => f.endsWith('.sql') && f > FEEDBACK_FILE)
+  .sort()
+  .map((f) => readFileSync(join(MIGRATIONS_DIR, f), 'utf8'))
+  .join('\n');
 
-/** The quoted words inside the `check (<column> in (...))` of the feedback table. */
+/** The quoted words inside the latest `check (<column> in (...))` of the feedback table. */
 function checkList(column: string): string[] {
-  const m = MIGRATION.match(new RegExp(`${column} in \\(([^)]*)\\)`));
+  const replaced = [...LATER.matchAll(new RegExp(`ai_feedback_${column}_check\\s+check \\(${column} in \\(([^)]*)\\)`, 'g'))].pop();
+  const m = replaced ?? MIGRATION.match(new RegExp(`${column} in \\(([^)]*)\\)`));
   if (!m) throw new Error(`no check list for ${column}`);
   return [...m[1].matchAll(/'([^']+)'/g)].map((x) => x[1]);
 }

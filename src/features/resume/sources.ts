@@ -87,6 +87,11 @@ function dedupe(xs: string[]): string[] {
   });
 }
 
+/** The ATS keywords for a job: its must-have then nice-to-have skills, de-duplicated, at most 30. */
+export function jobAtsKeywords(job: { required_skills: string[] | null; preferred_skills: string[] | null }): string[] {
+  return dedupe([...(job.required_skills ?? []), ...(job.preferred_skills ?? [])]).slice(0, 30);
+}
+
 /**
  * Keywords the ATS check looks for. A job (from the jobs workstream) wins over
  * the résumé's target role: required + preferred skills. Otherwise the target
@@ -110,7 +115,7 @@ async function loadJobKeywords(jobId: string | null): Promise<{ job: NonNullable
     .maybeSingle();
   const j = data as { id: string; title: string; company_name: string | null; required_skills: string[] | null; preferred_skills: string[] | null } | null;
   if (!j) return null;
-  return { job: { id: j.id, title: j.title, company: j.company_name }, skills: [...(j.required_skills ?? []), ...(j.preferred_skills ?? [])] };
+  return { job: { id: j.id, title: j.title, company: j.company_name }, skills: jobAtsKeywords(j) };
 }
 
 async function loadRoleKeywords(roleId: string | null): Promise<{ title: string; skills: string[] } | null> {

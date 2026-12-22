@@ -6,6 +6,9 @@ import {
   type ResumeAiRequest,
   type RewriteBulletsResponse,
   type StructureResponse,
+  TAILOR_MAX_BULLETS,
+  type TailorChange,
+  type TailorResponse,
   type WriteSummaryResponse,
 } from '@contracts/ai-api.ts';
 import { LIMITS, type ResumeContent } from '@contracts/resume.ts';
@@ -305,4 +308,39 @@ async function readSummaryStream(
 /** Friendly message for anything an AI call can throw. */
 export function aiErrorMessage(err: unknown): string {
   return err instanceof AiError ? err.message : aiErrorText('internal_error');
+}
+
+export type TailorJobInput = { title: string; company?: string | null; requiredSkills: string[]; preferredSkills: string[]; keywords: string[] };
+
+const clip = (xs: string[], max: number) => xs.map((s) => s.trim().slice(0, 60)).filter(Boolean).slice(0, max);
+
+function isChange(v: unknown): v is TailorChange {
+  const c = v as Partial<TailorChange> | null;
+  if (!c || typeof c.improved !== 'string' || typeof c.original !== 'string' || typeof c.why !== 'string') return false;
+  if (c.kind === 'summary') return true;
+  const b = c as Partial<Extract<TailorChange, { kind: 'bullet' }>>;
+  return c.kind === 'bullet' && (b.section === 'experience' || b.section === 'projects') && Number.isInteger(b.item) && Number.isInteger(b.bullet);
+}
+
+/** One call: a summary and up to TAILOR_MAX_BULLETS bullets rewritten for the job. Nothing is changed until the person accepts. */
+export async function tailorResume(resume: ResumeContent, job: TailorJobInput): Promise<TailorResponse> {
+  const data = await invoke<Partial<TailorResponse>>({
+    action: 'tailor',
+    resume,
+    job: {
+      title: job.title.trim().slice(0, 160) || 'Job',
+      ...(job.company?.trim() ? { company: job.company.trim().slice(0, 160) } : {}),
+      requiredSkills: clip(job.requiredSkills, 40),
+      preferredSkills: clip(job.preferredSkills, 40),
+      keywords: clip(job.keywords, 30),
+    },
+  });
+  const changes = (Array.isArray(data.changes) ? data.changes : []).filter(isChange);
+  const summaries = changes.filter((c) => c.kind === 'summary').slice(0, 1);
+  const bullets = changes.filter((c) => c.kind === 'bullet').slice(0, TAILOR_MAX_BULLETS);
+  return {
+    changes: [...summaries, ...bullets].map((c) => ({ ...c, improved: c.improved.slice(0, c.kind === 'summary' ? LIMITS.summary : LIMITS.bullet) })),
+    removed: typeof data.removed === 'number' && data.removed > 0 ? Math.floor(data.removed) : 0,
+    meta: parseMeta(data.meta),
+  };
 }

@@ -7,6 +7,7 @@ import {
   aiErrorText,
   rewriteBullets,
   structureResume,
+  tailorResume,
   toAiError,
   writeSummary,
   writeSummaryStream,
@@ -310,5 +311,34 @@ describe('writeSummaryStream', () => {
     const deps = streamDeps(() => fakeResponse({ chunks: HAPPY }));
     await expect(writeSummaryStream(EMPTY_RESUME, {}, () => {}, { signal: ctl.signal, deps })).rejects.toBeInstanceOf(AiCancelled);
     expect(deps.fetchFunction).not.toHaveBeenCalled();
+  });
+});
+
+describe('tailorResume', () => {
+  const JOB = { title: 'Data Analyst', company: 'Kavya', requiredSkills: ['SQL'], preferredSkills: [], keywords: ['dashboards'] };
+
+  it('sends the tailor action and keeps only well-formed changes', async () => {
+    mockInvoke.mockResolvedValue({
+      data: {
+        changes: [
+          { kind: 'summary', original: '', improved: 'New summary.', why: 'Fits the job.' },
+          { kind: 'bullet', section: 'experience', item: 0, bullet: 1, original: 'a', improved: 'b', why: 'c' },
+          { kind: 'bullet', section: 'awards', item: 0, bullet: 0, original: 'a', improved: 'b', why: 'c' },
+          { kind: 'summary', original: '', improved: 7, why: '' },
+        ],
+        removed: 2,
+        meta: { callId: '00000000-0000-4000-8000-000000000001', promptVersion: 'abcd1234' },
+      },
+      error: null,
+    });
+    const res = await tailorResume(EMPTY_RESUME, JOB);
+    expect(mockInvoke.mock.calls[0][1].body).toMatchObject({ action: 'tailor', job: { title: 'Data Analyst', company: 'Kavya', keywords: ['dashboards'] } });
+    expect(res.changes.map((c) => c.kind)).toEqual(['summary', 'bullet']);
+    expect(res.removed).toBe(2);
+  });
+
+  it('turns a used-up quota into the friendly error', async () => {
+    mockInvoke.mockResolvedValue({ data: null, error: httpError(429, { error: 'quota_exceeded' }) });
+    await expect(tailorResume(EMPTY_RESUME, JOB)).rejects.toMatchObject({ code: 'quota_exceeded' });
   });
 });

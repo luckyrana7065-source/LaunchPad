@@ -136,19 +136,3 @@ export async function setTrackerStatus(jobId: string, status: TrackerStatus, app
   if (cached) primeJobDetail({ ...cached, trackerStatus: status, appliedAt: stamp });
   return { appliedAt: stamp };
 }
-
-/** The résumé to tailor: primary, else the most recently edited; null if none. */
-export async function getPrimaryResumeId(): Promise<string | null> {
-  assertConfigured();
-  const userId = await currentUserId();
-  const { data, error } = await supabase
-    .from('resumes')
-    .select('id')
-    .eq('user_id', userId)
-    .order('is_primary', { ascending: false })
-    .order('updated_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) throw error;
-  return (data?.id as string | undefined) ?? null;
-}

@@ -21,7 +21,7 @@ import { FitRing } from '@/features/career/components/fit-ring';
 import { toFriendlyError } from '@/lib/errors';
 import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { getMyJob, getPrimaryResumeId, peekJobDetail, peekScanMeta, rescoreJob, setTrackerStatus } from './api';
+import { getMyJob, peekJobDetail, peekScanMeta, rescoreJob, setTrackerStatus } from './api';
 import { CollapsibleText } from './components/collapsible-text';
 import { JobFitBreakdown } from './components/job-fit-breakdown';
 import { JobHeader } from './components/job-header';
@@ -80,7 +80,6 @@ export function JobDetailScreen() {
   const [rescoring, setRescoring] = useState(false);
   const [delta, setDelta] = useState<number | null>(null);
   const [savingStatus, setSavingStatus] = useState(false);
-  const [tailoring, setTailoring] = useState(false);
   const [askApplied, setAskApplied] = useState(false);
   const [attempt, setAttempt] = useState(0);
 
@@ -166,17 +165,8 @@ export function JobDetailScreen() {
     }
   }
 
-  async function tailor() {
-    setTailoring(true);
-    try {
-      const resumeId = await getPrimaryResumeId();
-      if (resumeId) router.push({ pathname: '/(app)/resume/[id]', params: { id: resumeId, jobId: id } });
-      else router.push('/(app)/resume/new');
-    } catch (err) {
-      setError(messageFor(err));
-    } finally {
-      setTailoring(false);
-    }
+  function tailor() {
+    router.push({ pathname: '/(app)/resume/tailor', params: { jobId: id } });
   }
 
   if (load === 'loading' || (!detail && load !== 'missing' && load !== 'error')) {
@@ -324,7 +314,6 @@ export function JobDetailScreen() {
             title={t('detail.tailorButton')}
             variant="secondary"
             onPress={tailor}
-            loading={tailoring}
             icon={<Ionicons name="color-wand-outline" size={iconSize.md} color={colors.text} />}
           />
         </SectionCard>
