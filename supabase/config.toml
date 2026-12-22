@@ -22,3 +22,7 @@ import_map = "./functions/deno.json"
 [functions.job-rescore]
 verify_jwt = true
 import_map = "./functions/deno.json"
+
+[functions.interview-ai]
+verify_jwt = true
+import_map = "./functions/deno.json"

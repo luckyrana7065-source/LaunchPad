@@ -2,6 +2,7 @@
 // A feature with no eval cases is never improved: without evals there is no way to show that a
 // new prompt is no worse.
 import type { AiFeature } from '../../_shared/contracts/ai-api.ts';
+import { FEEDBACK_SYSTEM, QUESTIONS_SYSTEM } from '../../interview-ai/prompts.ts';
 import { EXTRACTION_SYSTEM_PROMPT } from '../../job-from-screenshot/prompts.ts';
 import { EVAL_CASES } from '../../resume-ai/evals/fixtures/index.ts';
 import { REWRITE_SYSTEM, STRUCTURE_SYSTEM, SUMMARY_SYSTEM, TAILOR_SYSTEM } from '../../resume-ai/prompts.ts';
@@ -57,6 +58,22 @@ export const PROMPTS: Record<AiFeature, PromptEntry> = {
     live: EXTRACTION_SYSTEM_PROMPT,
     evalAction: null,
     noEvalsReason: 'no eval cases yet (job-from-screenshot has no evals)',
+  },
+  interview_questions: {
+    feature: 'interview_questions',
+    file: 'interview-ai/prompts.ts',
+    constName: 'QUESTIONS_SYSTEM',
+    live: QUESTIONS_SYSTEM,
+    evalAction: null,
+    noEvalsReason: 'no eval cases yet (interview-ai has no evals)',
+  },
+  interview_feedback: {
+    feature: 'interview_feedback',
+    file: 'interview-ai/prompts.ts',
+    constName: 'FEEDBACK_SYSTEM',
+    live: FEEDBACK_SYSTEM,
+    evalAction: null,
+    noEvalsReason: 'no eval cases yet (interview-ai has no evals)',
   },
 };
 

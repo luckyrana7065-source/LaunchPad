@@ -349,4 +349,74 @@ do $$ begin
   assert (select people from public.custom_role_requests where role = 'pilot') = 1, 'custom_role_requests count';
 end $$;
 reset role;
+-- Mock interviews: written only by the server (service role), read and deleted only by the owner,
+-- 3 rounds a week on the free plan, deleted with the account, and part of "Download my data".
+insert into auth.users (id, email, email_confirmed_at) values ('33333333-3333-3333-3333-333333333333', 'ravi@example.com', now());
+set role service_role;
+insert into public.interview_sessions (id, user_id, role_title, questions) values
+  ('a0000000-0000-4000-8000-000000000001', '11111111-1111-1111-1111-111111111111', 'Data Analyst', '[{"category":"hr","text":"Tell me about yourself","lookingFor":"x"}]'),
+  ('a0000000-0000-4000-8000-000000000002', '11111111-1111-1111-1111-111111111111', 'Data Analyst', '[{"category":"hr","text":"Q","lookingFor":"x"}]'),
+  ('a0000000-0000-4000-8000-000000000003', '11111111-1111-1111-1111-111111111111', 'Data Analyst', '[{"category":"hr","text":"Q","lookingFor":"x"}]'),
+  ('b0000000-0000-4000-8000-000000000001', '33333333-3333-3333-3333-333333333333', 'Teacher', '[{"category":"hr","text":"Q","lookingFor":"x"}]');
+insert into public.interview_answers (session_id, user_id, question_index, answer, feedback, score) values
+  ('a0000000-0000-4000-8000-000000000001', '11111111-1111-1111-1111-111111111111', 0, 'I am a commerce graduate', '{"score":70}', 70),
+  ('b0000000-0000-4000-8000-000000000001', '33333333-3333-3333-3333-333333333333', 0, 'I teach maths', '{"score":60}', 60);
+do $$ begin
+  assert public.interview_sessions_left('11111111-1111-1111-1111-111111111111') = 0, 'free user should have 0 rounds left after 3';
+  assert public.interview_sessions_left('33333333-3333-3333-3333-333333333333') = 2, 'interview rounds left';
+  begin
+    insert into public.interview_sessions (user_id, role_title, questions)
+    values ('11111111-1111-1111-1111-111111111111', 'Data Analyst', '[{"category":"hr","text":"Q","lookingFor":"x"}]');
+    raise exception 'BROKEN: a 4th free practice round this week';
+  exception when raise_exception then
+    if sqlerrm <> 'interview_limit' then raise; end if;
+  end;
+  begin
+    update public.interview_answers set attempts = 4 where question_index = 0;
+    raise exception 'BROKEN: more than 3 attempts at one question';
+  exception when check_violation then null; end;
+  begin
+    update public.interview_sessions set status = 'completed' where id = 'b0000000-0000-4000-8000-000000000001';
+    raise exception 'BROKEN: completed without completed_at';
+  exception when check_violation then null; end;
+  assert public.consume_ai_quota('33333333-3333-3333-3333-333333333333', 'interview_questions'), 'interview_questions quota';
+  assert public.consume_ai_quota('33333333-3333-3333-3333-333333333333', 'interview_feedback'), 'interview_feedback quota';
+end $$;
+-- Sessions older than a week no longer count.
+update public.interview_sessions set created_at = now() - interval '8 days' where id = 'a0000000-0000-4000-8000-000000000003';
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  assert (select count(*) from public.interview_sessions) = 3, 'owner sees their 3 rounds only';
+  assert (select count(*) from public.interview_answers) = 1, 'owner sees their own answers only';
+  assert public.my_interview_sessions_left() = 1, 'a round older than 7 days frees a slot';
+  begin
+    insert into public.interview_sessions (user_id, role_title, questions)
+    values ('11111111-1111-1111-1111-111111111111', 'X', '[{"category":"hr","text":"Q","lookingFor":"x"}]');
+    raise exception 'BROKEN: app created an interview round itself';
+  exception when insufficient_privilege then null; end;
+  begin
+    update public.interview_answers set score = 100;
+    raise exception 'BROKEN: app changed its own interview score';
+  exception when insufficient_privilege then null; end;
+  begin perform public.interview_sessions_left('33333333-3333-3333-3333-333333333333');
+        raise exception 'BROKEN: app read another person''s round count';
+  exception when insufficient_privilege then null; end;
+  assert jsonb_array_length(public.export_my_data() -> 'mock_interviews') = 3, 'export: mock interviews missing';
+  assert (select s -> 'answers' -> 0 ->> 'answer' from jsonb_array_elements(public.export_my_data() -> 'mock_interviews') s
+           where s ->> 'id' = 'a0000000-0000-4000-8000-000000000001') = 'I am a commerce graduate', 'export: interview answer missing';
+  delete from public.interview_sessions where id = 'b0000000-0000-4000-8000-000000000001';
+  delete from public.interview_sessions where id = 'a0000000-0000-4000-8000-000000000002';
+end $$;
+reset role;
+do $$ begin
+  assert (select count(*) from public.interview_sessions where user_id = '33333333-3333-3333-3333-333333333333') = 1, 'BROKEN: deleted another person''s round';
+  assert (select count(*) from public.interview_sessions where user_id = '11111111-1111-1111-1111-111111111111') = 2, 'owner can delete their round';
+end $$;
+delete from auth.users where id = '33333333-3333-3333-3333-333333333333';
+do $$ begin
+  assert (select count(*) from public.interview_sessions where user_id = '33333333-3333-3333-3333-333333333333') = 0, 'BROKEN: interview rounds outlive the account';
+  assert (select count(*) from public.interview_answers where user_id = '33333333-3333-3333-3333-333333333333') = 0, 'BROKEN: interview answers outlive the account';
+end $$;
 \echo ALL_RLS_TESTS_PASSED

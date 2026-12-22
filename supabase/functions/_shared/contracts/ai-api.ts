@@ -141,5 +141,5 @@ export const AI_ERROR_CODES = [
 export type AiErrorCode = (typeof AI_ERROR_CODES)[number];
 
 /** Features metered in public.ai_usage. */
-export const AI_FEATURES = ['resume_structure', 'resume_rewrite', 'resume_summary', 'job_screenshot', 'resume_tailor'] as const;
+export const AI_FEATURES = ['resume_structure', 'resume_rewrite', 'resume_summary', 'job_screenshot', 'resume_tailor', 'interview_questions', 'interview_feedback'] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];
