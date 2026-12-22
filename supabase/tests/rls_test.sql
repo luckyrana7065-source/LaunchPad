@@ -489,6 +489,12 @@ begin
     insert into public.skill_lessons (skill_id, level, minutes, prompt_version, content) values (js_id, 2, 10, 'v1', '{}');
     raise exception 'BROKEN: two cached lessons for the same skill, level and length';
   exception when unique_violation then null; end;
+  -- A second version (for a retake of "Prove it") is a separate row.
+  insert into public.skill_lessons (skill_id, level, minutes, prompt_version, variant, content) values (js_id, 2, 10, 'v1', 1, '{"title":"y"}');
+  begin
+    insert into public.skill_lessons (skill_id, level, minutes, prompt_version, variant, content) values (js_id, 2, 10, 'v1', 10, '{}');
+    raise exception 'BROKEN: a lesson variant over 9';
+  exception when check_violation then null; end;
   insert into public.skill_sprints (user_id, skill_id, lesson_id, level, minutes, quiz_score, task_passed)
   values (uid, js_id, lid, 2, 10, 75, true) returning id into sid;
   r := public.complete_sprint(sid, uid);
@@ -549,7 +555,7 @@ do $$ begin
      and (select count(*) from public.skill_badges where user_id = '55555555-5555-5555-5555-555555555555') = 0
      and (select count(*) from public.user_streaks where user_id = '55555555-5555-5555-5555-555555555555') = 0,
     'BROKEN: sprint data outlives the account';
-  assert (select count(*) from public.skill_lessons) = 1, 'shared lessons stay after an account is deleted';
+  assert (select count(*) from public.skill_lessons) = 2, 'shared lessons stay after an account is deleted';
 end $$;
 delete from public.skill_lessons;
 delete from public.user_jobs where job_id = '66666666-6666-6666-6666-666666666666';

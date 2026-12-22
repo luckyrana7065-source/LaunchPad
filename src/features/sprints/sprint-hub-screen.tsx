@@ -34,7 +34,7 @@ const SEARCH_LIMIT = 6;
 export function SprintHubScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation(['sprints', 'common']);
-  // From Home's card: the skill it suggested.
+  // From Home's card or an interview debrief: the skill it suggested.
   const params = useLocalSearchParams<{ skillId?: string }>();
   const streak = useResource(myStreak);
   const gaps = useResource(mySkillGaps);
@@ -72,9 +72,12 @@ export function SprintHubScreen() {
         }),
       );
     const top = list.slice(0, MAX_GAPS);
+    // Opened for one skill (from Home or an interview debrief): keep it in the list even if it ranks lower.
+    const asked = list.find((c) => c.skillId === params.skillId);
+    if (asked && !top.includes(asked)) top.push(asked);
     if (extra && !top.some((x) => x.skillId === extra.skillId)) top.push(extra);
     return top;
-  }, [suggestion, gaps.data, earned, sprints, extra]);
+  }, [suggestion, gaps.data, earned, sprints, extra, params.skillId]);
 
   const selected = choices.find((c) => c.skillId === pickedId) ?? choices[0] ?? null;
   const resumable = open && selected && open.skillId === selected.skillId ? open : null;

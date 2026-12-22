@@ -107,7 +107,9 @@ What it does, in order:
 5. Throws the draft away (`validate.ts`) if it drops a `${...}` placeholder or an XML-style tag such as
    `<resume_notes>`, changes or removes any line containing "never" or "do not", grows by more than
    50%, or quotes a shared example.
-6. Runs the feature's evals (`resume-ai/evals`) on the old and the new prompt (`evaluate.ts`). The new
+6. Runs the feature's evals (`resume-ai/evals`, `interview-ai/evals` or `sprint-ai/evals`, as listed in
+   `registry.ts`) on the old and the new prompt (`evaluate.ts`). A new lesson prompt also changes the
+   lesson cache key, so lessons are written afresh as people start sprints. The new
    prompt must pass every case the old one passes, and at least as many in total.
 7. Only then writes the new prompt into its source file (`apply.ts`) and the pull request body
    (`report.ts`): numbers, reasons, eval results side by side and the prompt diff. The body never

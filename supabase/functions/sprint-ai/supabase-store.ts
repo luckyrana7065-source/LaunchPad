@@ -86,31 +86,46 @@ export function supabaseSprintStore(admin: SupabaseClient): SprintStore {
       return data ? toRow(data as unknown as SprintDb) : null;
     },
 
-    async findLesson(skillId, level, minutes, promptVersion) {
+    async findLessons(skillId, level, minutes, promptVersion) {
       const { data, error } = await admin
         .from('skill_lessons')
-        .select('id, content')
+        .select('id, variant, content')
         .eq('skill_id', skillId)
         .eq('level', level)
         .eq('minutes', minutes)
         .eq('prompt_version', promptVersion)
-        .maybeSingle();
+        .order('variant', { ascending: true });
       if (error) throw error;
-      return data ? { id: data.id, lesson: data.content as Lesson } : null;
+      return (data ?? []).map((d) => ({ id: d.id as string, variant: d.variant as number, lesson: d.content as Lesson }));
+    },
+
+    async quizzedLessonIds(userId, skillId, level) {
+      const { data, error } = await admin
+        .from('skill_sprints')
+        .select('lesson_id')
+        .eq('user_id', userId)
+        .eq('skill_id', skillId)
+        .eq('level', level)
+        .not('quiz_score', 'is', null)
+        .not('lesson_id', 'is', null)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return (data ?? []).map((r) => r.lesson_id as string);
     },
 
     async insertLesson(row) {
       const { data, error } = await admin
         .from('skill_lessons')
         .upsert(
-          { skill_id: row.skillId, level: row.level, minutes: row.minutes, prompt_version: row.promptVersion, content: row.lesson },
-          { onConflict: 'skill_id,level,minutes,prompt_version', ignoreDuplicates: true },
+          { skill_id: row.skillId, level: row.level, minutes: row.minutes, prompt_version: row.promptVersion, variant: row.variant, content: row.lesson },
+          { onConflict: 'skill_id,level,minutes,prompt_version,variant', ignoreDuplicates: true },
         )
-        .select('id, content');
+        .select('id, variant, content');
       if (error) throw error;
-      if (data?.[0]) return { id: data[0].id, lesson: data[0].content as Lesson };
-      // Someone else saved this lesson a moment earlier: use theirs, so everyone gets the same quiz.
-      const existing = await this.findLesson(row.skillId, row.level, row.minutes, row.promptVersion);
+      if (data?.[0]) return { id: data[0].id, variant: data[0].variant, lesson: data[0].content as Lesson };
+      // Someone else saved this variant a moment earlier: use theirs, so everyone gets the same quiz.
+      const existing = (await this.findLessons(row.skillId, row.level, row.minutes, row.promptVersion)).find((l) => l.variant === row.variant);
       if (!existing) throw new Error('lesson_insert_lost');
       return existing;
     },

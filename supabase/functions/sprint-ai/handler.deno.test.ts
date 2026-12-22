@@ -4,9 +4,9 @@ import type { Lesson, SprintMinutes, StreakState } from '../_shared/contracts/sp
 import { HttpError } from '../_shared/http.ts';
 import { fakeClaude, type Params } from '../resume-ai/test-helpers.ts';
 import { finalizeLesson, finalizeTaskFeedback, shuffle } from './guards.ts';
-import { createSprintHandler, indiaDay, LESSON_VERSION } from './handler.ts';
+import { createSprintHandler, indiaDay, LESSON_VERSION, MAX_PROVE_VARIANTS, pickLesson } from './handler.ts';
 import type { LessonOutput } from './schemas.ts';
-import type { SprintRow, SprintStore } from './store.ts';
+import type { CachedLesson, SprintRow, SprintStore } from './store.ts';
 
 setAiCallRecorder(async () => {});
 
@@ -35,8 +35,10 @@ const LESSON_OUT: LessonOutput = {
 };
 
 type Fake = SprintStore & {
-  sprints: Map<string, SprintRow>;
-  lessons: Map<string, { id: string; lesson: Lesson }>;
+  sprints: Map<string, SprintRow & { lessonId?: string }>;
+  lessons: Map<string, CachedLesson>;
+  /** What the lesson prompt was given, per call. */
+  lessonCalls: string[];
   consumed: string[];
   refunded: string[];
   levels: number[];
@@ -49,6 +51,7 @@ function fakeStore(opts: { quota?: boolean; gap?: boolean; badge?: boolean } = {
   const store: Fake = {
     sprints: new Map(),
     lessons: new Map(),
+    lessonCalls: [],
     consumed: [],
     refunded: [],
     levels: [],
@@ -62,10 +65,23 @@ function fakeStore(opts: { quota?: boolean; gap?: boolean; badge?: boolean } = {
           (s) => s.userId === userId && s.skill.id === skillId && s.level === level && s.minutes === minutes && s.day === day && s.status === 'in_progress',
         ) ?? null,
       ),
-    findLesson: (skillId, level, minutes, version) => Promise.resolve(store.lessons.get(`${skillId}:${level}:${minutes}:${version}`) ?? null),
+    findLessons: (skillId, level, minutes, version) =>
+      Promise.resolve(
+        [...store.lessons.entries()]
+          .filter(([k]) => k.startsWith(`${skillId}:${level}:${minutes}:${version}:`))
+          .map(([, v]) => v)
+          .sort((a, b) => a.variant - b.variant),
+      ),
+    quizzedLessonIds: (userId, skillId, level) =>
+      Promise.resolve(
+        [...store.sprints.values()]
+          .reverse()
+          .filter((s) => s.userId === userId && s.skill.id === skillId && s.level === level && s.quizScore !== null)
+          .map((s) => s.lessonId!),
+      ),
     insertLesson: (row) => {
-      const saved = { id: `lesson-${++n}`, lesson: row.lesson };
-      store.lessons.set(`${row.skillId}:${row.level}:${row.minutes}:${row.promptVersion}`, saved);
+      const saved = { id: `lesson-${++n}`, variant: row.variant, lesson: row.lesson };
+      store.lessons.set(`${row.skillId}:${row.level}:${row.minutes}:${row.promptVersion}:${row.variant}`, saved);
       return Promise.resolve(saved);
     },
     insertSprint: (row) => {
@@ -83,6 +99,7 @@ function fakeStore(opts: { quota?: boolean; gap?: boolean; badge?: boolean } = {
         taskAttempts: 0,
         taskPassed: null,
         lesson,
+        lessonId: row.lessonId,
       });
       return Promise.resolve(id);
     },
@@ -180,7 +197,54 @@ Deno.test('start: a cached lesson costs nothing; today\'s open sprint is picked 
   assertEquals(other.lesson.title, first.lesson.title);
   assertEquals(calls.length, 0);
   assertEquals(store.consumed, ['sprint_lesson']);
-  assert(store.lessons.has(`${SQL.id}:0:10:${LESSON_VERSION}`));
+  assert(store.lessons.has(`${SQL.id}:0:10:${LESSON_VERSION}:0`));
+});
+
+Deno.test('start: a "Prove it" retake gets a version of the quiz the person has not answered', async () => {
+  const store = fakeStore();
+  store.levels = [0, 1];
+  const first = await started(store);
+  assertEquals(first.level, 2);
+  // Started but quiz not answered: coming back later reuses the same version for free.
+  store.sprints.get(first.sprintId)!.day = '2026-12-20';
+  const calls0 = fakeClaude(() => {
+    throw new Error('should not be called');
+  });
+  const notAnswered = await (await handler(store)(post({ action: 'start', minutes: 10 }))).json();
+  assertEquals(notAnswered.lesson.title, first.lesson.title);
+  assertEquals(calls0.length, 0);
+  // Answered the quiz (and finished): the next prove sprint is a new version that avoids those questions.
+  const answered = notAnswered.sprintId;
+  await handler(store)(post({ action: 'quiz', sprintId: answered, answers: rightAnswers(store, answered) }));
+  await handler(store)(post({ action: 'finish', sprintId: answered }));
+  const second = LESSON_OUT.quiz.map((q) => ({ ...q, question: `New: ${q.question}` }));
+  const calls = fakeClaude(() => ({ ...LESSON_OUT, title: 'SQL: proving it again', quiz: second }));
+  const retake = await (await handler(store)(post({ action: 'start', minutes: 10 }))).json();
+  assertEquals(retake.resumed, false);
+  assertEquals(retake.lesson.title, 'SQL: proving it again');
+  assertEquals(calls.length, 1);
+  assert(text(calls[0]).includes('<used_questions>') && text(calls[0]).includes('Which keeps only Pune orders?'), 'earlier questions are named to avoid');
+  assert(!text(calls[0]).includes(USER));
+  assert(store.lessons.has(`${SQL.id}:2:10:${LESSON_VERSION}:1`));
+  assertEquals(store.consumed, ['sprint_lesson', 'sprint_lesson']);
+  // Someone taking "Prove it" for the first time still gets the first version, from the cache.
+  const fresh = fakeStore();
+  fresh.levels = [0, 1];
+  fresh.lessons = store.lessons;
+  fakeClaude(() => {
+    throw new Error('should not be called');
+  });
+  assertEquals((await (await handler(fresh)(post({ action: 'start', minutes: 10 }))).json()).lesson.title, first.lesson.title);
+});
+
+Deno.test('pickLesson: first unseen version; past the cap, the one answered longest ago', () => {
+  const v = (n: number): CachedLesson => ({ id: `l${n}`, variant: n, lesson: finalizeLesson(LESSON_OUT, 10) });
+  assertEquals(pickLesson([v(0), v(1)], ['l0'])?.id, 'l1');
+  assertEquals(pickLesson([v(0), v(1)], ['l1', 'l0']), undefined, 'all seen, under the cap: write a new one');
+  const all = Array.from({ length: MAX_PROVE_VARIANTS }, (_, i) => v(i));
+  assertEquals(pickLesson(all, ['l2', 'l4', 'l0', 'l1', 'l3'])?.id, 'l3');
+  assertEquals(pickLesson([], [])?.id, undefined);
+  assertEquals(pickLesson([v(0)], [])?.id, 'l0');
 });
 
 Deno.test('start: the level follows finished sprints; an unknown skill or no gaps is a 404', async () => {

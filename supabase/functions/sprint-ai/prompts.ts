@@ -34,8 +34,17 @@ ${DATA_NOT_INSTRUCTIONS}
 # Length limits
 title under ${SPRINT_LIMITS.title} characters, intro under ${SPRINT_LIMITS.intro}, headings under ${SPRINT_LIMITS.heading}, each section body under ${SPRINT_LIMITS.sectionBody}, questions under ${SPRINT_LIMITS.question}, options under ${SPRINT_LIMITS.option}, why under ${SPRINT_LIMITS.why}, task prompt under ${SPRINT_LIMITS.taskPrompt}, lookingFor under ${SPRINT_LIMITS.lookingFor}.`;
 
-export function lessonContent(p: { skill: string; category: string | null; level: number; minutes: SprintMinutes }): ClaudeContent {
+export function lessonContent(p: { skill: string; category: string | null; level: number; minutes: SprintMinutes; usedQuestions?: string[] }): ClaudeContent {
   const size = SPRINT_SIZE[p.minutes];
+  // Said here rather than in the system prompt, so cached lessons keep their prompt version.
+  const fresh = p.usedQuestions?.length
+    ? [
+        textBlock(
+          'This is a new version of a sprint that some learners have already taken. Teach the same ideas, but use a different worked example, and write quiz questions and a task that differ from every question inside <used_questions> tags: new cases and new numbers, not the same question reworded.',
+        ),
+        textBlock(wrapUntrusted('used_questions', p.usedQuestions.map((q) => `- ${q}`).join('\n'))),
+      ]
+    : [];
   return [
     textBlock(wrapUntrusted('skill', p.category ? `${p.skill} (${p.category})` : p.skill)),
     textBlock(
@@ -44,8 +53,13 @@ export function lessonContent(p: { skill: string; category: string | null; level
         `level: ${SPRINT_LEVELS[p.level]}\nminutes: ${p.minutes}\nsections: ${size.sections}\nquiz questions: ${size.quiz}\nlesson word budget: about ${size.words}`,
       ),
     ),
+    ...fresh,
   ];
 }
+
+/** Model settings for each prompt, shared by the Edge Function and the evals. */
+export const LESSON_CALL = { effort: 'medium', maxTokens: 8000 } as const;
+export const TASK_CALL = { effort: 'low', maxTokens: 2000 } as const;
 
 export const TASK_SYSTEM = `You are LaunchPad's skills coach, checking a young job seeker's answer to a short practice task, as a fair, encouraging senior colleague in India would.
 

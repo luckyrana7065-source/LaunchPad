@@ -8,6 +8,7 @@ import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { Text } from '@/components/ui/text';
 import { FitRing } from '@/features/career/components/fit-ring';
+import { InterviewSprintCard } from '@/features/sprints/components/interview-sprint-card';
 import { iconSize, motion, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import type { SessionDetail } from '../types';
@@ -108,6 +109,10 @@ export function DebriefView({ session, debrief }: { session: SessionDetail; debr
           </Card>
         </Animated.View>
       ) : null}
+
+      <Animated.View entering={FadeInDown.delay(motion.stagger * 3).duration(motion.base)}>
+        <InterviewSprintCard jobId={session.jobId} />
+      </Animated.View>
 
       <Text variant="heading" accessibilityRole="header">
         {t('debrief.questionsTitle')}

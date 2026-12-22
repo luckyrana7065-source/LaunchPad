@@ -19,7 +19,7 @@ import {
 import type { ResumeContent } from '../_shared/contracts/resume.ts';
 import { errorResponse, HttpError, json, preflight, readJsonBody } from '../_shared/http.ts';
 import { finalizeFeedback, finalizeQuestions } from './guards.ts';
-import { FEEDBACK_SYSTEM, feedbackContent, QUESTIONS_SYSTEM, questionsContent } from './prompts.ts';
+import { FEEDBACK_CALL, FEEDBACK_SYSTEM, feedbackContent, QUESTIONS_CALL, QUESTIONS_SYSTEM, questionsContent } from './prompts.ts';
 import { FeedbackOutputSchema, MAX_BODY_BYTES, QuestionsOutputSchema } from './schemas.ts';
 import type { InterviewStore } from './store.ts';
 
@@ -105,8 +105,7 @@ async function start(
         plan,
       }),
       schema: QuestionsOutputSchema,
-      effort: 'medium',
-      maxTokens: 4000,
+      ...QUESTIONS_CALL,
       feature: 'interview_questions',
       userId,
       callId: meta.callId,
@@ -143,8 +142,7 @@ async function feedback(
       system: FEEDBACK_SYSTEM,
       content: feedbackContent({ roleTitle: session.roleTitle, question, resume, answer: body.answer }),
       schema: FeedbackOutputSchema,
-      effort: 'medium',
-      maxTokens: 4000,
+      ...FEEDBACK_CALL,
       feature: 'interview_feedback',
       userId,
       callId: meta.callId,

@@ -81,16 +81,17 @@ Goal: résumé → match → tailor → apply → track feels effortless and tru
 - Answers by text, or by voice using on-device speech (free; audio never leaves the phone). ✅ Text, with live word count and the answer kept on the phone until it's sent. ⏳ Voice needs a development build (speech recognition isn't in Expo Go).
 - Per-answer feedback: STAR structure, relevance, clarity, confidence, filler words, a sample answer and a score. ✅ Up to 3 tries per question. ⏳ Feedback arrives whole; streaming comes later.
 - Free: a limited number of sessions per week. Pro: unlimited. ✅ 3 rounds a week free; Pro has a high cap (30) to stop abuse.
-- The interview debrief adapts the prep plan. ✅ Debrief with overall score, the four dimensions, one thing to work on, and each answer to review. ⏳ Feeding it into the prep plan waits for Phase 4.
+- The interview debrief adapts the prep plan. ✅ Debrief with overall score, the four dimensions, one thing to work on, and each answer to review. ✅ The debrief suggests a sprint: a skill the job asks for that the person lacks, or their top gap for a career-goal round.
 - ✅ An Interview tab, a Home card, and "Practise an interview for this job" on every open application. Screenshots: `docs/screenshots/interview/`.
-- ⏳ Evals for the question and feedback prompts.
+- ✅ Evals for the question and feedback prompts (`interview-ai/evals/`), also used by the weekly prompt improver.
 
 ## Phase 4: daily skill sprints and the dashboard
 - Sprints of 5, 10 or 20 minutes (from onboarding): a lesson, a quiz and a task, targeted at gaps from career fit and Job Fit. ✅ Server: `sprint-ai` and `skill_gaps()` (open applications' missing skills, an interview coming up counts more, plus the career goal's skills). Lessons are cached and shared, so most sprints cost no AI call. ✅ App: Skill sprints hub (suggested skills with the reason, any skill by search, 5/10/20 min from onboarding), and the sprint itself (lesson, quiz with the right answers and why, task with feedback and a second try, finish). Picks up where it was left after a restart, half-typed task answer included.
 - Gentle streaks: one freeze per week, no guilt copy. ✅ Database: `record_sprint_day()`, `my_streak()`. ✅ App: streak card on Home, in the hub and on the Career tab; the weekly freeze is explained, never a guilt line.
 - Verified badges: learn → prove (a task or test) → badge on the résumé → better match. ✅ Badge for passing the prove level (quiz 80+ and the task); it adds the skill to the profile. ✅ Badges on Home, in the hub and on the Career tab; in the résumé editor a verified skill has a ribbon, and badges not on the résumé are offered as one-tap adds. ⏳ A badge mark in the exported PDF (left out for now: ATS parsers read it as text).
 - A real home dashboard with a "next best action" card. ✅ Home hub (Phase 2). ✅ "Your next step" card on Home: a résumé first, then an interview in the next 3 days, a due follow-up, today's sprint, a first job, else done for today.
-- ⏳ Evals for the lesson and task prompts.
+- ✅ Evals for the lesson and task prompts (`sprint-ai/evals/`), also used by the weekly prompt improver.
+- ✅ A "Prove it" retake gets a quiz the person hasn't answered (up to 5 versions per skill and length, shared between people).
 
 ## Phase 5: launch
 - **Payments.** RevenueCat paywall: value first, a trial, restore purchases, failed-payment handling, no dark patterns.

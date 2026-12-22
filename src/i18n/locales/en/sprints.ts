@@ -126,6 +126,14 @@ const sprints = {
     doneBody: 'Your sprint is in. Want to keep learning? Do another.',
     streakA11y: '{{streak}}. {{status}}',
   },
+  interview: {
+    jobTitle: 'Next: a skill this job asks for',
+    goalTitle: 'Next: your top skill gap',
+    jobBody: 'The job asks for {{skill}}, and it isn’t on your profile yet. A short sprint today is a good start.',
+    goalBody: '{{skill}} is the skill you’re missing most for your goal. A short sprint today is a good start.',
+    meta: '{{minutes}} min · {{level}}',
+    action: 'Start a {{skill}} sprint',
+  },
   errors: {
     lessonQuota: 'You’ve reached today’s limit for new lessons. Lessons you’ve already started are still free, or come back tomorrow.',
     taskQuota: 'You’ve used your tries on this task. You can still finish the sprint.',

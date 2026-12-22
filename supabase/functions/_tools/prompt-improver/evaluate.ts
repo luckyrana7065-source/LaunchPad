@@ -47,15 +47,25 @@ export async function evaluate(baselinePrompt: string, candidatePrompt: string, 
   return compareEvals(baseline, candidate);
 }
 
-/** The real runner: resume-ai's eval cases for one action, against the real model. */
-export function resumeEvalRunner(action: ResumeAiAction): EvalRunner {
-  const cases = EVAL_CASES.filter((c) => c.request.action === action);
+/** A runner over any list of cases, given how to run one case with a system prompt. */
+export function caseRunner<C extends { id: string }>(
+  cases: C[],
+  run: (c: C, system: string) => Promise<{ ok: boolean; results: { name: string; pass: boolean }[] }>,
+): EvalRunner {
   return async (system) => {
     const outcomes: CaseOutcome[] = [];
     for (const c of cases) {
-      const run = await runEvalCase(c, { [action]: system });
-      outcomes.push({ id: c.id, pass: run.ok, failed: run.results.filter((r) => !r.pass).map((r) => r.name) });
+      const r = await run(c, system);
+      outcomes.push({ id: c.id, pass: r.ok, failed: r.results.filter((x) => !x.pass).map((x) => x.name) });
     }
     return outcomes;
   };
+}
+
+/** The real runner: resume-ai's eval cases for one action, against the real model. */
+export function resumeEvalRunner(action: ResumeAiAction): EvalRunner {
+  return caseRunner(
+    EVAL_CASES.filter((c) => c.request.action === action),
+    (c, system) => runEvalCase(c, { [action]: system }),
+  );
 }

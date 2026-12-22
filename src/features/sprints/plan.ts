@@ -54,6 +54,14 @@ export function suggestedSkill(gaps: SkillGap[], badges: Badge[], history: Sprin
 }
 
 /** Why a skill is suggested, as an i18n key and its count. */
+const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9+#]+/g, '');
+
+/** The person's biggest gap among the skills a job is missing (by name), or null when none match. */
+export function skillForJob(gaps: SkillGap[], missing: string[]): SkillGap | null {
+  const wanted = new Set(missing.map(norm).filter(Boolean));
+  return gaps.find((g) => wanted.has(norm(g.name))) ?? null;
+}
+
 export function reasonFor(gap: SkillGap | null): {
   key: 'reason.goalAndJobs' | 'reason.jobs' | 'reason.goal' | 'reason.picked';
   count: number;

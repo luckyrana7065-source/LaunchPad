@@ -11,6 +11,7 @@ import { wordCount } from '../_shared/contracts/interview.ts';
 import {
   nextLevel,
   scoreQuiz,
+  SPRINT_LEVELS,
   SPRINT_LIMITS,
   type SprintFinishResponse,
   type Lesson,
@@ -24,9 +25,9 @@ import {
 } from '../_shared/contracts/sprint.ts';
 import { errorResponse, HttpError, json, preflight, readJsonBody } from '../_shared/http.ts';
 import { finalizeLesson, finalizeTaskFeedback } from './guards.ts';
-import { LESSON_SYSTEM, lessonContent, TASK_SYSTEM, taskContent } from './prompts.ts';
+import { LESSON_CALL, LESSON_SYSTEM, lessonContent, TASK_CALL, TASK_SYSTEM, taskContent } from './prompts.ts';
 import { LessonOutputSchema, MAX_BODY_BYTES, TaskOutputSchema } from './schemas.ts';
-import type { SprintRow, SprintStore } from './store.ts';
+import type { CachedLesson, SprintRow, SprintStore } from './store.ts';
 
 export type SprintDeps = {
   authenticate: (req: Request) => Promise<string>;
@@ -117,23 +118,30 @@ async function start(
   }
 
   let meta: ReturnType<typeof newAiMeta> | undefined;
-  let cached = await store.findLesson(skill.id, level, body.minutes, LESSON_VERSION);
+  const lessons = await store.findLessons(skill.id, level, body.minutes, LESSON_VERSION);
+  // "Prove it" earns a badge, so a retake gets a quiz the person hasn't answered before.
+  const seen = level === PROVE_LEVEL ? await store.quizzedLessonIds(userId, skill.id, level) : [];
+  let cached: CachedLesson | undefined = pickLesson(lessons, seen);
   entry.cache = cached ? 'hit' : 'miss';
+  if (seen.length) entry.retake = true;
   if (!cached) {
+    const variant = lessons.length ? Math.max(...lessons.map((l) => l.variant)) + 1 : 0;
+    // A new version is told which questions earlier versions asked, so it asks different ones.
+    const usedQuestions = lessons.flatMap((l) => l.lesson.quiz.map((q) => q.question));
+    entry.variant = variant;
     cached = await metered(store, userId, 'sprint_lesson', async () => {
       meta = newAiMeta(LESSON_SYSTEM);
       const out = await claudeJson({
         system: LESSON_SYSTEM,
-        content: lessonContent({ skill: skill.name, category: skill.category, level, minutes: body.minutes }),
+        content: lessonContent({ skill: skill.name, category: skill.category, level, minutes: body.minutes, usedQuestions }),
         schema: LessonOutputSchema,
-        effort: 'medium',
-        maxTokens: 8000,
+        ...LESSON_CALL,
         feature: 'sprint_lesson',
         userId,
         callId: meta.callId,
       });
       const lesson = finalizeLesson(out, body.minutes);
-      return store.insertLesson({ skillId: skill.id, level, minutes: body.minutes, promptVersion: LESSON_VERSION, lesson });
+      return store.insertLesson({ skillId: skill.id, level, minutes: body.minutes, promptVersion: LESSON_VERSION, variant, lesson });
     });
   }
   const sprintId = await store.insertSprint({ userId, skillId: skill.id, lessonId: cached.id, level, minutes: body.minutes, day });
@@ -141,6 +149,20 @@ async function start(
 }
 
 /** Quiz results and the last task feedback of a sprint picked up again (answers shown only once the quiz is in). */
+const PROVE_LEVEL = SPRINT_LEVELS.indexOf('prove');
+/** Versions of a "Prove it" lesson kept per skill and length; past this, retakes reuse the one seen longest ago. */
+export const MAX_PROVE_VARIANTS = 5;
+
+/**
+ * The lesson to use: the first version the person hasn't answered the quiz of. undefined means write
+ * a new version, unless there are already MAX_PROVE_VARIANTS, when the one answered longest ago is reused.
+ */
+export function pickLesson(lessons: CachedLesson[], seen: string[]): CachedLesson | undefined {
+  const fresh = lessons.find((l) => !seen.includes(l.id));
+  if (fresh || lessons.length < MAX_PROVE_VARIANTS) return fresh;
+  return [...lessons].sort((a, b) => seen.indexOf(b.id) - seen.indexOf(a.id))[0];
+}
+
 export function progressOf(sprint: SprintRow & { lesson: Lesson }): SprintProgress {
   const answers = sprint.quizAnswers ?? null;
   const quiz =
@@ -194,8 +216,7 @@ async function task(store: SprintStore, userId: string, body: { sprintId: string
         answer: body.answer,
       }),
       schema: TaskOutputSchema,
-      effort: 'low',
-      maxTokens: 2000,
+      ...TASK_CALL,
       feature: 'sprint_task',
       userId,
       callId: meta.callId,

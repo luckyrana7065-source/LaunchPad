@@ -1,5 +1,5 @@
 import type { SkillGap, StreakState } from '@contracts/sprint';
-import { indiaDay, jobMoments, levelFor, nextStep, openSprintToday, reasonFor, suggestedSkill, type NextStepInput } from './plan';
+import { indiaDay, jobMoments, levelFor, nextStep, skillForJob, openSprintToday, reasonFor, suggestedSkill, type NextStepInput } from './plan';
 import type { JobListItem } from '@/features/jobs/types';
 import type { SprintHistoryItem } from './types';
 
@@ -144,5 +144,16 @@ describe('jobMoments', () => {
     );
     expect(out.interview?.jobId).toBe('i1');
     expect(out.followUp?.jobId).toBe('f');
+  });
+});
+
+describe('skillForJob', () => {
+  const gap = (name: string, weight: number) => ({ skillId: name, name, fromGoal: false, jobs: 1, weight });
+  it("picks the person's biggest gap among the job's missing skills, matching names loosely", () => {
+    const gaps = [gap('Power BI', 5), gap('SQL', 4), gap('C++', 2)];
+    expect(skillForJob(gaps, ['sql', 'Excel'])?.name).toBe('SQL');
+    expect(skillForJob(gaps, ['c++', 'power-bi'])?.name).toBe('Power BI');
+    expect(skillForJob(gaps, ['Excel'])).toBeNull();
+    expect(skillForJob([], ['SQL'])).toBeNull();
   });
 });

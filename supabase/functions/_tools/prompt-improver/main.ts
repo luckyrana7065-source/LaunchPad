@@ -14,7 +14,7 @@ import { promptVersion } from '../../_shared/contracts/ai-feedback.ts';
 import { applyPrompt } from './apply.ts';
 import { unifiedDiff } from './diff.ts';
 import { draftPrompt, MAX_EXAMPLES } from './draft.ts';
-import { evaluate, resumeEvalRunner } from './evaluate.ts';
+import { evaluate } from './evaluate.ts';
 import { featuresWithoutEvals, PROMPTS } from './registry.ts';
 import { summaryStreamSystem } from '../../resume-ai/prompts.ts';
 import { assertReportSafe, buildReport } from './report.ts';
@@ -102,7 +102,7 @@ async function run(args: Args): Promise<void> {
     return;
   }
   const entry = PROMPTS[pick.feature];
-  if (!entry.evalAction) throw new Error(`${pick.feature} has no evals`); // select.ts already skips these
+  if (!entry.evals) throw new Error(`${pick.feature} has no evals`); // select.ts already skips these
   console.log(`Improving ${pick.feature} (${entry.constName}), score ${Math.round(pick.score * 100)}%.`);
 
   const fileUrl = new URL(entry.file, FUNCTIONS_DIR);
@@ -126,7 +126,7 @@ async function run(args: Args): Promise<void> {
   }
 
   const candidate = renderTemplate(draft.prompt, values);
-  const comparison = await evaluate(entry.live, candidate, resumeEvalRunner(entry.evalAction));
+  const comparison = await evaluate(entry.live, candidate, entry.evals.runner);
   console.log(`Evals: current ${comparison.baselinePasses}/${comparison.baseline.length}, draft ${comparison.candidatePasses}/${comparison.candidate.length}.`);
   if (!comparison.acceptable) {
     console.log(`Draft not accepted, no change: ${comparison.reasons.join('; ')}`);

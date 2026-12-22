@@ -96,8 +96,8 @@ Mock interviews (Phase 3). One function, three actions (`InterviewRequest` in
   work on next, strongest and weakest answer), worked out in code with no AI call. Safe to repeat.
 
 Weekly limit: 3 rounds for free accounts, 30 for Pro, counted over the last 7 days and enforced by
-a database trigger. Feedback is returned whole (not streamed yet). There are no evals for these
-prompts yet; the prompt improver lists both features with no eval action.
+a database trigger. Feedback is returned whole (not streamed yet). Evals: `interview-ai/evals/`
+(see "Evals" below).
 
 ### `sprint-ai`
 
@@ -108,8 +108,11 @@ Daily skill sprints (Phase 4). Four actions (`SprintRequest` in `_shared/contrac
   highest level finished). Today's unfinished sprint for the same skill is picked up again for free,
   with its `progress` (the quiz result with the answers sent, and the last task feedback), so the
   app carries on where the person left off after a restart.
-  Otherwise the lesson comes from the shared cache (`skill_lessons`, keyed by skill, level, length
-  and prompt version), and is written only on a miss. **The model sees only the skill's name**, so
+  Otherwise the lesson comes from the shared cache (`skill_lessons`, keyed by skill, level, length,
+  prompt version and variant), and is written only on a miss. At the prove level a person who has
+  already answered a quiz gets a variant they haven't answered (a new one is written on first need,
+  told the earlier questions so it asks different ones, and then shared); after 5 variants, retakes
+  reuse the one answered longest ago. **The model sees only the skill's name**, so
   lessons hold no personal data and are reused by everyone. The quiz answer key stays on the server:
   the app gets the questions and options only. Metered as `sprint_lesson`, only on a cache miss.
 - **`quiz`** `{ sprintId, answers }`: scored on the server, once per sprint, so a badge score is a
@@ -211,7 +214,15 @@ cd supabase/functions
 ANTHROPIC_API_KEY=<your-key> deno run --allow-env --allow-net resume-ai/evals/run-evals.ts [--only <case-id>] [--verbose]
 ```
 
-It runs the ten cases in `resume-ai/evals/fixtures/` (B.Tech fresher, B.Com part-timer, Hinglish
+The same command runs the other suites: `interview-ai/evals/run-evals.ts` (7 cases: questions for a
+job, for a career goal and with an injected job post; feedback on a strong, a vague, an injected and
+a Hinglish answer, about $0.40) and `sprint-ai/evals/run-evals.ts` (12 cases: lessons at each level
+and length, an injected skill name and a "Prove it" retake that must ask new questions; task checks
+for right, wrong, typo-ridden, injected, empty and Hinglish answers, about $0.60). Their checks are
+tested offline with canned outputs (`evals/checks.deno.test.ts`). The weekly prompt improver uses all
+three suites.
+
+For résumés, it runs the ten cases in `resume-ai/evals/fixtures/` (B.Tech fresher, B.Com part-timer, Hinglish
 notes, prompt injection, career switcher, sparse notes, a generated PDF, bullet rewrites and a
 summary) and checks that output is schema-valid, adds no numbers or organisations that weren't
 in the input, ignores injected instructions, and keeps to the length and style rules. Run it
