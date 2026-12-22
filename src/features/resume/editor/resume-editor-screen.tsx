@@ -123,7 +123,7 @@ export function ResumeEditorScreen() {
             retrying={retrying}
             testID="resume-editor-error"
           />
-          <Button title={t('editor.backToList')} variant="ghost" onPress={() => router.replace('/(app)/resume')} />
+          <Button title={t('editor.backToList')} variant="ghost" onPress={() => router.replace('/(app)/(tabs)/resume')} />
         </View>
       ) : (
         <EditorSkeleton label={t('editor.loadingA11y')} />

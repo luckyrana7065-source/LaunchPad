@@ -241,7 +241,7 @@ export function TailorScreen() {
     }
   }
 
-  const back = () => (router.canGoBack() ? router.back() : router.replace(jobId ? { pathname: '/(app)/jobs/[id]', params: { id: jobId } } : '/(app)/jobs'));
+  const back = () => (router.canGoBack() ? router.back() : router.replace(jobId ? { pathname: '/(app)/jobs/[id]', params: { id: jobId } } : '/(app)/(tabs)/jobs'));
 
   const footer =
     ready && ready.result.changes.length > 0 ? (
@@ -261,7 +261,7 @@ export function TailorScreen() {
       {phase.kind === 'failed' ? <ErrorState title={t('tailor.loadFailed')} message={phase.message} onRetry={retry} testID="tailor-failed" /> : null}
 
       {phase.kind === 'missing' ? (
-        <EmptyState title={t('tailor.missingJob')} actionLabel={t('jobs:detail.goToJobs')} onAction={() => router.replace('/(app)/jobs')} />
+        <EmptyState title={t('tailor.missingJob')} actionLabel={t('jobs:detail.goToJobs')} onAction={() => router.replace('/(app)/(tabs)/jobs')} />
       ) : null}
 
       {phase.kind === 'noResume' ? (
@@ -269,7 +269,7 @@ export function TailorScreen() {
       ) : null}
 
       {phase.kind === 'limit' ? (
-        <EmptyState title={t('tailor.limitTitle')} body={resumeLimitMessage()} actionLabel={t('tailor.manageResumes')} onAction={() => router.replace('/(app)/resume')} testID="tailor-limit" />
+        <EmptyState title={t('tailor.limitTitle')} body={resumeLimitMessage()} actionLabel={t('tailor.manageResumes')} onAction={() => router.replace('/(app)/(tabs)/resume')} testID="tailor-limit" />
       ) : null}
 
       {phase.kind === 'nothingToTailor' ? (

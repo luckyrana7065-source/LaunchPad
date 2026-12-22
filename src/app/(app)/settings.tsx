@@ -99,7 +99,7 @@ function CareerCard() {
       <Text variant="bodySmall" muted>
         {t('career.body')}
       </Text>
-      <Button title={t('career.paths')} variant="secondary" onPress={() => router.push('/(app)/career')} testID="settings-career-paths" />
+      <Button title={t('career.paths')} variant="secondary" onPress={() => router.push('/(app)/(tabs)/career')} testID="settings-career-paths" />
       <Button title={t('career.retake')} variant="secondary" onPress={() => router.push('/(app)/career/quiz')} testID="settings-retake-quiz" />
     </Card>
   );

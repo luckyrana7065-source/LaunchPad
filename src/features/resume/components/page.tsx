@@ -20,6 +20,8 @@ type Props = {
   overlay?: ReactNode;
   /** Where "back" goes when there's no history (deep link, web refresh). */
   fallbackHref?: Href;
+  /** A tab's first screen: nothing to go back to, so no back button. */
+  root?: boolean;
   onBack?: () => void;
   /** An animated ref, so worklets can read and drive the scroll (drag-to-reorder auto-scroll). */
   scrollRef?: AnimatedRef<Animated.ScrollView>;
@@ -42,7 +44,8 @@ export function Page({
   right,
   footer,
   overlay,
-  fallbackHref = '/(app)/resume',
+  fallbackHref = '/(app)/(tabs)/resume',
+  root,
   onBack,
   scrollRef,
   onScroll,
@@ -63,14 +66,19 @@ export function Page({
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
       <View style={styles.header}>
-        <Pressable
-          onPress={back}
-          accessibilityRole="button"
-          accessibilityLabel={t('actions.back')}
-          style={({ pressed }) => [styles.headerBtn, { backgroundColor: pressed ? colors.surfaceAlt : 'transparent' }]}
-        >
-          <Ionicons name="chevron-back" size={iconSize.lg} color={colors.text} />
-        </Pressable>
+        {root ? (
+          // Keeps the title centred.
+          <View style={styles.headerBtn} />
+        ) : (
+          <Pressable
+            onPress={back}
+            accessibilityRole="button"
+            accessibilityLabel={t('actions.back')}
+            style={({ pressed }) => [styles.headerBtn, { backgroundColor: pressed ? colors.surfaceAlt : 'transparent' }]}
+          >
+            <Ionicons name="chevron-back" size={iconSize.lg} color={colors.text} />
+          </Pressable>
+        )}
         {onTitlePress ? (
           <View style={styles.headerTitle} accessibilityRole="header">
             <Pressable

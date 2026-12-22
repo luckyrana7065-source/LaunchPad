@@ -209,7 +209,7 @@ export function JobDetailScreen() {
     return (
       <>
         <Stack.Screen options={{ title: '' }} />
-        <Screen footer={<Button title={t('detail.goToJobs')} onPress={() => router.replace('/(app)/jobs')} />}>
+        <Screen footer={<Button title={t('detail.goToJobs')} onPress={() => router.replace('/(app)/(tabs)/jobs')} />}>
           {load === 'error' ? (
             <ErrorState title={t('detail.loadFailed')} message={error ?? t('detail.tryAgain')} onRetry={retryLoad} />
           ) : (

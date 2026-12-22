@@ -126,7 +126,7 @@ export function ResumeList() {
   return (
     <Page
       title={t('list.title')}
-      fallbackHref="/(app)"
+      root
       right={rows && rows.length > 0 ? newButton : null}
       overlay={<Notice notice={notice} />}
       footer={rows && rows.length > 0 ? <Button title={t('list.createNew')} onPress={() => router.push('/(app)/resume/new')} /> : undefined}

@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, Stack, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FlashList } from '@shopify/flash-list';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -182,7 +182,6 @@ export function JobsListScreen() {
 
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={['bottom']}>
-      <Stack.Screen options={{ title: t('list.title') }} />
       {items === null && error ? (
         <View style={styles.content}>
           <ErrorState title={t('list.loadFailed')} message={error} onRetry={retry} retrying={retrying} />

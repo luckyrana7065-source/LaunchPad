@@ -15,7 +15,7 @@ export function useReturnHomeAfterBackground() {
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'background') backgroundedAt = Date.now();
       else if (state === 'active') {
-        if (shouldReturnHome(backgroundedAt, Date.now(), path.current)) router.dismissTo('/(app)');
+        if (shouldReturnHome(backgroundedAt, Date.now(), path.current)) router.dismissTo('/(app)/(tabs)');
         backgroundedAt = null;
       }
     });

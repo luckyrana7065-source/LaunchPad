@@ -57,27 +57,55 @@ const common = {
     boxesLabel: 'Enter the {{length}}-digit code',
     inputLabel: 'Verification code',
   },
+  tabs: {
+    home: 'Home',
+    jobs: 'Jobs',
+    resumes: 'Résumés',
+    career: 'Career',
+  },
   home: {
     title: 'Home',
     greeting: 'Hi, {{name}} 👋',
     greetingNoName: 'Hi 👋',
+    subtitle: 'Here’s your job search at a glance.',
     settings: 'Settings',
-    resume: {
-      title: 'Build your résumé',
-      body: 'ATS-friendly, scored as you type. Start from scratch, your old résumé, or rough notes.',
-    },
+    loadingA11y: 'Loading your home',
+    loadFailed: 'Some of your home didn’t load.',
     scan: {
       title: 'Match a job from a screenshot',
       body: 'Snap any job post and see your fit %, what matches and what’s missing.',
     },
-    jobs: {
-      title: 'Your jobs',
-      body: 'Every job you’ve matched, with its fit score.',
+    upNext: {
+      title: 'Up next',
     },
-    career: {
-      title: 'Your career path',
-      body: 'See your best-fit careers, switch your goal or retake the quiz.',
-      goal: 'Goal: {{role}}',
+    goal: {
+      label: 'Your goal',
+      noneTitle: 'Pick a career goal',
+      noneBody: 'See the careers that fit you best and choose one to aim for.',
+      see: 'Career paths',
+    },
+    stats: {
+      title: 'Your job search',
+      jobs: 'Jobs',
+      applied: 'Applied',
+      interviews: 'Interviews',
+      a11y: '{{jobs}} jobs, {{applied}} applied, {{interviews}} interviewing. Opens your jobs.',
+    },
+    resume: {
+      title: 'Your résumé',
+      edited: 'Main résumé · {{edited}}',
+      editedOther: 'Latest résumé · {{edited}}',
+      open: 'Open',
+      all: 'All résumés ({{count}})',
+      emptyTitle: 'Build your résumé',
+      emptyBody: 'ATS-friendly, scored as you type. Start from scratch, your old résumé, or rough notes.',
+      emptyAction: 'Start a résumé',
+    },
+    jobs: {
+      title: 'Recent jobs',
+      seeAll: 'See all',
+      emptyTitle: 'No jobs yet',
+      emptyBody: 'Scan a job post to see how well you fit, then track your application here.',
     },
   },
 } as const;

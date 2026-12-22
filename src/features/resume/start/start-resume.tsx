@@ -217,7 +217,7 @@ export function StartResume() {
             <Text muted>{t('start.subheading')}</Text>
           </Animated.View>
           <ErrorBanner message={error} onRetry={retry ?? undefined} />
-          {!canCreate ? <ResumeLimitCard onDelete={() => router.replace({ pathname: '/(app)/resume', params: { pick: 'delete' } })} /> : null}
+          {!canCreate ? <ResumeLimitCard onDelete={() => router.replace({ pathname: '/(app)/(tabs)/resume', params: { pick: 'delete' } })} /> : null}
           <View style={styles.cards}>
             <StartOptionCard
               index={0}

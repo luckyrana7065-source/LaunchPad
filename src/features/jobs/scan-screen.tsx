@@ -244,7 +244,7 @@ function ErrorActions({
     case 'dismiss':
       return (
         <>
-          <Button title={t('scan.seeJobs')} onPress={() => router.replace('/(app)/jobs')} />
+          <Button title={t('scan.seeJobs')} onPress={() => router.replace('/(app)/(tabs)/jobs')} />
           <Button title={t('scan.ok')} variant="ghost" onPress={onBack} />
         </>
       );

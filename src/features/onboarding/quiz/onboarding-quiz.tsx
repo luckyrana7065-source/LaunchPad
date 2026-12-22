@@ -41,7 +41,7 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
  */
 export function OnboardingQuiz({
   mode = 'onboarding',
-  onRetakeSaved = () => router.replace('/(app)/career'),
+  onRetakeSaved = () => router.replace('/(app)/(tabs)/career'),
 }: {
   mode?: 'onboarding' | 'retake';
   /** Where a saved retake goes next (the career paths it came from, so they show the new ranking). */
