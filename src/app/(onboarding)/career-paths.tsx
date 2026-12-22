@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo } from 'react-native';
 import { useAuth } from '@/auth/auth-provider';
@@ -22,13 +23,16 @@ export default function CareerPaths() {
   const [celebrating, setCelebrating] = useState<string | null>(null);
   const mounted = useRef(true);
 
-  useEffect(() => {
-    mounted.current = true;
-    fetchCareerPaths().then((next) => mounted.current && setState(next));
-    return () => {
-      mounted.current = false;
-    };
-  }, []);
+  // Loads on every visit, so coming back from "Retake the career quiz" shows the new ranking.
+  useFocusEffect(
+    useCallback(() => {
+      mounted.current = true;
+      fetchCareerPaths().then((next) => mounted.current && setState(next));
+      return () => {
+        mounted.current = false;
+      };
+    }, []),
+  );
 
   const retry = useCallback(() => {
     setState({ status: 'loading' });
@@ -71,6 +75,7 @@ export default function CareerPaths() {
       choosingId={choosingId}
       chooseError={chooseError}
       celebrating={celebrating}
+      onRetake={() => router.push('/(onboarding)/retake')}
     />
   );
 }

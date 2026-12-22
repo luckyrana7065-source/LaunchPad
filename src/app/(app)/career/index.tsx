@@ -80,7 +80,7 @@ export default function CareerPathsRevisit() {
       chooseError={chooseError}
       celebrating={celebrating}
       currentRoleId={currentRoleId}
-      onRetake={() => router.push('/(app)/career/quiz')}
+      onRetake={() => router.push({ pathname: '/(app)/career/quiz', params: { from: 'career' } })}
     />
   );
 }

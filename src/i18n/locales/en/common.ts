@@ -58,6 +58,7 @@ const common = {
     inputLabel: 'Verification code',
   },
   home: {
+    title: 'Home',
     greeting: 'Hi, {{name}} 👋',
     greetingNoName: 'Hi 👋',
     settings: 'Settings',

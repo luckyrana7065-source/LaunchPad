@@ -39,7 +39,14 @@ const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
  * mode "retake" (from Settings or career paths, after onboarding): starts from the saved answers,
  * keeps no draft, can be closed on the first question, and returns to career paths when saved.
  */
-export function OnboardingQuiz({ mode = 'onboarding' }: { mode?: 'onboarding' | 'retake' }) {
+export function OnboardingQuiz({
+  mode = 'onboarding',
+  onRetakeSaved = () => router.replace('/(app)/career'),
+}: {
+  mode?: 'onboarding' | 'retake';
+  /** Where a saved retake goes next (the career paths it came from, so they show the new ranking). */
+  onRetakeSaved?: () => void;
+}) {
   const retake = mode === 'retake';
   const { colors } = useTheme();
   const { t } = useTranslation(['onboarding', 'common']);
@@ -88,7 +95,7 @@ export function OnboardingQuiz({ mode = 'onboarding' }: { mode?: 'onboarding' | 
         haptic.success();
         track('career_quiz_retaken', {});
         await refreshProfile().catch(() => {});
-        router.replace('/(app)/career');
+        onRetakeSaved();
         return;
       }
       await Promise.all([saveOnboardingAnswers(answers, riasec), wait(MIN_BUILDING_MS)]);
