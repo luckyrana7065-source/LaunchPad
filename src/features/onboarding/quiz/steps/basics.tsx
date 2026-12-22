@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { TextField } from '@/components/ui/text-field';
@@ -7,7 +8,7 @@ import { spacing } from '@/theme/tokens';
 import { CURRENT_STATUSES, EDUCATION_LEVELS, EXPERIENCE_LEVELS, type CurrentStatus } from '../../types';
 import { Chip, ChipGroup } from '../components/chip';
 import { ChoiceCard } from '../components/choice-card';
-import { LIMITS, nameField } from '../schema';
+import { LIMITS, nameField, parseTypedYear } from '../schema';
 import type { StepProps } from './types';
 
 const STATUS_EMOJI: Record<CurrentStatus, string> = {
@@ -101,6 +102,41 @@ export function GraduationStep({ answers, dispatch }: StepProps) {
   const { t } = useTranslation('onboarding');
   const years = graduationYears();
   const thisYear = new Date().getFullYear();
+  const saved = answers.graduationYear;
+  const savedIsOther = saved !== null && !years.includes(saved);
+  const [otherOpen, setOtherOpen] = useState(savedIsOther);
+  const [otherText, setOtherText] = useState(savedIsOther ? String(saved) : '');
+  const otherError =
+    otherText.length === 4 && parseTypedYear(otherText) === null
+      ? t('graduation.otherRange', { min: LIMITS.minYear, max: LIMITS.maxYear })
+      : null;
+
+  function pickListed(y: number) {
+    setOtherOpen(false);
+    setOtherText('');
+    dispatch({ type: 'patch', patch: { graduationYear: saved === y ? null : y } });
+  }
+
+  function toggleOther() {
+    if (otherOpen) {
+      setOtherOpen(false);
+      setOtherText('');
+      if (savedIsOther) dispatch({ type: 'patch', patch: { graduationYear: null } });
+      return;
+    }
+    setOtherOpen(true);
+    if (saved !== null) dispatch({ type: 'patch', patch: { graduationYear: null } });
+  }
+
+  function typeOther(text: string) {
+    const digits = text.replace(/\D/g, '').slice(0, 4);
+    setOtherText(digits);
+    const y = parseTypedYear(digits);
+    // A year that's on the list selects its chip instead.
+    if (y !== null && years.includes(y)) return pickListed(y);
+    dispatch({ type: 'patch', patch: { graduationYear: y } });
+  }
+
   return (
     <View style={styles.section}>
       <ChipGroup label={t('graduation.groupA11y')}>
@@ -109,15 +145,30 @@ export function GraduationStep({ answers, dispatch }: StepProps) {
             key={y}
             role="radio"
             label={y === thisYear ? t('graduation.thisYear', { year: y }) : String(y)}
-            selected={answers.graduationYear === y}
-            onPress={() => dispatch({ type: 'patch', patch: { graduationYear: answers.graduationYear === y ? null : y } })}
+            selected={!otherOpen && saved === y}
+            onPress={() => pickListed(y)}
             testID={`year-${y}`}
           />
         ))}
+        <Chip role="radio" label={t('graduation.other')} selected={otherOpen} onPress={toggleOther} testID="year-other" />
       </ChipGroup>
-      <Text variant="caption" muted>
-        {t('graduation.before', { year: years[0] })}
-      </Text>
+      {otherOpen ? (
+        <TextField
+          label={t('graduation.otherLabel')}
+          value={otherText}
+          onChangeText={typeOther}
+          placeholder={String(years[0] - 4)}
+          keyboardType="number-pad"
+          maxLength={4}
+          autoFocus={!savedIsOther}
+          error={otherError}
+          testID="year-other-input"
+        />
+      ) : (
+        <Text variant="caption" muted>
+          {t('graduation.before', { year: years[0] })}
+        </Text>
+      )}
     </View>
   );
 }

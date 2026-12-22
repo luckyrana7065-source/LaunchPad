@@ -1,5 +1,5 @@
 import { completeAnswers } from './fixtures';
-import { riasecScoresSchema, skillNameField, submitAnswersSchema } from './schema';
+import { LIMITS, parseTypedYear, riasecScoresSchema, skillNameField, submitAnswersSchema } from './schema';
 
 describe('submitAnswersSchema', () => {
   it('accepts a complete quiz and trims / nulls text', () => {
@@ -29,5 +29,16 @@ describe('submitAnswersSchema', () => {
     expect(riasecScoresSchema.safeParse({ R: 0, I: 1, A: 0.5, S: 0.2, E: 0.3, C: 0.4 }).success).toBe(true);
     expect(riasecScoresSchema.safeParse({ R: 2, I: 1, A: 0.5, S: 0.2, E: 0.3, C: 0.4 }).success).toBe(false);
     expect(riasecScoresSchema.safeParse({ R: 0.1 }).success).toBe(false);
+  });
+});
+
+describe('parseTypedYear', () => {
+  it('accepts a 4-digit year in range', () => {
+    expect(parseTypedYear('2012')).toBe(2012);
+    expect(parseTypedYear(String(LIMITS.minYear))).toBe(LIMITS.minYear);
+    expect(parseTypedYear(String(LIMITS.maxYear))).toBe(LIMITS.maxYear);
+  });
+  it('waits for 4 digits and refuses years out of range', () => {
+    for (const text of ['', '20', '201', '1969', '2041', '20a2', '12345']) expect(parseTypedYear(text)).toBeNull();
   });
 });

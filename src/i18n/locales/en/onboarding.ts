@@ -38,7 +38,10 @@ const onboarding = {
   graduation: {
     groupA11y: 'Graduation year',
     thisYear: '{{year}} (this year)',
-    before: 'Finished before {{year}}? No problem, just skip this one.',
+    before: 'Not listed? Tap “Other year” to type it in.',
+    other: 'Other year',
+    otherLabel: 'Year',
+    otherRange: 'Enter a year from {{min}} to {{max}}',
   },
   options: {
     status: {

@@ -60,6 +60,13 @@ const swipesField = z
 
 const yearField = z.number().int().min(LIMITS.minYear).max(LIMITS.maxYear);
 
+/** A typed year: null until it's 4 digits within the allowed range. */
+export function parseTypedYear(text: string): number | null {
+  if (!/^\d{4}$/.test(text)) return null;
+  const y = Number(text);
+  return y >= LIMITS.minYear && y <= LIMITS.maxYear ? y : null;
+}
+
 /**
  * Structural check for a draft restored from storage. It is deliberately
  * looser than the save schema (a half-typed name is fine) but every enum and
