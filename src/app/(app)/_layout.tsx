@@ -2,12 +2,14 @@ import { router, Stack } from 'expo-router';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useReminderTap } from '@/features/jobs/use-reminder-tap';
+import { useReturnHomeAfterBackground } from '@/lib/navigation/use-return-home';
 import { useTheme } from '@/theme/use-theme';
 
 export default function AppLayout() {
   const { colors } = useTheme();
   const { t } = useTranslation(['settings', 'career', 'common']);
   const tappedJob = useReminderTap();
+  useReturnHomeAfterBackground();
   // A tapped reminder opens its job, whether the app was open or started by the tap.
   useEffect(() => {
     if (tappedJob) router.push({ pathname: '/(app)/jobs/[id]', params: { id: tappedJob } });
