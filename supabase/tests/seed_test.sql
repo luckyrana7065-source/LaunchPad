@@ -121,4 +121,13 @@ do $$ begin
 end $$;
 reset role;
 
+
+-- role_skills can only name a skill that exists.
+do $$ begin
+  begin
+    insert into public.role_skills (role_id, skill_slug, importance) values ('ai-agent-engineer', 'no-such-skill-slug', 0.5);
+    raise exception 'BROKEN: role_skills accepted an unknown skill';
+  exception when foreign_key_violation then null; end;
+end $$;
+
 \echo ALL_SEED_TESTS_PASSED

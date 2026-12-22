@@ -4,7 +4,7 @@
 import type { AiFeature } from '../../_shared/contracts/ai-api.ts';
 import { EXTRACTION_SYSTEM_PROMPT } from '../../job-from-screenshot/prompts.ts';
 import { EVAL_CASES } from '../../resume-ai/evals/fixtures/index.ts';
-import { REWRITE_SYSTEM, STRUCTURE_SYSTEM, SUMMARY_SYSTEM } from '../../resume-ai/prompts.ts';
+import { REWRITE_SYSTEM, STRUCTURE_SYSTEM, SUMMARY_SYSTEM, TAILOR_SYSTEM } from '../../resume-ai/prompts.ts';
 import type { ResumeAiAction } from '../../resume-ai/schemas.ts';
 
 export type PromptEntry = {
@@ -42,6 +42,13 @@ export const PROMPTS: Record<AiFeature, PromptEntry> = {
     constName: 'SUMMARY_SYSTEM',
     live: SUMMARY_SYSTEM,
     evalAction: 'write_summary',
+  },
+  resume_tailor: {
+    feature: 'resume_tailor',
+    file: 'resume-ai/prompts.ts',
+    constName: 'TAILOR_SYSTEM',
+    live: TAILOR_SYSTEM,
+    evalAction: 'tailor',
   },
   job_screenshot: {
     feature: 'job_screenshot',

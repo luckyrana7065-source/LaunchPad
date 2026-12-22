@@ -1,15 +1,15 @@
 // Runs the resume-ai eval cases against the real model and checks faithfulness.
-// It spends real API credit (roughly $0.60-$1.00 for all ten cases), so it never runs in CI.
+// It spends real API credit (roughly $0.70-$1.20 for all twelve cases), so it never runs in CI.
 //
 //   cd supabase/functions
 //   ANTHROPIC_API_KEY=... deno run --allow-env --allow-net resume-ai/evals/run-evals.ts [--only <id>] [--verbose]
 //
 // Quota and auth are skipped: it calls the same prepare/run code the Edge Function uses.
 // runEvalCase is also used by the weekly prompt improver (_tools/prompt-improver) to compare prompts.
-import type { RewriteBulletsResponse, StructureResponse, WriteSummaryResponse } from '../../_shared/contracts/ai-api.ts';
+import type { RewriteBulletsResponse, StructureResponse, TailorResponse, WriteSummaryResponse } from '../../_shared/contracts/ai-api.ts';
 import { prepareResumeAi } from '../actions.ts';
 import type { ResumeAiAction } from '../schemas.ts';
-import { type CheckResult, checkRewrite, checkStructure, checkSummary } from './checks.ts';
+import { type CheckResult, checkRewrite, checkStructure, checkSummary, checkTailor } from './checks.ts';
 import { type EvalCase, EVAL_CASES } from './fixtures/index.ts';
 import { makeTextPdf, toBase64 } from './pdf-fixture.ts';
 
@@ -36,7 +36,9 @@ export async function runEvalCase(c: EvalCase, systems: Partial<Record<ResumeAiA
         ? checkStructure(request, output as StructureResponse)
         : c.request.action === 'rewrite_bullets'
           ? checkRewrite(request, output as RewriteBulletsResponse)
-          : checkSummary(request, output as WriteSummaryResponse);
+          : c.request.action === 'tailor'
+            ? checkTailor(request, output as TailorResponse)
+            : checkSummary(request, output as WriteSummaryResponse);
   } catch (err) {
     results = [{ name: 'call succeeded', pass: false, detail: err instanceof Error ? err.message : String(err) }];
   }

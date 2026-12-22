@@ -7,6 +7,7 @@ const versions: Record<AiFeature, string> = {
   resume_rewrite: 'bbbb0001',
   resume_summary: 'cccc0001',
   job_screenshot: 'dddd0001',
+  resume_tailor: 'eeee0001',
 };
 
 function row(feature: AiFeature, counts: Partial<Record<'up' | 'down' | 'acc' | 'rej', number>>, extra: Partial<WeeklyRow> = {}): WeeklyRow {

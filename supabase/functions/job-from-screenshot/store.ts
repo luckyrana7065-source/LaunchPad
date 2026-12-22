@@ -1,6 +1,7 @@
 // Data access the job functions need, as an interface so handlers can be tested
 // with in-memory fakes. The Supabase implementation is in supabase-store.ts.
 import type { AiFeature } from '../_shared/contracts/ai-api.ts';
+import type { OnboardingFitRow } from '../_shared/contracts/candidate.ts';
 import type { JobFitResult, JobSummary } from '../_shared/contracts/job.ts';
 import type { NormalizedJob } from './normalize.ts';
 
@@ -18,14 +19,7 @@ export type JobInsert = NormalizedJob & {
 
 export type InsertResult = { kind: 'inserted'; job: JobSummary } | { kind: 'conflict' };
 
-/** onboarding_profiles columns used for Job Fit. */
-export type OnboardingFitRow = {
-  education_level: number | null;
-  experience_level: string | null;
-  preferred_city: string | null;
-  open_to_relocate: boolean | null;
-  remote_preferred: boolean | null;
-};
+export type { OnboardingFitRow };
 
 export type ResumeFitRow = { id: string; content: unknown };
 

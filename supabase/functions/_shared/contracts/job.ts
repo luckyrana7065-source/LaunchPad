@@ -92,3 +92,14 @@ export type JobSummary = {
   deadline: string | null;
   created_at: string;
 };
+
+// ---- job-rescore ------------------------------------------------------------
+// POST { jobId, resumeId? } → { fit }. Recomputes Job Fit with no AI call and no quota.
+
+export const JobRescoreRequestSchema = z.object({
+  jobId: z.string().uuid(),
+  /** Score against this résumé (e.g. a tailored copy); defaults to the primary résumé. */
+  resumeId: z.string().uuid().optional(),
+});
+export type JobRescoreRequest = z.infer<typeof JobRescoreRequestSchema>;
+export type JobRescoreResponse = { fit: JobFitResult | null };

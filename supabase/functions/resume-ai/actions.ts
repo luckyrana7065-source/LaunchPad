@@ -6,6 +6,7 @@ import type {
   ResumeAiRequest,
   RewriteBulletsResponse,
   StructureResponse,
+  TailorResponse,
   WriteSummaryResponse,
 } from '../_shared/contracts/ai-api.ts';
 import type { AiMeta } from '../_shared/contracts/ai-feedback.ts';
@@ -21,6 +22,8 @@ import {
   SUMMARY_SYSTEM,
   summaryContent,
   summaryStreamSystem,
+  TAILOR_SYSTEM,
+  tailorContent,
 } from './prompts.ts';
 import {
   CALL_SETTINGS,
@@ -28,10 +31,12 @@ import {
   RewriteOutputSchema,
   StructureOutputSchema,
   SummaryOutputSchema,
+  TailorOutputSchema,
   type ResumeAiAction,
 } from './schemas.ts';
+import { finalizeTailor } from './tailor.ts';
 
-export type ResumeAiResponse = StructureResponse | RewriteBulletsResponse | WriteSummaryResponse;
+export type ResumeAiResponse = StructureResponse | RewriteBulletsResponse | WriteSummaryResponse | TailorResponse;
 
 export type PreparedCall = {
   action: ResumeAiAction;
@@ -158,6 +163,36 @@ export function prepareResumeAi(req: ResumeAiRequest, opts: PrepareOptions = {})
           const summary = cleanSummaryText(text);
           if (!summary) throw new HttpError(502, 'ai_unavailable');
           return { summary, meta };
+        },
+      };
+    }
+
+    case 'tailor': {
+      const parsed = ResumeContentSchema.safeParse(req.resume);
+      if (!parsed.success) throw new HttpError(400, 'bad_request');
+      const resume = parsed.data;
+      const { job } = req;
+      // Nothing to tailor: refuse before any quota is spent.
+      if (!resume.summary.trim() && !resume.experience.some((e) => e.bullets.some((b) => b.trim())) && !resume.projects.some((p) => p.bullets.some((b) => b.trim()))) {
+        throw new HttpError(422, 'bad_request');
+      }
+      return {
+        action: req.action,
+        feature,
+        inputSize: { chars: JSON.stringify(resume).length },
+        run: async (ctx): Promise<TailorResponse> => {
+          const system = opts.system ?? TAILOR_SYSTEM;
+          const meta = newAiMeta(system);
+          const out = await claudeJson({
+            callId: meta.callId,
+            system,
+            content: tailorContent(resume, job),
+            schema: TailorOutputSchema,
+            feature,
+            userId: ctx?.userId,
+            ...settings,
+          });
+          return { ...finalizeTailor(resume, job, out), meta };
         },
       };
     }

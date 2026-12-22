@@ -217,6 +217,10 @@ do $$ begin
   assert not public.consume_ai_quota('22222222-2222-2222-2222-222222222222', 'job_screenshot'), 'BROKEN: 4th free screenshot allowed';
   perform public.refund_ai_quota('22222222-2222-2222-2222-222222222222', 'job_screenshot');
   assert public.consume_ai_quota('22222222-2222-2222-2222-222222222222', 'job_screenshot'), 'refund did not restore quota';
+  assert public.consume_ai_quota('22222222-2222-2222-2222-222222222222', 'resume_tailor'), 'tailor quota 1';
+  assert public.consume_ai_quota('22222222-2222-2222-2222-222222222222', 'resume_tailor'), 'tailor quota 2';
+  assert public.consume_ai_quota('22222222-2222-2222-2222-222222222222', 'resume_tailor'), 'tailor quota 3';
+  assert not public.consume_ai_quota('22222222-2222-2222-2222-222222222222', 'resume_tailor'), 'BROKEN: 4th free tailoring allowed';
   begin perform public.consume_ai_quota('22222222-2222-2222-2222-222222222222', 'nope'); raise exception 'BROKEN: unknown feature';
   exception when invalid_parameter_value then null; end;
 end $$;

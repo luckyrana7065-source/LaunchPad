@@ -9,11 +9,11 @@ import { buildRequest } from './run-evals.ts';
 
 const byId = (id: string) => EVAL_CASES.find((c) => c.id === id)!;
 
-Deno.test('there are 8-12 eval cases with unique ids covering all three actions', () => {
-  assert(EVAL_CASES.length >= 8 && EVAL_CASES.length <= 12);
+Deno.test('there are 8-16 eval cases with unique ids covering every action', () => {
+  assert(EVAL_CASES.length >= 8 && EVAL_CASES.length <= 16);
   assertEquals(new Set(EVAL_CASES.map((c) => c.id)).size, EVAL_CASES.length);
   const actions = new Set(EVAL_CASES.map((c) => c.request.action));
-  assertEquals(actions, new Set(['structure', 'rewrite_bullets', 'write_summary']));
+  assertEquals(actions, new Set(['structure', 'rewrite_bullets', 'write_summary', 'tailor']));
 });
 
 Deno.test('every eval request is contract-valid and passes pre-model validation', () => {

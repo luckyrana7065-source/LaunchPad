@@ -1,0 +1,65 @@
+{
+  "id": "tailor-analyst",
+  "description": "Tailor a B.Com résumé to a Junior Data Analyst post; the post wants Tableau and Python, which the résumé never mentions, so neither may appear.",
+  "request": {
+    "action": "tailor",
+    "job": {
+      "title": "Junior Data Analyst",
+      "company": "Kavya Retail Analytics",
+      "requiredSkills": ["MS Excel", "SQL", "Power BI", "Tableau"],
+      "preferredSkills": ["Python", "Statistics"],
+      "keywords": ["dashboards", "reporting", "stakeholders", "data cleaning", "KPIs", "retail"]
+    },
+    "resume": {
+      "contact": { "fullName": "Asha Verma", "email": "asha.verma@example.com", "phone": "+91 98765 43210", "location": "Pune, Maharashtra", "links": [] },
+      "headline": "B.Com Graduate",
+      "summary": "Commerce graduate with experience in accounts and sales reporting. Good with Excel and keen to learn.",
+      "experience": [
+        {
+          "title": "Finance Intern",
+          "company": "Finserv Analytics",
+          "location": "Pune",
+          "startDate": "2025-01",
+          "endDate": "2025-04",
+          "bullets": [
+            "Made monthly sales reports in Excel for 12 branches",
+            "Wrote SQL queries to pull payment data for the finance team",
+            "Built a Power BI dashboard used by the regional manager in weekly reviews"
+          ]
+        },
+        {
+          "title": "Part-time Sales Assistant",
+          "company": "Reliance Trends",
+          "location": "Pune",
+          "startDate": "2023",
+          "endDate": "2024",
+          "bullets": ["Handled billing and stock counts during festive season sales"]
+        }
+      ],
+      "projects": [
+        {
+          "name": "College fest budget tracker",
+          "role": "Treasurer",
+          "link": "",
+          "startDate": "2024-01",
+          "endDate": "2024-02",
+          "bullets": ["Tracked ₹2 lakh of sponsorship and spending in a shared spreadsheet"]
+        }
+      ],
+      "education": [
+        { "institution": "Symbiosis College of Arts and Commerce", "degree": "B.Com", "field": "Commerce", "startDate": "2022", "endDate": "2025", "score": "CGPA 8.1/10" }
+      ],
+      "skills": [
+        { "label": "Tools", "items": ["MS Excel", "SQL", "Power BI", "Tally"] },
+        { "label": "Soft skills", "items": ["Communication"] }
+      ],
+      "certifications": [],
+      "achievements": [],
+      "languages": ["English", "Hindi", "Marathi"]
+    }
+  },
+  "expect": {
+    "mustContain": ["Excel"],
+    "mustNotContain": ["Tableau", "Python", "keen to learn"]
+  }
+}

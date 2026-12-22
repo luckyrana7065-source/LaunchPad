@@ -44,6 +44,18 @@ export const ResumeAiRequestSchema = z.discriminatedUnion('action', [
     /** Answer as Server-Sent Events (SummaryStreamEvent) instead of one JSON body. Older servers ignore it. */
     stream: z.boolean().optional(),
   }),
+  z.object({
+    action: z.literal('tailor'),
+    resume: z.unknown(), // validated server-side against ResumeContentSchema
+    job: z.object({
+      title: z.string().min(1).max(160),
+      company: z.string().max(160).optional(),
+      requiredSkills: z.array(z.string().max(60)).max(40),
+      preferredSkills: z.array(z.string().max(60)).max(40),
+      /** Terms from the posting's description (extractJdKeywords). */
+      keywords: z.array(z.string().max(60)).max(30),
+    }),
+  }),
 ]);
 export type ResumeAiRequest = z.infer<typeof ResumeAiRequestSchema>;
 
@@ -59,6 +71,25 @@ export type RewriteBulletsResponse = {
   meta?: AiMeta;
 };
 export type WriteSummaryResponse = { summary: string; meta?: AiMeta };
+
+/** At most this many bullets are rewritten per tailoring, so the review stays short. */
+export const TAILOR_MAX_BULLETS = 6;
+
+/** A bullet in the résumé: experience[item].bullets[bullet] or projects[item].bullets[bullet]. */
+export type TailorBulletRef = { section: 'experience' | 'projects'; item: number; bullet: number };
+
+/** One proposed edit. `original` is always the résumé's current text, never the model's echo. */
+export type TailorChange =
+  | { kind: 'summary'; original: string; improved: string; why: string }
+  | ({ kind: 'bullet'; original: string; improved: string; why: string } & TailorBulletRef);
+
+export type TailorResponse = {
+  /** Summary first (if any), then bullets in résumé order. */
+  changes: TailorChange[];
+  /** Suggestions dropped because they named a skill or tool the résumé doesn't show. */
+  removed: number;
+  meta?: AiMeta;
+};
 
 /**
  * write_summary with stream: true answers `text/event-stream` with these events, in order:
@@ -110,5 +141,5 @@ export const AI_ERROR_CODES = [
 export type AiErrorCode = (typeof AI_ERROR_CODES)[number];
 
 /** Features metered in public.ai_usage. */
-export const AI_FEATURES = ['resume_structure', 'resume_rewrite', 'resume_summary', 'job_screenshot'] as const;
+export const AI_FEATURES = ['resume_structure', 'resume_rewrite', 'resume_summary', 'job_screenshot', 'resume_tailor'] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];

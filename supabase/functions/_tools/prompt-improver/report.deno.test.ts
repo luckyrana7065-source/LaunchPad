@@ -18,6 +18,7 @@ const versions: Record<AiFeature, string> = {
   resume_rewrite: '22222222',
   resume_summary: '33333333',
   job_screenshot: '44444444',
+  resume_tailor: '55555555',
 };
 const weekly: WeeklyRow[] = [
   { week: '2026-12-07', feature: 'resume_rewrite', prompt_version: '22222222', answers: 80, failed_calls: 2, thumbs_up: 12, thumbs_down: 18, accepted: 20, rejected: 25 },

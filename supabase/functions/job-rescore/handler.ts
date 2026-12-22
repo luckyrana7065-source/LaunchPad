@@ -2,19 +2,13 @@
 //
 // Recomputes Job Fit for a job the caller is already linked to, e.g. after
 // they improve their résumé. No AI call and no quota.
-import { z } from 'zod';
-import type { JobFitResult } from '../_shared/contracts/job.ts';
+import { JobRescoreRequestSchema, type JobRescoreResponse } from '../_shared/contracts/job.ts';
 import { errorResponse, HttpError, json, preflight, readJsonBody } from '../_shared/http.ts';
 import { loadCandidate, scoreAndLink } from '../job-from-screenshot/candidate.ts';
 import type { LogEntry } from '../job-from-screenshot/handler.ts';
 import type { CandidateStore, JobStore } from '../job-from-screenshot/store.ts';
 
-export const JobRescoreRequestSchema = z.object({
-  jobId: z.string().uuid(),
-  resumeId: z.string().uuid().optional(),
-});
-export type JobRescoreRequest = z.infer<typeof JobRescoreRequestSchema>;
-export type JobRescoreResponse = { fit: JobFitResult | null };
+export { JobRescoreRequestSchema, type JobRescoreRequest, type JobRescoreResponse } from '../_shared/contracts/job.ts';
 
 const MAX_BODY_BYTES = 4 * 1024;
 

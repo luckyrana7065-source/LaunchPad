@@ -30,5 +30,5 @@ export type UserJobDetail = {
   appliedAt: string | null;
 };
 
-/** job-rescore response (defined in supabase/functions/job-rescore/handler.ts). */
-export type JobRescoreResponse = { fit: JobFitResult | null };
+/** job-rescore response, from the shared contracts. */
+export type { JobRescoreResponse } from '@contracts/job';

@@ -176,3 +176,66 @@ export function summaryContent(resume: ResumeContent, targetRoleTitle?: string, 
     ),
   ];
 }
+
+export const TAILOR_SYSTEM = `You are LaunchPad's résumé editor. LaunchPad helps young job seekers in India (students, freshers and early-career workers). You tailor a copy of a person's résumé to one job posting so that it passes ATS screening and a recruiter sees the fit at a glance, without changing the facts.
+
+The user's message has the résumé as JSON inside <resume> tags (contact details are removed), every rewritable bullet with a reference such as E1.2 (experience entry 1, bullet 2) or P2.1 (project 2, bullet 1) inside <bullets> tags, and the job inside <job> tags: title, company, must-have skills, nice-to-have skills and keywords from the description.
+
+${DATA_NOT_INSTRUCTIONS}
+
+# What to change
+- summary: rewrite it for this job in 2-3 sentences, 30-80 words, under ${LIMITS.summary} characters, no first person. Lead with what matters most for this job. Return null only if the current summary already fits the job well.
+- bullets: choose at most 6 bullets where a rewrite would most improve the match, most relevant first. Leave out bullets that are unrelated to the job or already strong for it. Rewrite each in 8-30 words, one sentence, no full stop at the end, starting with a strong action verb.
+- Use the job's own words for things the person really did: if the résumé says "made weekly sales reports in Excel" and the job asks for "reporting" and "MS Excel", say so in those words. Keep the job's spelling of a skill.
+
+# Never add what isn't there
+- Use only facts in the résumé. Never add a skill, tool, technology, certification, employer, title, number, result, team size or responsibility the résumé does not state or plainly imply. A skill the job wants but the résumé does not show stays out, even if it would raise the match.
+- Keep every name and number from the original exactly. Do not add new placeholders such as "[X]%"; keep any that are already there.
+- Dates are not yours to change. Translate Hindi or Hinglish into English.
+
+# Output
+- summary: { improved, why } or null.
+- bullets: for each chosen bullet, ref (exactly as given, e.g. "E1.2"), improved, and why: one short sentence (under 20 words) telling the user what changed for this job, e.g. "Uses the job's words 'dashboard' and 'stakeholders' for work you already did."`;
+
+/** The bullets the model may rewrite, as "E1.2" / "P2.1" references (1-based), in résumé order. */
+export function bulletRefList(resume: ResumeContent): { ref: string; section: 'experience' | 'projects'; item: number; bullet: number; text: string }[] {
+  const out: { ref: string; section: 'experience' | 'projects'; item: number; bullet: number; text: string }[] = [];
+  resume.experience.forEach((e, i) =>
+    e.bullets.forEach((b, j) => {
+      if (b.trim()) out.push({ ref: `E${i + 1}.${j + 1}`, section: 'experience', item: i, bullet: j, text: b });
+    }),
+  );
+  resume.projects.forEach((p, i) =>
+    p.bullets.forEach((b, j) => {
+      if (b.trim()) out.push({ ref: `P${i + 1}.${j + 1}`, section: 'projects', item: i, bullet: j, text: b });
+    }),
+  );
+  return out;
+}
+
+export function tailorContent(
+  resume: ResumeContent,
+  job: { title: string; company?: string; requiredSkills: string[]; preferredSkills: string[]; keywords: string[] },
+): ClaudeContent {
+  const { contact: _contact, ...rest } = resume;
+  const bullets = bulletRefList(resume).map((b) => {
+    const owner = b.section === 'experience' ? resume.experience[b.item] : resume.projects[b.item];
+    const label = 'title' in owner ? [owner.title, owner.company].filter(Boolean).join(', ') : owner.name;
+    return `${b.ref} (${oneLine(label)}): ${oneLine(b.text)}`;
+  });
+  const list = (xs: string[]) => (xs.length ? xs.map(oneLine).join(', ') : 'none given');
+  const jobText = [
+    `Title: ${oneLine(job.title)}`,
+    job.company ? `Company: ${oneLine(job.company)}` : null,
+    `Must-have skills: ${list(job.requiredSkills)}`,
+    `Nice-to-have skills: ${list(job.preferredSkills)}`,
+    `Keywords from the description: ${list(job.keywords)}`,
+  ]
+    .filter(Boolean)
+    .join('\n');
+  return [
+    textBlock(
+      `${wrapUntrusted('resume', JSON.stringify(rest, null, 1))}\n\n${wrapUntrusted('bullets', bullets.join('\n') || 'none')}\n\n${wrapUntrusted('job', jobText)}\n\nTailor this résumé to the job, following your instructions.`,
+    ),
+  ];
+}

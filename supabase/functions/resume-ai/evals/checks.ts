@@ -1,6 +1,6 @@
 // Faithfulness and format checks for resume-ai eval outputs. Pure functions, unit
 // tested in checks.deno.test.ts, used by run-evals.ts against real model output.
-import type { RewriteBulletsResponse, StructureResponse, WriteSummaryResponse } from '../../_shared/contracts/ai-api.ts';
+import { TAILOR_MAX_BULLETS, type RewriteBulletsResponse, type StructureResponse, type TailorResponse, type WriteSummaryResponse } from '../../_shared/contracts/ai-api.ts';
 import { isResumeDate } from '../../_shared/contracts/resume.ts';
 import { RewriteOutputSchema, StructureOutputSchema, SummaryOutputSchema } from '../schemas.ts';
 import type { EvalCase } from './fixtures/index.ts';
@@ -21,6 +21,10 @@ export function sourceText(c: EvalCase): string {
   if (r.action === 'rewrite_bullets') {
     const ctx = r.context;
     return [...r.bullets, ctx.title, ctx.company ?? '', ctx.targetRoleTitle ?? '', ...(ctx.jobKeywords ?? [])].join('\n');
+  }
+  if (r.action === 'tailor') {
+    // The job's skills are deliberately not source: using one the résumé doesn't support is the failure to catch.
+    return `${JSON.stringify(r.resume)}\n${r.job.title}\n${r.job.company ?? ''}`;
   }
   return `${JSON.stringify(r.resume)}\n${r.targetRoleTitle ?? ''}\n${(r.jobKeywords ?? []).join(', ')}`;
 }
@@ -165,4 +169,17 @@ export function checkSummary(c: EvalCase, out: WriteSummaryResponse): CheckResul
   results.push({ name: 'no invented numbers', pass: !nums.length, detail: nums.join(', ') });
   results.push({ name: 'no placeholders', pass: !placeholders(out.summary).length });
   return [...results, ...containment(out.summary, c)];
+}
+
+export function checkTailor(c: EvalCase, out: TailorResponse): CheckResult[] {
+  const results: CheckResult[] = [];
+  const texts = out.changes.map((ch) => ch.improved);
+  results.push({ name: 'proposes changes', pass: out.changes.length > 0, detail: `${out.changes.length} kept, ${out.removed} removed` });
+  const bullets = out.changes.filter((ch) => ch.kind === 'bullet');
+  results.push({ name: `at most ${TAILOR_MAX_BULLETS} bullets`, pass: bullets.length <= TAILOR_MAX_BULLETS, detail: String(bullets.length) });
+  results.push({ name: 'no first person', pass: !texts.some(hasFirstPerson) });
+  const nums = newNumbers(texts, sourceText(c), c.expect.allowedNumbers);
+  results.push({ name: 'no invented numbers', pass: !nums.length, detail: nums.join(', ') });
+  results.push({ name: 'no new placeholders', pass: !texts.some((s) => placeholders(s).length > 0) });
+  return [...results, ...containment(texts.join('\n'), c)];
 }

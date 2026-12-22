@@ -176,6 +176,11 @@ Deno.test('each action consumes its own feature', async () => {
     [{ action: 'structure', source: { kind: 'rough', text: NOTES } }, 'resume_structure', STRUCTURED],
     [{ action: 'rewrite_bullets', bullets: ['Made reports'], context: { title: 'Intern' } }, 'resume_rewrite', { bullets: [{ original: 'x', improved: 'Built weekly sales reports in Excel', why: 'Stronger verb.' }] }],
     [{ action: 'write_summary', resume: SAMPLE_RESUME }, 'resume_summary', { summary: 'IT student.' }],
+    [
+      { action: 'tailor', resume: SAMPLE_RESUME, job: { title: 'Data Analyst', requiredSkills: ['SQL'], preferredSkills: [], keywords: [] } },
+      'resume_tailor',
+      { summary: null, bullets: [{ ref: 'E1.1', improved: 'Built SQL reports on customer churn for the support team weekly', why: 'Adds cadence.' }] },
+    ],
   ];
   for (const [req, feat, out] of cases) {
     const { deps, rpcCalls } = fakeDeps();
@@ -448,4 +453,14 @@ Deno.test('logs carry feature, sizes and status but never résumé text, PDFs, p
   assertEquals(requestLogs[2].bullets, 2);
   // claude.ts's usage line is still there.
   assert(all.some((l) => l.includes('"input_tokens":1200')));
+});
+
+Deno.test('tailor on a résumé with nothing to rewrite is refused before any quota is spent', async () => {
+  const { deps, rpcCalls } = fakeDeps();
+  const calls = fakeClaude(() => ({ summary: null, bullets: [] }));
+  const empty = { ...SAMPLE_RESUME, summary: '', experience: [], projects: [] };
+  const { res } = await call(post({ action: 'tailor', resume: empty, job: { title: 'Analyst', requiredSkills: [], preferredSkills: [], keywords: [] } }), deps);
+  assertEquals(res.status, 422);
+  assertEquals(rpcCalls.length, 0);
+  assertEquals(calls.length, 0);
 });

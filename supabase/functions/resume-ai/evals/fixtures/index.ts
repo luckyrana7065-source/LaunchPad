@@ -11,6 +11,7 @@ import c08 from './08-rewrite-intern-bullets.json' with { type: 'json' };
 import c09 from './09-rewrite-injection-bullet.json' with { type: 'json' };
 import c10 from './10-summary-fresher.json' with { type: 'json' };
 import c11 from './11-year-only-dates.json' with { type: 'json' };
+import c12 from './12-tailor-analyst.json' with { type: 'json' };
 
 export type EvalExpect = {
   /** Case-insensitive substrings that must appear in the output. */
@@ -42,4 +43,4 @@ export type EvalCase = {
   expect: EvalExpect;
 };
 
-export const EVAL_CASES = [c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11] as unknown as EvalCase[];
+export const EVAL_CASES = [c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12] as unknown as EvalCase[];
