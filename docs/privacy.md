@@ -47,7 +47,8 @@ What the app does today, and what the owner still has to do before launch.
   and skill badges are stored in `skill_sprints`, `user_streaks` and `skill_badges` (owner can read;
   only the server writes, so scores and badges can't be faked), included in Download my data and
   deleted with the account. Lessons are shared between people and hold no personal data: the AI
-  writing them sees only the skill's name. A task answer is sent to the AI to check it.
+  writing them sees only the skill's name. A task answer is sent to the AI to check it. A half-typed
+  task answer is kept on the phone until the sprint is finished, and cleared on Delete my account.
 - **Withdrawing consent** to the notice means deleting the account; the optional choices can be
   switched off at any time.
 

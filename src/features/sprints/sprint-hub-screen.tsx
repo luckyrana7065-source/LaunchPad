@@ -1,0 +1,307 @@
+import { Ionicons } from '@expo/vector-icons';
+import { PROVE_LEVEL, SPRINT_MINUTES, type SprintMinutes } from '@contracts/sprint';
+import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
+import { StyleSheet, View } from 'react-native';
+import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Chip } from '@/components/ui/chip';
+import { ErrorBanner } from '@/components/ui/error-banner';
+import { haptic } from '@/components/ui/haptics';
+import { RadioOption } from '@/components/ui/radio-option';
+import { Screen } from '@/components/ui/screen';
+import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
+import { Text } from '@/components/ui/text';
+import { TextField } from '@/components/ui/text-field';
+import { useSkillCatalog } from '@/features/skills/catalog';
+import { searchSkills } from '@/features/skills/search';
+import { track } from '@/lib/observability';
+import { useResource } from '@/lib/store/use-resource';
+import { iconSize, motion, radius, spacing } from '@/theme/tokens';
+import { useTheme } from '@/theme/use-theme';
+import { myBadges, myDailyMinutes, mySkillGaps, mySprints, myStreak, startSprint } from './api';
+import { BadgeList } from './components/badge-list';
+import { StreakCard } from './components/streak-card';
+import { sprintErrorMessage } from './errors';
+import { DEFAULT_MINUTES, levelFor, openSprintToday, reasonFor, suggestedSkill, type SkillChoice } from './plan';
+
+const MAX_GAPS = 5;
+const SEARCH_LIMIT = 6;
+
+/** Skill sprints: pick a skill (suggested from the person's gaps, or any) and the time, then start. */
+export function SprintHubScreen() {
+  const { colors } = useTheme();
+  const { t } = useTranslation(['sprints', 'common']);
+  // From Home's card: the skill it suggested.
+  const params = useLocalSearchParams<{ skillId?: string }>();
+  const streak = useResource(myStreak);
+  const gaps = useResource(mySkillGaps);
+  const badges = useResource(myBadges);
+  const history = useResource(mySprints);
+  const daily = useResource(myDailyMinutes);
+
+  const [pickedId, setPickedId] = useState<string | null>(params.skillId ?? null);
+  const [extra, setExtra] = useState<SkillChoice | null>(null);
+  const [pickedMinutes, setMinutes] = useState<SprintMinutes | null>(null);
+  const [searching, setSearching] = useState(false);
+  const [query, setQuery] = useState('');
+  const [starting, setStarting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const sprints = useMemo(() => history.data ?? [], [history.data]);
+  const earned = useMemo(() => badges.data ?? [], [badges.data]);
+  const open = useMemo(() => openSprintToday(sprints), [sprints]);
+  const suggestion = useMemo(() => suggestedSkill(gaps.data ?? [], earned, sprints), [gaps.data, earned, sprints]);
+
+  // The options: today's open sprint or the top gap first, then the other gaps, then one chosen by search.
+  const choices = useMemo(() => {
+    const list: SkillChoice[] = [];
+    const add = (c: SkillChoice) => !list.some((x) => x.skillId === c.skillId) && list.push(c);
+    if (suggestion) add(suggestion);
+    const earnedIds = new Set(earned.map((b) => b.skillId));
+    (gaps.data ?? [])
+      .filter((g) => !earnedIds.has(g.skillId))
+      .forEach((g) =>
+        add({
+          skillId: g.skillId,
+          name: g.name,
+          level: levelFor(g.skillId, sprints),
+          gap: g,
+        }),
+      );
+    const top = list.slice(0, MAX_GAPS);
+    if (extra && !top.some((x) => x.skillId === extra.skillId)) top.push(extra);
+    return top;
+  }, [suggestion, gaps.data, earned, sprints, extra]);
+
+  const selected = choices.find((c) => c.skillId === pickedId) ?? choices[0] ?? null;
+  const resumable = open && selected && open.skillId === selected.skillId ? open : null;
+  const minutes: SprintMinutes = pickedMinutes ?? resumable?.minutes ?? daily.data ?? DEFAULT_MINUTES;
+  const continuing = !!resumable && resumable.minutes === minutes;
+
+  const catalog = useSkillCatalog();
+  const results = useMemo(() => (query.trim() ? searchSkills(catalog.skills, query.trim(), SEARCH_LIMIT) : []), [catalog.skills, query]);
+
+  const loading = (gaps.data === undefined && gaps.error === undefined) || (history.data === undefined && history.error === undefined);
+
+  const pickFromSearch = (skill: { id: string; name: string }) => {
+    haptic.select();
+    setExtra({
+      skillId: skill.id,
+      name: skill.name,
+      level: levelFor(skill.id, sprints),
+      gap: (gaps.data ?? []).find((g) => g.skillId === skill.id) ?? null,
+    });
+    setPickedId(skill.id);
+    setSearching(false);
+    setQuery('');
+  };
+
+  const start = async () => {
+    if (starting) return;
+    setStarting(true);
+    setError(null);
+    try {
+      const data = await startSprint({ skillId: selected?.skillId, minutes });
+      haptic.success();
+      track('sprint_started', {
+        minutes,
+        level: data.level,
+        resumed: data.resumed,
+        suggested: !!suggestion && data.skill.id === suggestion.skillId,
+      });
+      router.push({
+        pathname: '/(app)/sprint/[id]',
+        params: {
+          id: data.sprintId,
+          skillId: data.skill.id,
+          minutes: String(minutes),
+        },
+      });
+    } catch (e) {
+      haptic.error();
+      setError(sprintErrorMessage(e, 'start'));
+      if (!selected) setSearching(true);
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const levelLabel = (level: number) => t(`level.${level}` as 'level.0');
+  const reasonText = (c: SkillChoice) => {
+    const r = reasonFor(c.gap);
+    return t(r.key as 'reason.jobs', { count: r.count });
+  };
+
+  return (
+    <Screen
+      footer={
+        <>
+          <ErrorBanner message={error} />
+          <Button
+            title={starting ? t('hub.starting') : continuing ? t('hub.continue') : t('hub.start')}
+            onPress={start}
+            loading={starting}
+            disabled={loading}
+            testID="sprint-start"
+          />
+        </>
+      }
+    >
+      <Stack.Screen options={{ title: t('hub.title') }} />
+      <Animated.View entering={FadeInDown.duration(motion.base)}>
+        <Card tone="brand" style={styles.hero}>
+          <View style={[styles.heroIcon, { backgroundColor: colors.surface }]}>
+            <Ionicons name="flash-outline" size={iconSize.lg} color={colors.primary} />
+          </View>
+          <Text variant="heading" accessibilityRole="header">
+            {t('hub.title')}
+          </Text>
+          <Text variant="bodySmall">{t('hub.intro')}</Text>
+        </Card>
+      </Animated.View>
+
+      {streak.data ? <StreakCard streak={streak.data} /> : null}
+
+      {loading ? (
+        <Skeleton label={t('common:states.loading')} testID="sprint-hub-loading">
+          <SkeletonBlock width="40%" height={spacing.xl} />
+          <SkeletonBlock height={64} />
+          <SkeletonBlock height={64} />
+          <SkeletonBlock height={56} />
+        </Skeleton>
+      ) : (
+        <>
+          <View style={styles.section} accessibilityRole="radiogroup">
+            <Text variant="heading" accessibilityRole="header">
+              {t('hub.suggested')}
+            </Text>
+            {gaps.error !== undefined && !gaps.data ? <ErrorBanner message={t('hub.loadFailed')} onRetry={gaps.reload} /> : null}
+            {choices.length === 0 && gaps.data ? (
+              <Card tone="soft" padding="md" testID="sprint-no-gaps">
+                <Text variant="bodySmall" muted>
+                  {t('hub.noGaps')}
+                </Text>
+              </Card>
+            ) : null}
+            {choices.map((c) => {
+              const body = `${reasonText(c)} · ${levelLabel(c.level)}`;
+              return (
+                <RadioOption
+                  key={c.skillId}
+                  title={c.name}
+                  body={body}
+                  selected={selected?.skillId === c.skillId}
+                  onPress={() => setPickedId(c.skillId)}
+                  accessibilityLabel={t('hub.skillA11y', {
+                    name: c.name,
+                    level: levelLabel(c.level),
+                    reason: reasonText(c),
+                  })}
+                  trailing={c.level === PROVE_LEVEL ? <Ionicons name="ribbon-outline" size={iconSize.md} color={colors.success} /> : undefined}
+                  testID={`sprint-skill-${c.skillId}`}
+                />
+              );
+            })}
+            {searching ? (
+              <View style={styles.search}>
+                <TextField
+                  label={t('hub.searchLabel')}
+                  placeholder={t('hub.searchPlaceholder')}
+                  value={query}
+                  onChangeText={setQuery}
+                  autoFocus
+                  autoCorrect={false}
+                  testID="sprint-search"
+                />
+                {catalog.error ? <ErrorBanner message={catalog.error} onRetry={catalog.retry} /> : null}
+                {results.map(({ skill }) => (
+                  <Card
+                    key={skill.id}
+                    padding="md"
+                    onPress={() => pickFromSearch(skill)}
+                    accessibilityLabel={skill.name}
+                    style={styles.result}
+                    testID={`sprint-result-${skill.slug}`}
+                  >
+                    <Text variant="button" style={styles.flex}>
+                      {skill.name}
+                    </Text>
+                    <Ionicons name="add-circle-outline" size={iconSize.md} color={colors.primary} />
+                  </Card>
+                ))}
+                {query.trim() && catalog.status === 'ready' && results.length === 0 ? (
+                  <Text variant="bodySmall" muted>
+                    {t('hub.noResults', { query: query.trim() })}
+                  </Text>
+                ) : null}
+              </View>
+            ) : (
+              <Button
+                title={t('hub.anySkill')}
+                variant="ghost"
+                onPress={() => setSearching(true)}
+                accessibilityHint={t('hub.anySkillHint')}
+                testID="sprint-any-skill"
+              />
+            )}
+          </View>
+
+          <View style={styles.section}>
+            <Text variant="heading" accessibilityRole="header">
+              {t('hub.time')}
+            </Text>
+            <View style={styles.times} accessibilityRole="radiogroup">
+              {SPRINT_MINUTES.map((m) => (
+                <Chip
+                  key={m}
+                  label={t('hub.minutes', { count: m })}
+                  role="radio"
+                  selected={minutes === m}
+                  onPress={() => setMinutes(m)}
+                  accessibilityLabel={t('hub.minutesA11y', { count: m })}
+                  testID={`sprint-minutes-${m}`}
+                />
+              ))}
+            </View>
+            {selected?.level === PROVE_LEVEL ? (
+              <Text variant="bodySmall" muted testID="sprint-prove-hint">
+                {t('level.proveHint')}
+              </Text>
+            ) : null}
+          </View>
+        </>
+      )}
+
+      <View style={styles.section}>
+        <Text variant="heading" accessibilityRole="header">
+          {t('badges.title')}
+        </Text>
+        {badges.data ? (
+          <BadgeList badges={badges.data} />
+        ) : badges.error !== undefined ? (
+          <ErrorBanner message={t('hub.loadFailed')} onRetry={badges.reload} />
+        ) : null}
+      </View>
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  flex: { flex: 1 },
+  hero: { gap: spacing.sm },
+  heroIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: radius.md,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.xs,
+  },
+  section: { gap: spacing.md },
+  search: { gap: spacing.sm },
+  result: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  times: { flexDirection: 'row', gap: spacing.sm },
+});

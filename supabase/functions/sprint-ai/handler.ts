@@ -13,7 +13,9 @@ import {
   scoreQuiz,
   SPRINT_LIMITS,
   type SprintFinishResponse,
+  type Lesson,
   type SprintMinutes,
+  type SprintProgress,
   type SprintQuizResponse,
   SprintRequestSchema,
   type SprintStartResponse,
@@ -103,7 +105,15 @@ async function start(
   const open = await store.findOpenSprint(userId, skill.id, level, body.minutes, day);
   if (open?.lesson) {
     entry.cache = 'resumed';
-    return { sprintId: open.id, skill: publicSkill, level, minutes: body.minutes, lesson: toPublicLesson(open.lesson), resumed: true };
+    return {
+      sprintId: open.id,
+      skill: publicSkill,
+      level,
+      minutes: body.minutes,
+      lesson: toPublicLesson(open.lesson),
+      resumed: true,
+      progress: progressOf(open as SprintRow & { lesson: Lesson }),
+    };
   }
 
   let meta: ReturnType<typeof newAiMeta> | undefined;
@@ -128,6 +138,24 @@ async function start(
   }
   const sprintId = await store.insertSprint({ userId, skillId: skill.id, lessonId: cached.id, level, minutes: body.minutes, day });
   return { sprintId, skill: publicSkill, level, minutes: body.minutes, lesson: toPublicLesson(cached.lesson), resumed: false, ...(meta ? { meta } : {}) };
+}
+
+/** Quiz results and the last task feedback of a sprint picked up again (answers shown only once the quiz is in). */
+export function progressOf(sprint: SprintRow & { lesson: Lesson }): SprintProgress {
+  const answers = sprint.quizAnswers ?? null;
+  const quiz =
+    sprint.quizScore != null && answers
+      ? {
+          score: sprint.quizScore,
+          answers,
+          results: sprint.lesson.quiz.map((q, i) => ({ correct: answers[i] === q.answer, answer: q.answer, why: q.why })),
+        }
+      : null;
+  const task =
+    sprint.taskFeedback && sprint.taskAttempts > 0
+      ? { feedback: sprint.taskFeedback, attempt: sprint.taskAttempts, attemptsLeft: Math.max(0, SPRINT_LIMITS.taskAttempts - sprint.taskAttempts) }
+      : null;
+  return { quiz, task };
 }
 
 async function openSprint(store: SprintStore, userId: string, sprintId: string): Promise<SprintRow & { lesson: NonNullable<SprintRow['lesson']> }> {

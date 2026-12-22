@@ -64,6 +64,9 @@ export function Chip({ label, tone = 'neutral', icon, onPress, selected, role = 
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityHint={accessibilityHint}
       accessibilityState={state}
+      // The web build reads these, not accessibilityState.
+      aria-checked={role !== 'button' && selected !== undefined ? selected : undefined}
+      aria-selected={role === 'button' && selected !== undefined ? selected : undefined}
       style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
     >
       {body}

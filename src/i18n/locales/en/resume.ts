@@ -385,6 +385,10 @@ const resume = {
     addSkillA11y: 'Add skill',
     maxInGroup: 'Max {{max}} skills in a group',
     removeA11y: 'Remove {{skill}}',
+    removeVerifiedA11y: 'Remove {{skill}} (verified skill)',
+    verifiedTitle: 'Your verified skills',
+    verifiedBody: 'You proved these in a skill sprint. Tap one to add it.',
+    verifiedA11y: 'Add {{skill}}, a verified skill',
     addGroup: 'Add skill group',
   },
   achievements: {

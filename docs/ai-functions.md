@@ -105,7 +105,9 @@ Daily skill sprints (Phase 4). Four actions (`SprintRequest` in `_shared/contrac
 
 - **`start`** `{ skillId?, minutes: 5 | 10 | 20 }`: picks the skill (the one given, else the
   person's top gap from `skill_gaps()`) and its level (basics → practice → prove, one above the
-  highest level finished). Today's unfinished sprint for the same skill is picked up again for free.
+  highest level finished). Today's unfinished sprint for the same skill is picked up again for free,
+  with its `progress` (the quiz result with the answers sent, and the last task feedback), so the
+  app carries on where the person left off after a restart.
   Otherwise the lesson comes from the shared cache (`skill_lessons`, keyed by skill, level, length
   and prompt version), and is written only on a miss. **The model sees only the skill's name**, so
   lessons hold no personal data and are reused by everyone. The quiz answer key stays on the server:

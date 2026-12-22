@@ -19,6 +19,10 @@ import { formatEdited } from '@/features/resume/format';
 import { withoutEmoji } from '@/lib/without-emoji';
 import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
+import { BadgeList } from '@/features/sprints/components/badge-list';
+import { StreakCard } from '@/features/sprints/components/streak-card';
+import { DEFAULT_MINUTES, jobMoments, nextStep, openSprintToday, suggestedSkill } from '@/features/sprints/plan';
+import { NextStepCard } from './next-step-card';
 import { summarize } from './summary';
 import { useHomeData } from './use-home-data';
 
@@ -90,8 +94,22 @@ export function HomeScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation();
   const { t: ti } = useTranslation('interview');
-  const { jobs, resumes, goal, error, loading, reload } = useHomeData();
+  const { t: ts } = useTranslation('sprints');
+  const { jobs, resumes, goal, error, loading, reload, streak, gaps, badges, sprints, dailyMinutes } = useHomeData();
   const summary = useMemo(() => summarize(jobs ?? [], resumes ?? []), [jobs, resumes]);
+  const step = useMemo(() => {
+    const history = sprints ?? [];
+    const open = openSprintToday(history);
+    return nextStep({
+      ...jobMoments(jobs ?? []),
+      resumeCount: resumes ? resumes.length : null,
+      jobCount: jobs ? jobs.length : null,
+      streak: streak ?? null,
+      skill: suggestedSkill(gaps ?? [], badges ?? [], history),
+      minutes: open?.minutes ?? dailyMinutes ?? DEFAULT_MINUTES,
+      hasOpenSprint: !!open,
+    });
+  }, [resumes, jobs, streak, gaps, badges, sprints, dailyMinutes]);
   const first = profile?.full_name?.split(' ')[0];
   const greeting = first ? t('home.greeting', { name: first }) : t('home.greetingNoName');
   const { upNext, counts, recent, mainResume, resumeCount } = summary;
@@ -117,27 +135,42 @@ export function HomeScreen() {
         <>
           {error ? <ErrorBanner message={t('home.loadFailed')} onRetry={reload} /> : null}
 
-          {/* The main action of the app, always one tap away. */}
+          {/* The one thing most worth doing now. */}
           <Animated.View entering={FadeInDown.delay(motion.stagger * i++).duration(motion.base)}>
-            <Card
-              tone="brand"
-              onPress={() => router.push('/(app)/jobs/scan')}
-              accessibilityLabel={t('home.scan.title')}
-              accessibilityHint={t('home.scan.body')}
-              style={styles.row}
-              testID="home-scan"
-            >
-              <Bubble icon="scan-outline" onBrand />
-              <View style={styles.cardText}>
-                <Text variant="heading">{t('home.scan.title')}</Text>
-                {/* textMuted isn't AA on the tinted brand card, so it uses text there. */}
-                <Text variant="bodySmall">{t('home.scan.body')}</Text>
-              </View>
-              <Ionicons name="chevron-forward" size={iconSize.md} color={colors.primary} />
-            </Card>
+            <NextStepCard step={step} />
           </Animated.View>
 
-          {upNext ? (
+          {/* The main action of the app, always one tap away (unless it's the next step already). */}
+          {step.kind !== 'scan' ? (
+            <Animated.View entering={FadeInDown.delay(motion.stagger * i++).duration(motion.base)}>
+              <Card
+                padding="md"
+                onPress={() => router.push('/(app)/jobs/scan')}
+                accessibilityLabel={t('home.scan.title')}
+                accessibilityHint={t('home.scan.body')}
+                style={styles.row}
+                testID="home-scan"
+              >
+                <Bubble icon="scan-outline" />
+                <View style={styles.cardText}>
+                  <Text variant="button">{t('home.scan.title')}</Text>
+                  <Text variant="bodySmall" muted>
+                    {t('home.scan.body')}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={iconSize.md} color={colors.textMuted} />
+              </Card>
+            </Animated.View>
+          ) : null}
+
+          {streak ? (
+            <Section title={ts('hub.title')} link={ts('hub.start')} onLink={() => router.push('/(app)/sprint')} index={i++}>
+              <StreakCard streak={streak} compact onPress={() => router.push('/(app)/sprint')} testID="home-streak" />
+              {badges && badges.length > 0 ? <BadgeList badges={badges} testID="home-badges" /> : null}
+            </Section>
+          ) : null}
+
+          {upNext && !(step.kind === 'followUp' && step.jobId === upNext.job.jobId) ? (
             <Section title={t('home.upNext.title')} index={i++}>
               <Card
                 padding="md"

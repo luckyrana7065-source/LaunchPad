@@ -9,6 +9,7 @@ import { fetchCareerPaths } from '@/features/career/load-paths';
 import { toFriendlyError } from '@/lib/errors';
 import { useAlive, useFocusLoad } from '@/lib/hooks/use-focus-load';
 import { track } from '@/lib/observability';
+import { SprintsEntryCard } from '@/features/sprints/components/sprints-entry-card';
 
 const CELEBRATION_MS = 1200;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -69,6 +70,7 @@ export default function CareerPathsRevisit() {
       celebrating={celebrating}
       currentRoleId={currentRoleId}
       onRetake={() => router.push({ pathname: '/(app)/career/quiz', params: { from: 'career' } })}
+      extra={<SprintsEntryCard />}
     />
   );
 }

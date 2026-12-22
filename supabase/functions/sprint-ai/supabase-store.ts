@@ -1,6 +1,6 @@
 // SprintStore on Supabase, with the service role. Every per-person query is scoped to the caller's id.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
-import type { Lesson, SprintMinutes, StreakState } from '../_shared/contracts/sprint.ts';
+import type { Lesson, SprintMinutes, StreakState, TaskFeedback } from '../_shared/contracts/sprint.ts';
 import { supabaseStore as jobStore } from '../job-from-screenshot/supabase-store.ts';
 import type { SprintRow, SprintStore } from './store.ts';
 
@@ -12,12 +12,15 @@ type SprintDb = {
   status: 'in_progress' | 'completed';
   day: string;
   quiz_score: number | null;
+  quiz_answers: number[] | null;
   task_attempts: number;
+  task_feedback: TaskFeedback | null;
   task_passed: boolean | null;
   skills: { id: string; name: string } | { id: string; name: string }[] | null;
   skill_lessons: { content: Lesson } | { content: Lesson }[] | null;
 };
-const SPRINT_SELECT = 'id, user_id, level, minutes, status, day, quiz_score, task_attempts, task_passed, skills(id, name), skill_lessons(content)';
+const SPRINT_SELECT =
+  'id, user_id, level, minutes, status, day, quiz_score, quiz_answers, task_attempts, task_feedback, task_passed, skills(id, name), skill_lessons(content)';
 const one = <T>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
 function toRow(d: SprintDb): SprintRow {
@@ -31,7 +34,9 @@ function toRow(d: SprintDb): SprintRow {
     status: d.status,
     day: d.day,
     quizScore: d.quiz_score,
+    quizAnswers: d.quiz_answers,
     taskAttempts: d.task_attempts,
+    taskFeedback: d.task_feedback,
     taskPassed: d.task_passed,
     lesson: one(d.skill_lessons)?.content ?? null,
   };

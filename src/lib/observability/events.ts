@@ -43,6 +43,14 @@ export const ANALYTICS_EVENTS = {
   interview_answered: z.object({ score: band, attempt: z.number().int().min(1).max(3) }),
   /** A round was finished: how many questions were answered, and the overall band. */
   interview_completed: z.object({ answered: z.number().int().min(0).max(10), total: z.number().int().min(1).max(10), score: band.nullable() }),
+  /** A skill sprint was started or picked up again: its length and level (no skill names). */
+  sprint_started: z.object({ minutes: z.union([z.literal(5), z.literal(10), z.literal(20)]), level: z.number().int().min(0).max(2), resumed: z.boolean(), suggested: z.boolean() }),
+  /** The sprint quiz was checked: its score band. */
+  sprint_quiz_checked: z.object({ score: band }),
+  /** The sprint task was checked: passed or not, and which try. */
+  sprint_task_checked: z.object({ passed: z.boolean(), attempt: z.number().int().min(1).max(2) }),
+  /** A sprint was finished: level, whether the task was done, whether a badge was earned, and the streak length. */
+  sprint_completed: z.object({ level: z.number().int().min(0).max(2), task: z.boolean(), badge: z.boolean(), streak: z.number().int().min(0).max(3650) }),
 } as const;
 
 export type AnalyticsEvent = keyof typeof ANALYTICS_EVENTS;

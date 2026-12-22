@@ -87,12 +87,12 @@ function fakeStore(opts: { quota?: boolean; gap?: boolean; badge?: boolean } = {
       return Promise.resolve(id);
     },
     findSprint: (userId, id) => Promise.resolve([...store.sprints.values()].find((s) => s.id === id && s.userId === userId) ?? null),
-    saveQuiz: (id, _answers, score) => {
-      store.sprints.set(id, { ...store.sprints.get(id)!, quizScore: score });
+    saveQuiz: (id, answers, score) => {
+      store.sprints.set(id, { ...store.sprints.get(id)!, quizScore: score, quizAnswers: answers });
       return Promise.resolve();
     },
     saveTask: (id, row) => {
-      store.sprints.set(id, { ...store.sprints.get(id)!, taskAttempts: row.attempts, taskPassed: row.passed });
+      store.sprints.set(id, { ...store.sprints.get(id)!, taskAttempts: row.attempts, taskPassed: row.passed, taskFeedback: row.feedback });
       return Promise.resolve();
     },
     completeSprint: (id) => {
@@ -247,6 +247,26 @@ Deno.test('task: judged by the AI, 2 tries, stops once passed', async () => {
   assertEquals(body.attempt, 2);
   assertEquals((await handler(store)(post({ action: 'task', sprintId, answer }))).status, 409);
   assertEquals(store.consumed, ['sprint_lesson', 'sprint_task', 'sprint_task']);
+});
+
+Deno.test('start: a sprint picked up again carries its quiz results and last task feedback', async () => {
+  const store = fakeStore();
+  const { sprintId } = await started(store);
+  let again = await (await handler(store)(post({ action: 'start', minutes: 10 }))).json();
+  assertEquals(again.progress, { quiz: null, task: null });
+
+  const right = rightAnswers(store, sprintId);
+  const sent = [right[0], (right[1] + 1) % 4, right[2], right[3]];
+  await handler(store)(post({ action: 'quiz', sprintId, answers: sent }));
+  fakeClaude(() => ({ passed: false, score: 45, strengths: ['Right table.'], improvements: ['Add the amount condition.'] }));
+  await handler(store)(post({ action: 'task', sprintId, answer: 'SELECT * FROM orders WHERE city is Mumbai and the amount is over one thousand rupees' }));
+
+  again = await (await handler(store)(post({ action: 'start', minutes: 10 }))).json();
+  assertEquals(again.resumed, true);
+  assertEquals(again.progress.quiz.score, 75);
+  assertEquals(again.progress.quiz.answers, sent);
+  assertEquals(again.progress.quiz.results.map((r: { correct: boolean }) => r.correct), [true, false, true, true]);
+  assertEquals(again.progress.task, { feedback: { passed: false, score: 45, strengths: ['Right table.'], improvements: ['Add the amount condition.'] }, attempt: 1, attemptsLeft: 1 });
 });
 
 Deno.test('task: a third try is refused before any model call', async () => {

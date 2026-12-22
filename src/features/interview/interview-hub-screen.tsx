@@ -3,13 +3,14 @@ import type { InterviewLength } from '@contracts/interview';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { haptic } from '@/components/ui/haptics';
+import { RadioOption } from '@/components/ui/radio-option';
 import { Screen } from '@/components/ui/screen';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
@@ -18,7 +19,7 @@ import { myJobs } from '@/features/jobs/api';
 import { CLOSED_STAGES } from '@/features/jobs/tracker';
 import type { JobListItem } from '@/features/jobs/types';
 import { track } from '@/lib/observability';
-import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
+import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { listSessions, sessionsLeft, startInterview } from './api';
 import { scoreTone } from './components/debrief-view';
@@ -41,31 +42,7 @@ export function practiceJobs(jobs: JobListItem[]): JobListItem[] {
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
-/** One choice in a radio list: a target to practise for. */
-function Option({ title, body, selected, onPress, testID }: { title: string; body?: string; selected: boolean; onPress: () => void; testID?: string }) {
-  const { colors } = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="radio"
-      accessibilityState={{ checked: selected }}
-      style={[styles.option, { borderColor: selected ? colors.primary : colors.border, backgroundColor: selected ? colors.primarySoft : colors.surface }]}
-      testID={testID}
-    >
-      <Ionicons name={selected ? 'radio-button-on' : 'radio-button-off'} size={iconSize.md} color={selected ? colors.primary : colors.textMuted} />
-      <View style={styles.flex}>
-        <Text variant="button" numberOfLines={2}>
-          {title}
-        </Text>
-        {body ? (
-          <Text variant="caption" color={selected ? colors.text : colors.textMuted} numberOfLines={2}>
-            {body}
-          </Text>
-        ) : null}
-      </View>
-    </Pressable>
-  );
-}
+const Option = RadioOption;
 
 /** The Interview tab: choose what to practise for and how long, start, and see past rounds. */
 export function InterviewHubScreen() {
@@ -260,7 +237,6 @@ const styles = StyleSheet.create({
   hero: { gap: spacing.sm },
   heroIcon: { width: 48, height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },
   section: { gap: spacing.md },
-  option: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderWidth: 1, borderRadius: radius.md, padding: spacing.md, minHeight: minTouch },
   lengths: { flexDirection: 'row', gap: spacing.md },
   round: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
 });

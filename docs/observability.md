@@ -46,6 +46,10 @@ Three separate things, each with its own rules about what may leave the phone.
 | `interview_started` | `length`: 3 / 5, `forJob`: true / false |
 | `interview_answered` | `score`: low / mid / high, `attempt`: 1-3 |
 | `interview_completed` | `answered`, `total` (counts), `score`: low / mid / high or none |
+| `sprint_started` | `minutes` (5 / 10 / 20), `level` (0–2), `resumed`, `suggested` (true when it was the top suggestion) |
+| `sprint_quiz_checked` | `score`: low / mid / high |
+| `sprint_task_checked` | `passed`, `attempt` (1–2) |
+| `sprint_completed` | `level`, `task` (the task was passed), `badge`, `streak` (days) |
 
 To add an event: add it to the catalogue with the narrowest schema that works, call `track()`,
 and add a row here.

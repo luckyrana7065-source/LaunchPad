@@ -11,7 +11,11 @@ export type SprintRow = {
   status: 'in_progress' | 'completed';
   day: string;
   quizScore: number | null;
+  /** The quiz answers as sent (null before the quiz). */
+  quizAnswers?: number[] | null;
   taskAttempts: number;
+  /** The last task feedback (null before the first try). */
+  taskFeedback?: TaskFeedback | null;
   taskPassed: boolean | null;
   /** Null when the cached lesson was removed. */
   lesson: Lesson | null;

@@ -40,6 +40,8 @@ const common = {
       job: 'Did we read this job post correctly?',
       tailor: 'Are these changes right for this job?',
       interview: 'Is this feedback helpful?',
+      lesson: 'Was this lesson helpful?',
+      sprintTask: 'Is this feedback fair?',
     },
     helpful: 'Yes, helpful',
     notHelpful: 'No, not helpful',

@@ -109,6 +109,13 @@ export const SprintRequestSchema = z.discriminatedUnion('action', [
 export type SprintRequest = z.infer<typeof SprintRequestSchema>;
 
 export type SprintSkill = { id: string; name: string };
+export type SprintQuizResponse = { score: number; results: { correct: boolean; answer: number; why: string }[] };
+export type TaskFeedback = { passed: boolean; score: number; strengths: string[]; improvements: string[] };
+/** How far a sprint picked up again had got, so the app carries on from there. */
+export type SprintProgress = {
+  quiz: (SprintQuizResponse & { answers: number[] }) | null;
+  task: { feedback: TaskFeedback; attempt: number; attemptsLeft: number } | null;
+};
 export type SprintStartResponse = {
   sprintId: string;
   skill: SprintSkill;
@@ -117,11 +124,11 @@ export type SprintStartResponse = {
   lesson: PublicLesson;
   /** True when today's unfinished sprint for this skill was picked up again (no new lesson). */
   resumed: boolean;
+  /** Only when resumed. */
+  progress?: SprintProgress;
   /** Set when a new lesson was written, for the feedback bar. */
   meta?: unknown;
 };
-export type SprintQuizResponse = { score: number; results: { correct: boolean; answer: number; why: string }[] };
-export type TaskFeedback = { passed: boolean; score: number; strengths: string[]; improvements: string[] };
 export type SprintTaskResponse = { feedback: TaskFeedback; attempt: number; attemptsLeft: number; meta?: unknown };
 export type SprintFinishResponse = { streak: StreakState; badge: SprintSkill | null; level: number };
 

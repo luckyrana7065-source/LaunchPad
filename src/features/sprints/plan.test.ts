@@ -1,0 +1,148 @@
+import type { SkillGap, StreakState } from '@contracts/sprint';
+import { indiaDay, jobMoments, levelFor, nextStep, openSprintToday, reasonFor, suggestedSkill, type NextStepInput } from './plan';
+import type { JobListItem } from '@/features/jobs/types';
+import type { SprintHistoryItem } from './types';
+
+const TODAY = '2026-12-22';
+const s = (over: Partial<SprintHistoryItem>): SprintHistoryItem => ({
+  id: 'x',
+  skillId: 'sql',
+  skillName: 'SQL',
+  level: 0,
+  minutes: 10,
+  completed: true,
+  day: '2026-12-20',
+  ...over,
+});
+const gap = (over: Partial<SkillGap>): SkillGap => ({
+  skillId: 'sql',
+  name: 'SQL',
+  fromGoal: false,
+  jobs: 2,
+  weight: 2,
+  ...over,
+});
+const streak = (over: Partial<StreakState> = {}): StreakState => ({
+  current: 2,
+  longest: 4,
+  doneToday: false,
+  freezeAvailable: true,
+  lastDay: '2026-12-21',
+  ...over,
+});
+
+describe('indiaDay', () => {
+  it('rolls over at midnight in India, not UTC', () => {
+    expect(indiaDay(new Date('2026-12-21T18:29:00Z'))).toBe('2026-12-21');
+    expect(indiaDay(new Date('2026-12-21T18:30:00Z'))).toBe('2026-12-22');
+  });
+});
+
+describe('levels and open sprints', () => {
+  it('moves up one level per finished sprint, ignoring unfinished ones', () => {
+    expect(levelFor('sql', [])).toBe(0);
+    expect(levelFor('sql', [s({ level: 0 }), s({ level: 1, completed: false })])).toBe(1);
+    expect(levelFor('sql', [s({ level: 0 }), s({ level: 1 }), s({ level: 2 })])).toBe(2);
+    expect(levelFor('excel', [s({ level: 1 })])).toBe(0);
+  });
+
+  it('finds today’s unfinished sprint at the current level only', () => {
+    const open = s({ id: 'o', level: 1, completed: false, day: TODAY });
+    expect(openSprintToday([open, s({ level: 0 })], TODAY)?.id).toBe('o');
+    expect(openSprintToday([s({ level: 0, completed: false, day: '2026-12-21' })], TODAY)).toBeNull();
+    // Started at basics, then finished basics in another sprint: the old one is no longer next.
+    expect(openSprintToday([s({ level: 0, completed: false, day: TODAY }), s({ level: 0 })], TODAY)).toBeNull();
+  });
+});
+
+describe('suggestedSkill', () => {
+  it('picks up today’s open sprint first, then the top gap without a badge', () => {
+    const open = s({
+      skillId: 'excel',
+      skillName: 'Excel',
+      completed: false,
+      day: TODAY,
+    });
+    expect(suggestedSkill([gap({})], [], [open], TODAY)).toMatchObject({
+      skillId: 'excel',
+      level: 0,
+      gap: null,
+    });
+    expect(suggestedSkill([gap({}), gap({ skillId: 'py', name: 'Python' })], [{ skillId: 'sql', name: 'SQL', earnedAt: '' }], [], TODAY)).toMatchObject({
+      skillId: 'py',
+    });
+    expect(suggestedSkill([gap({})], [], [s({ level: 0 })], TODAY)).toMatchObject({ skillId: 'sql', level: 1 });
+    expect(suggestedSkill([], [], [], TODAY)).toBeNull();
+  });
+
+  it('explains the suggestion', () => {
+    expect(reasonFor(gap({ fromGoal: true, jobs: 3 }))).toEqual({
+      key: 'reason.goalAndJobs',
+      count: 3,
+    });
+    expect(reasonFor(gap({ jobs: 1 }))).toEqual({
+      key: 'reason.jobs',
+      count: 1,
+    });
+    expect(reasonFor(gap({ fromGoal: true, jobs: 0 }))).toEqual({
+      key: 'reason.goal',
+      count: 0,
+    });
+    expect(reasonFor(null).key).toBe('reason.picked');
+  });
+});
+
+describe('nextStep', () => {
+  const now = new Date('2026-12-22T06:00:00Z');
+  const base: NextStepInput = { resumeCount: 1, jobCount: 3, interview: null, followUp: null, streak: streak(), skill: null, minutes: 10, hasOpenSprint: false, now };
+  const m = (at: string) => ({ jobId: 'j', title: 'Analyst', company: 'Acme', at });
+
+  it('asks for a résumé first, but not before résumés have loaded', () => {
+    expect(nextStep({ ...base, resumeCount: 0 }).kind).toBe('resume');
+    expect(nextStep({ ...base, resumeCount: null }).kind).toBe('sprint');
+  });
+
+  it('puts an interview in the next 3 days first, even with a follow-up overdue', () => {
+    expect(nextStep({ ...base, interview: m('2026-12-23T05:00:00Z'), followUp: m('2026-12-20T05:00:00Z') })).toMatchObject({ kind: 'interview', jobId: 'j' });
+    expect(nextStep({ ...base, interview: m('2026-12-30T05:00:00Z') }).kind).toBe('sprint');
+  });
+
+  it('puts a due follow-up before the sprint, not a future one', () => {
+    expect(nextStep({ ...base, followUp: m('2026-12-21T05:00:00Z') }).kind).toBe('followUp');
+    expect(nextStep({ ...base, followUp: m('2026-12-25T05:00:00Z') }).kind).toBe('sprint');
+  });
+
+  it('suggests the sprint until it is done, then a first job, then nothing', () => {
+    expect(nextStep(base)).toMatchObject({ kind: 'sprint', resume: false, minutes: 10 });
+    expect(nextStep({ ...base, streak: streak({ doneToday: true }), hasOpenSprint: true })).toMatchObject({ kind: 'sprint', resume: true });
+    expect(nextStep({ ...base, streak: streak({ doneToday: true }), jobCount: 0 }).kind).toBe('scan');
+    expect(nextStep({ ...base, streak: streak({ doneToday: true }) }).kind).toBe('done');
+  });
+
+  it('without a streak loaded, still offers the sprint rather than "done"', () => {
+    expect(nextStep({ ...base, streak: null }).kind).toBe('sprint');
+    expect(nextStep({ ...base, streak: null, jobCount: 0 }).kind).toBe('scan');
+  });
+});
+
+describe('jobMoments', () => {
+  const now = new Date('2026-12-22T06:00:00Z');
+  const job = (over: Partial<JobListItem>): JobListItem => ({
+    jobId: 'a', title: 'A', company: null, location: null, fitScore: null, trackerStatus: 'applied', addedAt: '2026-12-01T00:00:00Z',
+    appliedAt: null, nextFollowupAt: null, interviewDates: [], hasAppliedResume: false, ...over,
+  });
+
+  it('finds the soonest interview and the earliest follow-up separately, ignoring closed applications', () => {
+    const out = jobMoments(
+      [
+        job({ jobId: 'f', nextFollowupAt: '2026-12-19T05:00:00Z' }),
+        job({ jobId: 'i2', trackerStatus: 'interview', interviewDates: ['2026-12-26T05:00:00Z'] }),
+        job({ jobId: 'i1', trackerStatus: 'interview', interviewDates: ['2026-12-23T05:00:00Z'], nextFollowupAt: '2026-12-24T05:00:00Z' }),
+        job({ jobId: 'x', trackerStatus: 'rejected', nextFollowupAt: '2026-12-01T05:00:00Z' }),
+      ],
+      now,
+    );
+    expect(out.interview?.jobId).toBe('i1');
+    expect(out.followUp?.jobId).toBe('f');
+  });
+});

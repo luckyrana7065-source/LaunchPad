@@ -13,6 +13,7 @@ import { throwIfError, withRetry } from '@/lib/retry';
 import { clearRolesCache } from '@/features/career/api';
 import { clearJobCache } from '@/features/jobs/api';
 import { myResumes } from '@/features/resume/api';
+import { clearSprintCaches } from '@/features/sprints/api';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -174,4 +175,5 @@ function clearMemoryCaches() {
   clearJobCache();
   clearRolesCache();
   myResumes.clear();
+  clearSprintCaches();
 }

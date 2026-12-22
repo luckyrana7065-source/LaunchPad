@@ -6,6 +6,8 @@ import {
   clearInterviewDrafts,
   clearUserDrafts,
   interviewDraftKey,
+  clearSprintDraft,
+  sprintDraftKey,
   DRAFT_PREFIX,
   DRAFT_TTL_MS,
   loadNotesDraft,
@@ -153,6 +155,16 @@ describe('per-user isolation', () => {
     expect(await loadResumeDraft(RAVI, 'r9', NOW)).not.toBeNull();
     expect(await loadNotesDraft(`${ASHA}x`, NOW)).not.toBeNull();
     expect(await AsyncStorage.getItem('launchpad.privacy.v1')).toBe('{}');
+  });
+
+  it('clears a sprint task answer when the sprint is finished, and all of them with the account', async () => {
+    await AsyncStorage.setItem(sprintDraftKey('sp1'), 'half a task');
+    await AsyncStorage.setItem(sprintDraftKey('sp2'), 'another');
+    await clearSprintDraft('sp1');
+    expect(await AsyncStorage.getItem(sprintDraftKey('sp1'))).toBeNull();
+    expect(await AsyncStorage.getItem(sprintDraftKey('sp2'))).toBe('another');
+    await clearUserDrafts(ASHA);
+    expect(await AsyncStorage.getItem(sprintDraftKey('sp2'))).toBeNull();
   });
 
   it('clears unsent interview answers with the round and with the account', async () => {

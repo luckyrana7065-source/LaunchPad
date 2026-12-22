@@ -1,0 +1,140 @@
+import { nextLevel, type SkillGap, type SprintMinutes, type StreakState } from '@contracts/sprint';
+import { upcomingEvent } from '@/features/jobs/tracker';
+import type { JobListItem } from '@/features/jobs/types';
+import type { Badge, SprintHistoryItem } from './types';
+
+const IST_OFFSET_MS = 330 * 60 * 1000;
+/** The calendar day in India (YYYY-MM-DD), the same day the server counts streaks by. */
+export function indiaDay(now: Date = new Date()): string {
+  return new Date(now.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+export const DEFAULT_MINUTES: SprintMinutes = 10;
+
+/** The level the next sprint for this skill will be at (one above the highest finished). */
+export function levelFor(skillId: string, history: SprintHistoryItem[]): number {
+  return nextLevel(history.filter((s) => s.skillId === skillId && s.completed).map((s) => s.level));
+}
+
+/**
+ * Today's unfinished sprint, if any: starting it again (same skill, level and length) picks it up
+ * where it was left, at no cost. One that is behind a finished one of the same level isn't open.
+ */
+export function openSprintToday(history: SprintHistoryItem[], today: string = indiaDay()): SprintHistoryItem | null {
+  return history.find((s) => !s.completed && s.day === today && s.level === levelFor(s.skillId, history)) ?? null;
+}
+
+export type SkillChoice = {
+  skillId: string;
+  name: string;
+  level: number;
+  gap: SkillGap | null;
+};
+
+/** What to suggest: today's open sprint first, then the top gap without a badge. */
+export function suggestedSkill(gaps: SkillGap[], badges: Badge[], history: SprintHistoryItem[], today: string = indiaDay()): SkillChoice | null {
+  const open = openSprintToday(history, today);
+  if (open)
+    return {
+      skillId: open.skillId,
+      name: open.skillName,
+      level: open.level,
+      gap: gaps.find((g) => g.skillId === open.skillId) ?? null,
+    };
+  const earned = new Set(badges.map((b) => b.skillId));
+  const gap = gaps.find((g) => !earned.has(g.skillId));
+  return gap
+    ? {
+        skillId: gap.skillId,
+        name: gap.name,
+        level: levelFor(gap.skillId, history),
+        gap,
+      }
+    : null;
+}
+
+/** Why a skill is suggested, as an i18n key and its count. */
+export function reasonFor(gap: SkillGap | null): {
+  key: 'reason.goalAndJobs' | 'reason.jobs' | 'reason.goal' | 'reason.picked';
+  count: number;
+} {
+  if (!gap) return { key: 'reason.picked', count: 0 };
+  if (gap.fromGoal && gap.jobs > 0) return { key: 'reason.goalAndJobs', count: gap.jobs };
+  if (gap.jobs > 0) return { key: 'reason.jobs', count: gap.jobs };
+  return { key: 'reason.goal', count: 0 };
+}
+
+// ---------------------------------------------------------------------------
+// Home's "next step": the one thing most worth doing now.
+// ---------------------------------------------------------------------------
+
+export type NextStep =
+  | { kind: 'resume' }
+  | {
+      kind: 'interview';
+      jobId: string;
+      title: string;
+      company: string | null;
+      at: string;
+    }
+  | { kind: 'followUp'; jobId: string; title: string; company: string | null }
+  | {
+      kind: 'sprint';
+      skill: SkillChoice | null;
+      minutes: SprintMinutes;
+      resume: boolean;
+    }
+  | { kind: 'scan' }
+  | { kind: 'done' };
+
+export type Moment = { jobId: string; title: string; company: string | null; at: string };
+
+export type NextStepInput = {
+  /** null: not loaded (then it isn't used to decide). */
+  resumeCount: number | null;
+  jobCount: number | null;
+  /** The soonest interview still to come, on an open application. */
+  interview: Moment | null;
+  /** The earliest follow-up, on an open application. */
+  followUp: Moment | null;
+  streak: StreakState | null;
+  skill: SkillChoice | null;
+  minutes: SprintMinutes;
+  hasOpenSprint: boolean;
+  now?: Date;
+};
+
+const INTERVIEW_SOON_MS = 3 * 24 * 60 * 60 * 1000;
+
+/**
+ * In order: a résumé (everything else needs it), an interview in the next 3 days (practise for it),
+ * a follow-up that is due, today's sprint, a first job, else nothing left for today.
+ */
+export function nextStep(i: NextStepInput): NextStep {
+  const now = (i.now ?? new Date()).getTime();
+  if (i.resumeCount === 0) return { kind: 'resume' };
+  const iv = i.interview;
+  if (iv) {
+    const ms = Date.parse(iv.at) - now;
+    if (ms >= 0 && ms <= INTERVIEW_SOON_MS) return { kind: 'interview', jobId: iv.jobId, title: iv.title, company: iv.company, at: iv.at };
+  }
+  const fu = i.followUp;
+  if (fu && Date.parse(fu.at) <= now) return { kind: 'followUp', jobId: fu.jobId, title: fu.title, company: fu.company };
+  if (i.streak && (!i.streak.doneToday || i.hasOpenSprint)) return { kind: 'sprint', skill: i.skill, minutes: i.minutes, resume: i.hasOpenSprint };
+  if (i.jobCount === 0) return { kind: 'scan' };
+  return i.streak ? { kind: 'done' } : { kind: 'sprint', skill: i.skill, minutes: i.minutes, resume: false };
+}
+
+/** The soonest interview and the earliest follow-up across open applications (each on its own). */
+export function jobMoments(jobs: JobListItem[], now: Date = new Date()): { interview: Moment | null; followUp: Moment | null } {
+  let interview: Moment | null = null;
+  let followUp: Moment | null = null;
+  for (const j of jobs) {
+    const base = { jobId: j.jobId, title: j.title, company: j.company };
+    const iv = upcomingEvent({ ...j, nextFollowupAt: null }, now);
+    if (iv && (!interview || Date.parse(iv.at) < Date.parse(interview.at))) interview = { ...base, at: iv.at };
+    const fu = upcomingEvent({ ...j, interviewDates: [] }, now);
+    if (fu && (!followUp || Date.parse(fu.at) < Date.parse(followUp.at))) followUp = { ...base, at: fu.at };
+  }
+  return { interview, followUp };
+}

@@ -4,6 +4,9 @@ import { loadRoles, loadTargetRoleId } from '@/features/career/api';
 import { myJobs } from '@/features/jobs/api';
 import type { JobListItem } from '@/features/jobs/types';
 import { myResumes } from '@/features/resume/api';
+import { myDailyMinutes, mySkillGaps, mySprints, myStreak, myBadges } from '@/features/sprints/api';
+import type { Badge, SprintHistoryItem } from '@/features/sprints/types';
+import type { SkillGap, SprintMinutes, StreakState } from '@contracts/sprint';
 import { toFriendlyError } from '@/lib/errors';
 import { useFocusLoad } from '@/lib/hooks/use-focus-load';
 import { useResource } from '@/lib/store/use-resource';
@@ -15,6 +18,12 @@ export type HomeData = {
   /** Title of the chosen career goal; null when none is chosen (or it didn't load). */
   goal: string | null;
   error: string | null;
+  /** Sprint data: undefined until loaded (Home never waits for it). */
+  streak: StreakState | undefined;
+  gaps: SkillGap[] | undefined;
+  badges: Badge[] | undefined;
+  sprints: SprintHistoryItem[] | undefined;
+  dailyMinutes: SprintMinutes | null | undefined;
 };
 
 async function loadGoal(): Promise<string | null | undefined> {
@@ -34,6 +43,11 @@ async function loadGoal(): Promise<string | null | undefined> {
 export function useHomeData(): HomeData & { loading: boolean; reload: () => void } {
   const jobs = useResource(myJobs);
   const resumes = useResource(myResumes);
+  const streak = useResource(myStreak);
+  const gaps = useResource(mySkillGaps);
+  const badges = useResource(myBadges);
+  const sprints = useResource(mySprints);
+  const daily = useResource(myDailyMinutes);
   const [goal, setGoal] = useState<string | null>(null);
   const reloadGoal = useFocusLoad(loadGoal, (g) => {
     if (g !== undefined) setGoal(g);
@@ -43,11 +57,13 @@ export function useHomeData(): HomeData & { loading: boolean; reload: () => void
   const settled = (r: { data: unknown; error: unknown }) => r.data !== undefined || r.error !== undefined;
   const { reload: reloadJobs } = jobs;
   const { reload: reloadResumes } = resumes;
+  const { reload: reloadStreak } = streak;
   const reload = useCallback(() => {
     reloadJobs();
     reloadResumes();
     reloadGoal();
-  }, [reloadJobs, reloadResumes, reloadGoal]);
+    reloadStreak();
+  }, [reloadJobs, reloadResumes, reloadGoal, reloadStreak]);
 
   return {
     jobs: jobs.data ?? null,
@@ -56,5 +72,10 @@ export function useHomeData(): HomeData & { loading: boolean; reload: () => void
     error: failed !== undefined ? toFriendlyError(failed).message : null,
     loading: !settled(jobs) || !settled(resumes),
     reload,
+    streak: streak.data,
+    gaps: gaps.data,
+    badges: badges.data,
+    sprints: sprints.data,
+    dailyMinutes: daily.data,
   };
 }

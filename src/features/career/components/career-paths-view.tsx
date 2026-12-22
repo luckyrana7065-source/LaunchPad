@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -37,6 +37,8 @@ type Props = {
   currentRoleId?: string | null;
   /** Revisiting after onboarding: offers to retake the quiz. */
   onRetake?: () => void;
+  /** Shown under the paths (the Career tab adds skill sprints and badges). */
+  extra?: ReactNode;
 };
 
 function InterestHeader({ riasec }: { riasec: RiasecScores }) {
@@ -78,7 +80,7 @@ function InterestHeader({ riasec }: { riasec: RiasecScores }) {
 }
 
 /** Presentational Career Path Finder results. Data loading lives in the route. */
-export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseError, celebrating, initiallyExpandedId, currentRoleId, onRetake }: Props) {
+export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseError, celebrating, initiallyExpandedId, currentRoleId, onRetake, extra }: Props) {
   const { colors } = useTheme();
   const { t } = useTranslation(['career', 'common']);
   const [showMore, setShowMore] = useState(false);
@@ -176,6 +178,7 @@ export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseEr
             testID="career-retake"
           />
         ) : null}
+        {extra}
       </>
     );
   }

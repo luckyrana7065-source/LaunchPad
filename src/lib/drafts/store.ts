@@ -160,12 +160,25 @@ export async function clearInterviewDrafts(sessionId: string): Promise<void> {
   if (keys.length) await AsyncStorage.multiRemove(keys).catch(() => {});
 }
 
+/** A half-typed skill-sprint task answer: `sprint-task:<sprintId>`, removed once the sprint is finished. */
+export const SPRINT_DRAFT_PREFIX = 'sprint-task';
+export const sprintDraftKey = (sprintId: string) => `${SPRINT_DRAFT_PREFIX}:${sprintId}`;
+
+export async function clearSprintDraft(sprintId: string): Promise<void> {
+  await AsyncStorage.removeItem(sprintDraftKey(sprintId)).catch(() => {});
+}
+
+async function sprintDraftKeys(): Promise<string[]> {
+  const keys = await AsyncStorage.getAllKeys().catch(() => [] as readonly string[]);
+  return keys.filter((k) => k.startsWith(`${SPRINT_DRAFT_PREFIX}:`));
+}
+
 /**
  * Deletes every draft of one person: on "Delete my account". Interview answers aren't keyed by
- * person, so all of them on this phone go too; the rounds they belong to are deleted with the account.
+ * person, so all of them on this phone go too (sprint task answers likewise); what they belong to is deleted with the account.
  */
 export async function clearUserDrafts(userId: string): Promise<void> {
-  const keys = [...(await draftKeys()).filter((k) => k.startsWith(userPrefix(userId))), ...(await interviewDraftKeys())];
+  const keys = [...(await draftKeys()).filter((k) => k.startsWith(userPrefix(userId))), ...(await interviewDraftKeys()), ...(await sprintDraftKeys())];
   if (keys.length) await AsyncStorage.multiRemove(keys).catch(() => {});
 }
 

@@ -11,6 +11,7 @@ import en_errors from './locales/en/errors';
 import en_legal from './locales/en/legal';
 import en_drafts from './locales/en/drafts';
 import en_interview from './locales/en/interview';
+import en_sprints from './locales/en/sprints';
 
 export const en = {
   common: en_common,
@@ -25,6 +26,7 @@ export const en = {
   legal: en_legal,
   drafts: en_drafts,
   interview: en_interview,
+  sprints: en_sprints,
 } as const;
 
 export const NAMESPACES = Object.keys(en) as (keyof typeof en)[];
