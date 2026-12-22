@@ -89,6 +89,9 @@ async function oauth(provider: 'google' | 'apple'): Promise<boolean> {
     options: { redirectTo, skipBrowserRedirect: true },
   });
   if (error) fail(error);
+  // Development only: the exact address Supabase must allow (Auth > URL Configuration > Redirect URLs).
+  // If it isn't allowed, Supabase silently sends the browser to its Site URL instead.
+  if (__DEV__) console.warn(`[auth] ${provider} sign-in returns to: ${new URL(data.url).searchParams.get('redirect_to') ?? redirectTo}`);
   const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
   if (result.type !== 'success') return false;
 
