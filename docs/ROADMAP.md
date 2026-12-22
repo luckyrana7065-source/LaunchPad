@@ -86,10 +86,11 @@ Goal: résumé → match → tailor → apply → track feels effortless and tru
 - ⏳ Evals for the question and feedback prompts.
 
 ## Phase 4: daily skill sprints and the dashboard
-- Sprints of 5, 10 or 20 minutes (from onboarding): a lesson, a quiz and a task, targeted at gaps from career fit and Job Fit.
-- Gentle streaks: one freeze per week, no guilt copy.
-- Verified badges: learn → prove (a task or test) → badge on the résumé → better match.
-- A real home dashboard with a "next best action" card.
+- Sprints of 5, 10 or 20 minutes (from onboarding): a lesson, a quiz and a task, targeted at gaps from career fit and Job Fit. ✅ Server: `sprint-ai` and `skill_gaps()` (open applications' missing skills, an interview coming up counts more, plus the career goal's skills). Lessons are cached and shared, so most sprints cost no AI call. ⏳ App screens.
+- Gentle streaks: one freeze per week, no guilt copy. ✅ Database: `record_sprint_day()`, `my_streak()`. ⏳ App.
+- Verified badges: learn → prove (a task or test) → badge on the résumé → better match. ✅ Badge for passing the prove level (quiz 80+ and the task); it adds the skill to the profile. ⏳ Showing badges on the résumé and in the app.
+- A real home dashboard with a "next best action" card. ✅ Home hub (Phase 2). ⏳ The next-best-action card.
+- ⏳ Evals for the lesson and task prompts.
 
 ## Phase 5: launch
 - **Payments.** RevenueCat paywall: value first, a trial, restore purchases, failed-payment handling, no dark patterns.

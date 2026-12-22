@@ -1,0 +1,188 @@
+// POST { action: "start", skillId?, minutes }      → SprintStartResponse
+// POST { action: "quiz", sprintId, answers }        → SprintQuizResponse (no AI)
+// POST { action: "task", sprintId, answer }         → SprintTaskResponse
+// POST { action: "finish", sprintId }               → SprintFinishResponse (no AI)
+//
+// Auth, data and the model are injected so the flow is tested without Supabase or Anthropic.
+import { claudeJson, newAiMeta } from '../_shared/claude.ts';
+import type { AiFeature } from '../_shared/contracts/ai-api.ts';
+import { promptVersion } from '../_shared/contracts/ai-feedback.ts';
+import { wordCount } from '../_shared/contracts/interview.ts';
+import {
+  nextLevel,
+  scoreQuiz,
+  SPRINT_LIMITS,
+  type SprintFinishResponse,
+  type SprintMinutes,
+  type SprintQuizResponse,
+  SprintRequestSchema,
+  type SprintStartResponse,
+  type SprintTaskResponse,
+  toPublicLesson,
+} from '../_shared/contracts/sprint.ts';
+import { errorResponse, HttpError, json, preflight, readJsonBody } from '../_shared/http.ts';
+import { finalizeLesson, finalizeTaskFeedback } from './guards.ts';
+import { LESSON_SYSTEM, lessonContent, TASK_SYSTEM, taskContent } from './prompts.ts';
+import { LessonOutputSchema, MAX_BODY_BYTES, TaskOutputSchema } from './schemas.ts';
+import type { SprintRow, SprintStore } from './store.ts';
+
+export type SprintDeps = {
+  authenticate: (req: Request) => Promise<string>;
+  store: SprintStore;
+  log?: (entry: Record<string, unknown>) => void;
+  /** For tests. */
+  now?: () => Date;
+};
+
+/** Lessons are cached per prompt version: changing the prompt writes fresh lessons. */
+export const LESSON_VERSION = promptVersion(LESSON_SYSTEM);
+
+const IST_OFFSET_MS = 330 * 60 * 1000;
+/** The calendar day in India, as YYYY-MM-DD. */
+export function indiaDay(now: Date): string {
+  return new Date(now.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+export function createSprintHandler(deps: SprintDeps): (req: Request) => Promise<Response> {
+  const log = deps.log ?? ((entry) => console.log(JSON.stringify(entry)));
+  const now = deps.now ?? (() => new Date());
+  return async (req) => {
+    const pre = preflight(req);
+    if (pre) return pre;
+    if (req.method !== 'POST') return json({ error: 'bad_request' }, 405);
+    const started = Date.now();
+    // One line per request: action, sizes, cache hits and status only, never lesson text or answers.
+    const entry: Record<string, unknown> = { fn: 'sprint-ai' };
+    let res: Response;
+    try {
+      const userId = await deps.authenticate(req);
+      const parsed = SprintRequestSchema.safeParse(await readJsonBody(req, MAX_BODY_BYTES));
+      if (!parsed.success) throw new HttpError(400, 'bad_request');
+      const body = parsed.data;
+      entry.action = body.action;
+      if (body.action === 'start') res = json(await start(deps.store, userId, body, indiaDay(now()), entry));
+      else if (body.action === 'quiz') res = json(await quiz(deps.store, userId, body));
+      else if (body.action === 'task') {
+        entry.words = wordCount(body.answer);
+        res = json(await task(deps.store, userId, body));
+      } else res = json(await finish(deps.store, userId, body.sprintId));
+    } catch (err) {
+      res = errorResponse(err);
+      if (err instanceof HttpError) entry.error = err.code;
+    }
+    log({ ...entry, status: res.status, ms: Date.now() - started });
+    return res;
+  };
+}
+
+/** Takes a unit of quota, runs the call and gives the unit back if the call fails. */
+async function metered<T>(store: SprintStore, userId: string, feature: AiFeature, run: () => Promise<T>): Promise<T> {
+  if (!(await store.consume(userId, feature))) throw new HttpError(429, 'quota_exceeded');
+  try {
+    return await run();
+  } catch (err) {
+    await store.refund(userId, feature).catch(() => console.error(JSON.stringify({ fn: 'sprint-ai', feature, error: 'refund_failed' })));
+    throw err;
+  }
+}
+
+async function start(
+  store: SprintStore,
+  userId: string,
+  body: { skillId?: string; minutes: SprintMinutes },
+  day: string,
+  entry: Record<string, unknown>,
+): Promise<SprintStartResponse> {
+  const skill = body.skillId ? await store.findSkill(body.skillId) : await store.topGap(userId);
+  // No such skill, or nothing to work on: the app asks the person to pick a skill.
+  if (!skill) throw new HttpError(404, 'bad_request');
+  const level = nextLevel(await store.completedLevels(userId, skill.id));
+  const publicSkill = { id: skill.id, name: skill.name };
+
+  // Picking up today's unfinished sprint costs nothing and keeps the same quiz.
+  const open = await store.findOpenSprint(userId, skill.id, level, body.minutes, day);
+  if (open?.lesson) {
+    entry.cache = 'resumed';
+    return { sprintId: open.id, skill: publicSkill, level, minutes: body.minutes, lesson: toPublicLesson(open.lesson), resumed: true };
+  }
+
+  let meta: ReturnType<typeof newAiMeta> | undefined;
+  let cached = await store.findLesson(skill.id, level, body.minutes, LESSON_VERSION);
+  entry.cache = cached ? 'hit' : 'miss';
+  if (!cached) {
+    cached = await metered(store, userId, 'sprint_lesson', async () => {
+      meta = newAiMeta(LESSON_SYSTEM);
+      const out = await claudeJson({
+        system: LESSON_SYSTEM,
+        content: lessonContent({ skill: skill.name, category: skill.category, level, minutes: body.minutes }),
+        schema: LessonOutputSchema,
+        effort: 'medium',
+        maxTokens: 8000,
+        feature: 'sprint_lesson',
+        userId,
+        callId: meta.callId,
+      });
+      const lesson = finalizeLesson(out, body.minutes);
+      return store.insertLesson({ skillId: skill.id, level, minutes: body.minutes, promptVersion: LESSON_VERSION, lesson });
+    });
+  }
+  const sprintId = await store.insertSprint({ userId, skillId: skill.id, lessonId: cached.id, level, minutes: body.minutes, day });
+  return { sprintId, skill: publicSkill, level, minutes: body.minutes, lesson: toPublicLesson(cached.lesson), resumed: false, ...(meta ? { meta } : {}) };
+}
+
+async function openSprint(store: SprintStore, userId: string, sprintId: string): Promise<SprintRow & { lesson: NonNullable<SprintRow['lesson']> }> {
+  const sprint = await store.findSprint(userId, sprintId);
+  if (!sprint) throw new HttpError(404, 'bad_request');
+  if (sprint.status !== 'in_progress' || !sprint.lesson) throw new HttpError(409, 'bad_request');
+  return sprint as SprintRow & { lesson: NonNullable<SprintRow['lesson']> };
+}
+
+/** Scored once, so the score that earns a badge is a first try. */
+async function quiz(store: SprintStore, userId: string, body: { sprintId: string; answers: number[] }): Promise<SprintQuizResponse> {
+  const sprint = await openSprint(store, userId, body.sprintId);
+  if (sprint.quizScore != null) throw new HttpError(409, 'bad_request');
+  if (body.answers.length !== sprint.lesson.quiz.length) throw new HttpError(400, 'bad_request');
+  const { score, correct } = scoreQuiz(sprint.lesson.quiz, body.answers);
+  await store.saveQuiz(sprint.id, body.answers, score);
+  return { score, results: sprint.lesson.quiz.map((q, i) => ({ correct: correct[i], answer: q.answer, why: q.why })) };
+}
+
+async function task(store: SprintStore, userId: string, body: { sprintId: string; answer: string }): Promise<SprintTaskResponse> {
+  const sprint = await openSprint(store, userId, body.sprintId);
+  if (sprint.taskPassed) throw new HttpError(409, 'bad_request');
+  if (wordCount(body.answer) < SPRINT_LIMITS.taskAnswerMinWords) throw new HttpError(422, 'bad_request');
+  const attempt = sprint.taskAttempts + 1;
+  if (attempt > SPRINT_LIMITS.taskAttempts) throw new HttpError(429, 'quota_exceeded');
+
+  return metered(store, userId, 'sprint_task', async () => {
+    const meta = newAiMeta(TASK_SYSTEM);
+    const out = await claudeJson({
+      system: TASK_SYSTEM,
+      content: taskContent({
+        skill: sprint.skill.name,
+        lessonTitle: sprint.lesson.title,
+        task: sprint.lesson.task.prompt,
+        lookingFor: sprint.lesson.task.lookingFor,
+        answer: body.answer,
+      }),
+      schema: TaskOutputSchema,
+      effort: 'low',
+      maxTokens: 2000,
+      feature: 'sprint_task',
+      userId,
+      callId: meta.callId,
+    });
+    const feedback = finalizeTaskFeedback(out);
+    await store.saveTask(sprint.id, { answer: body.answer, feedback, attempts: attempt, passed: feedback.passed });
+    return { feedback, attempt, attemptsLeft: SPRINT_LIMITS.taskAttempts - attempt, meta };
+  });
+}
+
+/** Needs the quiz done, so a streak day means real practice. Finishing twice returns the same result. */
+async function finish(store: SprintStore, userId: string, sprintId: string): Promise<SprintFinishResponse> {
+  const sprint = await store.findSprint(userId, sprintId);
+  if (!sprint) throw new HttpError(404, 'bad_request');
+  if (sprint.quizScore == null) throw new HttpError(409, 'bad_request');
+  const done = await store.completeSprint(sprint.id, userId);
+  return { streak: done.streak, badge: done.badge ? sprint.skill : null, level: done.level };
+}

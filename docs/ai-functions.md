@@ -99,6 +99,31 @@ Weekly limit: 3 rounds for free accounts, 30 for Pro, counted over the last 7 da
 a database trigger. Feedback is returned whole (not streamed yet). There are no evals for these
 prompts yet; the prompt improver lists both features with no eval action.
 
+### `sprint-ai`
+
+Daily skill sprints (Phase 4). Four actions (`SprintRequest` in `_shared/contracts/sprint.ts`):
+
+- **`start`** `{ skillId?, minutes: 5 | 10 | 20 }`: picks the skill (the one given, else the
+  person's top gap from `skill_gaps()`) and its level (basics → practice → prove, one above the
+  highest level finished). Today's unfinished sprint for the same skill is picked up again for free.
+  Otherwise the lesson comes from the shared cache (`skill_lessons`, keyed by skill, level, length
+  and prompt version), and is written only on a miss. **The model sees only the skill's name**, so
+  lessons hold no personal data and are reused by everyone. The quiz answer key stays on the server:
+  the app gets the questions and options only. Metered as `sprint_lesson`, only on a cache miss.
+- **`quiz`** `{ sprintId, answers }`: scored on the server, once per sprint, so a badge score is a
+  first try. Returns which answers were right, the right answer and why. No AI.
+- **`task`** `{ sprintId, answer }`: the AI checks a short typed answer to the lesson's task (pass
+  needs a score of 60+), with up to 2 strengths and 3 improvements. At least 10 words (422), 2 tries
+  (429), closed once passed. Metered as `sprint_task`.
+- **`finish`** `{ sprintId }`: needs the quiz done. In one database transaction
+  (`complete_sprint()`): marks the sprint done, counts the day for the streak, and awards the badge
+  when a prove-level sprint has a quiz of 80+ and a passed task. The badge also adds the skill to the
+  person's skills, so their job matches go up. No AI. Safe to repeat.
+
+**Streaks** count days in India with a finished sprint. One missed day a week (Monday to Sunday) is
+covered automatically; a second miss restarts the streak at 1, and the longest is kept. There is no
+guilt copy anywhere.
+
 ### Errors
 
 Every error body is `{ "error": code }` (plus `error_id` on 500s).
@@ -137,6 +162,8 @@ Per user per day, reset at midnight India time (`Asia/Kolkata`). Set in `public.
 | `job_screenshot` | `job-from-screenshot` | 3 | 50 |
 | `interview_questions` | `interview-ai` `start` (also 3 rounds a week free, 30 Pro) | 3 | 20 |
 | `interview_feedback` | `interview-ai` `feedback` (3 tries per question) | 30 | 200 |
+| `sprint_lesson` | `sprint-ai` `start`, only when the lesson isn't cached yet | 5 | 30 |
+| `sprint_task` | `sprint-ai` `task` (2 tries per sprint) | 10 | 60 |
 
 Pro limits exist only to stop abuse and runaway scripts.
 

@@ -419,4 +419,124 @@ do $$ begin
   assert (select count(*) from public.interview_sessions where user_id = '33333333-3333-3333-3333-333333333333') = 0, 'BROKEN: interview rounds outlive the account';
   assert (select count(*) from public.interview_answers where user_id = '33333333-3333-3333-3333-333333333333') = 0, 'BROKEN: interview answers outlive the account';
 end $$;
+-- Skill sprints (Phase 4): lessons are server-only (they hold quiz answers); people read their own
+-- sprints, streak and badges; streaks forgive one missed day a week; a badge needs the prove level
+-- passed and adds the skill to the profile; skill gaps come from open jobs and the career goal.
+insert into auth.users (id, email, email_confirmed_at) values ('55555555-5555-5555-5555-555555555555', 'meera@example.com', now());
+insert into public.roles (id, title, family, summary, riasec, min_education, demand_index, data_source)
+values ('zz-test-role', 'Test Analyst', 'data', 'x', '{}', 1, 0.5, 'test') on conflict (id) do nothing;
+insert into public.role_skills (role_id, skill_slug, importance, required) values
+  ('zz-test-role', 'sql', 1, true), ('zz-test-role', 'javascript', 0.5, false) on conflict do nothing;
+insert into public.onboarding_profiles (user_id, target_role_id) values ('55555555-5555-5555-5555-555555555555', 'zz-test-role');
+insert into public.jobs (id, source, title, company_name, fingerprint, required_skills)
+values ('66666666-6666-6666-6666-666666666666', 'user_screenshot', 'Frontend Intern', 'Beta', 'beta|frontend intern|x', '{JS}');
+insert into public.user_jobs (user_id, job_id, fit_score, tracker_status, fit_breakdown) values
+  ('55555555-5555-5555-5555-555555555555', '66666666-6666-6666-6666-666666666666', 50, 'interview', '{"missingRequiredSkills":["js","Underwater Basket Weaving"]}');
+set role service_role;
+do $$
+declare
+  uid uuid := '55555555-5555-5555-5555-555555555555';
+  sql_id uuid := (select id from public.skills where slug = 'sql');
+  js_id uuid := (select id from public.skills where slug = 'javascript');
+  lid uuid;
+  sid uuid;
+  r jsonb;
+  st jsonb;
+begin
+  -- Gaps: JavaScript (goal, optional 0.3 + an interview job 1.5) ranks above SQL (goal, required 1).
+  assert (select array_agg(name order by weight desc) from public.skill_gaps(uid)) = array['JavaScript', 'SQL'], 'skill gaps order';
+  assert (select jobs = 1 and from_goal from public.skill_gaps(uid) where skill_id = js_id), 'gap matched through an alias';
+
+  -- Streak arithmetic on fixed days (2026-12-21 is a Monday).
+  perform public.record_sprint_day(uid, '2026-12-21');
+  perform public.record_sprint_day(uid, '2026-12-21');
+  perform public.record_sprint_day(uid, '2026-12-22');
+  assert (select current = 2 from public.user_streaks where user_id = uid), 'streak: two days in a row';
+  st := public.streak_state(uid, '2026-12-24');
+  assert (st ->> 'current')::int = 2 and (st ->> 'freezeAvailable')::boolean, 'streak alive with the freeze after one missed day';
+  perform public.record_sprint_day(uid, '2026-12-24');
+  assert (select current = 3 and freeze_used_on = '2026-12-23' from public.user_streaks where user_id = uid), 'freeze covered the missed day';
+  assert (public.streak_state(uid, '2026-12-26') ->> 'current')::int = 0, 'second miss in a week breaks the streak';
+  perform public.record_sprint_day(uid, '2026-12-26');
+  assert (select current = 1 and longest = 3 from public.user_streaks where user_id = uid), 'streak restarts, longest kept';
+  perform public.record_sprint_day(uid, '2026-12-27');
+  perform public.record_sprint_day(uid, '2026-12-29');
+  assert (select current = 3 from public.user_streaks where user_id = uid), 'a new week brings a new freeze';
+  perform public.record_sprint_day(uid, '2026-12-20');
+  assert (select last_day = '2026-12-29' from public.user_streaks where user_id = uid), 'an older day changes nothing';
+  update public.user_streaks set current = 0, longest = 3, last_day = null, freeze_used_on = null where user_id = uid;
+
+  -- A passed prove-level sprint earns the badge and adds the skill.
+  insert into public.skill_lessons (skill_id, level, minutes, prompt_version, content)
+  values (js_id, 2, 10, 'v1', '{"title":"x"}') returning id into lid;
+  begin
+    insert into public.skill_lessons (skill_id, level, minutes, prompt_version, content) values (js_id, 2, 10, 'v1', '{}');
+    raise exception 'BROKEN: two cached lessons for the same skill, level and length';
+  exception when unique_violation then null; end;
+  insert into public.skill_sprints (user_id, skill_id, lesson_id, level, minutes, quiz_score, task_passed)
+  values (uid, js_id, lid, 2, 10, 75, true) returning id into sid;
+  r := public.complete_sprint(sid, uid);
+  assert not (r ->> 'badge')::boolean, 'BROKEN: badge with a quiz under 80';
+  assert (r -> 'streak' ->> 'current')::int = 1 and (r -> 'streak' ->> 'doneToday')::boolean, 'finishing counts today';
+  insert into public.skill_sprints (user_id, skill_id, lesson_id, level, minutes, quiz_score, task_passed)
+  values (uid, js_id, lid, 2, 10, 80, true) returning id into sid;
+  r := public.complete_sprint(sid, uid);
+  assert (r ->> 'badge')::boolean, 'badge earned';
+  assert (r -> 'streak' ->> 'current')::int = 1, 'two sprints in a day are one streak day';
+  assert exists (select 1 from public.user_skills where user_id = uid and skill_id = js_id), 'badge adds the skill to the profile';
+  assert not exists (select 1 from public.skill_gaps(uid) where skill_id = js_id), 'a badged skill is no longer a gap';
+  r := public.complete_sprint(sid, uid);
+  assert (r ->> 'badge')::boolean and (select count(*) from public.skill_badges where user_id = uid) = 1, 'finishing twice is safe';
+  begin
+    perform public.complete_sprint(sid, '11111111-1111-1111-1111-111111111111');
+    raise exception 'BROKEN: finished someone else''s sprint';
+  exception when no_data_found then null; end;
+  begin
+    update public.skill_sprints set task_attempts = 3 where id = sid;
+    raise exception 'BROKEN: 3 task attempts';
+  exception when check_violation then null; end;
+  insert into public.skill_sprints (user_id, skill_id, level, minutes) values (uid, sql_id, 0, 5);
+  assert public.consume_ai_quota(uid, 'sprint_lesson') and public.consume_ai_quota(uid, 'sprint_task'), 'sprint quotas';
+end $$;
+reset role;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '55555555-5555-5555-5555-555555555555', false);
+do $$ begin
+  assert (select count(*) from public.skill_sprints) = 3, 'owner sees their sprints';
+  assert (select count(*) from public.skill_badges) = 1, 'owner sees their badge';
+  assert (public.my_streak() ->> 'current')::int = 1, 'my_streak';
+  assert (select count(*) from public.my_skill_gaps()) = 1, 'my_skill_gaps';
+  begin perform count(*) from public.skill_lessons; raise exception 'BROKEN: app read lessons (and their quiz answers)';
+  exception when insufficient_privilege then null; end;
+  begin update public.skill_sprints set quiz_score = 100; raise exception 'BROKEN: app changed its quiz score';
+  exception when insufficient_privilege then null; end;
+  begin insert into public.skill_badges (user_id, skill_id, quiz_score) values (auth.uid(), (select id from public.skills where slug = 'sql'), 100);
+        raise exception 'BROKEN: app gave itself a badge';
+  exception when insufficient_privilege then null; end;
+  begin perform public.complete_sprint(gen_random_uuid(), auth.uid()); raise exception 'BROKEN: app called complete_sprint';
+  exception when insufficient_privilege then null; end;
+  begin perform public.record_sprint_day(auth.uid(), current_date); raise exception 'BROKEN: app wrote its streak';
+  exception when insufficient_privilege then null; end;
+  assert jsonb_array_length(public.export_my_data() -> 'skill_sprints') = 3, 'export: sprints';
+  assert jsonb_array_length(public.export_my_data() -> 'skill_badges') = 1, 'export: badges';
+  assert (public.export_my_data() -> 'streak' ->> 'current')::int = 1, 'export: streak';
+end $$;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  assert (select count(*) from public.skill_sprints) = 0 and (select count(*) from public.skill_badges) = 0
+     and (select count(*) from public.user_streaks) = 0, 'BROKEN: saw another person''s sprints, badges or streak';
+end $$;
+reset role;
+delete from auth.users where id = '55555555-5555-5555-5555-555555555555';
+do $$ begin
+  assert (select count(*) from public.skill_sprints where user_id = '55555555-5555-5555-5555-555555555555') = 0
+     and (select count(*) from public.skill_badges where user_id = '55555555-5555-5555-5555-555555555555') = 0
+     and (select count(*) from public.user_streaks where user_id = '55555555-5555-5555-5555-555555555555') = 0,
+    'BROKEN: sprint data outlives the account';
+  assert (select count(*) from public.skill_lessons) = 1, 'shared lessons stay after an account is deleted';
+end $$;
+delete from public.skill_lessons;
+delete from public.user_jobs where job_id = '66666666-6666-6666-6666-666666666666';
+delete from public.jobs where id = '66666666-6666-6666-6666-666666666666';
+delete from public.roles where id = 'zz-test-role';
 \echo ALL_RLS_TESTS_PASSED

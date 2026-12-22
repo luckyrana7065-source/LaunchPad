@@ -33,6 +33,11 @@ What the app does today, and what the owner still has to do before launch.
   round. The résumé is sent to the AI without name, email, phone or links. An answer being typed is
   kept on the phone until feedback arrives, and cleared when the round is finished or deleted and on
   Delete my account. Practice is never shared with employers.
+- **Skill sprints.** Sprints (quiz answers and score, the task answer and its feedback), the streak
+  and skill badges are stored in `skill_sprints`, `user_streaks` and `skill_badges` (owner can read;
+  only the server writes, so scores and badges can't be faked), included in Download my data and
+  deleted with the account. Lessons are shared between people and hold no personal data: the AI
+  writing them sees only the skill's name. A task answer is sent to the AI to check it.
 - **Withdrawing consent** to the notice means deleting the account; the optional choices can be
   switched off at any time.
 
