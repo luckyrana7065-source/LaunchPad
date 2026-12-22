@@ -9,7 +9,7 @@ import { haptic } from '@/components/ui/haptics';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { sendLinkPhoneOtp, sendPhoneOtp } from '@/auth/auth-actions';
+import { sendLinkPhoneOtp, sendPhoneOtp, signOut } from '@/auth/auth-actions';
 import { toFriendlyError } from '@/lib/errors';
 import { DEFAULT_COUNTRY, toE164 } from '@/lib/validation';
 import { motion, spacing } from '@/theme/tokens';
@@ -78,6 +78,10 @@ export function PhoneEntry({ mode, verifyPath }: { mode: 'signin' | 'link'; veri
         />
       </Animated.View>
       <Text variant="caption" muted>{t('phone.smsRates')}</Text>
+      {mode === 'link' ? (
+        // A required step, so no back button: signing out is the way to leave (or switch accounts).
+        <Button title={t('phone.signOut')} variant="ghost" onPress={() => signOut().catch(() => {})} disabled={loading} testID="phone-sign-out" />
+      ) : null}
     </Screen>
   );
 }

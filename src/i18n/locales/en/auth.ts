@@ -24,6 +24,7 @@ const auth = {
     label: 'Mobile number',
     sendCode: 'Send code',
     smsRates: 'Standard SMS rates may apply.',
+    signOut: 'Not now, sign out',
   },
   country: {
     triggerLabel: 'Country code {{country}} plus {{dial}}. Tap to change',
