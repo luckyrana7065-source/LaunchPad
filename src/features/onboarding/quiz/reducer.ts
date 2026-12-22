@@ -1,4 +1,5 @@
 import { EMPTY_ANSWERS, type OnboardingAnswers, type WorkValue } from '../types';
+import { customRoleProblem } from './custom-role';
 import { LIMITS } from './schema';
 import { clearedFieldsFor, firstInvalidStep, isStepValid, LAST_STEP, MAX_WORK_VALUES, STEP_IDS } from './steps';
 
@@ -18,6 +19,9 @@ export type QuizAction =
   | { type: 'skip' }
   | { type: 'toggleWorkValue'; id: WorkValue }
   | { type: 'toggleRole'; id: string }
+  /** Already cleaned and checked with customRoleProblem. */
+  | { type: 'addCustomRole'; name: string }
+  | { type: 'removeCustomRole'; name: string }
   | { type: 'restore'; state: Pick<QuizState, 'step' | 'answers' | 'seed'> };
 
 export function initialQuizState(seed: number, fullName = ''): QuizState {
@@ -61,10 +65,19 @@ export function quizReducer(state: QuizState, action: QuizAction): QuizState {
       const current = state.answers.interestedRoleIds;
       let interestedRoleIds: string[];
       if (current.includes(action.id)) interestedRoleIds = current.filter((v) => v !== action.id);
-      else if (current.length >= LIMITS.roles) return state;
+      else if (current.length + state.answers.customRoles.length >= LIMITS.roles) return state;
       else interestedRoleIds = [...current, action.id];
       return { ...state, answers: { ...state.answers, interestedRoleIds } };
     }
+
+    case 'addCustomRole': {
+      const { customRoles, interestedRoleIds } = state.answers;
+      if (customRoleProblem(action.name, { customRoles, interestedRoleIds })) return state;
+      return { ...state, answers: { ...state.answers, customRoles: [...customRoles, action.name] } };
+    }
+
+    case 'removeCustomRole':
+      return { ...state, answers: { ...state.answers, customRoles: state.answers.customRoles.filter((r) => r !== action.name) } };
 
     case 'restore': {
       // Resume where they left off, but never beyond a step that isn't complete.

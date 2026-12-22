@@ -85,6 +85,8 @@ export type OnboardingAnswers = {
   riasecSwipes: Record<string, SwipeValue>;
   workValues: WorkValue[]; // up to 3, most important first
   interestedRoleIds: string[];
+  /** Roles they typed because they weren't in the list (up to 5, shared limit of 10 with interestedRoleIds). */
+  customRoles: string[];
   preferredCity: string;
   countryCode: string; // ISO, e.g. 'IN'
   openToRelocate: boolean | null;
@@ -107,6 +109,7 @@ export const EMPTY_ANSWERS: OnboardingAnswers = {
   riasecSwipes: {},
   workValues: [],
   interestedRoleIds: [],
+  customRoles: [],
   preferredCity: '',
   countryCode: 'IN',
   openToRelocate: null,

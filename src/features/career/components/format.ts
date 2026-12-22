@@ -31,7 +31,10 @@ export function humanizeSlug(slug: string): string {
 }
 
 /** Role families with a hand-written label (career:families.<id>); others fall back to humanizeSlug. */
-const FAMILIES = ['software', 'data', 'ai', 'design', 'business', 'marketing', 'finance', 'product'] as const;
+const FAMILIES = [
+  'software', 'data', 'ai', 'design', 'business', 'marketing', 'finance', 'product',
+  'people', 'operations', 'engineering', 'healthcare', 'education', 'legal',
+] as const;
 type Family = (typeof FAMILIES)[number];
 const isFamily = (f: string): f is Family => (FAMILIES as readonly string[]).includes(f);
 

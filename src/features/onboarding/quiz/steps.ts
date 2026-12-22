@@ -1,5 +1,5 @@
 import { INTEREST_CARDS, type OnboardingAnswers } from '../types';
-import { LIMITS, nameField } from './schema';
+import { LIMITS, nameField, rolesWithinLimit } from './schema';
 
 /** Quiz screens, in order. The index in this list is the step number. */
 export const STEP_IDS = [
@@ -65,7 +65,7 @@ export function isStepValid(step: StepId, a: OnboardingAnswers): boolean {
     case 'values':
       return a.workValues.length >= MIN_WORK_VALUES && a.workValues.length <= MAX_WORK_VALUES;
     case 'roles':
-      return a.interestedRoleIds.length <= LIMITS.roles;
+      return rolesWithinLimit(a);
     case 'location':
       return a.preferredCity.trim().length <= LIMITS.text;
     case 'salary':
@@ -87,7 +87,7 @@ export function clearedFieldsFor(step: StepId): Partial<OnboardingAnswers> {
     case 'skills':
       return { skills: [] };
     case 'roles':
-      return { interestedRoleIds: [] };
+      return { interestedRoleIds: [], customRoles: [] };
     case 'location':
       return { preferredCity: '', openToRelocate: null, remotePreferred: null };
     case 'salary':

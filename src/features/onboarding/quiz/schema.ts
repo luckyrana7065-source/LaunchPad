@@ -16,6 +16,9 @@ export const LIMITS = {
   skills: 30,
   skillName: 60,
   roles: 10,
+  customRoles: 5,
+  customRoleMin: 2,
+  customRoleMax: 60,
   workValues: 3,
   minYear: 1970,
   maxYear: 2040,
@@ -53,6 +56,14 @@ const skillField = z.object({
 });
 
 const roleIdField = z.string().regex(/^[a-z0-9-]{1,80}$/);
+/** Same rule as custom-role.ts; public.valid_custom_roles is a looser server-side backstop. */
+const customRoleField = z
+  .string()
+  .min(LIMITS.customRoleMin)
+  .max(LIMITS.customRoleMax)
+  .regex(/^[\p{L}\p{M}\p{N} +#./&()'-]+$/u)
+  .regex(/\p{L}/u)
+  .refine((s) => s === s.trim() && !/\s\s/.test(s));
 
 const swipesField = z
   .record(z.string(), swipeValueField)
@@ -83,6 +94,8 @@ export const draftAnswersSchema = z.object({
   riasecSwipes: swipesField,
   workValues: z.array(workValueField).max(LIMITS.workValues),
   interestedRoleIds: z.array(roleIdField).max(LIMITS.roles),
+  // Drafts saved before typed roles existed have no customRoles.
+  customRoles: z.array(z.string().max(LIMITS.customRoleMax)).max(LIMITS.customRoles).default([]),
   preferredCity: z.string().max(500),
   countryCode: z.string().regex(/^[A-Z]{2}$/),
   openToRelocate: z.boolean().nullable(),
@@ -119,6 +132,10 @@ export const submitAnswersSchema = z.object({
     .array(roleIdField)
     .max(LIMITS.roles)
     .refine((v) => new Set(v).size === v.length, 'Duplicate role'),
+  customRoles: z
+    .array(customRoleField)
+    .max(LIMITS.customRoles)
+    .refine((v) => new Set(v.map((r) => r.toLowerCase())).size === v.length, 'Duplicate role'),
   preferredCity: optionalText,
   countryCode: z.string().regex(/^[A-Z]{2}$/),
   openToRelocate: z.boolean().nullable(),
@@ -131,6 +148,10 @@ export const submitAnswersSchema = z.object({
 });
 
 export type SubmitAnswers = z.infer<typeof submitAnswersSchema>;
+
+/** Picked and typed roles share one limit, as in the database. */
+export const rolesWithinLimit = (a: { interestedRoleIds: string[]; customRoles: string[] }) =>
+  a.interestedRoleIds.length + a.customRoles.length <= LIMITS.roles;
 
 export const riasecScoresSchema = z.object(
   Object.fromEntries(RIASEC_LETTERS.map((l) => [l, z.number().min(0).max(1)])) as Record<

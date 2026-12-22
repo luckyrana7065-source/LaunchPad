@@ -26,6 +26,7 @@ export function toOnboardingRow(userId: string, a: SubmitAnswers, riasec: Riasec
     riasec_scores: riasec,
     work_values: a.workValues,
     interested_role_ids: a.interestedRoleIds,
+    custom_roles: a.customRoles,
     preferred_city: a.preferredCity,
     country_code: a.countryCode,
     open_to_relocate: a.openToRelocate,

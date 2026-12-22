@@ -24,6 +24,9 @@ What the app does today, and what the owner still has to do before launch.
   `user_jobs` (owner-only by RLS) and included in Download my data. Reminders are local notifications
   scheduled on the phone (nothing goes to a push service); they are cleared on sign-out and on
   Delete my account so they never fire for the next person on a shared phone.
+- **Roles typed in onboarding.** Up to 5 roles in the person's own words, on their
+  `onboarding_profiles` row (owner-only by RLS) and in Download my data. The owner sees only
+  anonymous counts (`custom_role_requests`, service role only) to decide which roles to add.
 - **Withdrawing consent** to the notice means deleting the account; the optional choices can be
   switched off at any time.
 

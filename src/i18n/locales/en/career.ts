@@ -71,6 +71,12 @@ const career = {
     marketing: 'Marketing',
     finance: 'Finance',
     product: 'Product',
+    people: 'People & HR',
+    operations: 'Operations',
+    engineering: 'Engineering',
+    healthcare: 'Healthcare',
+    education: 'Education',
+    legal: 'Legal',
   },
   fit: {
     matchesInterests: 'Matches your {{types}} interests',

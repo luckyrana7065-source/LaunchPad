@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
+import { Button } from '@/components/ui/button';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
@@ -15,6 +16,7 @@ import { InterestSwipeDeck } from '../../interest-swipe-deck';
 import { INTEREST_CARDS, WORK_VALUES, type InterestCard, type Role } from '../../types';
 import { Chip, ChipGroup } from '../components/chip';
 import { ChoiceCard } from '../components/choice-card';
+import { cleanCustomRole, customRoleProblem, matchingCatalogRole } from '../custom-role';
 import { LIMITS } from '../schema';
 import { MAX_WORK_VALUES } from '../steps';
 import type { StepProps } from './types';
@@ -163,11 +165,24 @@ export function RolesStep({ answers, dispatch }: StepProps) {
   if (state.status === 'unavailable') return unavailableNote;
 
   const picked = answers.interestedRoleIds;
-  const full = picked.length >= LIMITS.roles;
+  const custom = answers.customRoles;
+  const total = picked.length + custom.length;
+  const full = total >= LIMITS.roles;
   const q = query.trim().toLowerCase();
   const roles = [...state.roles]
     .sort((a, b) => a.title.localeCompare(b.title))
     .filter((r) => !q || picked.includes(r.id) || r.title.toLowerCase().includes(q) || r.family.toLowerCase().includes(q));
+
+  // Offer their own words when what they typed isn't a role in the list.
+  const typed = cleanCustomRole(query);
+  const catalogMatch = typed ? matchingCatalogRole(typed, state.roles) : undefined;
+  const problem = typed && !catalogMatch ? customRoleProblem(typed, { customRoles: custom, interestedRoleIds: picked }) : null;
+  const canAdd = typed.length > 0 && !catalogMatch && problem === null;
+  const addOwn = () => {
+    if (!canAdd) return;
+    dispatch({ type: 'addCustomRole', name: typed });
+    setQuery('');
+  };
 
   return (
     <View style={styles.section}>
@@ -178,9 +193,21 @@ export function RolesStep({ answers, dispatch }: StepProps) {
           onChangeText={setQuery}
           placeholder={t('roles.searchPlaceholder')}
           autoCorrect={false}
+          maxLength={LIMITS.customRoleMax + 20}
+          returnKeyType="done"
+          onSubmitEditing={addOwn}
         />
       ) : null}
       <ChipGroup label={t('roles.groupA11y')}>
+        {custom.map((name) => (
+          <Chip
+            key={`own-${name}`}
+            label={name}
+            selected
+            onPress={() => dispatch({ type: 'removeCustomRole', name })}
+            testID={`role-own-${name}`}
+          />
+        ))}
         {roles.map((r) => {
           const selected = picked.includes(r.id);
           return (
@@ -200,8 +227,25 @@ export function RolesStep({ answers, dispatch }: StepProps) {
           {t('roles.noMatch', { query: query.trim() })}
         </Text>
       ) : null}
+      {typed.length >= LIMITS.customRoleMin && !catalogMatch ? (
+        <View style={styles.own}>
+          <Button
+            title={t('roles.addOwn', { role: typed })}
+            variant="secondary"
+            onPress={addOwn}
+            disabled={!canAdd}
+            accessibilityHint={t('roles.addOwnHint')}
+            testID="role-add-own"
+          />
+          {problem ? (
+            <Text variant="caption" muted center accessibilityLiveRegion="polite">
+              {t(`roles.ownProblem.${problem}`, { min: LIMITS.customRoleMin, max: LIMITS.customRoleMax, own: LIMITS.customRoles, total: LIMITS.roles })}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
       <Text variant="caption" muted center accessibilityLiveRegion="polite">
-        {full ? t('roles.max', { max: LIMITS.roles }) : t('roles.picked', { picked: picked.length })}
+        {full ? t('roles.max', { max: LIMITS.roles }) : t('roles.picked', { picked: total })}
       </Text>
     </View>
   );
@@ -213,4 +257,5 @@ const styles = StyleSheet.create({
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   note: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg },
   noteText: { flex: 1 },
+  own: { gap: spacing.sm },
 });

@@ -95,7 +95,7 @@ describe('toOnboardingRow', () => {
     expect(Object.keys(row).sort()).toEqual(
       [
         'user_id', 'current_status', 'education_level', 'field_of_study', 'graduation_year', 'experience_level',
-        'riasec_swipes', 'riasec_scores', 'work_values', 'interested_role_ids', 'preferred_city', 'country_code',
+        'riasec_swipes', 'riasec_scores', 'work_values', 'interested_role_ids', 'custom_roles', 'preferred_city', 'country_code',
         'open_to_relocate', 'remote_preferred', 'expected_salary', 'salary_currency', 'interview_confidence',
         'daily_minutes', 'resume_source',
       ].sort(),

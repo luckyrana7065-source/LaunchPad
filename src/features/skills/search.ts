@@ -200,6 +200,10 @@ const FAMILY_CATEGORY_HINTS: Record<string, string[]> = {
   finance: ['finance', 'accounting', 'office', 'business'],
   people: ['hr', 'operations', 'communication'],
   operations: ['operations', 'office', 'business'],
+  engineering: ['engineering', 'office'],
+  healthcare: ['healthcare', 'communication'],
+  education: ['education', 'communication', 'office'],
+  legal: ['legal', 'finance', 'communication'],
 };
 
 function categoryKey(category: string | null): string {

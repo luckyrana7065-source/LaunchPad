@@ -312,4 +312,41 @@ do $$ begin
   assert (select count(*) from public.ai_calls where feature = 'job_screenshot') = 1, 'ai_calls row should survive account deletion';
   assert (select user_id from public.ai_calls where feature = 'job_screenshot') is null, 'BROKEN: ai_calls still linked to a deleted user';
 end $$;
+-- Typed roles: the person's own words, checked by the database too, and only counted for the owner.
+set role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+insert into public.onboarding_profiles (user_id, custom_roles)
+values ('11111111-1111-1111-1111-111111111111', '{Pilot,"Air Hostess / Cabin Crew",शिक्षक}')
+on conflict (user_id) do update set custom_roles = excluded.custom_roles;
+do $$
+declare bad text[];
+begin
+  foreach bad slice 1 in array array[
+    array[' Pilot', 'x'], array['Pilot', 'PILOT'], array['A', 'x'], array['<script>', 'x'], array['123', 'x'], array['Two  spaces', 'x']] loop
+    begin
+      update public.onboarding_profiles set custom_roles = case when bad[2] = 'x' then bad[1:1] else bad end
+       where user_id = '11111111-1111-1111-1111-111111111111';
+      raise exception 'BROKEN: custom_roles accepted %', bad;
+    exception when check_violation then null; end;
+  end loop;
+  begin
+    update public.onboarding_profiles set custom_roles = '{A1,B1,C1,D1,E1,F1}' where user_id = '11111111-1111-1111-1111-111111111111';
+    raise exception 'BROKEN: more than 5 typed roles';
+  exception when check_violation then null; end;
+  begin
+    update public.onboarding_profiles
+       set interested_role_ids = '{data-analyst,accountant,copywriter,teacher-a,teacher-b,teacher-c,teacher-d,teacher-e}'
+     where user_id = '11111111-1111-1111-1111-111111111111';
+    raise exception 'BROKEN: more than 10 roles in all';
+  exception when check_violation then null; end;
+  begin perform count(*) from public.custom_role_requests; raise exception 'BROKEN: app can read custom_role_requests';
+  exception when insufficient_privilege then null; end;
+  assert (public.export_my_data() -> 'onboarding' -> 'custom_roles') ? 'Pilot', 'export: typed roles missing';
+end $$;
+reset role;
+set role service_role;
+do $$ begin
+  assert (select people from public.custom_role_requests where role = 'pilot') = 1, 'custom_role_requests count';
+end $$;
+reset role;
 \echo ALL_RLS_TESTS_PASSED

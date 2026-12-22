@@ -38,8 +38,8 @@ end $$;
 do $$
 declare bad text;
 begin
-  if (select count(*) from public.roles) < 35 then
-    raise exception 'expected >= 35 roles, found %', (select count(*) from public.roles);
+  if (select count(*) from public.roles) < 80 then
+    raise exception 'expected >= 80 roles, found %', (select count(*) from public.roles);
   end if;
 
   select string_agg(rs.role_id || ':' || rs.skill_slug, ', ') into bad from public.role_skills rs
@@ -66,7 +66,8 @@ begin
   select string_agg(id, ', ') into bad from public.roles
    where salary_min_inr is null or salary_max_inr is null or salary_min_inr > salary_max_inr
       or demand_index not between 0 and 1
-      or family not in ('ai', 'software', 'data', 'design', 'business', 'marketing', 'finance', 'people', 'operations')
+      or family not in ('ai', 'software', 'data', 'design', 'business', 'marketing', 'finance', 'people', 'operations',
+                        'engineering', 'healthcare', 'education', 'legal')
       or data_source not in ('onet-approx-2026', 'onet-derived-approx-2026', 'estimate-needs-verification')
       or onet_soc_code !~ '^\d{2}-\d{4}\.\d{2}$';
   if bad is not null then raise exception 'invalid salary/demand/family/data_source/onet code: %', bad; end if;
@@ -80,7 +81,9 @@ begin
     'associate-product-manager', 'project-coordinator', 'operations-executive', 'hr-recruiter',
     'business-development-executive', 'digital-marketing-executive', 'seo-specialist',
     'content-writer', 'social-media-manager', 'customer-success-associate',
-    'financial-analyst', 'accountant']) t
+    'financial-analyst', 'accountant',
+    'customer-support-executive', 'mis-executive', 'school-teacher', 'medical-coder',
+    'mechanical-design-engineer', 'civil-site-engineer', 'legal-associate']) t
    where not exists (select 1 from public.roles where id = t and active);
   if bad is not null then raise exception 'required roles missing: %', bad; end if;
 
@@ -96,7 +99,7 @@ end $$;
 -- Logged-out visitors can browse roles and the catalog.
 set role anon;
 do $$ begin
-  assert (select count(*) from public.roles) >= 35, 'anon cannot read roles';
+  assert (select count(*) from public.roles) >= 80, 'anon cannot read roles';
   assert (select count(*) from public.role_skills) >= 200, 'anon cannot read role_skills';
   assert (select count(*) from public.skills) >= 300, 'anon cannot read skills';
 end $$;
