@@ -12,9 +12,16 @@ export { buildCandidate, coerceResume, EXPERIENCE_LEVEL_YEARS, type CandidateSou
  * Loads everything Job Fit needs for a user. A résumé id that isn't theirs
  * (or doesn't exist) is a 404, checked before any quota or AI spend.
  */
-export async function loadCandidate(store: CandidateStore, userId: string, resumeId: string | undefined, now: Date): Promise<CandidateFitInput | null> {
+export async function loadCandidate(
+  store: CandidateStore,
+  userId: string,
+  resumeId: string | undefined,
+  now: Date,
+  /** Score this job against its tailored copy when the caller names no résumé. */
+  preferJobId?: string,
+): Promise<CandidateFitInput | null> {
   const [resumeRow, skillNames, onboarding] = await Promise.all([
-    store.findResume(userId, resumeId),
+    store.findResume(userId, resumeId, preferJobId),
     store.listSkillNames(userId),
     store.findOnboarding(userId),
   ]);

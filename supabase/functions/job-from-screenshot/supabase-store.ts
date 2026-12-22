@@ -65,7 +65,19 @@ export function supabaseStore(admin: SupabaseClient): Store {
       if (error) throw error;
     },
 
-    async findResume(userId, resumeId) {
+    async findResume(userId, resumeId, preferJobId) {
+      if (!resumeId && preferJobId) {
+        const copy = await admin
+          .from('resumes')
+          .select('id, content')
+          .eq('user_id', userId)
+          .eq('target_job_id', preferJobId)
+          .order('updated_at', { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (copy.error) throw copy.error;
+        if (copy.data) return { id: copy.data.id as string, content: copy.data.content };
+      }
       let query = admin.from('resumes').select('id, content').eq('user_id', userId);
       query = resumeId
         ? query.eq('id', resumeId)

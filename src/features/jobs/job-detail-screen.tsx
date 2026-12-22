@@ -21,17 +21,19 @@ import { FitRing } from '@/features/career/components/fit-ring';
 import { toFriendlyError } from '@/lib/errors';
 import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { getMyJob, peekJobDetail, peekScanMeta, rescoreJob, setTrackerStatus } from './api';
+import { addMySkill, getMyJob, peekJobDetail, peekScanMeta, rescoreJob, setTrackerStatus } from './api';
 import { CollapsibleText } from './components/collapsible-text';
 import { JobFitBreakdown } from './components/job-fit-breakdown';
 import { JobHeader } from './components/job-header';
 import { KnockoutList } from './components/knockout-list';
 import { SectionCard } from './components/section-card';
 import { SkillChipGroup } from './components/skill-chip-group';
+import { SkillGapCard } from './components/skill-gap-card';
 import { fitColor } from './components/tones';
 import { TrackerPicker } from './components/tracker-picker';
 import { friendlyJobError, JobError, readFunctionError } from './errors';
 import { fitVerdict } from './format';
+import { gapSkills, learnUrl } from './skill-gap';
 import type { TrackerStatus, UserJobDetail } from './types';
 import { scoreBand, track } from '@/lib/observability';
 
@@ -165,6 +167,25 @@ export function JobDetailScreen() {
     }
   }
 
+  async function haveSkill(name: string) {
+    setError(null);
+    try {
+      await addMySkill(name);
+    } catch (err) {
+      haptic.error();
+      setError(t('detail.gapAddFailed'));
+      throw err;
+    }
+    announce(t('detail.gapAdded', { skill: name }));
+    await recheck();
+  }
+
+  function learnSkill(name: string) {
+    WebBrowser.openBrowserAsync(learnUrl(name), { presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET }).catch(() =>
+      setError(t('errors.openLearnFailed')),
+    );
+  }
+
   function tailor() {
     router.push({ pathname: '/(app)/resume/tailor', params: { jobId: id } });
   }
@@ -201,6 +222,7 @@ export function JobDetailScreen() {
 
   const { job, fit } = detail;
   const verdict = fit ? fitVerdict(fit.score) : null;
+  const gap = gapSkills(fit);
 
   return (
     <>
@@ -306,6 +328,12 @@ export function JobDetailScreen() {
           <SectionCard index={4} title={t('detail.skillsTheyWant')}>
             <SkillChipGroup title={t('detail.mustHave')} names={job.required_skills} tone="missing" />
             <SkillChipGroup title={t('detail.niceToHave')} names={job.preferred_skills} tone="bonus" />
+          </SectionCard>
+        ) : null}
+
+        {gap.length > 0 ? (
+          <SectionCard index={4} title={t('detail.gapTitle')} subtitle={t('detail.gapSubtitle')}>
+            <SkillGapCard skills={gap} onHave={haveSkill} onLearn={learnSkill} />
           </SectionCard>
         ) : null}
 

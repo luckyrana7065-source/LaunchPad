@@ -35,8 +35,11 @@ export interface JobStore {
 }
 
 export interface CandidateStore {
-  /** That résumé if it belongs to the user; else the primary one, else the most recently updated. */
-  findResume(userId: string, resumeId?: string): Promise<ResumeFitRow | null>;
+  /**
+   * That résumé if it belongs to the user. Without an id: the user's tailored copy for
+   * `preferJobId` if there is one, else the primary résumé, else the most recently updated.
+   */
+  findResume(userId: string, resumeId?: string, preferJobId?: string): Promise<ResumeFitRow | null>;
   /** Display names of the user's skills (user_skills → skills). */
   listSkillNames(userId: string): Promise<string[]>;
   findOnboarding(userId: string): Promise<OnboardingFitRow | null>;

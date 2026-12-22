@@ -38,7 +38,7 @@ export function createRescoreHandler(deps: RescoreDeps): (req: Request) => Promi
 
       const [job, candidate] = await Promise.all([
         deps.store.findLinkedJob(userId, jobId),
-        loadCandidate(deps.store, userId, resumeId, now()),
+        loadCandidate(deps.store, userId, resumeId, now(), jobId),
       ]);
       if (!job) throw new HttpError(404, 'bad_request');
 

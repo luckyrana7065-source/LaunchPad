@@ -73,3 +73,21 @@ Deno.test('rescore: a specific résumé must be the user’s', async () => {
   assertEquals(ok.status, 200);
   assert(ok.json.fit !== null);
 });
+
+Deno.test('rescore: without a résumé id, scores against the job’s tailored copy, not the main résumé', async () => {
+  const { handler, store, job } = setup();
+  store.resumes.push(
+    { id: 'main', user_id: USER, content: EMPTY_RESUME, is_primary: true, updated_at: '2026-12-20' },
+    {
+      id: 'copy',
+      user_id: USER,
+      content: { ...EMPTY_RESUME, skills: [{ label: 'Data', items: ['SQL'] }] },
+      is_primary: false,
+      updated_at: '2026-12-01',
+      target_job_id: job.id,
+    },
+  );
+  const r = await call(handler, post({ jobId: job.id }));
+  assertEquals(r.status, 200);
+  assertEquals(r.json.fit.matchedSkills, ['SQL']);
+});

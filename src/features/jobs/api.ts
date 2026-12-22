@@ -1,6 +1,7 @@
 import type { JobFromScreenshotResponse } from '@contracts/ai-api';
 import type { AiMeta } from '@contracts/ai-feedback';
 import { parseMeta } from '@/features/ai-feedback/api';
+import { validateCustomSkill } from '@/features/skills/custom-skill';
 import { withRetry } from '@/lib/retry';
 import { assertConfigured, supabase } from '@/lib/supabase';
 import { invokeFunction } from '@/lib/functions';
@@ -135,4 +136,18 @@ export async function setTrackerStatus(jobId: string, status: TrackerStatus, app
   const cached = detailCache.get(jobId);
   if (cached) primeJobDetail({ ...cached, trackerStatus: status, appliedAt: stamp });
   return { appliedAt: stamp };
+}
+
+/**
+ * Adds a skill the person says they have ("I have this" on the skill-gap card). Uses the same
+ * add_skill RPC as onboarding, which maps it to the catalog and ignores duplicates.
+ */
+export async function addMySkill(name: string): Promise<void> {
+  assertConfigured();
+  const checked = validateCustomSkill(name);
+  if (!checked.ok) throw new JobError('bad_request');
+  await withRetry(async () => {
+    const { error } = await supabase.rpc('add_skill', { skill_name: checked.name });
+    if (error) throw error;
+  });
 }

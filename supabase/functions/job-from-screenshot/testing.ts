@@ -88,7 +88,7 @@ type UserJob = { user_id: string; job_id: string; fit_score: number | null; fit_
 export class FakeStore implements Store {
   jobs: StoredJob[] = [];
   userJobs: UserJob[] = [];
-  resumes: (ResumeFitRow & { user_id: string; is_primary: boolean; updated_at: string })[] = [];
+  resumes: (ResumeFitRow & { user_id: string; is_primary: boolean; updated_at: string; target_job_id?: string | null })[] = [];
   skills: Record<string, string[]> = {};
   onboarding: Record<string, OnboardingFitRow> = {};
   quotaLeft = 3;
@@ -167,11 +167,14 @@ export class FakeStore implements Store {
     return Promise.resolve();
   }
 
-  findResume(userId: string, resumeId?: string) {
+  findResume(userId: string, resumeId?: string, preferJobId?: string) {
     const mine = this.resumes.filter((r) => r.user_id === userId);
-    const pick = resumeId
-      ? mine.find((r) => r.id === resumeId)
-      : [...mine].sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || b.updated_at.localeCompare(a.updated_at))[0];
+    const copy = !resumeId && preferJobId ? [...mine].filter((r) => r.target_job_id === preferJobId).sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0] : undefined;
+    const pick =
+      copy ??
+      (resumeId
+        ? mine.find((r) => r.id === resumeId)
+        : [...mine].sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || b.updated_at.localeCompare(a.updated_at))[0]);
     return Promise.resolve(pick ? { id: pick.id, content: pick.content } : null);
   }
 
