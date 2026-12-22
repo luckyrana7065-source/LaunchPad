@@ -91,6 +91,16 @@ export async function syncJobReminders(job: ReminderJob, opts: { ask: boolean },
   return permission;
 }
 
+/** After removing a job: none of its reminders may fire. Never asks for permission or throws. */
+export async function clearJobReminders(jobId: string): Promise<void> {
+  if (!supported) return;
+  try {
+    await reconcile([], jobId);
+  } catch {
+    // As above.
+  }
+}
+
 /** On sign-out: this account's reminders must not fire for the next person on the phone. */
 export async function clearAllReminders(): Promise<void> {
   if (!supported) return;

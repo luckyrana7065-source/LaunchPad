@@ -133,6 +133,21 @@ export async function getMyJob(jobId: string): Promise<UserJobDetail | null> {
   return detail;
 }
 
+/**
+ * Takes a job off the person's list: their notes, dates, status and the frozen résumé copy go with
+ * it. The job post itself stays (other people may have scanned it too). Safe to repeat.
+ */
+export async function removeMyJob(jobId: string): Promise<void> {
+  assertConfigured();
+  const userId = await currentUserId();
+  await withRetry(async () => {
+    const { error } = await supabase.from('user_jobs').delete().eq('user_id', userId).eq('job_id', jobId);
+    if (error) throw error;
+  });
+  forgetJobDetail(jobId);
+  scanMeta.delete(jobId);
+}
+
 /** Stages at or after applying: moving here stamps the applied date and links the résumé sent. */
 const APPLIED_OR_LATER: TrackerStatus[] = ['applied', 'assessment', 'interview', 'offer'];
 

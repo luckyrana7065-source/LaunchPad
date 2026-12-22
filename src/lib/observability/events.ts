@@ -31,6 +31,8 @@ export const ANALYTICS_EVENTS = {
     /** Where it was moved: the job screen, or the tracker's list or board. */
     via: z.enum(['detail', 'list', 'board']).optional(),
   }),
+  /** A job was taken off the person's list: the stage it was at, nothing about the job. */
+  job_removed: z.object({ status: z.enum(['saved', 'applied', 'assessment', 'interview', 'offer', 'rejected', 'withdrawn']) }),
   /** A follow-up or interview date was set. No dates or job details. */
   application_date_set: z.object({ kind: z.enum(['followup', 'interview', 'applied']), reminders: z.enum(['on', 'off', 'unsupported']) }),
   /** The tracker was viewed as a list or a board. */

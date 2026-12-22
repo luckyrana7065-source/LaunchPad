@@ -37,6 +37,7 @@ Three separate things, each with its own rules about what may leave the phone.
 | `job_scanned` | `outcome`: ok / failed |
 | `job_rechecked` | `fit`: low / mid / high |
 | `job_status_changed` | `status`: tracker status, `via`: detail / list / board |
+| `job_removed` | `status`: the tracker status it had |
 | `application_date_set` | `kind`: followup / interview / applied, `reminders`: on / off / unsupported |
 | `tracker_view_changed` | `view`: list / board |
 | `resume_tailored` | `offered`, `accepted` (counts), `fitGain` (points, or none), `copy`: new / updated |

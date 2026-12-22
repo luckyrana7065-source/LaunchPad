@@ -1,5 +1,5 @@
 import * as Notifications from 'expo-notifications';
-import { clearAllReminders, reminderJobId, syncAllReminders, syncJobReminders } from './reminders';
+import { clearAllReminders, clearJobReminders, reminderJobId, syncAllReminders, syncJobReminders } from './reminders';
 import type { ReminderJob } from './reminder-plan';
 
 const scheduled = (Notifications as unknown as { __scheduled: Map<string, unknown> }).__scheduled;
@@ -20,6 +20,15 @@ beforeEach(() => {
 });
 
 describe('reminders', () => {
+  it('clears one removed job’s reminders and keeps the rest', async () => {
+    await syncAllReminders([job('a', 28), job('b', 29)], NOW);
+    await clearJobReminders('a');
+    const ids = [...scheduled.keys()];
+    expect(ids.some((k) => k.startsWith('job:a:'))).toBe(false);
+    expect(ids.some((k) => k.startsWith('job:b:'))).toBe(true);
+    expect(ids).toContain('someone-else');
+  });
+
   it('schedules what is missing and cancels what changed, leaving other notifications alone', async () => {
     await syncAllReminders([job('a', 28), job('b', 29)], NOW);
     expect([...scheduled.keys()].filter((k) => k.startsWith('job:'))).toHaveLength(2);

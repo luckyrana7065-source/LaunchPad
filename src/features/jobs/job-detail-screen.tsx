@@ -18,10 +18,11 @@ import { Text } from '@/components/ui/text';
 import { jobExampleText } from '@/features/ai-feedback/examples';
 import { FeedbackBar } from '@/features/ai-feedback/feedback-bar';
 import { FitRing } from '@/features/career/components/fit-ring';
+import { ConfirmSheet } from '@/features/resume/components/confirm-sheet';
 import { toFriendlyError } from '@/lib/errors';
 import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { addMySkill, forgetJobDetail, getMyJob, peekJobDetail, peekScanMeta, rescoreJob, setTrackerStatus } from './api';
+import { addMySkill, forgetJobDetail, getMyJob, peekJobDetail, peekScanMeta, removeMyJob, rescoreJob, setTrackerStatus } from './api';
 import { CollapsibleText } from './components/collapsible-text';
 import { JobFitBreakdown } from './components/job-fit-breakdown';
 import { JobHeader } from './components/job-header';
@@ -34,7 +35,7 @@ import { TrackerPicker } from './components/tracker-picker';
 import { friendlyJobError, JobError, readFunctionError } from './errors';
 import { fitVerdict } from './format';
 import { ApplicationCard, toReminderJob } from './components/application-card';
-import { syncJobReminders } from './reminders';
+import { clearJobReminders, syncJobReminders } from './reminders';
 import { gapSkills, learnUrl } from './skill-gap';
 import type { TrackerStatus, UserJobDetail } from './types';
 import { scoreBand, track } from '@/lib/observability';
@@ -87,6 +88,8 @@ export function JobDetailScreen() {
   const [savingStatus, setSavingStatus] = useState(false);
   const [askApplied, setAskApplied] = useState(false);
   const [attempt, setAttempt] = useState(0);
+  const [confirmRemove, setConfirmRemove] = useState(false);
+  const [removing, setRemoving] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -231,6 +234,28 @@ export function JobDetailScreen() {
   const { job, fit } = detail;
   const verdict = fit ? fitVerdict(fit.score) : null;
   const gap = gapSkills(fit);
+
+  async function remove() {
+    if (!detail) return;
+    setRemoving(true);
+    try {
+      await removeMyJob(id);
+      await clearJobReminders(id);
+      haptic.success();
+      track('job_removed', { status: detail.trackerStatus });
+      announce(t('detail.removed'));
+      setConfirmRemove(false);
+      // Lists reload when shown, so the job is gone from wherever the person came from.
+      if (router.canGoBack()) router.back();
+      else router.replace('/(app)/(tabs)/jobs');
+    } catch (e) {
+      haptic.error();
+      setConfirmRemove(false);
+      setError(toFriendlyError(e).message);
+    } finally {
+      setRemoving(false);
+    }
+  }
 
   return (
     <>
@@ -381,10 +406,22 @@ export function JobDetailScreen() {
           </SectionCard>
         ) : null}
 
+        <Button title={t('detail.remove')} variant="danger" onPress={() => setConfirmRemove(true)} testID="job-remove" />
+
         <Text variant="caption" muted center style={styles.footnote}>
           {t('detail.footnote')}
         </Text>
       </Screen>
+      <ConfirmSheet
+        visible={confirmRemove}
+        title={t('detail.removeTitle')}
+        message={t('detail.removeBody')}
+        confirmLabel={t('detail.removeConfirm')}
+        destructive
+        loading={removing}
+        onConfirm={remove}
+        onCancel={() => setConfirmRemove(false)}
+      />
     </>
   );
 }

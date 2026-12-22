@@ -251,6 +251,11 @@ const jobs = {
     showLess: 'Show less',
     penalty_one: '−{{count}} point',
     penalty_other: '−{{count}} points',
+    remove: 'Remove from my jobs',
+    removeTitle: 'Remove this job?',
+    removeBody: 'It leaves your jobs list and board, with its notes, dates and reminders. Your résumés stay as they are.',
+    removeConfirm: 'Remove',
+    removed: 'Job removed',
     footnote: 'Read from your screenshots. Double-check details on the company’s own page before applying.',
   },
   header: {
