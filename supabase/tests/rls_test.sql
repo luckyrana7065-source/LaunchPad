@@ -196,6 +196,31 @@ do $$ begin
         raise exception 'BROKEN: client consumed quota directly';
   exception when insufficient_privilege then null; end;
 end $$;
+-- Tracker: linking a résumé freezes a copy; editing the résumé later doesn't change it.
+update public.user_jobs set applied_resume_id = (select id from public.resumes where title = 'One'),
+  interview_dates = array['2026-12-30 10:00+05:30'::timestamptz];
+update public.resumes set title = 'One (edited)', content = '{"contact":{},"summary":"new"}' where title = 'One';
+do $$ begin
+  assert (select applied_resume_title = 'One' and applied_resume_template = 'classic' and applied_resume_content = '{"contact":{}}'::jsonb and cardinality(interview_dates) = 1
+          from public.user_jobs), 'BROKEN: applied résumé not frozen';
+  begin update public.user_jobs set applied_resume_content = '{}'; raise exception 'BROKEN: app wrote the frozen copy';
+  exception when insufficient_privilege then null; end;
+  begin update public.user_jobs set applied_resume_id = gen_random_uuid(); raise exception 'BROKEN: linked a résumé that is not mine';
+  exception when foreign_key_violation then null; end;
+  begin update public.user_jobs set interview_dates = array_fill(now(), array[11]); raise exception 'BROKEN: 11 interview dates';
+  exception when check_violation then null; end;
+  begin update public.user_jobs set next_followup_at = '2000-01-01'; raise exception 'BROKEN: follow-up long before the job was added';
+  exception when check_violation then null; end;
+end $$;
+update public.user_jobs set applied_resume_id = null;
+do $$ begin
+  assert (select applied_resume_content is null and applied_resume_title is null from public.user_jobs), 'unlinking should clear the copy';
+end $$;
+update public.user_jobs set applied_resume_id = (select id from public.resumes where title = 'One (edited)');
+delete from public.resumes where title = 'One (edited)';
+do $$ begin
+  assert (select applied_resume_title = 'One (edited)' from public.user_jobs), 'BROKEN: deleting the résumé lost the copy that was sent';
+end $$;
 select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', false);
 do $$ begin
   assert (select count(*) from public.resumes) = 0, 'user can see another user''s résumés';
