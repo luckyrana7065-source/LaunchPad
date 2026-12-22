@@ -23,6 +23,11 @@ describe('parseRoleRow', () => {
   beforeEach(() => jest.spyOn(console, 'warn').mockImplementation(() => {}));
   afterEach(() => jest.restoreAllMocks());
 
+  it('keeps the skill display name when the query embeds it', () => {
+    const role = parseRoleRow({ ...goodRow, role_skills: [{ skill_slug: 'sql', importance: 1, required: true, skills: { name: 'SQL' } }] });
+    expect(role?.skills).toEqual([{ skillSlug: 'sql', importance: 1, required: true, name: 'SQL' }]);
+  });
+
   it('maps snake_case rows and coerces numeric strings', () => {
     expect(parseRoleRow(goodRow)).toEqual({
       id: 'data-analyst',

@@ -31,6 +31,8 @@ const roleSkillRow = z.object({
   skill_slug: z.string().min(1),
   importance: num.pipe(z.number().gt(0).max(1)),
   required: z.boolean(),
+  // Embedded through role_skills.skill_slug → skills.slug (ROLE_SELECT_WITH_NAMES).
+  skills: z.object({ name: z.string().min(1) }).nullable().optional(),
 });
 
 const roleRow = z.object({
@@ -52,6 +54,9 @@ const roleRow = z.object({
 export const ROLE_SELECT =
   'id, title, family, summary, riasec, work_values, min_education, entry_experience, demand_index, salary_min_inr, salary_max_inr, role_skills(skill_slug, importance, required)';
 
+/** The same, with each skill's display name, so career paths need no second request for names. */
+export const ROLE_SELECT_WITH_NAMES = ROLE_SELECT.replace('role_skills(skill_slug, importance, required)', 'role_skills(skill_slug, importance, required, skills(name))');
+
 /** Maps one row to a Role, or null (with a warning) if it doesn't validate. Invalid skills are skipped individually. */
 export function parseRoleRow(raw: unknown): Role | null {
   const parsed = roleRow.safeParse(raw);
@@ -67,7 +72,8 @@ export function parseRoleRow(raw: unknown): Role | null {
       console.warn(`[career] skipping invalid skill on role ${r.id}`);
       return [];
     }
-    return [{ skillSlug: sp.data.skill_slug, importance: sp.data.importance, required: sp.data.required }];
+    const name = sp.data.skills?.name;
+    return [{ skillSlug: sp.data.skill_slug, importance: sp.data.importance, required: sp.data.required, ...(name ? { name } : {}) }];
   });
   return {
     id: r.id,

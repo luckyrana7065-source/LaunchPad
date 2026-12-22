@@ -119,7 +119,8 @@ export const EMPTY_ANSWERS: OnboardingAnswers = {
 };
 
 // ---------- Roles and career fit ----------
-export type RoleSkill = { skillSlug: string; importance: number; required: boolean };
+/** `name` is the catalog display name, when the roles query brought it along. */
+export type RoleSkill = { skillSlug: string; importance: number; required: boolean; name?: string };
 
 export type Role = {
   id: string;

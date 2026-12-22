@@ -1,7 +1,7 @@
 import type { CareerFitInput, Role } from '@/features/onboarding/types';
 import { withRetry } from '@/lib/retry';
 import { assertConfigured, supabase } from '@/lib/supabase';
-import { parseRoleRow, ROLE_SELECT, toCareerFitInput } from './mappers';
+import { parseRoleRow, ROLE_SELECT, ROLE_SELECT_WITH_NAMES, toCareerFitInput } from './mappers';
 
 // ---------------------------------------------------------------------------
 // Roles
@@ -9,6 +9,15 @@ import { parseRoleRow, ROLE_SELECT, toCareerFitInput } from './mappers';
 
 let rolesCache: Role[] | null = null;
 let rolesInFlight: Promise<Role[]> | null = null;
+
+/** Skill display names by slug. Reference data: filled by every query that brings names along. */
+const skillNameCache = new Map<string, string>();
+function rememberNames(pairs: Iterable<[string, string | undefined]>) {
+  for (const [slug, name] of pairs) if (slug && name) skillNameCache.set(slug, name);
+}
+
+/** PostgREST's "no relationship found": the database doesn't have the role_skills → skills link yet. */
+const NO_RELATIONSHIP = 'PGRST200';
 
 /**
  * Active roles with their skills, in one query. Cached in memory for the
@@ -19,9 +28,15 @@ export async function loadRoles(opts: { force?: boolean } = {}): Promise<Role[]>
   if (rolesInFlight && !opts.force) return rolesInFlight;
   assertConfigured();
   const request = withRetry(async () => {
-    const { data, error } = await supabase.from('roles').select(ROLE_SELECT).eq('active', true).order('title');
-    if (error) throw error;
-    return (data ?? []).map(parseRoleRow).filter((r): r is Role => r !== null);
+    type RolesResult = { data: unknown[] | null; error: { code?: string; message: string } | null };
+    const fetchRoles = async (cols: string) => (await supabase.from('roles').select(cols).eq('active', true).order('title')) as unknown as RolesResult;
+    let res = await fetchRoles(ROLE_SELECT_WITH_NAMES);
+    // Before the migration that links role_skills to skills, ask without names (loadSkillNames fills them).
+    if (res.error?.code === NO_RELATIONSHIP) res = await fetchRoles(ROLE_SELECT);
+    if (res.error) throw res.error;
+    const roles = (res.data ?? []).map(parseRoleRow).filter((r): r is Role => r !== null);
+    rememberNames(roles.flatMap((r) => r.skills.map((s): [string, string | undefined] => [s.skillSlug, s.name])));
+    return roles;
   });
   rolesInFlight = request;
   try {
@@ -38,6 +53,7 @@ export async function loadRoles(opts: { force?: boolean } = {}): Promise<Role[]>
 export function clearRolesCache() {
   rolesCache = null;
   rolesInFlight = null;
+  skillNameCache.clear();
 }
 
 // ---------------------------------------------------------------------------
@@ -66,16 +82,18 @@ export async function loadCareerFitInput(): Promise<CareerFitInput> {
       return res.data;
     }),
     withRetry(async () => {
-      const res = await supabase.from('user_skills').select('skills(slug)').eq('user_id', userId);
+      const res = await supabase.from('user_skills').select('skills(slug, name)').eq('user_id', userId);
       if (res.error) throw res.error;
       return res.data ?? [];
     }),
   ]);
-  const slugs = (skillsRes as { skills: { slug?: string } | { slug?: string }[] | null }[]).flatMap((row) => {
+  type SkillRef = { slug?: string; name?: string };
+  const refs = (skillsRes as { skills: SkillRef | SkillRef[] | null }[]).flatMap((row) => {
     const s = row.skills;
-    const list = Array.isArray(s) ? s : s ? [s] : [];
-    return list.map((x) => x.slug).filter((x): x is string => typeof x === 'string');
+    return Array.isArray(s) ? s : s ? [s] : [];
   });
+  rememberNames(refs.map((x): [string, string | undefined] => [x.slug ?? '', x.name]));
+  const slugs = refs.map((x) => x.slug).filter((x): x is string => typeof x === 'string');
   return toCareerFitInput(profileRes, slugs);
 }
 
@@ -86,15 +104,18 @@ export async function loadCareerFitInput(): Promise<CareerFitInput> {
  */
 export async function loadSkillNames(slugs: string[]): Promise<Record<string, string>> {
   const unique = [...new Set(slugs)];
-  if (unique.length === 0) return {};
+  const known = () => Object.fromEntries(unique.flatMap((s) => (skillNameCache.has(s) ? [[s, skillNameCache.get(s)!]] : [])));
+  // Usually every name arrived with the roles or the user's skills: no request at all.
+  const missing = unique.filter((s) => !skillNameCache.has(s));
+  if (missing.length === 0) return known();
   try {
     assertConfigured();
-    const { data, error } = await supabase.from('skills').select('slug, name').in('slug', unique);
-    if (error) return {};
-    return Object.fromEntries((data ?? []).map((r: { slug: string; name: string }) => [r.slug, r.name]));
+    const { data, error } = await supabase.from('skills').select('slug, name').in('slug', missing);
+    if (!error) rememberNames((data ?? []).map((r: { slug: string; name: string }): [string, string] => [r.slug, r.name]));
   } catch {
-    return {};
+    // Best effort: the UI falls back to a humanized slug.
   }
+  return known();
 }
 
 // ---------------------------------------------------------------------------
