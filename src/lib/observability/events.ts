@@ -26,7 +26,13 @@ export const ANALYTICS_EVENTS = {
   }),
   job_status_changed: z.object({
     status: z.enum(['saved', 'applied', 'assessment', 'interview', 'offer', 'rejected', 'withdrawn']),
+    /** Where it was moved: the job screen, or the tracker's list or board. */
+    via: z.enum(['detail', 'list', 'board']).optional(),
   }),
+  /** A follow-up or interview date was set. No dates or job details. */
+  application_date_set: z.object({ kind: z.enum(['followup', 'interview', 'applied']), reminders: z.enum(['on', 'off', 'unsupported']) }),
+  /** The tracker was viewed as a list or a board. */
+  tracker_view_changed: z.object({ view: z.enum(['list', 'board']) }),
 } as const;
 
 export type AnalyticsEvent = keyof typeof ANALYTICS_EVENTS;

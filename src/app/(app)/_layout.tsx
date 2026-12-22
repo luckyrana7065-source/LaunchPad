@@ -1,10 +1,17 @@
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
+import { useReminderTap } from '@/features/jobs/use-reminder-tap';
 import { useTheme } from '@/theme/use-theme';
 
 export default function AppLayout() {
   const { colors } = useTheme();
   const { t } = useTranslation('settings');
+  const tappedJob = useReminderTap();
+  // A tapped reminder opens its job, whether the app was open or started by the tap.
+  useEffect(() => {
+    if (tappedJob) router.push({ pathname: '/(app)/jobs/[id]', params: { id: tappedJob } });
+  }, [tappedJob]);
   return (
     <Stack screenOptions={{ headerShadowVisible: false, headerStyle: { backgroundColor: colors.background }, headerTintColor: colors.text }}>
       <Stack.Screen name="index" options={{ headerShown: false }} />

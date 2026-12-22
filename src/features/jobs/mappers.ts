@@ -18,6 +18,19 @@ const strings = (v: unknown): string[] => (Array.isArray(v) ? v.filter((s): s is
 const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T => (allowed.includes(v as T) ? (v as T) : fallback);
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 
+/** Valid ISO times only, de-duplicated, oldest first. */
+export function toIsoDates(v: unknown): string[] {
+  const times = strings(v)
+    .map((s) => Date.parse(s))
+    .filter((n) => Number.isFinite(n));
+  return [...new Set(times)].sort((a, b) => a - b).map((n) => new Date(n).toISOString());
+}
+
+function appliedResume(row: Row) {
+  const title = str(row.applied_resume_title);
+  return title ? { id: str(row.applied_resume_id), title } : null;
+}
+
 /** A Supabase to-one join can come back as an object or a one-element array. */
 export function joined(v: unknown): Row | null {
   const one = Array.isArray(v) ? v[0] : v;
@@ -47,6 +60,10 @@ export function mapUserJobRow(row: unknown): JobListItem | null {
     fitScore: toFitScore(row.fit_score),
     trackerStatus: toTrackerStatus(row.tracker_status),
     addedAt: str(row.created_at) ?? str(job.created_at) ?? '',
+    appliedAt: str(row.applied_at),
+    nextFollowupAt: str(row.next_followup_at),
+    interviewDates: toIsoDates(row.interview_dates),
+    hasAppliedResume: !!str(row.applied_resume_id) || !!str(row.applied_resume_title),
   };
 }
 
@@ -124,5 +141,9 @@ export function mapUserJobDetail(row: unknown): UserJobDetail | null {
     fit: parseFit(row.fit_breakdown),
     trackerStatus: toTrackerStatus(row.tracker_status),
     appliedAt: str(row.applied_at),
+    nextFollowupAt: str(row.next_followup_at),
+    interviewDates: toIsoDates(row.interview_dates),
+    notes: typeof row.notes === 'string' ? row.notes : '',
+    appliedResume: appliedResume(row),
   };
 }

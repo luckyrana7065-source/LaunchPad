@@ -6,6 +6,7 @@ import { Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { clearUserDrafts, pruneDrafts } from '@/lib/drafts';
 import { assertConfigured, supabase } from '@/lib/supabase';
+import { clearAllReminders } from '@/features/jobs/reminders';
 import { draftKey as quizDraftKey } from '@/features/onboarding/quiz/draft';
 import { invokeFunction } from '@/lib/functions';
 import { withRetry } from '@/lib/retry';
@@ -140,6 +141,8 @@ export async function signInWithApple(): Promise<boolean> {
 export async function signOut() {
   await supabase.auth.signOut();
   await pruneDrafts().catch(() => 0);
+  // Reminders name the person's jobs: they must not fire for whoever signs in next.
+  await clearAllReminders();
 }
 
 export async function deleteAccount() {
@@ -153,5 +156,6 @@ export async function deleteAccount() {
     await clearUserDrafts(userId);
     await AsyncStorage.removeItem(quizDraftKey(userId)).catch(() => {});
   }
+  await clearAllReminders();
   await supabase.auth.signOut({ scope: 'local' });
 }

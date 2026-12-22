@@ -20,7 +20,31 @@ export type JobListItem = {
   trackerStatus: TrackerStatus;
   /** When the user added this job (ISO). */
   addedAt: string;
+  appliedAt: string | null;
+  /** The follow-up reminder (ISO), if set. */
+  nextFollowupAt: string | null;
+  /** Interview times (ISO), oldest first. */
+  interviewDates: string[];
+  /** A résumé is linked as the one sent. */
+  hasAppliedResume: boolean;
 };
+
+/** The résumé sent with an application, frozen when it was linked. `id` is null-safe: the résumé may since be deleted. */
+export type AppliedResume = { id: string | null; title: string };
+
+/** Fields the person edits on an application. */
+export type ApplicationPatch = {
+  appliedAt?: string | null;
+  nextFollowupAt?: string | null;
+  interviewDates?: string[];
+  notes?: string;
+  appliedResumeId?: string | null;
+};
+
+/** Most interview dates kept per job (database check). */
+export const MAX_INTERVIEWS = 10;
+/** Longest note (database check). */
+export const NOTES_MAX = 5000;
 
 /** Everything the job detail screen shows. */
 export type UserJobDetail = {
@@ -28,6 +52,10 @@ export type UserJobDetail = {
   fit: JobFitResult | null;
   trackerStatus: TrackerStatus;
   appliedAt: string | null;
+  nextFollowupAt: string | null;
+  interviewDates: string[];
+  notes: string;
+  appliedResume: AppliedResume | null;
 };
 
 /** job-rescore response, from the shared contracts. */

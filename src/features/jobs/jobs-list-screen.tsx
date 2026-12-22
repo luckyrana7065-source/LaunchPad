@@ -1,10 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useFocusEffect } from 'expo-router';
-import { useCallback, useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { FlashList } from '@shopify/flash-list';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FlatList, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, ZoomIn } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { announce } from '@/components/ui/announce';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { ErrorState } from '@/components/ui/error-state';
@@ -12,12 +15,18 @@ import { haptic } from '@/components/ui/haptics';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { toFriendlyError } from '@/lib/errors';
+import { track } from '@/lib/observability';
 import { iconSize, maxContentWidth, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { listMyJobs } from './api';
+import { listMyJobs, setTrackerStatus } from './api';
+import { Board } from './components/board';
 import { JobRow } from './components/job-row';
+import { MoveSheet } from './components/move-sheet';
+import { TrackerHeader, type TrackerView } from './components/tracker-header';
 import { friendlyJobError, JobError } from './errors';
-import type { JobListItem } from './types';
+import { syncAllReminders, syncJobReminders } from './reminders';
+import { filterJobs, groupByStage, stageCounts, type StageFilter } from './tracker';
+import { trackerLabel, type JobListItem, type TrackerStatus } from './types';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
@@ -84,7 +93,9 @@ function JobsSkeleton() {
   );
 }
 
-/** "Your jobs": every matched job, newest first, with pull to refresh and a scan button. */
+const VIEW_KEY = 'tracker:view';
+
+/** "Your jobs", the application tracker: a list or a board by stage, with search and stage filters. */
 export function JobsListScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation('jobs');
@@ -92,6 +103,16 @@ export function JobsListScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [stage, setStage] = useState<StageFilter>('all');
+  const [view, setView] = useState<TrackerView>('list');
+  const [moving, setMoving] = useState<JobListItem | null>(null);
+
+  useEffect(() => {
+    AsyncStorage.getItem(VIEW_KEY)
+      .then((v) => (v === 'board' || v === 'list') && setView(v))
+      .catch(() => {});
+  }, []);
 
   // On failure the last list stays on screen (with a banner); on a first load it stays null (error state).
   const load = useCallback(async () => {
@@ -99,6 +120,8 @@ export function JobsListScreen() {
       const rows = await listMyJobs();
       setItems(rows);
       setError(null);
+      // Puts back reminders on a new phone, and drops those of jobs closed elsewhere. Never prompts.
+      syncAllReminders(rows);
     } catch (err) {
       setError(err instanceof JobError ? friendlyJobError(err.code).message : toFriendlyError(err).message);
     }
@@ -123,6 +146,40 @@ export function JobsListScreen() {
     setRetrying(false);
   }
 
+  function changeView(v: TrackerView) {
+    if (v === view) return;
+    setView(v);
+    AsyncStorage.setItem(VIEW_KEY, v).catch(() => {});
+    track('tracker_view_changed', { view: v });
+  }
+
+  async function move(item: JobListItem, status: TrackerStatus) {
+    setMoving(null);
+    if (status === item.trackerStatus) return;
+    const patch = (fields: Partial<JobListItem>) => setItems((prev) => prev && prev.map((i) => (i.jobId === item.jobId ? { ...i, ...fields } : i)));
+    patch({ trackerStatus: status });
+    haptic.select();
+    announce(t('board.moved', { stage: trackerLabel(status) }));
+    try {
+      const r = await setTrackerStatus(item.jobId, status, { appliedAt: item.appliedAt, hasAppliedResume: item.hasAppliedResume });
+      patch({ appliedAt: r.appliedAt, hasAppliedResume: item.hasAppliedResume || !!r.appliedResume });
+      if (status === 'offer') haptic.success();
+      track('job_status_changed', { status, via: view });
+      // Closing an application cancels its reminders; reopening it brings them back.
+      syncJobReminders({ ...item, trackerStatus: status }, { ask: false });
+    } catch (err) {
+      patch({ trackerStatus: item.trackerStatus });
+      haptic.error();
+      setError(err instanceof JobError ? friendlyJobError(err.code).message : toFriendlyError(err).message);
+    }
+  }
+
+  const open = (item: JobListItem) => router.push({ pathname: '/(app)/jobs/[id]', params: { id: item.jobId } });
+  const counts = useMemo(() => stageCounts(items ?? []), [items]);
+  const shown = useMemo(() => filterJobs(items ?? [], { query, stage: view === 'board' ? 'all' : stage }), [items, query, stage, view]);
+  const groups = useMemo(() => groupByStage(shown), [shown]);
+  const filtering = query.trim() !== '' || (view === 'list' && stage !== 'all');
+
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={['bottom']}>
       <Stack.Screen options={{ title: t('list.title') }} />
@@ -134,19 +191,48 @@ export function JobsListScreen() {
         <View style={styles.content}>
           <JobsSkeleton />
         </View>
+      ) : items.length === 0 ? (
+        <View style={styles.content}>
+          {error ? <ErrorBanner message={error} onRetry={retry} /> : null}
+          <JobsEmpty />
+        </View>
       ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(i) => i.jobId}
-          renderItem={({ item, index }) => <JobRow item={item} index={index} onPress={() => router.push({ pathname: '/(app)/jobs/[id]', params: { id: item.jobId } })} />}
-          contentContainerStyle={[styles.content, styles.list]}
-          ItemSeparatorComponent={Separator}
-          ListHeaderComponent={error ? <ErrorBanner message={error} onRetry={retry} /> : items.length > 0 ? <ListHeader count={items.length} /> : undefined}
-          ListEmptyComponent={JobsEmpty}
-          refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]} />}
-        />
+        <>
+          <View style={[styles.content, styles.headerBox]}>
+            <TrackerHeader query={query} onQuery={setQuery} view={view} onView={changeView} stage={stage} onStage={setStage} counts={counts} />
+            {error ? <ErrorBanner message={error} onRetry={retry} /> : null}
+          </View>
+          {filtering && shown.length === 0 ? (
+            <View style={styles.content}>
+              <EmptyState
+                art={<Ionicons name="search" size={iconSize.xl} color={colors.primary} />}
+                title={t('list.noMatchTitle')}
+                body={t('list.noMatchBody')}
+                actionLabel={t('list.clearFilters')}
+                onAction={() => {
+                  setQuery('');
+                  setStage('all');
+                }}
+              />
+            </View>
+          ) : view === 'board' ? (
+            <Board groups={groups} onOpen={open} onMove={setMoving} />
+          ) : (
+            <FlashList
+              data={shown}
+              keyExtractor={(i) => i.jobId}
+              renderItem={({ item, index }) => <JobRow item={item} index={index} onPress={() => open(item)} onMove={() => setMoving(item)} />}
+              contentContainerStyle={styles.list}
+              ItemSeparatorComponent={Separator}
+              ListHeaderComponent={<ListHeader count={shown.length} />}
+              keyboardShouldPersistTaps="handled"
+              refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]} />}
+            />
+          )}
+        </>
       )}
       {items && items.length > 0 ? <ScanFab /> : null}
+      <MoveSheet job={moving} onMove={(s) => moving && move(moving, s)} onClose={() => setMoving(null)} />
     </SafeAreaView>
   );
 }
@@ -167,8 +253,9 @@ function ListHeader({ count }: { count: number }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', padding: spacing.xl },
-  // Room for the floating scan button.
-  list: { flexGrow: 1, paddingBottom: spacing.xxxl * 2 + spacing.xl },
+  headerBox: { paddingBottom: spacing.md, gap: spacing.md },
+  // Room for the floating scan button. FlashList takes padding, not width limits, so centre it with padding on wide screens.
+  list: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxxl * 2 + spacing.xl },
   sep: { height: spacing.md },
   header: { marginBottom: spacing.md },
   fab: {

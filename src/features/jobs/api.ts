@@ -8,7 +8,10 @@ import { invokeFunction } from '@/lib/functions';
 import { JobError, readFunctionError } from './errors';
 import type { PreparedImage } from './image-prep';
 import { mapUserJobDetail, mapUserJobRows, parseFit } from './mappers';
-import type { JobListItem, JobRescoreResponse, TrackerStatus, UserJobDetail } from './types';
+import { MAX_INTERVIEWS, NOTES_MAX, type AppliedResume, type ApplicationPatch, type JobListItem, type JobRescoreResponse, type TrackerStatus, type UserJobDetail } from './types';
+
+/** Everything on the application except the frozen résumé content (loaded only to view it). */
+const DETAIL_COLUMNS = 'fit_breakdown, tracker_status, applied_at, next_followup_at, interview_dates, notes, applied_resume_id, applied_resume_title';
 
 const JOB_COLUMNS =
   'id, title, company_name, location, work_mode, employment_type, required_skills, preferred_skills, experience_min, experience_max, education, salary_min, salary_max, salary_currency, salary_period, description_text, apply_url, deadline, created_at';
@@ -59,7 +62,16 @@ export async function scanJob(images: PreparedImage[], opts: { resumeId?: string
     const previous = detailCache.get(data.job.id);
     const meta = parseMeta(data.meta);
     if (meta) scanMeta.set(data.job.id, meta);
-    primeJobDetail({ job: data.job, fit: parseFit(data.fit), trackerStatus: previous?.trackerStatus ?? 'saved', appliedAt: previous?.appliedAt ?? null });
+    primeJobDetail({
+      job: data.job,
+      fit: parseFit(data.fit),
+      trackerStatus: previous?.trackerStatus ?? 'saved',
+      appliedAt: previous?.appliedAt ?? null,
+      nextFollowupAt: previous?.nextFollowupAt ?? null,
+      interviewDates: previous?.interviewDates ?? [],
+      notes: previous?.notes ?? '',
+      appliedResume: previous?.appliedResume ?? null,
+    });
     return data;
   } catch (err) {
     throw new JobError(await readFunctionError(err));
@@ -93,7 +105,7 @@ export async function listMyJobs(): Promise<JobListItem[]> {
   return withRetry(async () => {
     const { data, error } = await supabase
       .from('user_jobs')
-      .select('job_id, fit_score, tracker_status, created_at, jobs(id, title, company_name, location, created_at)')
+      .select('job_id, fit_score, tracker_status, created_at, applied_at, next_followup_at, interview_dates, applied_resume_id, jobs(id, title, company_name, location, created_at)')
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
       .limit(200);
@@ -109,7 +121,7 @@ export async function getMyJob(jobId: string): Promise<UserJobDetail | null> {
   const detail = await withRetry(async () => {
     const { data, error } = await supabase
       .from('user_jobs')
-      .select(`fit_breakdown, tracker_status, applied_at, jobs(${JOB_COLUMNS})`)
+      .select(`${DETAIL_COLUMNS}, jobs(${JOB_COLUMNS})`)
       .eq('user_id', userId)
       .eq('job_id', jobId)
       .maybeSingle();
@@ -120,22 +132,112 @@ export async function getMyJob(jobId: string): Promise<UserJobDetail | null> {
   return detail;
 }
 
-/** Moves the job along the tracker. Stamps applied_at the first time it's marked applied. */
-export async function setTrackerStatus(jobId: string, status: TrackerStatus, appliedAt: string | null): Promise<{ appliedAt: string | null }> {
+/** Stages at or after applying: moving here stamps the applied date and links the résumé sent. */
+const APPLIED_OR_LATER: TrackerStatus[] = ['applied', 'assessment', 'interview', 'offer'];
+
+/**
+ * The résumé most likely sent for this job: its tailored copy, else the primary résumé,
+ * else the most recently edited one. null if the person has none.
+ */
+async function likelyResumeSent(userId: string, jobId: string): Promise<string | null> {
+  const copy = await supabase.from('resumes').select('id').eq('user_id', userId).eq('target_job_id', jobId).order('updated_at', { ascending: false }).limit(1);
+  if (copy.error) throw copy.error;
+  if (copy.data?.[0]) return copy.data[0].id as string;
+  const main = await supabase.from('resumes').select('id').eq('user_id', userId).order('is_primary', { ascending: false }).order('updated_at', { ascending: false }).limit(1);
+  if (main.error) throw main.error;
+  return (main.data?.[0]?.id as string | undefined) ?? null;
+}
+
+/**
+ * Moves the job along the tracker. The first move to Applied or later stamps the applied date
+ * and, if no résumé is linked yet, freezes a copy of the one most likely sent (the person can change it).
+ */
+export async function setTrackerStatus(
+  jobId: string,
+  status: TrackerStatus,
+  current: { appliedAt: string | null; hasAppliedResume: boolean },
+): Promise<{ appliedAt: string | null; appliedResume: AppliedResume | null | undefined }> {
   assertConfigured();
   const userId = await currentUserId();
-  const stamp = status === 'applied' && !appliedAt ? new Date().toISOString() : appliedAt;
-  await withRetry(async () => {
-    const { error } = await supabase
+  const applying = APPLIED_OR_LATER.includes(status);
+  const stamp = applying && !current.appliedAt ? new Date().toISOString() : current.appliedAt;
+  const linked = await withRetry(async () => {
+    const patch: Record<string, unknown> = { tracker_status: status, applied_at: stamp };
+    if (applying && !current.hasAppliedResume) {
+      const resumeId = await likelyResumeSent(userId, jobId);
+      if (resumeId) patch.applied_resume_id = resumeId;
+    }
+    const { data, error } = await supabase
       .from('user_jobs')
-      .update({ tracker_status: status, applied_at: stamp })
+      .update(patch)
       .eq('user_id', userId)
-      .eq('job_id', jobId);
+      .eq('job_id', jobId)
+      .select('applied_resume_id, applied_resume_title');
     if (error) throw error;
+    const row = data?.[0] as { applied_resume_id?: string | null; applied_resume_title?: string | null } | undefined;
+    return row?.applied_resume_title ? { id: row.applied_resume_id ?? null, title: row.applied_resume_title } : null;
   });
   const cached = detailCache.get(jobId);
-  if (cached) primeJobDetail({ ...cached, trackerStatus: status, appliedAt: stamp });
-  return { appliedAt: stamp };
+  if (cached) primeJobDetail({ ...cached, trackerStatus: status, appliedAt: stamp, appliedResume: linked });
+  return { appliedAt: stamp, appliedResume: linked };
+}
+
+/** Checks a patch against the database rules, so a bad value fails here with a clear message rather than as a 400. */
+export function toApplicationRow(patch: ApplicationPatch): Record<string, unknown> {
+  const row: Record<string, unknown> = {};
+  const iso = (s: string) => {
+    const n = Date.parse(s);
+    if (!Number.isFinite(n)) throw new JobError('bad_request');
+    return new Date(n).toISOString();
+  };
+  if (patch.appliedAt !== undefined) row.applied_at = patch.appliedAt && iso(patch.appliedAt);
+  if (patch.nextFollowupAt !== undefined) row.next_followup_at = patch.nextFollowupAt && iso(patch.nextFollowupAt);
+  if (patch.interviewDates !== undefined) {
+    const dates = [...new Set(patch.interviewDates.map(iso))].sort();
+    if (dates.length > MAX_INTERVIEWS) throw new JobError('bad_request');
+    row.interview_dates = dates;
+  }
+  if (patch.notes !== undefined) row.notes = patch.notes.trim() ? patch.notes.slice(0, NOTES_MAX) : null;
+  if (patch.appliedResumeId !== undefined) row.applied_resume_id = patch.appliedResumeId;
+  return row;
+}
+
+/** Saves edits to an application (dates, interviews, notes, the résumé sent) and returns the fresh detail. */
+export async function updateApplication(jobId: string, patch: ApplicationPatch): Promise<UserJobDetail> {
+  assertConfigured();
+  const userId = await currentUserId();
+  const row = toApplicationRow(patch);
+  const detail = await withRetry(async () => {
+    const { data, error } = await supabase
+      .from('user_jobs')
+      .update(row)
+      .eq('user_id', userId)
+      .eq('job_id', jobId)
+      .select(`${DETAIL_COLUMNS}, jobs(${JOB_COLUMNS})`)
+      .maybeSingle();
+    if (error) throw error;
+    return mapUserJobDetail(data);
+  });
+  if (!detail) throw new JobError('bad_request');
+  primeJobDetail(detail);
+  return detail;
+}
+
+/** The résumé exactly as linked to this application ("as sent"). null if none is linked. */
+export async function getAppliedResume(jobId: string): Promise<{ title: string; template: string | null; content: unknown } | null> {
+  assertConfigured();
+  const userId = await currentUserId();
+  return withRetry(async () => {
+    const { data, error } = await supabase
+      .from('user_jobs')
+      .select('applied_resume_title, applied_resume_template, applied_resume_content')
+      .eq('user_id', userId)
+      .eq('job_id', jobId)
+      .maybeSingle();
+    if (error) throw error;
+    const row = data as { applied_resume_title?: string | null; applied_resume_template?: string | null; applied_resume_content?: unknown } | null;
+    return row?.applied_resume_title ? { title: row.applied_resume_title, template: row.applied_resume_template ?? null, content: row.applied_resume_content } : null;
+  });
 }
 
 /**

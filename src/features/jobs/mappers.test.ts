@@ -22,6 +22,10 @@ describe('job list mapping', () => {
       fitScore: 72,
       trackerStatus: 'applied',
       addedAt: '2026-12-10T10:00:00Z',
+      appliedAt: null,
+      nextFollowupAt: null,
+      interviewDates: [],
+      hasAppliedResume: false,
     });
   });
   it('accepts the join as an array and survives partial data', () => {
@@ -106,4 +110,27 @@ it('rotates scan messages, then reassures on slow reads', () => {
   expect(scanMessageAt(3500)).toBe('Finding the job title and company…');
   expect(scanMessageAt(29_000)).toBe('Working out your fit…');
   expect(scanMessageAt(31_000)).toMatch(/few more seconds/);
+});
+
+describe('application fields', () => {
+  it('maps interview dates (valid, unique, oldest first), notes and the résumé sent', () => {
+    const d = mapUserJobDetail({
+      jobs: { id: 'j1', title: 'Analyst' },
+      tracker_status: 'interview',
+      interview_dates: ['2026-12-30T05:00:00+00:00', 'bad', '2026-12-24T05:00:00Z', '2026-12-30T05:00:00Z'],
+      next_followup_at: '2026-12-28T04:30:00Z',
+      notes: 'Called HR',
+      applied_resume_id: 'r1',
+      applied_resume_title: 'Main',
+    });
+    expect(d?.interviewDates).toEqual(['2026-12-24T05:00:00.000Z', '2026-12-30T05:00:00.000Z']);
+    expect(d?.appliedResume).toEqual({ id: 'r1', title: 'Main' });
+    expect([d?.notes, d?.nextFollowupAt]).toEqual(['Called HR', '2026-12-28T04:30:00Z']);
+    const bare = mapUserJobDetail({ jobs: { id: 'j1', title: 'Analyst' } });
+    expect([bare?.interviewDates, bare?.notes, bare?.appliedResume]).toEqual([[], '', null]);
+  });
+
+  it('keeps the frozen résumé even after the original is deleted', () => {
+    expect(mapUserJobDetail({ jobs: { id: 'j1' }, applied_resume_id: null, applied_resume_title: 'Old' })?.appliedResume).toEqual({ id: null, title: 'Old' });
+  });
 });

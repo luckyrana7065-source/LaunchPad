@@ -68,11 +68,11 @@ Goal: résumé → match → tailor → apply → track feels effortless and tru
 - Speed: fold career paths' 4 sequential requests into 1–2, and cache roles and skills. ✅ One parallel round trip; skill names come with the roles and are cached.
 - Move the job-rescore types into the shared contracts. Add an index on `user_jobs(user_id, created_at desc)`, and a foreign key from `role_skills` to `skills`. ✅
 
-### 2.4 Application tracker (new)
-- Board and list views by stage: Saved → Applied → Assessment → Interviewing → Offer / Not selected / Withdrawn. Moving a card gives a haptic tick.
-- Per application: notes, applied date, follow-up date, interview dates, the linked résumé version (frozen at apply time) and the job's fit.
-- Push reminders for follow-ups and interviews (needs a dev build; see DECISIONS #1).
-- Lists use FlashList, with search and filters by stage.
+### 2.4 Application tracker ✅ Done (2026-12-22; owner applies the migration, then tests on a phone)
+- Board and list views by stage: Saved → Applied → Assessment → Interviewing → Offer / Not selected / Withdrawn. Moving a card gives a haptic tick. ✅ Cards move with the arrows button or a long press (a stage menu), which also works with a screen reader; drag-and-drop between columns can come later.
+- Per application: notes, applied date, follow-up date, interview dates, the linked résumé version (frozen at apply time) and the job's fit. ✅ Marking Applied links the job's tailored copy (else the main résumé) and the database freezes a copy; "View as sent" shows it.
+- Push reminders for follow-ups and interviews. ✅ Local notifications scheduled on the phone (evening before and an hour before an interview; at the follow-up time). They work in Expo Go and dev builds, need no push server, and are skipped on web.
+- Lists use FlashList, with search and filters by stage. ✅ Screenshots: `docs/screenshots/tracker-*.png`, `application-light.png`, `interview-date-dark.png`.
 
 **Done when:** each feature runs on a real Android phone (₹10k class), has screenshots in light and dark mode, all states are covered, and tests and CI are green.
 

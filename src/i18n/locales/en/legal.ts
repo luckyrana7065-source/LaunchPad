@@ -50,7 +50,7 @@ const legal = {
           'Account: your name, mobile number, email (if you add one) and how you sign in.',
           'Career profile: your quiz answers, interests, skills, education, experience and the role you’re aiming for.',
           'Résumés: everything you write or upload into the résumé builder.',
-          'Jobs: the job posts you scan and your application status. Screenshots are read and then deleted; we keep only the job details taken from them.',
+          'Jobs: the job posts you scan and how your applications are going: stage, dates, interview times, your notes, and a copy of the résumé you sent. Screenshots are read and then deleted; we keep only the job details taken from them. Interview and follow-up reminders are set on your phone and are not sent to us.',
           'AI use: how many times you used each AI feature, and whether it worked. Not what you wrote.',
           'AI feedback, if you give it: your thumbs up or down, the reason you picked, and whether you used a suggestion. Not what you wrote, unless you choose to share an example.',
           'Crash reports, if switched on: what went wrong in the app and the phone model. Never your name, contact details or résumé.',

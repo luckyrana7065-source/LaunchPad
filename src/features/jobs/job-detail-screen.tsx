@@ -33,6 +33,8 @@ import { fitColor } from './components/tones';
 import { TrackerPicker } from './components/tracker-picker';
 import { friendlyJobError, JobError, readFunctionError } from './errors';
 import { fitVerdict } from './format';
+import { ApplicationCard, toReminderJob } from './components/application-card';
+import { syncJobReminders } from './reminders';
 import { gapSkills, learnUrl } from './skill-gap';
 import type { TrackerStatus, UserJobDetail } from './types';
 import { scoreBand, track } from '@/lib/observability';
@@ -143,10 +145,12 @@ export function JobDetailScreen() {
     setSavingStatus(true);
     setError(null);
     try {
-      const { appliedAt } = await setTrackerStatus(id, status, detail.appliedAt);
-      setDetail((d) => (d ? { ...d, appliedAt } : d));
+      const { appliedAt, appliedResume } = await setTrackerStatus(id, status, { appliedAt: detail.appliedAt, hasAppliedResume: !!detail.appliedResume });
+      setDetail((d) => (d ? { ...d, appliedAt, appliedResume: appliedResume ?? d.appliedResume } : d));
       if (status === 'offer') haptic.success();
-      track('job_status_changed', { status });
+      track('job_status_changed', { status, via: 'detail' });
+      // Closing an application cancels its reminders; reopening brings them back.
+      syncJobReminders(toReminderJob({ ...detail, trackerStatus: status }), { ask: false });
     } catch (err) {
       setDetail(previous);
       haptic.error();
@@ -310,6 +314,10 @@ export function JobDetailScreen() {
 
         <SectionCard index={2} title={t('detail.statusTitle')}>
           <TrackerPicker value={detail.trackerStatus} onChange={changeStatus} disabled={savingStatus} />
+        </SectionCard>
+
+        <SectionCard index={2} title={t('application.title')}>
+          <ApplicationCard key={detail.job.id} detail={detail} onChange={setDetail} onError={setError} />
         </SectionCard>
 
         {fit ? (

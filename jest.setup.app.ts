@@ -16,3 +16,27 @@ jest.mock('posthog-react-native', () => ({
     capture: jest.fn(),
   })),
 }));
+
+// Local notifications are native: an in-memory stand-in records what would be scheduled.
+jest.mock('expo-notifications', () => {
+  const scheduled = new Map<string, unknown>();
+  return {
+    __scheduled: scheduled,
+    AndroidImportance: { HIGH: 4 },
+    SchedulableTriggerInputTypes: { DATE: 'date' },
+    setNotificationHandler: jest.fn(),
+    setNotificationChannelAsync: jest.fn(() => Promise.resolve(null)),
+    getPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true, canAskAgain: true })),
+    requestPermissionsAsync: jest.fn(() => Promise.resolve({ granted: true, canAskAgain: true })),
+    getAllScheduledNotificationsAsync: jest.fn(() => Promise.resolve([...scheduled.keys()].map((identifier) => ({ identifier })))),
+    scheduleNotificationAsync: jest.fn((req: { identifier: string }) => {
+      scheduled.set(req.identifier, req);
+      return Promise.resolve(req.identifier);
+    }),
+    cancelScheduledNotificationAsync: jest.fn((id: string) => {
+      scheduled.delete(id);
+      return Promise.resolve();
+    }),
+    useLastNotificationResponse: jest.fn(() => null),
+  };
+});

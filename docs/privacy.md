@@ -20,6 +20,10 @@ What the app does today, and what the owner still has to do before launch.
   storage, keyed by user id, so they survive closing the app, going offline and signing out. They are
   deleted once saved, after 30 days, when the résumé is deleted, and on Delete my account. The notice
   says so under "How long we keep it". Details: `docs/offline-drafts.md`.
+- **Application tracker.** Notes, interview times and a frozen copy of the résumé sent are stored on
+  `user_jobs` (owner-only by RLS) and included in Download my data. Reminders are local notifications
+  scheduled on the phone (nothing goes to a push service); they are cleared on sign-out and on
+  Delete my account so they never fire for the next person on a shared phone.
 - **Withdrawing consent** to the notice means deleting the account; the optional choices can be
   switched off at any time.
 
