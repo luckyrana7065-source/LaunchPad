@@ -11,13 +11,14 @@ résumé shape is `ResumeContentSchema` in `_shared/contracts/resume.ts`.
 
 ### `resume-ai`
 
-One endpoint, three actions. Every call is `POST` with a bearer token.
+One endpoint, four actions. Every call is `POST` with a bearer token.
 
 | Action | What it does | Request | Response |
 |---|---|---|---|
 | `structure` | Turns rough notes (typed text, Hinglish welcome) or an uploaded PDF résumé into a full `ResumeContent`, plus friendly warnings about missing details. | `{ action: "structure", source: { kind: "rough", text } \| { kind: "pdf", base64 }, targetRoleTitle? }` | `{ resume, warnings }` |
 | `rewrite_bullets` | Rewrites 1-8 bullets in XYZ/STAR style. Where a number would help but none was given, it inserts a placeholder such as `[X]%` for the user to fill in. | `{ action: "rewrite_bullets", bullets, context: { title, company?, targetRoleTitle?, jobKeywords? } }` | `{ bullets: [{ original, improved, why }] }`, same order and count |
 | `write_summary` | Writes a 2-3 sentence (30-80 word) summary from a résumé, tailored to a target role. | `{ action: "write_summary", resume, targetRoleTitle?, jobKeywords?, stream? }` | `{ summary }`, or Server-Sent Events with `stream: true` (below) |
+| `tailor` | Proposes job-tailored text: a new summary and up to 6 rewritten bullets, each with a reason. The server then drops any change that names a skill the résumé doesn't show (catalog skills and the job's own skills), adds a new `[placeholder]`, repeats a bullet or points at one that doesn't exist; `removed` counts them. A résumé with no summary or bullets gets 422 before any quota is spent. | `{ action: "tailor", resume, job: { title, company?, requiredSkills, preferredSkills, keywords } }` | `{ changes: [{ kind: "summary" \| "bullet", ref?, original, improved, why }], removed }` |
 
 How a request is handled:
 
@@ -110,6 +111,7 @@ Per user per day, reset at midnight India time (`Asia/Kolkata`). Set in `public.
 | `resume_structure` | `structure` | 3 | 30 |
 | `resume_rewrite` | `rewrite_bullets` (one call, up to 8 bullets) | 10 | 200 |
 | `resume_summary` | `write_summary` | 5 | 50 |
+| `resume_tailor` | `tailor` (one call per job) | 3 | 50 |
 | `job_screenshot` | `job-from-screenshot` | 3 | 50 |
 
 Pro limits exist only to stop abuse and runaway scripts.

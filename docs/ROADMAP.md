@@ -62,11 +62,11 @@ Goal: résumé → match → tailor → apply → track feels effortless and tru
 - Offline drafts: unsent rough notes and edits survive closing the app or a sign-out.
 - AI text streams in for the summary.
 
-### 2.3 Job match, Job Fit and Tailor
-- **Real one-tap tailoring.** Make a copy of the résumé for this job, then have AI rewrite the summary and the relevant bullets around the job's keywords. Show a before/after diff and accept per item. Never add skills the user doesn't have. The fit and ATS deltas show live ("75% → 84%").
-- A skill-gap card on Job Fit linking to learning (feeds Phase 4).
-- Speed: fold career paths' 4 sequential requests into 1–2, and cache roles and skills.
-- Move the job-rescore types into the shared contracts. Add an index on `user_jobs(user_id, created_at desc)`, and a foreign key from `role_skills` to `skills`.
+### 2.3 Job match, Job Fit and Tailor ✅ Done (2026-12-22; owner applies the migration and redeploys Edge Functions)
+- **Real one-tap tailoring.** ✅ Built: one AI call proposes a tailored summary and up to 6 bullets; the server drops any change that names a skill the résumé doesn't show. Saved as a per-job copy. Make a copy of the résumé for this job, then have AI rewrite the summary and the relevant bullets around the job's keywords. Show a before/after diff and accept per item. Never add skills the user doesn't have. The fit and ATS deltas show live ("75% → 84%").
+- A skill-gap card on Job Fit linking to learning (feeds Phase 4). ✅ Built: "I have this" adds the skill and re-checks fit; "Learn" opens free lessons.
+- Speed: fold career paths' 4 sequential requests into 1–2, and cache roles and skills. ✅ One parallel round trip; skill names come with the roles and are cached.
+- Move the job-rescore types into the shared contracts. Add an index on `user_jobs(user_id, created_at desc)`, and a foreign key from `role_skills` to `skills`. ✅
 
 ### 2.4 Application tracker (new)
 - Board and list views by stage: Saved → Applied → Assessment → Interviewing → Offer / Not selected / Withdrawn. Moving a card gives a haptic tick.
@@ -131,7 +131,7 @@ Employers post jobs in LaunchPad. When a candidate applies, the employer sees th
 1. ~~Hindi review~~ Resolved: English only for now.
 2. ~~The model for every AI call~~ Resolved: the smaller model wherever evals show equal quality.
 3. ~~Testing on real devices~~ Resolved: free EAS dev builds.
-4. **Tailor overwrites the main résumé today.** I recommend making a per-job copy instead (planned in 2.3). Most users keep one general résumé and several tailored ones.
+4. ~~Tailor overwrites the main résumé~~ Resolved: tailoring saves a per-job copy (built in 2.3). The main résumé is never changed, and Re-check fit scores the job against its copy.
 5. **Free-plan limits.** The current 3 job scans per day may be too generous for cost, or too tight to show value. Let's set them with data once analytics is live.
 6. **Phase 6: how interview results are shared.** The candidate picks their best practice attempt, or takes a separate interview round for that job. I recommend the separate round: it is fairer to compare and keeps practice private.
 7. **Phase 6: how long employers keep shared data.** I suggest 6 months after the job closes. A lawyer should confirm.

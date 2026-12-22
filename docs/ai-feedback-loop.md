@@ -57,6 +57,7 @@ always sent, because the person chose to send them.
 |---|---|---|---|
 | Bullet suggestions (Improve) | `resume_rewrite` | Use this → `accepted` (per bullet); Keep mine or Close → `rejected` | the bullets before and after |
 | Suggested summary | `resume_summary` | Use this → `accepted`; Keep mine → `rejected` | the résumé without contact details, and the summary |
+| Tailor for this job | `resume_tailor` | Saved with the change → `accepted`; unticked → `rejected` (per change) | the résumé without contact details, the job, and the changes |
 | "Your résumé is ready" | `resume_structure` | none | the rough notes (a PDF is never shared) and the résumé without contact details |
 | Job just scanned | `job_screenshot` | none | the job details we read (screenshots are never kept) |
 

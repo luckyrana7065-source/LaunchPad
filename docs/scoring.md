@@ -195,7 +195,7 @@ The job’s education text is read into the same 1–5 scale as onboarding:
 - Coverage = keywords found in the résumé (text or skills) ÷ keywords extracted. **Full credit at 80% coverage.**
 - **No description = 0.7**: we cannot check, so we neither reward nor punish much.
 
-The ATS score uses the same keyword list when a résumé is tailored to a job.
+The ATS score uses the same keyword list when a résumé is tailored to a job. The tailor screen computes both Job Fit and ATS on the phone with the same shared code the server uses, so the live "75% → 84%" is the number saved.
 
 ### Lo: location
 

@@ -37,6 +37,7 @@ Three separate things, each with its own rules about what may leave the phone.
 | `job_scanned` | `outcome`: ok / failed |
 | `job_rechecked` | `fit`: low / mid / high |
 | `job_status_changed` | `status`: tracker status |
+| `resume_tailored` | `offered`, `accepted` (counts), `fitGain` (points, or none), `copy`: new / updated |
 
 To add an event: add it to the catalogue with the narrowest schema that works, call `track()`,
 and add a row here.
