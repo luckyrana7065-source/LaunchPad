@@ -1,11 +1,17 @@
 import { withRetry } from '@/lib/retry';
 import { assertConfigured, supabase } from '@/lib/supabase';
 import { riasecScoresSchema, submitAnswersSchema, type SubmitAnswers } from './quiz/schema';
+import { removedSkillIds, SAVED_ANSWER_COLUMNS, toSavedAnswers, type SavedOnboardingRow, type SavedSkill } from './saved-answers';
 import type { OnboardingAnswers, RiasecScores } from './types';
 
 type DbResult = { error: { message: string; code?: string } | null; status?: number };
 
 /** Turns a Supabase `{ error }` result into a thrown error that withRetry and toFriendlyError understand. */
+/** Like unwrap, but returns the rows. */
+function unwrapData<T extends DbResult & { data?: unknown }>(res: T): T['data'] {
+  return unwrap(res).data;
+}
+
 function unwrap<T extends DbResult>(res: T): T {
   if (res.error) {
     throw Object.assign(new Error(res.error.message), { code: res.error.code, status: res.status });
@@ -93,4 +99,40 @@ export async function saveOnboardingAnswers(answers: OnboardingAnswers, riasec: 
         .map((skill_name) => withRetry(async () => unwrap(await supabase.rpc('add_skill', { skill_name })))),
     );
   }
+}
+
+/** What a retake starts from: the saved answers, and the skills behind them (to tell which were removed). */
+export type SavedQuiz = { answers: OnboardingAnswers; skills: SavedSkill[] };
+
+/** The signed-in person's saved quiz answers, for "Retake the career quiz". */
+export async function loadSavedQuiz(): Promise<SavedQuiz> {
+  assertConfigured();
+  const { data: sessionData } = await supabase.auth.getSession();
+  const userId = sessionData.session?.user.id;
+  if (!userId) throw Object.assign(new Error('No session'), { code: 'session_expired' });
+  const [profile, row, skillRows] = await Promise.all([
+    withRetry(async () => unwrapData(await supabase.from('profiles').select('full_name').eq('id', userId).maybeSingle())),
+    withRetry(async () => unwrapData(await supabase.from('onboarding_profiles').select(SAVED_ANSWER_COLUMNS).eq('user_id', userId).maybeSingle())),
+    withRetry(async () =>
+      unwrapData(await supabase.from('user_skills').select('skill_id, added_at, skills(slug, name, source)').eq('user_id', userId).order('added_at')),
+    ),
+  ]);
+  type SkillJoin = { slug: string; name: string; source: string | null };
+  const skills: SavedSkill[] = ((skillRows ?? []) as { skill_id: string; skills: SkillJoin | SkillJoin[] | null }[]).flatMap((r) => {
+    const s = Array.isArray(r.skills) ? r.skills[0] : r.skills;
+    return s ? [{ id: r.skill_id, slug: s.slug, name: s.name, source: s.source }] : [];
+  });
+  const name = (profile as { full_name?: string | null } | null)?.full_name ?? '';
+  return { answers: toSavedAnswers(name, row as SavedOnboardingRow | null, skills), skills };
+}
+
+/** Saves a retake: the same as the first save, plus removing skills the person deselected. */
+export async function saveRetakenQuiz(answers: OnboardingAnswers, riasec: RiasecScores, before: SavedSkill[]): Promise<void> {
+  await saveOnboardingAnswers(answers, riasec);
+  const removed = removedSkillIds(before, answers);
+  if (removed.length === 0) return;
+  const { data: sessionData } = await supabase.auth.getSession();
+  const userId = sessionData.session?.user.id;
+  if (!userId) throw Object.assign(new Error('No session'), { code: 'session_expired' });
+  await withRetry(async () => unwrap(await supabase.from('user_skills').delete().eq('user_id', userId).in('skill_id', removed)));
 }

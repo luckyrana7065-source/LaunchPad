@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '@/auth/auth-provider';
 import { Button } from '@/components/ui/button';
 import { ErrorBanner } from '@/components/ui/error-banner';
+import { ErrorState } from '@/components/ui/error-state';
 import { haptic } from '@/components/ui/haptics';
 import { IconButton } from '@/components/ui/icon-button';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
@@ -15,7 +16,7 @@ import { computeRiasecScores } from '@/features/career/fit';
 import { toFriendlyError } from '@/lib/errors';
 import { maxContentWidth, minTouch, motion, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { hasSavedQuizAnswers, saveOnboardingAnswers } from '../api';
+import { hasSavedQuizAnswers, loadSavedQuiz, saveOnboardingAnswers, saveRetakenQuiz } from '../api';
 import { INTEREST_CARDS } from '../types';
 import { BuildingProfile } from './components/building-profile';
 import { ProgressBar } from './components/progress-bar';
@@ -33,12 +34,22 @@ import { track } from '@/lib/observability';
 const MIN_BUILDING_MS = 1600;
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/** The 14-question onboarding quiz. Ends on the career-paths screen. */
-export function OnboardingQuiz() {
+/**
+ * The 14-question onboarding quiz. Ends on the career-paths screen.
+ * mode "retake" (from Settings or career paths, after onboarding): starts from the saved answers,
+ * keeps no draft, can be closed on the first question, and returns to career paths when saved.
+ */
+export function OnboardingQuiz({ mode = 'onboarding' }: { mode?: 'onboarding' | 'retake' }) {
+  const retake = mode === 'retake';
   const { colors } = useTheme();
   const { t } = useTranslation(['onboarding', 'common']);
-  const { session, profile } = useAuth();
-  const { state, dispatch, phase, clearDraft } = useQuizDraft(session?.user.id, profile?.full_name ?? '', hasSavedQuizAnswers);
+  const { session, profile, refreshProfile } = useAuth();
+  const { state, dispatch, phase, clearDraft, saved, reload } = useQuizDraft(
+    session?.user.id,
+    profile?.full_name ?? '',
+    hasSavedQuizAnswers,
+    retake ? loadSavedQuiz : undefined,
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -72,6 +83,14 @@ export function OnboardingQuiz() {
     setSaving(true);
     try {
       const riasec = computeRiasecScores(answers.riasecSwipes);
+      if (retake) {
+        await Promise.all([saveRetakenQuiz(answers, riasec, saved?.skills ?? []), wait(MIN_BUILDING_MS)]);
+        haptic.success();
+        track('career_quiz_retaken', {});
+        await refreshProfile().catch(() => {});
+        router.replace('/(app)/career');
+        return;
+      }
       await Promise.all([saveOnboardingAnswers(answers, riasec), wait(MIN_BUILDING_MS)]);
       await clearDraft();
       haptic.success();
@@ -100,6 +119,16 @@ export function OnboardingQuiz() {
     haptic.tap();
     setError(null);
     dispatch({ type: 'skip' });
+  }
+
+  if (phase === 'error') {
+    return (
+      <SafeAreaView style={[styles.flex, styles.content, styles.errorWrap, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
+        <ErrorState title={t('quiz.retakeLoadError')} message={t('quiz.retakeLoadErrorBody')} />
+        <Button title={t('common:actions.retry')} onPress={reload} />
+        <Button title={t('common:actions.cancel')} variant="ghost" onPress={() => router.back()} />
+      </SafeAreaView>
+    );
   }
 
   if (phase !== 'quiz') {
@@ -165,6 +194,9 @@ export function OnboardingQuiz() {
               <Animated.View entering={FadeIn.duration(motion.fast)} exiting={FadeOut.duration(motion.fast)}>
                 <IconButton icon="chevron-back" onPress={back} accessibilityLabel={t('quiz.backA11y')} testID="quiz-back" />
               </Animated.View>
+            ) : retake ? (
+              // A retake can be left at any time; nothing is saved until the last question.
+              <IconButton icon="close" onPress={() => router.back()} accessibilityLabel={t('quiz.closeRetakeA11y')} testID="quiz-close" />
             ) : null}
           </View>
           <ProgressBar current={step + 1} total={STEP_COUNT} />
@@ -207,7 +239,7 @@ export function OnboardingQuiz() {
         <View style={[styles.content, styles.footer]}>
           <ErrorBanner message={error} />
           <Button
-            title={last ? (error ? t('common:actions.retry') : t('quiz.finish')) : t('common:actions.continue')}
+            title={last ? (error ? t('common:actions.retry') : t(retake ? 'quiz.finishRetake' : 'quiz.finish')) : t('common:actions.continue')}
             onPress={next}
             disabled={!valid}
             testID="quiz-continue"
@@ -255,6 +287,7 @@ const styles = StyleSheet.create({
   body: { gap: spacing.xl },
   titleBlock: { gap: spacing.xs },
   footer: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.md },
+  errorWrap: { flex: 1, justifyContent: 'center', gap: spacing.lg, paddingHorizontal: spacing.xl },
   skeleton: { paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
   skeletonHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: minTouch },
   skeletonTitle: { gap: spacing.sm, paddingTop: spacing.md },

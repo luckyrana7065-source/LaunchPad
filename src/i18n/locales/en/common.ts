@@ -73,6 +73,11 @@ const common = {
       title: 'Your jobs',
       body: 'Every job you’ve matched, with its fit score.',
     },
+    career: {
+      title: 'Your career path',
+      body: 'See your best-fit careers, switch your goal or retake the quiz.',
+      goal: 'Goal: {{role}}',
+    },
   },
 } as const;
 

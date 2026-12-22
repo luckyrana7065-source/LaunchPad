@@ -3,27 +3,14 @@ import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo } from 'react-native';
 import { useAuth } from '@/auth/auth-provider';
 import { haptic } from '@/components/ui/haptics';
-import { chooseTargetRole, loadCareerFitInput, loadRoles, loadSkillNames } from '@/features/career/api';
-import { CareerPathsView, MORE_COUNT, TOP_COUNT, type CareerPathsState } from '@/features/career/components/career-paths-view';
-import { rankCareers } from '@/features/career/fit';
+import { chooseTargetRole } from '@/features/career/api';
+import { CareerPathsView, type CareerPathsState } from '@/features/career/components/career-paths-view';
+import { fetchCareerPaths } from '@/features/career/load-paths';
 import { toFriendlyError } from '@/lib/errors';
 import { track } from '@/lib/observability';
 
 const CELEBRATION_MS = 1400;
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-/** Loads the user's answers and all roles, ranks them, and resolves skill names. Never throws. */
-async function fetchCareerPaths(): Promise<CareerPathsState> {
-  try {
-    const [input, roles] = await Promise.all([loadCareerFitInput(), loadRoles()]);
-    const results = rankCareers(input, roles);
-    const shown = results.slice(0, TOP_COUNT + MORE_COUNT);
-    const skillNames = await loadSkillNames(shown.flatMap((r) => [...r.matchedSkills, ...r.missingSkills]));
-    return { status: 'ready', results, riasec: input.riasec, skillNames };
-  } catch (e) {
-    return { status: 'error', message: toFriendlyError(e).message };
-  }
-}
 
 /** OWNER: career fit workstream (C). Top 3 roles with fit % and "why". */
 export default function CareerPaths() {

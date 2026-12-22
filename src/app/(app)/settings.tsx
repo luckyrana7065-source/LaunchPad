@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Alert, Platform, StyleSheet, View } from 'react-native';
@@ -78,11 +79,29 @@ export default function Settings() {
           verified={!!profile?.email && !!profile.email_verified}
         />
       </Card>
+      <CareerCard />
       <PrivacyCard />
       <ErrorBanner message={error?.message ?? null} onRetry={error?.retry ?? undefined} />
       <Button title={t('signOut')} variant="secondary" onPress={doSignOut} loading={signingOut} disabled={deleting} />
       <Button title={t('delete.button')} variant="danger" onPress={confirmDelete} loading={deleting} disabled={signingOut} />
     </Screen>
+  );
+}
+
+/** Career paths and the quiz behind them, both reachable after onboarding. */
+function CareerCard() {
+  const { t } = useTranslation('settings');
+  return (
+    <Card padding="md">
+      <Text variant="heading" accessibilityRole="header">
+        {t('career.title')}
+      </Text>
+      <Text variant="bodySmall" muted>
+        {t('career.body')}
+      </Text>
+      <Button title={t('career.paths')} variant="secondary" onPress={() => router.push('/(app)/career')} testID="settings-career-paths" />
+      <Button title={t('career.retake')} variant="secondary" onPress={() => router.push('/(app)/career/quiz')} testID="settings-retake-quiz" />
+    </Card>
   );
 }
 

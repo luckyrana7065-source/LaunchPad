@@ -9,6 +9,7 @@ const career = {
     C: { name: 'Organizer', blurb: 'Careful, structured, likes order and detail' },
   },
   paths: {
+    screenTitle: 'Career paths',
     eyebrow: 'YOUR CAREER PATHS',
     youAre: 'You’re a {{types}}',
     bestFit: 'Your best-fit careers',
@@ -22,6 +23,8 @@ const career = {
     moreTitle: 'More roles to explore',
     seeMore_one: 'See {{count}} more role',
     seeMore_other: 'See {{count}} more roles',
+    retake: 'Retake the career quiz',
+    retakeHint: 'Change your answers to update these matches',
     footnote:
       'Fit % blends interests (35%), skills (30%), values (15%), readiness (10%) and job demand (10%). Salaries are estimated entry-level ranges in India and vary by city and company.',
   },
@@ -29,6 +32,8 @@ const career = {
     a11y: '{{title}}, {{score}} percent fit',
     a11yWithSalary: '{{title}}, {{score}} percent fit, estimated salary {{salary}}',
     bestMatch: 'Best match',
+    yourGoal: 'Your goal',
+    isYourGoal: 'This is your current goal',
     salaryNote: 'estimated · entry level',
     why: 'Why this fits you',
     skillsHave: 'Skills you have',
@@ -41,6 +46,7 @@ const career = {
     yesChoose: 'Yes, choose',
     choose: 'Choose this path',
     fallbackTitle: 'This path',
+    switchedTitle: 'Your goal is now {{title}}',
   },
   celebration: {
     title: 'Great choice!',

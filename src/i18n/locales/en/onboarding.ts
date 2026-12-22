@@ -7,6 +7,10 @@ const onboarding = {
     questionOf: 'Question {{current}} of {{total}}',
     questionOfOptional: 'Question {{current}} of {{total}} · Optional',
     finish: 'Build my career profile',
+    finishRetake: 'Update my career matches',
+    closeRetakeA11y: 'Close without saving',
+    retakeLoadError: 'We couldn’t load your answers',
+    retakeLoadErrorBody: 'Check your connection and try again. Nothing has changed.',
   },
   steps: {
     name: { title: 'What should we call you?', subtitle: 'Your coach will use this name. You can change it later.' },

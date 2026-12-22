@@ -128,10 +128,18 @@ export async function loadSkillNames(slugs: string[]): Promise<Record<string, st
  * full_name, age_confirmed_16_plus and onboarding_completed_at are
  * client-updatable on profiles.
  */
-export async function chooseTargetRole(roleId: string): Promise<void> {
+export async function chooseTargetRole(roleId: string, { switching = false }: { switching?: boolean } = {}): Promise<void> {
   assertConfigured();
   const userId = await currentUserId();
   const now = new Date().toISOString();
+  if (switching) {
+    // Already set up: only the goal changes; when onboarding was completed stays as it was.
+    await withRetry(async () => {
+      const { error } = await supabase.from('onboarding_profiles').update({ target_role_id: roleId }).eq('user_id', userId);
+      if (error) throw error;
+    });
+    return;
+  }
   await withRetry(async () => {
     const { data, error } = await supabase
       .from('onboarding_profiles')
@@ -148,5 +156,16 @@ export async function chooseTargetRole(roleId: string): Promise<void> {
   await withRetry(async () => {
     const { error } = await supabase.from('profiles').update({ onboarding_completed_at: now }).eq('id', userId);
     if (error) throw error;
+  });
+}
+
+/** The role the person chose as their goal, or null if none (or it was removed from the catalogue). */
+export async function loadTargetRoleId(): Promise<string | null> {
+  assertConfigured();
+  const userId = await currentUserId();
+  return withRetry(async () => {
+    const { data, error } = await supabase.from('onboarding_profiles').select('target_role_id').eq('user_id', userId).maybeSingle();
+    if (error) throw error;
+    return (data as { target_role_id?: string | null } | null)?.target_role_id ?? null;
   });
 }

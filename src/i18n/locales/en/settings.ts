@@ -8,6 +8,12 @@ const settings = {
     notAdded: 'Not added',
     verified: 'Verified',
   },
+  career: {
+    title: 'Career',
+    body: 'Your answers decide which careers we suggest. Change them anytime.',
+    paths: 'See career paths',
+    retake: 'Retake the career quiz',
+  },
   privacy: {
     title: 'Privacy',
     crashReports: {

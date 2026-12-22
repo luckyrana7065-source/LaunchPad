@@ -33,6 +33,10 @@ type Props = {
   celebrating: string | null; // title of the role just chosen
   /** For previews and tests. */
   initiallyExpandedId?: string;
+  /** Revisiting after onboarding: marks the current goal. */
+  currentRoleId?: string | null;
+  /** Revisiting after onboarding: offers to retake the quiz. */
+  onRetake?: () => void;
 };
 
 function InterestHeader({ riasec }: { riasec: RiasecScores }) {
@@ -74,7 +78,7 @@ function InterestHeader({ riasec }: { riasec: RiasecScores }) {
 }
 
 /** Presentational Career Path Finder results. Data loading lives in the route. */
-export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseError, celebrating, initiallyExpandedId }: Props) {
+export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseError, celebrating, initiallyExpandedId, currentRoleId, onRetake }: Props) {
   const { colors } = useTheme();
   const { t } = useTranslation(['career', 'common']);
   const [showMore, setShowMore] = useState(false);
@@ -127,6 +131,7 @@ export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseEr
         disabled={choosingId !== null && choosingId !== r.role.id}
         enterDelay={delay}
         initiallyExpanded={initiallyExpandedId === r.role.id}
+        current={currentRoleId === r.role.id}
       />
     );
     body = (
@@ -161,6 +166,16 @@ export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseEr
             {t('paths.footnote')}
           </Text>
         </View>
+        {onRetake ? (
+          <Button
+            title={t('paths.retake')}
+            variant="secondary"
+            onPress={onRetake}
+            accessibilityHint={t('paths.retakeHint')}
+            icon={<Ionicons name="refresh" size={iconSize.md} color={colors.primary} />}
+            testID="career-retake"
+          />
+        ) : null}
       </>
     );
   }

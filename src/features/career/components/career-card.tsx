@@ -27,11 +27,13 @@ type Props = {
   disabled: boolean; // another card is saving
   enterDelay?: number;
   initiallyExpanded?: boolean;
+  /** This is the person's current goal (revisiting after onboarding). */
+  current?: boolean;
 };
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-export function CareerCard({ result, rank, skillNames, onChoose, busy, error, disabled, enterDelay = 0, initiallyExpanded = false }: Props) {
+export function CareerCard({ result, rank, skillNames, onChoose, busy, error, disabled, enterDelay = 0, initiallyExpanded = false, current = false }: Props) {
   const { colors } = useTheme();
   const { t } = useTranslation('career');
   const { role, score } = result;
@@ -72,7 +74,8 @@ export function CareerCard({ result, rank, skillNames, onChoose, busy, error, di
           <FitRing score={score} delay={enterDelay + motion.fast} size={top ? 80 : 72} />
           <View style={styles.headerText}>
             <View style={styles.badges}>
-              {top ? <Chip label={t('card.bestMatch')} selected /> : null}
+              {current ? <Chip label={t('card.yourGoal')} selected /> : null}
+              {top && !current ? <Chip label={t('card.bestMatch')} selected /> : null}
               <Chip label={familyLabel(role.family)} tone="brand" />
             </View>
             <Text variant="heading">{role.title}</Text>
@@ -175,6 +178,13 @@ export function CareerCard({ result, rank, skillNames, onChoose, busy, error, di
               </View>
             </View>
           </Animated.View>
+        ) : current ? (
+          <View style={styles.currentRow}>
+            <Ionicons name="checkmark-circle" size={iconSize.md} color={colors.primary} />
+            <Text variant="label" color={colors.primary}>
+              {t('card.isYourGoal')}
+            </Text>
+          </View>
         ) : (
           <Button
             title={t('card.choose')}
@@ -190,6 +200,7 @@ export function CareerCard({ result, rank, skillNames, onChoose, busy, error, di
 }
 
 const styles = StyleSheet.create({
+  currentRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, minHeight: minTouch },
   topCard: { borderWidth: 1.5, shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   headerText: { flex: 1, gap: spacing.xs },

@@ -12,6 +12,8 @@ export const ANALYTICS_EVENTS = {
   screen_viewed: z.object({ screen: z.string().regex(/^[\w/()[\]-]{1,80}$/) }),
   onboarding_completed: z.object({}),
   career_role_chosen: z.object({}),
+  career_quiz_retaken: z.object({}),
+  career_goal_switched: z.object({}),
   resume_created: z.object({ source: z.enum(['profile', 'pdf', 'rough']) }),
   resume_exported: z.object({ result: z.enum(['printed', 'shared', 'saved']) }),
   ai_suggestion_applied: z.object({ kind: z.enum(['bullet', 'summary']) }),
