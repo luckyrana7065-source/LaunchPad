@@ -24,6 +24,14 @@ What the app does today, and what the owner still has to do before launch.
   `user_jobs` (owner-only by RLS) and included in Download my data. Reminders are local notifications
   scheduled on the phone (nothing goes to a push service); they are cleared on sign-out and on
   Delete my account so they never fire for the next person on a shared phone.
+- **Code-sending wait.** To pace SMS codes, the phone keeps the numbers codes were sent to and when,
+  for one hour, in local storage (`launchpad.otp-sends.v1`). Nothing is sent anywhere. Entries older
+  than an hour are dropped the next time a code is sent or the app starts.
+- **Sign-out on a shared phone.** Signing out works even offline (the session is removed from the
+  phone if the server can't be reached), and clears the in-memory job and role caches so the next
+  person never sees the last one's notes or status.
+- **Server logs.** An unexpected error in an Edge Function is logged with an error id, its kind and
+  code only, never its message (a database message can quote what the person wrote).
 - **Roles typed in onboarding.** Up to 5 roles in the person's own words, on their
   `onboarding_profiles` row (owner-only by RLS) and in Download my data. The owner sees only
   anonymous counts (`custom_role_requests`, service role only) to decide which roles to add.

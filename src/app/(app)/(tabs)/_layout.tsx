@@ -2,8 +2,10 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router/js-tabs';
 import type { ColorValue } from 'react-native';
 import { useTranslation } from 'react-i18next';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from '@/components/ui/haptics';
-import { iconSize } from '@/theme/tokens';
+import { Text } from '@/components/ui/text';
+import { iconSize, spacing, tabBarHeight, tabMaxFontScale } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 type Icon = keyof typeof Ionicons.glyphMap;
@@ -19,9 +21,27 @@ const icon = (name: string) => {
   return Render;
 };
 
+/** A tab's name: one line at any text size, shrinking a little to fit instead of being cut off. */
+function TabLabel({ color, children }: { color: ColorValue; children: string }) {
+  return (
+    <Text
+      variant="tab"
+      color={typeof color === 'string' ? color : undefined}
+      numberOfLines={1}
+      adjustsFontSizeToFit
+      minimumFontScale={0.8}
+      maxFontSizeMultiplier={tabMaxFontScale}
+      center
+    >
+      {children}
+    </Text>
+  );
+}
+
 /** The places people move between: Home, Jobs, Résumés, Interview and Career. Everything else opens on top. */
 export default function TabsLayout() {
   const { colors } = useTheme();
+  const insets = useSafeAreaInsets();
   const { t } = useTranslation(['common', 'jobs', 'career', 'interview']);
   return (
     <Tabs
@@ -29,7 +49,13 @@ export default function TabsLayout() {
       screenOptions={{
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+        tabBarLabel: TabLabel,
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          height: tabBarHeight + insets.bottom,
+          paddingTop: spacing.xs,
+        },
         headerShadowVisible: false,
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.text,

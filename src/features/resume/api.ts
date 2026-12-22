@@ -159,6 +159,7 @@ export async function createResume(input: CreateResumeInput): Promise<ResumeRow>
   const title = cleanTitle(input.title || DEFAULT_TITLE);
   const userId = await currentUserId();
 
+  // The database also makes a person's first résumé the main one, if this count fails.
   const { count } = await supabase.from('resumes').select('id', { count: 'exact', head: true });
   const row = {
     user_id: userId,
@@ -254,16 +255,23 @@ export async function canCreateResume(): Promise<boolean> {
 }
 
 /**
- * Makes one résumé the primary. The old primary is cleared first because a
- * unique index allows only one primary row per user.
+ * Makes one résumé the primary, in one database transaction (set_primary_resume), so a failure
+ * never leaves the person without a main résumé. Before that migration is applied, falls back to
+ * clearing the old primary and then setting the new one (a unique index allows one per person).
  */
 export async function setPrimaryResume(id: string): Promise<void> {
   assertConfigured();
   const userId = await currentUserId();
   await withRetry(async () => {
+    const rpc = await supabase.rpc('set_primary_resume', { p_id: id });
+    if (!rpc.error) return;
+    if (!isMissingFunction(rpc.error)) fail(rpc.error, rpc.status);
     const clear = await supabase.from('resumes').update({ is_primary: false }).eq('user_id', userId).eq('is_primary', true).neq('id', id);
     if (clear.error) fail(clear.error, clear.status);
     const set = await supabase.from('resumes').update({ is_primary: true }).eq('id', id);
     if (set.error) fail(set.error, set.status);
   });
 }
+
+/** The database doesn't have the function yet (migration not applied). */
+const isMissingFunction = (e: { code?: string }) => e.code === 'PGRST202' || e.code === '42883';

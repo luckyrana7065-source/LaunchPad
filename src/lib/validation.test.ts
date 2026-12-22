@@ -1,4 +1,4 @@
-import { COUNTRIES, emailSchema, firstError, nameSchema, otpSchema, passwordSchema, toE164 } from './validation';
+import { COUNTRIES, emailSchema, firstError, nameSchema, otpSchema, passwordSchema, toE164, formatPhoneForDisplay } from './validation';
 
 const IN = COUNTRIES.find((c) => c.iso === 'IN')!;
 const US = COUNTRIES.find((c) => c.iso === 'US')!;
@@ -39,3 +39,14 @@ describe('schemas', () => {
     expect(otpSchema.safeParse('12345').success).toBe(false);
   });
 });
+
+describe('formatPhoneForDisplay', () => {
+  it('spaces numbers the way people read them', () => {
+    expect(formatPhoneForDisplay('+919876543210')).toBe('+91 98765 43210');
+    expect(formatPhoneForDisplay('919876543210')).toBe('+91 98765 43210');
+    expect(formatPhoneForDisplay('+14155550123')).toBe('+1 415 555 0123');
+    expect(formatPhoneForDisplay('+971501234567')).toBe('+971 501234567');
+    expect(formatPhoneForDisplay('+12')).toBe('+12');
+  });
+});
+

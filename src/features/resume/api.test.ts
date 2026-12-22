@@ -38,6 +38,10 @@ jest.mock('@/lib/supabase', () => ({
   supabase: {
     auth: { getSession: () => Promise.resolve({ data: { session: { user: { id: 'user-1' } } } }) },
     from: (table: string) => mockBuilder(table),
+    rpc: (name: string, args: unknown) => {
+      mockCalls.push({ table: `rpc:${name}`, chain: [['rpc', [args]]] });
+      return Promise.resolve(mockResponses.shift() ?? { data: null, error: null, status: 200 });
+    },
   },
 }));
 
@@ -134,13 +138,25 @@ describe('CRUD', () => {
     expect(mockCalls[0].chain).toContainEqual(['eq', ['id', 'r1']]);
   });
 
-  it('setPrimary clears the old primary before setting the new one', async () => {
+  it('setPrimary switches in one database call', async () => {
     await setPrimaryResume('r2');
-    expect(mockCalls).toHaveLength(2);
-    expect(mockCalls[0].chain[0]).toEqual(['update', [{ is_primary: false }]]);
-    expect(mockCalls[0].chain).toContainEqual(['eq', ['is_primary', true]]);
-    expect(mockCalls[1].chain[0]).toEqual(['update', [{ is_primary: true }]]);
-    expect(mockCalls[1].chain).toContainEqual(['eq', ['id', 'r2']]);
+    expect(mockCalls).toEqual([{ table: 'rpc:set_primary_resume', chain: [['rpc', [{ p_id: 'r2' }]]] }]);
+  });
+
+  it('setPrimary falls back to two updates before the migration is applied', async () => {
+    mockResponses.push({ data: null, error: { code: 'PGRST202', message: 'Could not find the function' }, status: 404 });
+    await setPrimaryResume('r2');
+    expect(mockCalls).toHaveLength(3);
+    expect(mockCalls[1].chain[0]).toEqual(['update', [{ is_primary: false }]]);
+    expect(mockCalls[1].chain).toContainEqual(['eq', ['is_primary', true]]);
+    expect(mockCalls[2].chain[0]).toEqual(['update', [{ is_primary: true }]]);
+    expect(mockCalls[2].chain).toContainEqual(['eq', ['id', 'r2']]);
+  });
+
+  it('setPrimary reports other errors without the fallback', async () => {
+    mockResponses.push({ data: null, error: { code: 'P0002', message: 'resume_not_found' }, status: 400 });
+    await expect(setPrimaryResume('nope')).rejects.toMatchObject({ code: 'P0002' });
+    expect(mockCalls).toHaveLength(1);
   });
 
   it('promotes another résumé after deleting the primary', async () => {
@@ -148,7 +164,7 @@ describe('CRUD', () => {
     mockResponses.push({ data: [{ id: 'r2' }], error: null, status: 200 });
     await deleteResume('r1');
     expect(methods(mockCalls[0])).toEqual(['delete', 'eq', 'select']);
-    expect(mockCalls.at(-1)?.chain).toContainEqual(['eq', ['id', 'r2']]);
+    expect(mockCalls.at(-1)).toEqual({ table: 'rpc:set_primary_resume', chain: [['rpc', [{ p_id: 'r2' }]]] });
   });
 
   it('does not touch other rows when deleting a non-primary résumé', async () => {

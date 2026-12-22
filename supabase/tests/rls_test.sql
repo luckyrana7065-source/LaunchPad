@@ -196,6 +196,15 @@ do $$ begin
         raise exception 'BROKEN: client consumed quota directly';
   exception when insufficient_privilege then null; end;
 end $$;
+-- Switching the main résumé is one step, and only for your own.
+select public.set_primary_resume((select id from public.resumes where title = 'Two'));
+do $$ begin
+  assert (select string_agg(title, ',') from public.resumes where is_primary) = 'Two', 'BROKEN: main résumé did not switch';
+end $$;
+select public.set_primary_resume((select id from public.resumes where title = 'One'));
+do $$ begin
+  assert (select string_agg(title, ',') from public.resumes where is_primary) = 'One', 'BROKEN: main résumé did not switch back';
+end $$;
 -- Tracker: linking a résumé freezes a copy; editing the résumé later doesn't change it.
 update public.user_jobs set applied_resume_id = (select id from public.resumes where title = 'One'),
   interview_dates = array['2026-12-30 10:00+05:30'::timestamptz];
@@ -225,8 +234,15 @@ select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222
 do $$ begin
   assert (select count(*) from public.resumes) = 0, 'user can see another user''s résumés';
 end $$;
-insert into public.resumes (title, content) values ('Owner from session', '{}');
 do $$ begin
+  begin perform public.set_primary_resume((select id from public.resumes limit 1));
+        perform public.set_primary_resume('00000000-0000-0000-0000-00000000abcd');
+        raise exception 'BROKEN: set another user''s main résumé';
+  exception when no_data_found then null; end;
+end $$;
+insert into public.resumes (title, content, is_primary) values ('Owner from session', '{}', false);
+do $$ begin
+  assert (select is_primary from public.resumes where title = 'Owner from session'), 'BROKEN: first résumé is not the main one';
   assert (select user_id = '22222222-2222-2222-2222-222222222222' from public.resumes where title = 'Owner from session'),
     'résumé owner did not default to the signed-in user';
   assert not exists (select 1 from public.feature_flags where key = 'ads'), 'ads flag should be removed';

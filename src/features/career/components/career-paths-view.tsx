@@ -22,7 +22,7 @@ export const MORE_COUNT = 7;
 export type CareerPathsState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; results: CareerFitResult[]; riasec: RiasecScores; skillNames: Record<string, string> };
+  | { status: 'ready'; results: CareerFitResult[]; riasec: RiasecScores; skillNames: Record<string, string>; targetRoleId?: string | null };
 
 type Props = {
   state: CareerPathsState;

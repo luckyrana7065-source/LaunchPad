@@ -1,11 +1,11 @@
 import type { ResumeRow } from '@contracts/resume.ts';
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { useState } from 'react';
 import { loadRoles, loadTargetRoleId } from '@/features/career/api';
 import { listMyJobs } from '@/features/jobs/api';
 import type { JobListItem } from '@/features/jobs/types';
 import { listResumes } from '@/features/resume/api';
 import { toFriendlyError } from '@/lib/errors';
+import { useFocusLoad } from '@/lib/hooks/use-focus-load';
 
 export type HomeData = {
   jobs: JobListItem[] | null;
@@ -16,6 +16,8 @@ export type HomeData = {
 };
 
 const EMPTY: HomeData = { jobs: null, resumes: null, goal: null, error: null };
+
+const loadAll = () => Promise.allSettled([listMyJobs(), listResumes(), loadGoal()]);
 
 async function loadGoal(): Promise<string | null> {
   const [id, roles] = await Promise.all([loadTargetRoleId(), loadRoles()]);
@@ -29,31 +31,18 @@ async function loadGoal(): Promise<string | null> {
 export function useHomeData(): HomeData & { loading: boolean; reload: () => void } {
   const [data, setData] = useState<HomeData>(EMPTY);
   const [loading, setLoading] = useState(true);
-  const active = useRef(true);
 
-  const reload = useCallback(() => {
-    active.current = true;
-    Promise.allSettled([listMyJobs(), listResumes(), loadGoal()]).then(([jobs, resumes, goal]) => {
-      if (!active.current) return;
-      const failed = [jobs, resumes].find((r) => r.status === 'rejected');
-      setData((prev) => ({
-        jobs: jobs.status === 'fulfilled' ? jobs.value : prev.jobs,
-        resumes: resumes.status === 'fulfilled' ? resumes.value : prev.resumes,
-        goal: goal.status === 'fulfilled' ? goal.value : prev.goal,
-        error: failed && failed.status === 'rejected' ? toFriendlyError(failed.reason).message : null,
-      }));
-      setLoading(false);
-    });
-  }, []);
-
-  useFocusEffect(
-    useCallback(() => {
-      reload();
-      return () => {
-        active.current = false;
-      };
-    }, [reload]),
-  );
+  const reload = useFocusLoad(loadAll, ([jobs, resumes, goal]) => {
+    const failed = [jobs, resumes].find((r) => r.status === 'rejected');
+    // A part that fails keeps what was shown before; null means it never loaded (not "none").
+    setData((prev) => ({
+      jobs: jobs.status === 'fulfilled' ? jobs.value : prev.jobs,
+      resumes: resumes.status === 'fulfilled' ? resumes.value : prev.resumes,
+      goal: goal.status === 'fulfilled' ? goal.value : prev.goal,
+      error: failed && failed.status === 'rejected' ? toFriendlyError(failed.reason).message : null,
+    }));
+    setLoading(false);
+  });
 
   return { ...data, loading, reload };
 }

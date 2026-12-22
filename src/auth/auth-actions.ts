@@ -9,7 +9,9 @@ import { assertConfigured, supabase } from '@/lib/supabase';
 import { clearAllReminders } from '@/features/jobs/reminders';
 import { draftKey as quizDraftKey } from '@/features/onboarding/quiz/draft';
 import { invokeFunction } from '@/lib/functions';
-import { withRetry } from '@/lib/retry';
+import { throwIfError, withRetry } from '@/lib/retry';
+import { clearRolesCache } from '@/features/career/api';
+import { clearJobCache } from '@/features/jobs/api';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -24,8 +26,7 @@ function fail(error: unknown): never {
 /** Sends an SMS code. Creates the account on first use. */
 export async function sendPhoneOtp(phoneE164: string) {
   assertConfigured();
-  const { error } = await withRetry(() => supabase.auth.signInWithOtp({ phone: phoneE164 }));
-  if (error) fail(error);
+  await withRetry(async () => throwIfError(await supabase.auth.signInWithOtp({ phone: phoneE164 })));
 }
 
 export async function verifyPhoneOtp(phoneE164: string, token: string) {
@@ -37,8 +38,7 @@ export async function verifyPhoneOtp(phoneE164: string, token: string) {
 /** For users who signed in with Google / Apple / email: attach a phone to the same account. */
 export async function sendLinkPhoneOtp(phoneE164: string) {
   assertConfigured();
-  const { error } = await withRetry(() => supabase.auth.updateUser({ phone: phoneE164 }));
-  if (error) fail(error);
+  await withRetry(async () => throwIfError(await supabase.auth.updateUser({ phone: phoneE164 })));
 }
 
 export async function verifyLinkPhoneOtp(phoneE164: string, token: string) {
@@ -142,7 +142,11 @@ export async function signInWithApple(): Promise<boolean> {
  * See docs/offline-drafts.md.
  */
 export async function signOut() {
-  await supabase.auth.signOut();
+  // Revokes the session on the server when online. Offline or on a server error supabase-js returns
+  // the error and keeps the session, so sign out on this phone anyway: never leave the person signed in.
+  const { error } = await supabase.auth.signOut();
+  if (error) await supabase.auth.signOut({ scope: 'local' });
+  clearMemoryCaches();
   await pruneDrafts().catch(() => 0);
   // Reminders name the person's jobs: they must not fire for whoever signs in next.
   await clearAllReminders();
@@ -160,5 +164,12 @@ export async function deleteAccount() {
     await AsyncStorage.removeItem(quizDraftKey(userId)).catch(() => {});
   }
   await clearAllReminders();
+  clearMemoryCaches();
   await supabase.auth.signOut({ scope: 'local' });
+}
+
+/** Jobs (with notes and status) and roles held in memory must not show for whoever signs in next. */
+function clearMemoryCaches() {
+  clearJobCache();
+  clearRolesCache();
 }

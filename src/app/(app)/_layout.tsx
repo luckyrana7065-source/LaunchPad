@@ -11,12 +11,14 @@ export const unstable_settings = { initialRouteName: '(tabs)' };
 export default function AppLayout() {
   const { colors } = useTheme();
   const { t } = useTranslation(['settings', 'common']);
-  const tappedJob = useReminderTap();
+  const { jobId: tappedJob, done: tapHandled } = useReminderTap();
   useReturnHomeAfterBackground();
-  // A tapped reminder opens its job, whether the app was open or started by the tap.
+  // A tapped reminder opens its job once, whether the app was open or started by the tap.
   useEffect(() => {
-    if (tappedJob) router.push({ pathname: '/(app)/jobs/[id]', params: { id: tappedJob } });
-  }, [tappedJob]);
+    if (!tappedJob) return;
+    tapHandled();
+    router.push({ pathname: '/(app)/jobs/[id]', params: { id: tappedJob } });
+  }, [tappedJob, tapHandled]);
   return (
     <Stack
       screenOptions={{

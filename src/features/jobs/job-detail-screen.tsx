@@ -21,7 +21,7 @@ import { FitRing } from '@/features/career/components/fit-ring';
 import { toFriendlyError } from '@/lib/errors';
 import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { addMySkill, getMyJob, peekJobDetail, peekScanMeta, rescoreJob, setTrackerStatus } from './api';
+import { addMySkill, forgetJobDetail, getMyJob, peekJobDetail, peekScanMeta, rescoreJob, setTrackerStatus } from './api';
 import { CollapsibleText } from './components/collapsible-text';
 import { JobFitBreakdown } from './components/job-fit-breakdown';
 import { JobHeader } from './components/job-header';
@@ -99,7 +99,10 @@ export function JobDetailScreen() {
           setDetail(d);
           setLoad('ready');
         } else {
-          setLoad((prev) => (prev === 'ready' ? prev : 'missing'));
+          // Not in this person's jobs (removed, or another account's cached copy): never show it.
+          forgetJobDetail(id);
+          setDetail(null);
+          setLoad('missing');
         }
       })
       .catch((err) => {

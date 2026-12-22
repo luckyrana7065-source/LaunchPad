@@ -1,6 +1,7 @@
 /** English strings for the onboarding quiz and the skill picker. English is the source of truth: add keys here first. */
 const onboarding = {
   quiz: {
+    notYou: 'Not you? Sign out',
     loadingAnswers: 'Loading your answers',
     backA11y: 'Back to the previous question',
     skipA11y: 'Skip this question',
@@ -49,7 +50,7 @@ const onboarding = {
   },
   options: {
     status: {
-      school_student: 'School student',
+      school_student: 'Finishing school (12th)',
       college_student: 'College student',
       recent_graduate: 'Recent graduate',
       working_switching: 'Working, want to switch',

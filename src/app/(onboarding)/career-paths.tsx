@@ -1,5 +1,5 @@
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { router } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo } from 'react-native';
 import { useAuth } from '@/auth/auth-provider';
@@ -8,6 +8,7 @@ import { chooseTargetRole } from '@/features/career/api';
 import { CareerPathsView, type CareerPathsState } from '@/features/career/components/career-paths-view';
 import { fetchCareerPaths } from '@/features/career/load-paths';
 import { toFriendlyError } from '@/lib/errors';
+import { useAlive, useFocusLoad } from '@/lib/hooks/use-focus-load';
 import { track } from '@/lib/observability';
 
 const CELEBRATION_MS = 1400;
@@ -15,29 +16,21 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /** OWNER: career fit workstream (C). Top 3 roles with fit % and "why". */
 export default function CareerPaths() {
-  const { refreshProfile } = useAuth();
+  const { refreshProfile, markOnboarded } = useAuth();
   const { t } = useTranslation('career');
   const [state, setState] = useState<CareerPathsState>({ status: 'loading' });
   const [choosingId, setChoosingId] = useState<string | null>(null);
   const [chooseError, setChooseError] = useState<{ roleId: string; message: string } | null>(null);
   const [celebrating, setCelebrating] = useState<string | null>(null);
-  const mounted = useRef(true);
+  const alive = useAlive();
 
   // Loads on every visit, so coming back from "Retake the career quiz" shows the new ranking.
-  useFocusEffect(
-    useCallback(() => {
-      mounted.current = true;
-      fetchCareerPaths().then((next) => mounted.current && setState(next));
-      return () => {
-        mounted.current = false;
-      };
-    }, []),
-  );
+  const load = useFocusLoad(fetchCareerPaths, setState);
 
   const retry = useCallback(() => {
     setState({ status: 'loading' });
-    fetchCareerPaths().then((next) => mounted.current && setState(next));
-  }, []);
+    load();
+  }, [load]);
 
   const choose = useCallback(
     async (roleId: string) => {
@@ -52,19 +45,21 @@ export default function CareerPaths() {
         setCelebrating(title);
         const reduceMotion = await AccessibilityInfo.isReduceMotionEnabled().catch(() => false);
         await sleep(reduceMotion ? 600 : CELEBRATION_MS);
-        // Once the profile shows onboarding is complete, the router guard moves the user home.
-        await refreshProfile();
+        // The choice is saved, which completes onboarding: mark it here so the router guard moves
+        // the person home now, even if reloading the profile is slow or fails. Then sync quietly.
+        markOnboarded();
+        refreshProfile().catch(() => {});
       } catch (e) {
         haptic.error();
-        if (mounted.current) {
+        if (alive.current) {
           setCelebrating(null);
           setChooseError({ roleId, message: toFriendlyError(e).message });
         }
       } finally {
-        if (mounted.current) setChoosingId(null);
+        if (alive.current) setChoosingId(null);
       }
     },
-    [state, refreshProfile, t],
+    [state, refreshProfile, markOnboarded, t, alive],
   );
 
   return (

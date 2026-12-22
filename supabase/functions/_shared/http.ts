@@ -80,7 +80,9 @@ export async function requireUser(req: Request, admin: SupabaseClient): Promise<
 export function errorPayload(err: unknown): { status: number; body: { error: string; error_id?: string } } {
   if (err instanceof HttpError) return { status: err.status, body: { error: err.code } };
   const id = crypto.randomUUID();
-  console.error(JSON.stringify({ error_id: id, message: err instanceof Error ? err.message : String(err) }));
+  // Name and code only: a message can carry what the person wrote (a database error quotes the row).
+  const code = typeof (err as { code?: unknown })?.code === 'string' ? (err as { code: string }).code : undefined;
+  console.error(JSON.stringify({ error_id: id, name: err instanceof Error ? err.name : typeof err, code }));
   return { status: 500, body: { error: 'internal_error', error_id: id } };
 }
 

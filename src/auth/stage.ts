@@ -11,7 +11,7 @@ export type Profile = {
   policy_version: string | null;
 };
 
-export type AuthStage = 'loading' | 'signed_out' | 'needs_consent' | 'needs_phone' | 'needs_onboarding' | 'ready';
+export type AuthStage = 'loading' | 'load_failed' | 'signed_out' | 'needs_consent' | 'needs_phone' | 'needs_onboarding' | 'ready';
 
 /**
  * Where a user belongs right now. Everyone first agrees to the current privacy notice and
@@ -19,10 +19,17 @@ export type AuthStage = 'loading' | 'signed_out' | 'needs_consent' | 'needs_phon
  * number, including Google, Apple and email sign-ups, so they're sent to
  * add one before they can use the app.
  */
-export function authStage(opts: { loading: boolean; hasSession: boolean; profile: Profile | null; policyVersion: string }): AuthStage {
+export function authStage(opts: {
+  loading: boolean;
+  hasSession: boolean;
+  profile: Profile | null;
+  /** The profile couldn't be loaded; without one the app shows a retry screen, not a blank one. */
+  profileError?: boolean;
+  policyVersion: string;
+}): AuthStage {
   if (opts.loading) return 'loading';
   if (!opts.hasSession) return 'signed_out';
-  if (!opts.profile) return 'loading';
+  if (!opts.profile) return opts.profileError ? 'load_failed' : 'loading';
   if (opts.profile.policy_version !== opts.policyVersion) return 'needs_consent';
   if (!opts.profile.phone || !opts.profile.phone_verified) return 'needs_phone';
   if (!opts.profile.onboarding_completed_at) return 'needs_onboarding';

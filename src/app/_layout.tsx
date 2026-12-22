@@ -3,12 +3,14 @@ import '@/i18n';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useSegments, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { signOut } from '@/auth/auth-actions';
 import { AuthProvider, useAuth } from '@/auth/auth-provider';
+import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
 import { reportError, startObservability, track } from '@/lib/observability';
@@ -38,6 +40,26 @@ function useScreenViews() {
   }, [screen]);
 }
 
+/** Signed in, but the account couldn't be loaded (offline or a server error): retry, never a blank screen. */
+function LaunchError() {
+  const { t } = useTranslation();
+  const { refreshProfile } = useAuth();
+  const [retrying, setRetrying] = useState(false);
+  const retry = () => {
+    setRetrying(true);
+    refreshProfile()
+      .catch(() => {})
+      .finally(() => setRetrying(false));
+  };
+  return (
+    <Screen footer={<Button title={t('launch.signOut')} variant="ghost" onPress={() => signOut().catch(() => {})} testID="launch-sign-out" />}>
+      <View style={styles.center}>
+        <ErrorState title={t('launch.title')} message={t('launch.body')} onRetry={retry} retrying={retrying} testID="launch-error" />
+      </View>
+    </Screen>
+  );
+}
+
 function RootNavigator() {
   const { stage } = useAuth();
   useScreenViews();
@@ -48,6 +70,7 @@ function RootNavigator() {
   }, [ready]);
 
   if (!ready) return null;
+  if (stage === 'load_failed') return <LaunchError />;
 
   const base = dark ? DarkTheme : DefaultTheme;
   return (

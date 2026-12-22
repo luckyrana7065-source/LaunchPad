@@ -6,7 +6,6 @@
 const resume = {
   list: {
     title: 'My résumés',
-    newA11y: 'New résumé',
     createNew: 'Create a new résumé',
     loadError: 'Couldn’t load your résumés',
     loadingA11y: 'Loading your résumés',

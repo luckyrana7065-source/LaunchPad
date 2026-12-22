@@ -12,6 +12,7 @@ import { Text } from '@/components/ui/text';
 import { sendLinkPhoneOtp, sendPhoneOtp, verifyLinkPhoneOtp, verifyPhoneOtp } from '@/auth/auth-actions';
 import { useAuth } from '@/auth/auth-provider';
 import { toFriendlyError } from '@/lib/errors';
+import { formatPhoneForDisplay } from '@/lib/validation';
 import { formatCountdown, secondsUntilResend } from '@/lib/otp-cooldown';
 import { minTouch, motion, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
@@ -37,14 +38,32 @@ export function OtpVerify({ mode, phone }: { mode: 'signin' | 'link'; phone: str
 
   const locked = wrongTries >= MAX_WRONG_TRIES;
 
+  // The code was right but the account didn't reload (bad network): the next tap only reloads,
+  // because the code can't be used twice and this isn't a wrong try.
+  const [verified, setVerified] = useState(false);
+
+  async function reloadAfterVerify() {
+    setLoading(true);
+    setError(null);
+    try {
+      await refreshProfile(); // the router guard then moves the user on
+    } catch (e) {
+      haptic.error();
+      setError(toFriendlyError(e).message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   async function verify(value = code) {
+    if (verified) return reloadAfterVerify();
     if (value.length !== 6 || loading || locked) return;
     setLoading(true);
     setError(null);
     try {
       await (mode === 'signin' ? verifyPhoneOtp : verifyLinkPhoneOtp)(phone, value);
       haptic.success();
-      await refreshProfile(); // the router guard then moves the user on
+      setVerified(true);
     } catch (e) {
       haptic.error();
       setShakeKey((k) => k + 1);
@@ -52,9 +71,11 @@ export function OtpVerify({ mode, phone }: { mode: 'signin' | 'link'; phone: str
       const tries = wrongTries + 1;
       setWrongTries(tries);
       setError(tries >= MAX_WRONG_TRIES ? t('otp.tooManyWrong') : toFriendlyError(e).message);
-    } finally {
       setLoading(false);
+      return;
     }
+    // Outside the try above: a failed reload is a network problem, not a wrong code.
+    await reloadAfterVerify();
   }
 
   async function resend() {
@@ -80,7 +101,7 @@ export function OtpVerify({ mode, phone }: { mode: 'signin' | 'link'; phone: str
           {t('otp.title')}
         </Text>
         <Text muted>
-          <Trans t={t} i18nKey="otp.sentTo" values={{ phone }} components={{ bold: <Text variant="label" /> }} />
+          <Trans t={t} i18nKey="otp.sentTo" values={{ phone: formatPhoneForDisplay(phone) }} components={{ bold: <Text variant="label" /> }} />
         </Text>
         <Pressable onPress={() => router.back()} accessibilityRole="link" hitSlop={LINK_SLOP} style={styles.link}>
           <Text variant="label" color={colors.primary}>

@@ -68,14 +68,15 @@ async function currentUserId(): Promise<string> {
 }
 
 /** Loads the signed-in user's onboarding answers and skill slugs. */
-export async function loadCareerFitInput(): Promise<CareerFitInput> {
+/** The person's answers for ranking careers, and the goal they chose (one read of their profile). */
+export async function loadCareerFitInput(): Promise<{ input: CareerFitInput; targetRoleId: string | null }> {
   assertConfigured();
   const userId = await currentUserId();
   const [profileRes, skillsRes] = await Promise.all([
     withRetry(async () => {
       const res = await supabase
         .from('onboarding_profiles')
-        .select('riasec_scores, riasec_swipes, work_values, education_level, experience_level, interested_role_ids')
+        .select('riasec_scores, riasec_swipes, work_values, education_level, experience_level, interested_role_ids, target_role_id')
         .eq('user_id', userId)
         .maybeSingle();
       if (res.error) throw res.error;
@@ -94,7 +95,8 @@ export async function loadCareerFitInput(): Promise<CareerFitInput> {
   });
   rememberNames(refs.map((x): [string, string | undefined] => [x.slug ?? '', x.name]));
   const slugs = refs.map((x) => x.slug).filter((x): x is string => typeof x === 'string');
-  return toCareerFitInput(profileRes, slugs);
+  const targetRoleId = (profileRes as { target_role_id?: string | null } | null)?.target_role_id ?? null;
+  return { input: toCareerFitInput(profileRes, slugs), targetRoleId };
 }
 
 /**

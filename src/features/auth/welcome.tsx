@@ -19,7 +19,7 @@ import { withoutEmoji } from '@/lib/without-emoji';
 import { iconSize, maxContentWidth, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
-const PILLS = ['welcome.pills.careerPath', 'welcome.pills.resumes', 'welcome.pills.interviews', 'welcome.pills.sprints'] as const;
+const PILLS = ['welcome.pills.careerPath', 'welcome.pills.resumes', 'welcome.pills.interviews', 'welcome.pills.jobFit'] as const;
 
 type Provider = 'google' | 'apple';
 

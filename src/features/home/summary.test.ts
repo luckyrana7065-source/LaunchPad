@@ -40,7 +40,7 @@ function resume(id: string, over: Partial<ResumeRow> = {}): ResumeRow {
 
 describe('summarize', () => {
   it('is empty for a new person', () => {
-    expect(summarize([], [], now)).toEqual({ upNext: null, counts: { jobs: 0, applied: 0, interviews: 0 }, recent: [], mainResume: null, resumeCount: 0 });
+    expect(summarize([], [], now)).toEqual({ upNext: null, counts: { jobs: 0, applied: 0, interviews: 0, offers: 0 }, recent: [], mainResume: null, resumeCount: 0 });
   });
 
   it('puts an overdue follow-up ahead of an interview later today', () => {
@@ -81,7 +81,7 @@ describe('summarize', () => {
       [],
       now,
     );
-    expect(s.counts).toEqual({ jobs: 5, applied: 3, interviews: 2 });
+    expect(s.counts).toEqual({ jobs: 5, applied: 3, interviews: 1, offers: 1 });
     expect(s.recent.map((j) => j.jobId)).toEqual(['b', 'c', 'a']);
   });
 

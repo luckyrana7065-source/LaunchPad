@@ -188,6 +188,8 @@ export const typography = {
   bodySmall: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
   label: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
   caption: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
+  /** Bottom tab names, under their icons. */
+  tab: { fontSize: 11, lineHeight: 14, fontWeight: '600' },
   /** Small capitals above a group: "MISSING (7)". */
   overline: { fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
 } as const;
@@ -218,3 +220,9 @@ export const maxContentWidth = 480;
 
 /** Largest Dynamic Type / font scale we lay out for; beyond this, text stops growing. */
 export const maxFontScale = 1.6;
+
+/** Tab names sit five across: they grow less, and shrink to fit rather than cut off. */
+export const tabMaxFontScale = 1.3;
+
+/** Tab bar height above the home indicator: room for the icon and a name at the largest text size. */
+export const tabBarHeight = 60;

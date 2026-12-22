@@ -5,9 +5,9 @@ const auth = {
     subtitle: 'Your personal AI career coach, from first résumé to final interview.',
     pills: {
       careerPath: '🎯 Career path finder',
-      resumes: '📄 85+ ATS résumés',
+      resumes: '📄 ATS-ready résumés',
       interviews: '🎤 AI mock interviews',
-      sprints: '⚡ Daily skill sprints',
+      jobFit: '📊 Job fit scores',
     },
     continuePhone: 'Continue with mobile number',
     continueGoogle: 'Continue with Google',

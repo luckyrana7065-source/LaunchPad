@@ -7,7 +7,8 @@ export const RECENT_JOBS = 3;
 export type HomeSummary = {
   /** The one thing that needs the person next: an overdue follow-up, or the soonest interview or follow-up. */
   upNext: { job: JobListItem; event: UpcomingEvent } | null;
-  counts: { jobs: number; applied: number; interviews: number };
+  /** Interviews and offers are counted apart: an offer is its own, better, news. */
+  counts: { jobs: number; applied: number; interviews: number; offers: number };
   recent: JobListItem[];
   /** The main résumé, else the latest edited. */
   mainResume: ResumeRow | null;
@@ -15,7 +16,6 @@ export type HomeSummary = {
 };
 
 const APPLIED = new Set<JobListItem['trackerStatus']>(['applied', 'assessment', 'interview', 'offer']);
-const INTERVIEWING = new Set<JobListItem['trackerStatus']>(['interview', 'offer']);
 
 /** Everything Home shows, from the person's jobs and résumés. */
 export function summarize(jobs: JobListItem[], resumes: ResumeRow[], now: Date = new Date()): HomeSummary {
@@ -32,7 +32,8 @@ export function summarize(jobs: JobListItem[], resumes: ResumeRow[], now: Date =
     counts: {
       jobs: jobs.length,
       applied: jobs.filter((j) => APPLIED.has(j.trackerStatus)).length,
-      interviews: jobs.filter((j) => INTERVIEWING.has(j.trackerStatus)).length,
+      interviews: jobs.filter((j) => j.trackerStatus === 'interview').length,
+      offers: jobs.filter((j) => j.trackerStatus === 'offer').length,
     },
     recent,
     mainResume: resumes.find((r) => r.is_primary) ?? latest[0] ?? null,

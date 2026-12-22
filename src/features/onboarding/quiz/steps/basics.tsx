@@ -98,7 +98,7 @@ export function graduationYears(now = new Date()): number[] {
   return Array.from({ length: 16 }, (_, i) => y - 10 + i);
 }
 
-export function GraduationStep({ answers, dispatch }: StepProps) {
+export function GraduationStep({ answers, dispatch, onUnfinished }: StepProps & { onUnfinished?: (unfinished: boolean) => void }) {
   const { t } = useTranslation('onboarding');
   const years = graduationYears();
   const thisYear = new Date().getFullYear();
@@ -106,14 +106,15 @@ export function GraduationStep({ answers, dispatch }: StepProps) {
   const savedIsOther = saved !== null && !years.includes(saved);
   const [otherOpen, setOtherOpen] = useState(savedIsOther);
   const [otherText, setOtherText] = useState(savedIsOther ? String(saved) : '');
-  const otherError =
-    otherText.length === 4 && parseTypedYear(otherText) === null
-      ? t('graduation.otherRange', { min: LIMITS.minYear, max: LIMITS.maxYear })
-      : null;
+  const [otherTouched, setOtherTouched] = useState(false);
+  const otherBad = otherText.length > 0 && parseTypedYear(otherText) === null;
+  // Shown once all four digits are in, or after leaving the field; never while typing the first ones.
+  const otherError = otherBad && (otherText.length === 4 || otherTouched) ? t('graduation.otherRange', { min: LIMITS.minYear, max: LIMITS.maxYear }) : null;
 
   function pickListed(y: number) {
     setOtherOpen(false);
     setOtherText('');
+    onUnfinished?.(false);
     dispatch({ type: 'patch', patch: { graduationYear: saved === y ? null : y } });
   }
 
@@ -121,6 +122,7 @@ export function GraduationStep({ answers, dispatch }: StepProps) {
     if (otherOpen) {
       setOtherOpen(false);
       setOtherText('');
+      onUnfinished?.(false);
       if (savedIsOther) dispatch({ type: 'patch', patch: { graduationYear: null } });
       return;
     }
@@ -132,6 +134,7 @@ export function GraduationStep({ answers, dispatch }: StepProps) {
     const digits = text.replace(/\D/g, '').slice(0, 4);
     setOtherText(digits);
     const y = parseTypedYear(digits);
+    onUnfinished?.(digits.length > 0 && y === null);
     // A year that's on the list selects its chip instead.
     if (y !== null && years.includes(y)) return pickListed(y);
     dispatch({ type: 'patch', patch: { graduationYear: y } });
@@ -162,6 +165,7 @@ export function GraduationStep({ answers, dispatch }: StepProps) {
           maxLength={4}
           autoFocus={!savedIsOther}
           error={otherError}
+          onBlur={() => setOtherTouched(true)}
           testID="year-other-input"
         />
       ) : (

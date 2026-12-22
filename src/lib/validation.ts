@@ -20,6 +20,20 @@ export const COUNTRIES: Country[] = [
 
 export const DEFAULT_COUNTRY = COUNTRIES[0];
 
+/** A stored number (E.164, with or without "+") the way people read it: "+91 98765 43210". */
+export function formatPhoneForDisplay(phone: string): string {
+  const digits = phone.replace(/\D/g, '');
+  if (!digits) return phone;
+  const country = [...COUNTRIES]
+    .sort((a, b) => b.dial.length - a.dial.length)
+    .find((c) => digits.startsWith(c.dial) && digits.length - c.dial.length >= c.digits[0] && digits.length - c.dial.length <= c.digits[1]);
+  if (!country) return `+${digits}`;
+  const national = digits.slice(country.dial.length);
+  const grouped =
+    country.dial === '91' ? `${national.slice(0, 5)} ${national.slice(5)}` : country.dial === '1' ? `${national.slice(0, 3)} ${national.slice(3, 6)} ${national.slice(6)}` : national;
+  return `+${country.dial} ${grouped}`;
+}
+
 /** Turns a national number typed by the user into E.164 (+919876543210), or returns an error message. */
 export function toE164(country: Country, raw: string): { ok: true; value: string } | { ok: false; error: string } {
   let digits = raw.replace(/\D/g, '');

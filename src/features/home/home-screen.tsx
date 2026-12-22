@@ -72,6 +72,19 @@ function HomeSkeleton() {
 }
 
 /** Home: the hub every part of the app starts from and comes back to. */
+/** A part of Home that hasn't loaded yet: never shown as "none", which would be wrong for this person. */
+function NotLoaded({ message, onRetry, testID }: { message: string; onRetry: () => void; testID: string }) {
+  const { t } = useTranslation();
+  return (
+    <Card padding="md" tone="soft" style={styles.row} testID={testID}>
+      <Text variant="bodySmall" muted style={styles.cardText}>
+        {message}
+      </Text>
+      <Button title={t('actions.retry')} variant="ghost" onPress={onRetry} />
+    </Card>
+  );
+}
+
 export function HomeScreen() {
   const { profile } = useAuth();
   const { colors } = useTheme();
@@ -194,7 +207,7 @@ export function HomeScreen() {
             <Section title={t('home.stats.title')} index={i++}>
               <Card padding="md" onPress={() => router.navigate('/(app)/(tabs)/jobs')} accessibilityLabel={t('home.stats.a11y', counts)} testID="home-stats">
                 <View style={styles.stats}>
-                  {(['jobs', 'applied', 'interviews'] as const).map((k, n) => (
+                  {(counts.offers > 0 ? (['jobs', 'applied', 'interviews', 'offers'] as const) : (['jobs', 'applied', 'interviews'] as const)).map((k, n) => (
                     <View key={k} style={[styles.stat, n > 0 && { borderLeftColor: colors.border, borderLeftWidth: StyleSheet.hairlineWidth }]}>
                       <Text variant="metricSmall" center>
                         {counts[k]}
@@ -215,7 +228,9 @@ export function HomeScreen() {
             onLink={() => router.navigate('/(app)/(tabs)/resume')}
             index={i++}
           >
-            {mainResume ? (
+            {resumes === null ? (
+              <NotLoaded message={t('home.resume.unknown')} onRetry={reload} testID="home-resume-unknown" />
+            ) : mainResume ? (
               <Card
                 padding="md"
                 onPress={() => router.push({ pathname: '/(app)/resume/[id]', params: { id: mainResume.id } })}
@@ -257,7 +272,9 @@ export function HomeScreen() {
             onLink={() => router.navigate('/(app)/(tabs)/jobs')}
             index={i++}
           >
-            {recent.length > 0 ? (
+            {jobs === null ? (
+              <NotLoaded message={t('home.jobs.unknown')} onRetry={reload} testID="home-jobs-unknown" />
+            ) : recent.length > 0 ? (
               recent.map((job, n) => <JobRow key={job.jobId} item={job} index={n} onPress={() => openJob(job.jobId)} />)
             ) : (
               <Card padding="md" tone="soft" testID="home-jobs-empty">

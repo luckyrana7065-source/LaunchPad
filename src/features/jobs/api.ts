@@ -34,6 +34,7 @@ async function currentUserId(): Promise<string> {
 const detailCache = new Map<string, UserJobDetail>();
 export const peekJobDetail = (jobId: string) => detailCache.get(jobId) ?? null;
 export const primeJobDetail = (d: UserJobDetail) => void detailCache.set(d.job.id, d);
+export const forgetJobDetail = (jobId: string) => void detailCache.delete(jobId);
 export const clearJobCache = () => {
   detailCache.clear();
   scanMeta.clear();

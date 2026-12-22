@@ -13,8 +13,10 @@ import { sendLinkPhoneOtp, sendPhoneOtp, signOut } from '@/auth/auth-actions';
 import { toFriendlyError } from '@/lib/errors';
 import { DEFAULT_COUNTRY, toE164 } from '@/lib/validation';
 import { motion, spacing } from '@/theme/tokens';
+import { LegalLinks } from '@/features/legal/legal-links';
 import { CountryPicker } from './country-picker';
-import { recordSend } from './send-log';
+import { secondsUntilResend } from '@/lib/otp-cooldown';
+import { getSendLog, recordSend, sendLogsReady } from './send-log';
 
 /**
  * mode "signin": phone is the login method.
@@ -38,6 +40,13 @@ export function PhoneEntry({ mode, verifyPath }: { mode: 'signin' | 'link'; veri
     setFieldError(null);
     setLoading(true);
     try {
+      // A code went to this number moments ago: go back to entering it instead of sending another
+      // SMS. The code screen shows when a new one can be sent.
+      await sendLogsReady();
+      if (secondsUntilResend(getSendLog(parsed.value)) > 0) {
+        router.push({ pathname: verifyPath, params: { phone: parsed.value } });
+        return;
+      }
       await (mode === 'signin' ? sendPhoneOtp : sendLinkPhoneOtp)(parsed.value);
       recordSend(parsed.value);
       router.push({ pathname: verifyPath, params: { phone: parsed.value } });
@@ -82,6 +91,7 @@ export function PhoneEntry({ mode, verifyPath }: { mode: 'signin' | 'link'; veri
         // A required step, so no back button: signing out is the way to leave (or switch accounts).
         <Button title={t('phone.signOut')} variant="ghost" onPress={() => signOut().catch(() => {})} disabled={loading} testID="phone-sign-out" />
       ) : null}
+      <LegalLinks center />
     </Screen>
   );
 }

@@ -4,7 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { BackHandler, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInLeft, FadeInRight, FadeOut } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { signOut } from '@/auth/auth-actions';
 import { useAuth } from '@/auth/auth-provider';
+import { LegalLinks } from '@/features/legal/legal-links';
 import { Button } from '@/components/ui/button';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { ErrorState } from '@/components/ui/error-state';
@@ -62,7 +64,9 @@ export function OnboardingQuiz({
 
   const { step, answers, direction, seed } = state;
   const stepId = STEP_IDS[step];
-  const valid = isStepValid(stepId, answers);
+  // A typed graduation year that isn't a year yet: Continue waits, rather than saving it as blank.
+  const [yearUnfinished, setYearUnfinished] = useState(false);
+  const valid = isStepValid(stepId, answers) && !(stepId === 'graduation' && yearUnfinished);
   const optional = isOptional(stepId);
   const last = step === LAST_STEP;
   const firstName = answers.fullName.trim().split(/\s+/)[0] ?? '';
@@ -119,12 +123,14 @@ export function OnboardingQuiz({
 
   function back() {
     setError(null);
+    setYearUnfinished(false);
     dispatch({ type: 'back' });
   }
 
   function skip() {
     haptic.tap();
     setError(null);
+    setYearUnfinished(false);
     dispatch({ type: 'skip' });
   }
 
@@ -166,7 +172,7 @@ export function OnboardingQuiz({
       case 'education':
         return <EducationStep {...stepProps} />;
       case 'graduation':
-        return <GraduationStep {...stepProps} />;
+        return <GraduationStep {...stepProps} onUnfinished={setYearUnfinished} />;
       case 'experience':
         return <ExperienceStep {...stepProps} />;
       case 'skills':
@@ -240,6 +246,13 @@ export function OnboardingQuiz({
               <QuestionHeader title={copy.title} subtitle={copy.subtitle} />
             </View>
             {body}
+            {step === 0 && !retake ? (
+              // The first question is the way out for someone signed in with the wrong account.
+              <View style={styles.leave}>
+                <Button title={t('quiz.notYou')} variant="ghost" onPress={() => signOut().catch(() => {})} testID="quiz-sign-out" />
+                <LegalLinks center />
+              </View>
+            ) : null}
           </Animated.View>
         </ScrollView>
 
@@ -292,6 +305,7 @@ const styles = StyleSheet.create({
   skip: { minHeight: minTouch, justifyContent: 'center' },
   scroll: { flexGrow: 1, paddingHorizontal: spacing.xl, paddingTop: spacing.md, paddingBottom: spacing.xl },
   body: { gap: spacing.xl },
+  leave: { gap: spacing.xs, alignItems: 'center' },
   titleBlock: { gap: spacing.xs },
   footer: { paddingHorizontal: spacing.xl, paddingTop: spacing.sm, paddingBottom: spacing.lg, gap: spacing.md },
   errorWrap: { flex: 1, justifyContent: 'center', gap: spacing.lg, paddingHorizontal: spacing.xl },

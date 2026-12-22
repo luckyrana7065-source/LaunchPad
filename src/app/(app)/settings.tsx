@@ -12,6 +12,7 @@ import { haptic } from '@/components/ui/haptics';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { toFriendlyError } from '@/lib/errors';
+import { formatPhoneForDisplay } from '@/lib/validation';
 import { downloadMyData } from '@/features/legal/api';
 import { LegalLinks } from '@/features/legal/legal-links';
 import { PrivacyChoices } from '@/features/legal/privacy-choices';
@@ -72,7 +73,7 @@ export default function Settings() {
     <Screen>
       <Card padding="md">
         <Row label={t('account.name')} value={profile?.full_name ?? '-'} />
-        <Row label={t('account.mobile')} value={profile?.phone ?? '-'} verified={!!profile?.phone && !!profile.phone_verified} />
+        <Row label={t('account.mobile')} value={profile?.phone ? formatPhoneForDisplay(profile.phone) : '-'} verified={!!profile?.phone && !!profile.phone_verified} />
         <Row
           label={t('account.email')}
           value={profile?.email ?? t('account.notAdded')}
@@ -99,7 +100,7 @@ function CareerCard() {
       <Text variant="bodySmall" muted>
         {t('career.body')}
       </Text>
-      <Button title={t('career.paths')} variant="secondary" onPress={() => router.push('/(app)/(tabs)/career')} testID="settings-career-paths" />
+      <Button title={t('career.paths')} variant="secondary" onPress={() => router.dismissTo('/(app)/(tabs)/career')} testID="settings-career-paths" />
       <Button title={t('career.retake')} variant="secondary" onPress={() => router.push('/(app)/career/quiz')} testID="settings-retake-quiz" />
     </Card>
   );

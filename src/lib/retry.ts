@@ -20,3 +20,12 @@ export async function withRetry<T>(fn: () => Promise<T>, attempts = 3, baseMs = 
   }
   throw lastErr;
 }
+
+/**
+ * Supabase calls return `{ error }` instead of throwing, so withRetry would never see the failure.
+ * Wrap them: `withRetry(async () => throwIfError(await supabase.auth.signInWithOtp(...)))`.
+ */
+export function throwIfError<T extends { error: unknown }>(result: T): T {
+  if (result.error) throw result.error;
+  return result;
+}

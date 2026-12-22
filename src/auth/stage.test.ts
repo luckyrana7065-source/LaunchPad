@@ -19,4 +19,8 @@ describe('authStage', () => {
     expect(authStage({ loading: false, hasSession: true, profile: { ...base, policy_version: null, phone: null }, policyVersion: 'v2' })).toBe('needs_consent');
     expect(authStage({ loading: false, hasSession: true, profile: { ...base, policy_version: 'v1' }, policyVersion: 'v2' })).toBe('needs_consent');
   });
+  it('shows a retry screen, not a blank one, when the profile fails to load', () => {
+    expect(authStage({ loading: false, hasSession: true, profile: null, profileError: true, policyVersion: 'v2' })).toBe('load_failed');
+    expect(authStage({ loading: false, hasSession: true, profile: null, policyVersion: 'v2' })).toBe('loading');
+  });
 });

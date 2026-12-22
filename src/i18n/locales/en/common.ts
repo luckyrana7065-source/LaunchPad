@@ -22,6 +22,11 @@ const common = {
   errorState: {
     title: 'That didn’t load',
   },
+  launch: {
+    title: 'Couldn’t load your account',
+    body: 'Check your internet connection and try again. Your data is safe.',
+    signOut: 'Sign out',
+  },
   crash: {
     title: 'Something went wrong',
     body: 'Sorry about that. Your data is safe. Tap below to try again.',
@@ -91,7 +96,8 @@ const common = {
       jobs: 'Jobs',
       applied: 'Applied',
       interviews: 'Interviews',
-      a11y: '{{jobs}} jobs, {{applied}} applied, {{interviews}} interviewing. Opens your jobs.',
+      offers: 'Offers',
+      a11y: '{{jobs}} jobs, {{applied}} applied, {{interviews}} interviewing, {{offers}} offers. Opens your jobs.',
     },
     resume: {
       title: 'Your résumé',
@@ -102,12 +108,14 @@ const common = {
       emptyTitle: 'Build your résumé',
       emptyBody: 'ATS-friendly, scored as you type. Start from scratch, your old résumé, or rough notes.',
       emptyAction: 'Start a résumé',
+      unknown: 'Your résumés didn’t load.',
     },
     jobs: {
       title: 'Recent jobs',
       seeAll: 'See all',
       emptyTitle: 'No jobs yet',
       emptyBody: 'Scan a job post to see how well you fit, then track your application here.',
+      unknown: 'Your jobs didn’t load.',
     },
   },
 } as const;

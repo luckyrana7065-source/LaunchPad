@@ -231,7 +231,7 @@ function GapsCard({ gaps, handlers }: { gaps: AtsGap[]; handlers: FixHandlers })
             <View style={styles.fixRow}>
               <Chip label={g.placeholder} tone="warning" />
             </View>
-            <Text variant="caption" muted numberOfLines={2}>
+            <Text variant="caption" muted numberOfLines={3}>
               {g.context}
             </Text>
           </View>
@@ -380,7 +380,8 @@ export function AtsPanel({ report, onFix, onEdit, content, compact, pending, bas
                     </Text>
                   </Text>
                   {c.tip ? (
-                    <Text variant="caption" muted numberOfLines={2}>
+                    // The whole tip: it says what to change, so cutting it off hides the advice.
+                    <Text variant="caption" muted>
                       {c.tip}
                     </Text>
                   ) : null}

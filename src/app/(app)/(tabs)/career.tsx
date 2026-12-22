@@ -1,12 +1,13 @@
-import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useRef, useState } from 'react';
+import { router } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo } from 'react-native';
 import { haptic } from '@/components/ui/haptics';
-import { chooseTargetRole, loadTargetRoleId } from '@/features/career/api';
+import { chooseTargetRole } from '@/features/career/api';
 import { CareerPathsView, type CareerPathsState } from '@/features/career/components/career-paths-view';
 import { fetchCareerPaths } from '@/features/career/load-paths';
 import { toFriendlyError } from '@/lib/errors';
+import { useAlive, useFocusLoad } from '@/lib/hooks/use-focus-load';
 import { track } from '@/lib/observability';
 
 const CELEBRATION_MS = 1200;
@@ -20,26 +21,13 @@ export default function CareerPathsRevisit() {
   const [choosingId, setChoosingId] = useState<string | null>(null);
   const [chooseError, setChooseError] = useState<{ roleId: string; message: string } | null>(null);
   const [celebrating, setCelebrating] = useState<string | null>(null);
-  const mounted = useRef(true);
-
-  const load = useCallback(() => {
-    mounted.current = true;
-    Promise.all([fetchCareerPaths(), loadTargetRoleId().catch(() => null)]).then(([next, current]) => {
-      if (!mounted.current) return;
-      setState(next);
-      setCurrentRoleId(current);
-    });
-  }, []);
+  const alive = useAlive();
 
   // Reload whenever the screen is shown, so a retaken quiz shows its new ranking.
-  useFocusEffect(
-    useCallback(() => {
-      load();
-      return () => {
-        mounted.current = false;
-      };
-    }, [load]),
-  );
+  const load = useFocusLoad(fetchCareerPaths, (next) => {
+    setState(next);
+    if (next.status === 'ready') setCurrentRoleId(next.targetRoleId ?? null);
+  });
 
   const retry = useCallback(() => {
     setState({ status: 'loading' });
@@ -60,15 +48,15 @@ export default function CareerPathsRevisit() {
         setCelebrating(title);
         const reduceMotion = await AccessibilityInfo.isReduceMotionEnabled().catch(() => false);
         await sleep(reduceMotion ? 600 : CELEBRATION_MS);
-        if (mounted.current) setCelebrating(null);
+        if (alive.current) setCelebrating(null);
       } catch (e) {
         haptic.error();
-        if (mounted.current) setChooseError({ roleId, message: toFriendlyError(e).message });
+        if (alive.current) setChooseError({ roleId, message: toFriendlyError(e).message });
       } finally {
-        if (mounted.current) setChoosingId(null);
+        if (alive.current) setChoosingId(null);
       }
     },
-    [state, t],
+    [state, t, alive],
   );
 
   return (

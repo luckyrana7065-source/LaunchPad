@@ -189,7 +189,9 @@ Deno.test('stream: an unexpected error is internal_error with an error id, and r
   assertEquals((last.data as { error: string }).error, 'internal_error');
   assert(UUID.test((last.data as { error_id: string }).error_id));
   assert(!JSON.stringify(last.data).includes('kaboom'), 'no internal message reaches the app');
-  assert(lines.some((l) => l.includes('kaboom')), 'but it is logged');
+  const id = (last.data as { error_id: string }).error_id;
+  assert(lines.some((l) => l.includes(id) && l.includes('TypeError')), 'the log has the error id and kind');
+  assert(!lines.some((l) => l.includes('kaboom')), 'but not the message, which can carry what the person wrote');
   assertEquals(rpcCalls.at(-1)!.fn, 'refund_ai_quota');
 });
 

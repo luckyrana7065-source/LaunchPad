@@ -1,17 +1,15 @@
-import { Ionicons } from '@expo/vector-icons';
 import type { ResumeRow } from '@contracts/resume.ts';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { ErrorState } from '@/components/ui/error-state';
 import { haptic } from '@/components/ui/haptics';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { iconSize, minTouch, radius, spacing } from '@/theme/tokens';
-import { useTheme } from '@/theme/use-theme';
+import { spacing } from '@/theme/tokens';
 import { deleteResume, duplicateResume, isResumeLimitError, listResumes, setPrimaryResume, toFriendlyResumeError, updateResume } from '../api';
 import { backfillAtsScores } from '../ats-score';
 import { ActionRow } from '../components/action-row';
@@ -35,7 +33,6 @@ function openEditor(id: string) {
 }
 
 export function ResumeList() {
-  const { colors } = useTheme();
   const { t } = useTranslation(['resume', 'common']);
   const [rows, setRows] = useState<ResumeRow[] | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -111,25 +108,14 @@ export function ResumeList() {
   };
 
   const target = modal && 'row' in modal ? modal.row : undefined;
-  const newButton = (
-    <Pressable
-      onPress={() => router.push('/(app)/resume/new')}
-      accessibilityRole="button"
-      accessibilityLabel={t('list.newA11y')}
-      style={({ pressed }) => [styles.headerBtn, { backgroundColor: pressed ? colors.surfaceAlt : 'transparent' }]}
-      testID="resume-new-header"
-    >
-      <Ionicons name="add-circle" size={iconSize.xl} color={colors.primary} />
-    </Pressable>
-  );
 
   return (
     <Page
       title={t('list.title')}
       root
-      right={rows && rows.length > 0 ? newButton : null}
       overlay={<Notice notice={notice} />}
-      footer={rows && rows.length > 0 ? <Button title={t('list.createNew')} onPress={() => router.push('/(app)/resume/new')} /> : undefined}
+      // One way to start a résumé: the labelled button at the bottom (an icon in the header too was a duplicate).
+      footer={rows && rows.length > 0 ? <Button title={t('list.createNew')} onPress={() => router.push('/(app)/resume/new')} testID="resume-new" /> : undefined}
     >
       <ErrorBanner message={actionError?.message ?? null} onRetry={actionError?.retry} />
       {limitHit && rows && rows.length > 0 ? <ResumeLimitCard onDelete={() => setModal({ kind: 'pick' })} /> : null}
@@ -238,7 +224,3 @@ export function ResumeList() {
     </Page>
   );
 }
-
-const styles = StyleSheet.create({
-  headerBtn: { width: minTouch, height: minTouch, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
-});
