@@ -144,9 +144,28 @@ async function draftKeys(): Promise<string[]> {
   return keys.filter((k) => k.startsWith(`${DRAFT_PREFIX}:`));
 }
 
-/** Deletes every draft of one person: on "Delete my account". */
+/** Half-typed mock-interview answers: `interview-answer:<sessionId>:<index>`, removed once feedback arrives. */
+export const INTERVIEW_DRAFT_PREFIX = 'interview-answer';
+export const interviewDraftKey = (sessionId: string, index: number) => `${INTERVIEW_DRAFT_PREFIX}:${sessionId}:${index}`;
+
+async function interviewDraftKeys(sessionId?: string): Promise<string[]> {
+  const keys = await AsyncStorage.getAllKeys().catch(() => [] as readonly string[]);
+  const prefix = sessionId ? `${INTERVIEW_DRAFT_PREFIX}:${sessionId}:` : `${INTERVIEW_DRAFT_PREFIX}:`;
+  return keys.filter((k) => k.startsWith(prefix));
+}
+
+/** Deletes the unsent answers of one practice round: when the round is deleted. */
+export async function clearInterviewDrafts(sessionId: string): Promise<void> {
+  const keys = await interviewDraftKeys(sessionId);
+  if (keys.length) await AsyncStorage.multiRemove(keys).catch(() => {});
+}
+
+/**
+ * Deletes every draft of one person: on "Delete my account". Interview answers aren't keyed by
+ * person, so all of them on this phone go too; the rounds they belong to are deleted with the account.
+ */
 export async function clearUserDrafts(userId: string): Promise<void> {
-  const keys = (await draftKeys()).filter((k) => k.startsWith(userPrefix(userId)));
+  const keys = [...(await draftKeys()).filter((k) => k.startsWith(userPrefix(userId))), ...(await interviewDraftKeys())];
   if (keys.length) await AsyncStorage.multiRemove(keys).catch(() => {});
 }
 

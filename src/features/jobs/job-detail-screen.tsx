@@ -71,6 +71,7 @@ function DetailSkeleton() {
 
 /** One matched job: header, Job Fit ring and breakdown, skills, description and actions. */
 export function JobDetailScreen() {
+  const { t: ti } = useTranslation('interview');
   const params = useLocalSearchParams<{ id: string; fresh?: string }>();
   const id = typeof params.id === 'string' ? params.id : '';
   const fresh = params.fresh === '1';
@@ -319,6 +320,17 @@ export function JobDetailScreen() {
         <SectionCard index={2} title={t('application.title')}>
           <ApplicationCard key={detail.job.id} detail={detail} onChange={setDetail} onError={setError} />
         </SectionCard>
+
+        {/* Practice fits any open application, most of all one with an interview coming up. */}
+        {detail.trackerStatus !== 'rejected' && detail.trackerStatus !== 'withdrawn' ? (
+          <Button
+            title={ti('job.practise')}
+            variant={detail.trackerStatus === 'interview' ? 'primary' : 'secondary'}
+            icon={<Ionicons name="chatbubbles-outline" size={iconSize.md} color={detail.trackerStatus === 'interview' ? colors.primaryText : colors.primary} />}
+            onPress={() => router.dismissTo({ pathname: '/(app)/(tabs)/interview', params: { jobId: detail.job.id } })}
+            testID="job-practise-interview"
+          />
+        ) : null}
 
         {fit ? (
           <SectionCard index={3} title={t('detail.whyTitle')} subtitle={t('detail.whySubtitle')}>

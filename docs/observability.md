@@ -40,6 +40,11 @@ Three separate things, each with its own rules about what may leave the phone.
 | `application_date_set` | `kind`: followup / interview / applied, `reminders`: on / off / unsupported |
 | `tracker_view_changed` | `view`: list / board |
 | `resume_tailored` | `offered`, `accepted` (counts), `fitGain` (points, or none), `copy`: new / updated |
+| `career_quiz_retaken` | – |
+| `career_goal_switched` | – |
+| `interview_started` | `length`: 3 / 5, `forJob`: true / false |
+| `interview_answered` | `score`: low / mid / high, `attempt`: 1-3 |
+| `interview_completed` | `answered`, `total` (counts), `score`: low / mid / high or none |
 
 To add an event: add it to the catalogue with the narrowest schema that works, call `track()`,
 and add a row here.

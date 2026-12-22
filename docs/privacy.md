@@ -27,6 +27,12 @@ What the app does today, and what the owner still has to do before launch.
 - **Roles typed in onboarding.** Up to 5 roles in the person's own words, on their
   `onboarding_profiles` row (owner-only by RLS) and in Download my data. The owner sees only
   anonymous counts (`custom_role_requests`, service role only) to decide which roles to add.
+- **Mock interviews.** Questions, answers, feedback and scores are stored in `interview_sessions`
+  and `interview_answers` (owner-only by RLS; the app can read and delete, only the server writes),
+  are included in Download my data, and are deleted with the account or when the person deletes a
+  round. The résumé is sent to the AI without name, email, phone or links. An answer being typed is
+  kept on the phone until feedback arrives, and cleared when the round is finished or deleted and on
+  Delete my account. Practice is never shared with employers.
 - **Withdrawing consent** to the notice means deleting the account; the optional choices can be
   switched off at any time.
 

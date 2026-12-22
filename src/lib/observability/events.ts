@@ -35,6 +35,12 @@ export const ANALYTICS_EVENTS = {
   application_date_set: z.object({ kind: z.enum(['followup', 'interview', 'applied']), reminders: z.enum(['on', 'off', 'unsupported']) }),
   /** The tracker was viewed as a list or a board. */
   tracker_view_changed: z.object({ view: z.enum(['list', 'board']) }),
+  /** A mock interview round was started: its length and whether it was for a saved job. */
+  interview_started: z.object({ length: z.union([z.literal(3), z.literal(5)]), forJob: z.boolean() }),
+  /** Feedback on one answer: its score band and which try it was. */
+  interview_answered: z.object({ score: band, attempt: z.number().int().min(1).max(3) }),
+  /** A round was finished: how many questions were answered, and the overall band. */
+  interview_completed: z.object({ answered: z.number().int().min(0).max(10), total: z.number().int().min(1).max(10), score: band.nullable() }),
 } as const;
 
 export type AnalyticsEvent = keyof typeof ANALYTICS_EVENTS;

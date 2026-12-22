@@ -34,6 +34,7 @@ const common = {
       structure: 'Did we read your résumé correctly?',
       job: 'Did we read this job post correctly?',
       tailor: 'Are these changes right for this job?',
+      interview: 'Is this feedback helpful?',
     },
     helpful: 'Yes, helpful',
     notHelpful: 'No, not helpful',
@@ -61,6 +62,7 @@ const common = {
     home: 'Home',
     jobs: 'Jobs',
     resumes: 'Résumés',
+    interview: 'Interview',
     career: 'Career',
   },
   home: {

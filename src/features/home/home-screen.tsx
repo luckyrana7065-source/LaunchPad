@@ -76,6 +76,7 @@ export function HomeScreen() {
   const { profile } = useAuth();
   const { colors } = useTheme();
   const { t } = useTranslation();
+  const { t: ti } = useTranslation('interview');
   const { jobs, resumes, goal, error, loading, reload } = useHomeData();
   const summary = useMemo(() => summarize(jobs ?? [], resumes ?? []), [jobs, resumes]);
   const first = profile?.full_name?.split(' ')[0];
@@ -168,6 +169,26 @@ export function HomeScreen() {
               <Ionicons name="chevron-forward" size={iconSize.md} color={colors.textMuted} />
             </Card>
           </Section>
+
+          <Animated.View entering={FadeInDown.delay(motion.stagger * i++).duration(motion.base)}>
+            <Card
+              padding="md"
+              onPress={() => router.navigate('/(app)/(tabs)/interview')}
+              accessibilityLabel={ti('home.title')}
+              accessibilityHint={ti('home.body')}
+              style={styles.row}
+              testID="home-interview"
+            >
+              <Bubble icon="chatbubbles-outline" />
+              <View style={styles.cardText}>
+                <Text variant="button">{ti('home.title')}</Text>
+                <Text variant="bodySmall" muted>
+                  {ti('home.body')}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={iconSize.md} color={colors.textMuted} />
+            </Card>
+          </Animated.View>
 
           {counts.jobs > 0 ? (
             <Section title={t('home.stats.title')} index={i++}>

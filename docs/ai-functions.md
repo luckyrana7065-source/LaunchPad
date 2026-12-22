@@ -77,6 +77,28 @@ Reads 1-3 screenshots of a job posting and returns the job plus a fit score agai
 user's résumé (`JobFromScreenshotRequest` / `JobFromScreenshotResponse` in the contract).
 Metered as `job_screenshot`. It follows the same data-handling rules below.
 
+### `interview-ai`
+
+Mock interviews (Phase 3). One function, three actions (`InterviewRequest` in
+`_shared/contracts/interview.ts`):
+
+- **`start`** `{ jobId?, length: 3 | 5 }`: checks the weekly round limit first (429, nothing
+  spent), then writes 3 or 5 questions from the résumé and the job (or the career goal, else the
+  résumé headline): an opener, experience (behavioural) and role-skill questions, each with what a
+  strong answer shows. Saves the round in `interview_sessions`. Metered as `interview_questions`.
+- **`feedback`** `{ sessionId, index, answer }`: scores one answer 1-5 on structure, relevance,
+  clarity and confidence (score = sum / 20 × 100), with up to 2 strengths, 3 improvements, filler
+  words (counted in code, not by the model) and a stronger sample answer that only uses the
+  person's own facts, with `[placeholders]` for anything missing. A sample naming a technical skill
+  that isn't in the résumé, the answer or the question is dropped. At least 15 words (422), up to 3
+  tries per question (429). Saved in `interview_answers`. Metered as `interview_feedback`.
+- **`finish`** `{ sessionId }`: the debrief (overall score, average of each dimension, the one to
+  work on next, strongest and weakest answer), worked out in code with no AI call. Safe to repeat.
+
+Weekly limit: 3 rounds for free accounts, 30 for Pro, counted over the last 7 days and enforced by
+a database trigger. Feedback is returned whole (not streamed yet). There are no evals for these
+prompts yet; the prompt improver lists both features with no eval action.
+
 ### Errors
 
 Every error body is `{ "error": code }` (plus `error_id` on 500s).
@@ -96,7 +118,7 @@ Every error body is `{ "error": code }` (plus `error_id` on 500s).
 
 - **PDFs and screenshots are processed in memory and never stored.** The function reads the upload once, sends it to the Anthropic API, returns the extracted data and discards the bytes. Nothing is written to Storage or the database by the function.
 - **Only extracted text is saved, and the app saves it**, as `public.resumes.content` (row-level security: owner only). The functions don't write résumés.
-- `write_summary` strips contact details (name, email, phone, location, links) before calling the model; the summary doesn't need them.
+- `write_summary` strips contact details (name, email, phone, location, links) before calling the model; the summary doesn't need them. `interview-ai` does the same, and caps the résumé text at 6,000 characters.
 - **Logs never contain résumé content**: no text, PDFs, phone numbers or emails. Each request logs one line with the action, feature, sizes (characters, bullet count, PDF bytes), HTTP status and duration, plus `claude.ts`'s usage line (model, stop reason, token counts). Provider error messages are logged; model output never is.
 - Usage counters (`public.ai_usage`) hold only user id, feature, date and count. They are deleted with the account.
 - The cost log (`public.ai_calls`) holds user id, feature, model, token counts, cost, latency and outcome; never content. Deleting the account clears its user id.
@@ -113,6 +135,8 @@ Per user per day, reset at midnight India time (`Asia/Kolkata`). Set in `public.
 | `resume_summary` | `write_summary` | 5 | 50 |
 | `resume_tailor` | `tailor` (one call per job) | 3 | 50 |
 | `job_screenshot` | `job-from-screenshot` | 3 | 50 |
+| `interview_questions` | `interview-ai` `start` (also 3 rounds a week free, 30 Pro) | 3 | 20 |
+| `interview_feedback` | `interview-ai` `feedback` (3 tries per question) | 30 | 200 |
 
 Pro limits exist only to stop abuse and runaway scripts.
 

@@ -14,6 +14,10 @@ type Props = {
   delay?: number;
   /** Spoken label. Defaults to "<score> percent fit". */
   accessibilityLabel?: string;
+  /** Small word under the number. Defaults to "FIT". */
+  caption?: string;
+  /** False for scores out of 100 that aren't percentages. */
+  percent?: boolean;
 };
 
 const DURATION = motion.countUp;
@@ -45,7 +49,7 @@ function useCountUp(target: number, delay: number, reduceMotion: boolean): numbe
  * Circular progress ring built only from Views (no SVG): two clipped halves,
  * each holding a ring with two colored border sides, rotated into place.
  */
-export function FitRing({ score, size = 76, thickness = 7, delay = 0, accessibilityLabel }: Props) {
+export function FitRing({ score, size = 76, thickness = 7, delay = 0, accessibilityLabel, caption, percent = true }: Props) {
   const { colors } = useTheme();
   const { t } = useTranslation('career');
   const reduceMotion = useReducedMotion();
@@ -91,12 +95,14 @@ export function FitRing({ score, size = 76, thickness = 7, delay = 0, accessibil
       <View style={[styles.abs, styles.center, { width: size, height: size }]}>
         <Text variant={large ? 'metric' : 'metricSmall'} maxFontSizeMultiplier={RING_FONT_SCALE} style={styles.number}>
           {shown}
-          <Text variant={large ? 'heading' : 'label'} muted maxFontSizeMultiplier={RING_FONT_SCALE}>
-            {'%'}
-          </Text>
+          {percent ? (
+            <Text variant={large ? 'heading' : 'label'} muted maxFontSizeMultiplier={RING_FONT_SCALE}>
+              {'%'}
+            </Text>
+          ) : null}
         </Text>
         <Text variant="overline" muted maxFontSizeMultiplier={RING_FONT_SCALE}>
-          {t('ring.fit')}
+          {caption ?? t('ring.fit')}
         </Text>
       </View>
     </View>

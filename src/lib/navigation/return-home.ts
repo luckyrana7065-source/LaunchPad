@@ -3,10 +3,10 @@ export const RETURN_HOME_AFTER_MS = 30 * 60 * 1000;
 
 /**
  * Screens that hold answers not saved anywhere yet. Coming back to them after a long break keeps
- * the person there rather than throwing their work away. (The résumé editor and rough notes keep
+ * the person there rather than throwing their work away (a quiz retake, an interview answer). (The résumé editor and rough notes keep
  * drafts on the phone, so they're safe to leave.)
  */
-const KEEP_ON: readonly RegExp[] = [/^\/career\/quiz/];
+const KEEP_ON: readonly RegExp[] = [/^\/career\/quiz/, /^\/interview\/./];
 
 /** True when coming back to the app should return to Home. */
 export function shouldReturnHome(backgroundedAt: number | null, now: number, pathname: string): boolean {

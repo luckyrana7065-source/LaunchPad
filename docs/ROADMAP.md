@@ -77,11 +77,13 @@ Goal: résumé → match → tailor → apply → track feels effortless and tru
 **Done when:** each feature runs on a real Android phone (₹10k class), has screenshots in light and dark mode, all states are covered, and tests and CI are green.
 
 ## Phase 3: mock interviews
-- Questions built from the résumé and the job: HR, behavioural and role-specific.
-- Answers by text, or by voice using on-device speech (free; audio never leaves the phone).
-- Per-answer feedback: STAR structure, relevance, clarity, confidence, filler words, a sample answer and a score. Feedback text streams in.
-- Free: a limited number of sessions per week. Pro: unlimited.
-- The interview debrief adapts the prep plan.
+- Questions built from the résumé and the job: HR, behavioural and role-specific. ✅ `interview-ai` `start`: 3 (quick) or 5 (full) questions for a saved job, the career goal, or the résumé.
+- Answers by text, or by voice using on-device speech (free; audio never leaves the phone). ✅ Text, with live word count and the answer kept on the phone until it's sent. ⏳ Voice needs a development build (speech recognition isn't in Expo Go).
+- Per-answer feedback: STAR structure, relevance, clarity, confidence, filler words, a sample answer and a score. ✅ Up to 3 tries per question. ⏳ Feedback arrives whole; streaming comes later.
+- Free: a limited number of sessions per week. Pro: unlimited. ✅ 3 rounds a week free; Pro has a high cap (30) to stop abuse.
+- The interview debrief adapts the prep plan. ✅ Debrief with overall score, the four dimensions, one thing to work on, and each answer to review. ⏳ Feeding it into the prep plan waits for Phase 4.
+- ✅ An Interview tab, a Home card, and "Practise an interview for this job" on every open application. Screenshots: `docs/screenshots/interview/`.
+- ⏳ Evals for the question and feedback prompts.
 
 ## Phase 4: daily skill sprints and the dashboard
 - Sprints of 5, 10 or 20 minutes (from onboarding): a lesson, a quiz and a task, targeted at gaps from career fit and Job Fit.

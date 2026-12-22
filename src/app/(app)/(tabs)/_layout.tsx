@@ -19,10 +19,10 @@ const icon = (name: string) => {
   return Render;
 };
 
-/** The four places people move between: Home, Jobs, Résumés and Career. Everything else opens on top. */
+/** The places people move between: Home, Jobs, Résumés, Interview and Career. Everything else opens on top. */
 export default function TabsLayout() {
   const { colors } = useTheme();
-  const { t } = useTranslation(['common', 'jobs', 'career']);
+  const { t } = useTranslation(['common', 'jobs', 'career', 'interview']);
   return (
     <Tabs
       screenListeners={{ tabPress: () => haptic.tap() }}
@@ -40,6 +40,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="jobs" options={{ title: t('tabs.jobs'), headerTitle: t('jobs:list.title'), tabBarIcon: icon('briefcase'), tabBarButtonTestID: 'tab-jobs' }} />
       {/* The résumé list draws its own header bar, like the rest of the résumé screens. */}
       <Tabs.Screen name="resume" options={{ title: t('tabs.resumes'), headerShown: false, tabBarIcon: icon('document-text'), tabBarButtonTestID: 'tab-resumes' }} />
+      <Tabs.Screen name="interview" options={{ title: t('tabs.interview'), headerTitle: t('interview:hub.title'), tabBarIcon: icon('chatbubbles'), tabBarButtonTestID: 'tab-interview' }} />
       <Tabs.Screen name="career" options={{ title: t('tabs.career'), headerTitle: t('career:paths.screenTitle'), tabBarIcon: icon('compass'), tabBarButtonTestID: 'tab-career' }} />
     </Tabs>
   );

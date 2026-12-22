@@ -3,7 +3,9 @@ import {
   clearDraftsForResume,
   clearNotesDraft,
   clearResumeDraft,
+  clearInterviewDrafts,
   clearUserDrafts,
+  interviewDraftKey,
   DRAFT_PREFIX,
   DRAFT_TTL_MS,
   loadNotesDraft,
@@ -151,6 +153,18 @@ describe('per-user isolation', () => {
     expect(await loadResumeDraft(RAVI, 'r9', NOW)).not.toBeNull();
     expect(await loadNotesDraft(`${ASHA}x`, NOW)).not.toBeNull();
     expect(await AsyncStorage.getItem('launchpad.privacy.v1')).toBe('{}');
+  });
+
+  it('clears unsent interview answers with the round and with the account', async () => {
+    await AsyncStorage.setItem(interviewDraftKey('s1', 0), 'half an answer');
+    await AsyncStorage.setItem(interviewDraftKey('s1', 2), 'another');
+    await AsyncStorage.setItem(interviewDraftKey('s2', 0), 'other round');
+    await clearInterviewDrafts('s1');
+    expect(await AsyncStorage.getItem(interviewDraftKey('s1', 0))).toBeNull();
+    expect(await AsyncStorage.getItem(interviewDraftKey('s1', 2))).toBeNull();
+    expect(await AsyncStorage.getItem(interviewDraftKey('s2', 0))).toBe('other round');
+    await clearUserDrafts(ASHA);
+    expect(await AsyncStorage.getItem(interviewDraftKey('s2', 0))).toBeNull();
   });
 });
 
