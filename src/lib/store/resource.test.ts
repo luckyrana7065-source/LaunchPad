@@ -1,0 +1,99 @@
+import { createResource } from './resource';
+
+const deferred = <T,>() => {
+  let resolve!: (v: T) => void;
+  let reject!: (e: unknown) => void;
+  const promise = new Promise<T>((res, rej) => {
+    resolve = res;
+    reject = rej;
+  });
+  return { promise, resolve, reject };
+};
+
+describe('createResource', () => {
+  it('loads once, shares a running load, and serves fresh data from memory', async () => {
+    let t = 0;
+    const fetcher = jest.fn(async () => ['a']);
+    const r = createResource(fetcher, { now: () => t, staleMs: 1000 });
+    const [a, b] = await Promise.all([r.load(), r.load()]);
+    expect(a).toEqual(['a']);
+    expect(b).toBe(a);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    t = 999;
+    await r.load();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    t = 1000;
+    await r.load();
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it('reloads after invalidate or force', async () => {
+    const fetcher = jest.fn(async () => 1);
+    const r = createResource(fetcher, { now: () => 0 });
+    await r.load();
+    r.invalidate();
+    await r.load();
+    await r.load({ force: true });
+    expect(fetcher).toHaveBeenCalledTimes(3);
+  });
+
+  it('keeps the last value when a reload fails, and clears the error on success', async () => {
+    let fail = false;
+    const r = createResource(async () => {
+      if (fail) throw new Error('offline');
+      return 'v1';
+    });
+    await r.load();
+    fail = true;
+    await expect(r.load({ force: true })).rejects.toThrow('offline');
+    expect(r.snapshot()).toMatchObject({ data: 'v1', loading: false });
+    expect((r.snapshot().error as Error).message).toBe('offline');
+    fail = false;
+    await r.load({ force: true });
+    expect(r.snapshot().error).toBeUndefined();
+  });
+
+  it('updates in memory and tells subscribers', async () => {
+    const r = createResource(async () => [1, 2]);
+    const listener = jest.fn();
+    r.subscribe(listener);
+    r.update((x) => [...x, 3]);
+    expect(r.snapshot().data).toBeUndefined(); // nothing to change before the first load
+    await r.load();
+    listener.mockClear();
+    r.update((x) => [...x, 3]);
+    expect(r.snapshot().data).toEqual([1, 2, 3]);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('after clear, a load still running for the last person is ignored', async () => {
+    const d = deferred<string>();
+    const r = createResource(() => d.promise);
+    const p = r.load();
+    r.clear();
+    d.resolve('previous person');
+    await p;
+    expect(r.snapshot()).toEqual({ data: undefined, error: undefined, loading: false });
+  });
+
+  it('a newer load wins over an older one that answers later', async () => {
+    const first = deferred<string>();
+    const second = deferred<string>();
+    const answers = [first.promise, second.promise];
+    const r = createResource(() => answers.shift()!);
+    const p1 = r.load();
+    const p2 = r.load({ force: true });
+    second.resolve('new');
+    await p2;
+    first.resolve('old');
+    await p1;
+    expect(r.snapshot().data).toBe('new');
+  });
+
+  it('calls onLoaded with each successful load', async () => {
+    const onLoaded = jest.fn();
+    const r = createResource(async () => 'x', { onLoaded });
+    await r.load();
+    expect(onLoaded).toHaveBeenCalledWith('x');
+  });
+});

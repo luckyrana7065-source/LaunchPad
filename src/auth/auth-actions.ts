@@ -12,6 +12,7 @@ import { invokeFunction } from '@/lib/functions';
 import { throwIfError, withRetry } from '@/lib/retry';
 import { clearRolesCache } from '@/features/career/api';
 import { clearJobCache } from '@/features/jobs/api';
+import { myResumes } from '@/features/resume/api';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -172,4 +173,5 @@ export async function deleteAccount() {
 function clearMemoryCaches() {
   clearJobCache();
   clearRolesCache();
+  myResumes.clear();
 }

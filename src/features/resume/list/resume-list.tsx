@@ -9,8 +9,9 @@ import { ErrorState } from '@/components/ui/error-state';
 import { haptic } from '@/components/ui/haptics';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
+import { useResource } from '@/lib/store/use-resource';
 import { spacing } from '@/theme/tokens';
-import { deleteResume, duplicateResume, isResumeLimitError, listResumes, setPrimaryResume, toFriendlyResumeError, updateResume } from '../api';
+import { deleteResume, duplicateResume, isResumeLimitError, myResumes, setPrimaryResume, toFriendlyResumeError, updateResume } from '../api';
 import { backfillAtsScores } from '../ats-score';
 import { ActionRow } from '../components/action-row';
 import { ConfirmSheet } from '../components/confirm-sheet';
@@ -34,8 +35,10 @@ function openEditor(id: string) {
 
 export function ResumeList() {
   const { t } = useTranslation(['resume', 'common']);
-  const [rows, setRows] = useState<ResumeRow[] | null>(null);
-  const [loadError, setLoadError] = useState<string | null>(null);
+  // The shared list: shown at once when Home already loaded it, refreshed when shown and old.
+  const resumes = useResource(myResumes);
+  const rows = resumes.data ?? null;
+  const loadError = resumes.error === undefined ? null : toFriendlyResumeError(resumes.error).message;
   const [reloading, setReloading] = useState(false);
   const [actionError, setActionError] = useState<Failure>(null);
   const [modal, setModal] = useState<Modal>(null);
@@ -47,33 +50,27 @@ export function ResumeList() {
 
   const [scoring, setScoring] = useState(false);
 
-  const load = useCallback(async () => {
-    let list: ResumeRow[];
-    try {
-      list = await listResumes();
-      setRows(list);
-      setLoadError(null);
-    } catch (err) {
-      setLoadError(toFriendlyResumeError(err).message);
-      return;
-    }
-    // Résumés never opened in the editor may have no score yet: score them the way the
-    // editor does (same target keywords), show it, and save it quietly. Never blocks the list.
+  // Résumés never opened in the editor may have no score yet: score them the way the editor does
+  // (same target keywords) and save it quietly; saving updates the shared list. Never blocks it.
+  const scoreMissing = useCallback(async (list: ResumeRow[]) => {
     if (!list.some((r) => r.ats_score === null)) return;
     setScoring(true);
-    const scores = await backfillAtsScores(list, { load: loadTargetKeywords, save: (id, ats_score) => updateResume(id, { ats_score }) });
+    await backfillAtsScores(list, { load: loadTargetKeywords, save: (id, ats_score) => updateResume(id, { ats_score }) });
     setScoring(false);
-    if (Object.keys(scores).length === 0) return;
-    setRows((prev) => prev?.map((r) => (scores[r.id] !== undefined ? { ...r, ats_score: scores[r.id] } : r)) ?? prev);
   }, []);
+
+  const load = useCallback(async (force = false) => {
+    const list = await myResumes.load({ force }).catch(() => null);
+    if (list) await scoreMissing(list);
+  }, [scoreMissing]);
 
   const reload = async () => {
     setReloading(true);
-    await load();
+    await load(true);
     setReloading(false);
   };
 
-  // Reload whenever the screen comes back into view (e.g. after editing).
+  // Reload (if old) whenever the screen comes back into view, e.g. after editing.
   useFocusEffect(
     useCallback(() => {
       load();

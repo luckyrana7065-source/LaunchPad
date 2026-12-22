@@ -3,10 +3,12 @@ import type { AiMeta } from '@contracts/ai-feedback';
 import { parseMeta } from '@/features/ai-feedback/api';
 import { validateCustomSkill } from '@/features/skills/custom-skill';
 import { withRetry } from '@/lib/retry';
+import { createResource } from '@/lib/store/resource';
 import { assertConfigured, supabase } from '@/lib/supabase';
 import { invokeFunction } from '@/lib/functions';
 import { JobError, readFunctionError } from './errors';
 import type { PreparedImage } from './image-prep';
+import { syncAllReminders } from './reminders';
 import { mapUserJobDetail, mapUserJobRows, parseFit } from './mappers';
 import { MAX_INTERVIEWS, NOTES_MAX, type AppliedResume, type ApplicationPatch, type JobListItem, type JobRescoreResponse, type TrackerStatus, type UserJobDetail } from './types';
 
@@ -38,6 +40,7 @@ export const forgetJobDetail = (jobId: string) => void detailCache.delete(jobId)
 export const clearJobCache = () => {
   detailCache.clear();
   scanMeta.clear();
+  myJobs.clear();
 };
 
 /** The AI call that read each freshly scanned job, so the person can say whether it read the post right. */
@@ -73,6 +76,8 @@ export async function scanJob(images: PreparedImage[], opts: { resumeId?: string
       notes: previous?.notes ?? '',
       appliedResume: previous?.appliedResume ?? null,
     });
+    // A new job (or a new fit for one already there): the list reloads next time it's shown.
+    myJobs.invalidate();
     return data;
   } catch (err) {
     throw new JobError(await readFunctionError(err));
@@ -90,6 +95,7 @@ export async function rescoreJob(jobId: string, resumeId?: string): Promise<JobR
     const fit = parseFit(data?.fit);
     const cached = detailCache.get(jobId);
     if (cached) primeJobDetail({ ...cached, fit });
+    patchListItem(jobId, { fitScore: fit?.score ?? null });
     return { fit };
   } catch (err) {
     throw new JobError(await readFunctionError(err));
@@ -115,6 +121,19 @@ export async function listMyJobs(): Promise<JobListItem[]> {
   });
 }
 
+/**
+ * The person's jobs, shared by Home, Jobs and Interview. Every change below updates it, so all
+ * screens agree at once. After each load, reminders are put back on a new phone and dropped for
+ * jobs closed elsewhere (never prompts).
+ */
+export const myJobs = createResource(listMyJobs, { onLoaded: (rows) => void syncAllReminders(rows) });
+
+/** Changes one job in the shared list (if it's loaded). */
+function patchListItem(jobId: string, fields: Partial<JobListItem>) {
+  myJobs.update((list) => list.map((j) => (j.jobId === jobId ? { ...j, ...fields } : j)));
+}
+const dropListItem = (jobId: string) => myJobs.update((list) => list.filter((j) => j.jobId !== jobId));
+
 /** null when the job isn't on the user's list (deleted, or not theirs). */
 export async function getMyJob(jobId: string): Promise<UserJobDetail | null> {
   assertConfigured();
@@ -130,6 +149,8 @@ export async function getMyJob(jobId: string): Promise<UserJobDetail | null> {
     return mapUserJobDetail(data);
   });
   if (detail) primeJobDetail(detail);
+  // Not on this person's list any more (removed elsewhere): the shared list drops it too.
+  else dropListItem(jobId);
   return detail;
 }
 
@@ -146,6 +167,7 @@ export async function removeMyJob(jobId: string): Promise<void> {
   });
   forgetJobDetail(jobId);
   scanMeta.delete(jobId);
+  dropListItem(jobId);
 }
 
 /** Stages at or after applying: moving here stamps the applied date and links the résumé sent. */
@@ -195,6 +217,7 @@ export async function setTrackerStatus(
   });
   const cached = detailCache.get(jobId);
   if (cached) primeJobDetail({ ...cached, trackerStatus: status, appliedAt: stamp, appliedResume: linked });
+  patchListItem(jobId, { trackerStatus: status, appliedAt: stamp, hasAppliedResume: current.hasAppliedResume || !!linked });
   return { appliedAt: stamp, appliedResume: linked };
 }
 
@@ -236,6 +259,13 @@ export async function updateApplication(jobId: string, patch: ApplicationPatch):
   });
   if (!detail) throw new JobError('bad_request');
   primeJobDetail(detail);
+  patchListItem(jobId, {
+    trackerStatus: detail.trackerStatus,
+    appliedAt: detail.appliedAt,
+    nextFollowupAt: detail.nextFollowupAt,
+    interviewDates: detail.interviewDates,
+    hasAppliedResume: !!detail.appliedResume,
+  });
   return detail;
 }
 

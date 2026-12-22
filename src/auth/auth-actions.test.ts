@@ -1,5 +1,6 @@
 import { clearRolesCache } from '@/features/career/api';
 import { clearJobCache } from '@/features/jobs/api';
+import { myResumes } from '@/features/resume/api';
 import { sendPhoneOtp, signOut } from './auth-actions';
 
 // jest hoists the mocks below above these imports.
@@ -12,6 +13,7 @@ jest.mock('@/lib/supabase', () => ({
 jest.mock('@/features/jobs/reminders', () => ({ clearAllReminders: jest.fn(async () => {}) }));
 jest.mock('@/features/jobs/api', () => ({ clearJobCache: jest.fn() }));
 jest.mock('@/features/career/api', () => ({ clearRolesCache: jest.fn() }));
+jest.mock('@/features/resume/api', () => ({ myResumes: { clear: jest.fn() } }));
 jest.mock('expo-apple-authentication', () => ({}));
 jest.mock('expo-auth-session', () => ({ makeRedirectUri: () => 'launchpad://auth/callback' }));
 jest.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: () => {} }));
@@ -27,6 +29,7 @@ describe('signOut', () => {
     expect(mockSignOut).toHaveBeenNthCalledWith(2, { scope: 'local' });
     expect(clearJobCache).toHaveBeenCalled();
     expect(clearRolesCache).toHaveBeenCalled();
+    expect(myResumes.clear).toHaveBeenCalled();
   });
 
   it('does one call when the server answers', async () => {

@@ -4,6 +4,7 @@ import { clearDraftsForResume } from '@/lib/drafts';
 import { toFriendlyError, type FriendlyError } from '@/lib/errors';
 import { withRetry } from '@/lib/retry';
 import { proPriceParams } from '@/lib/pro-plan';
+import { createResource } from '@/lib/store/resource';
 import { assertConfigured, supabase } from '@/lib/supabase';
 import { normalizeContent, normalizeTemplate } from './content';
 
@@ -132,6 +133,14 @@ export async function listResumes(): Promise<ResumeRow[]> {
   });
 }
 
+/**
+ * The person's résumés, shared by Home, the Résumés tab and the job page. Every change below
+ * updates it, so all screens agree at once.
+ */
+export const myResumes = createResource(listResumes);
+
+const patchResume = (id: string, fields: Partial<ResumeRow>) => myResumes.update((list) => list.map((r) => (r.id === id ? { ...r, ...fields } : r)));
+
 export async function getResume(id: string): Promise<ResumeRow> {
   assertConfigured();
   return withRetry(async () => {
@@ -176,6 +185,9 @@ export async function createResume(input: CreateResumeInput): Promise<ResumeRow>
   if (error) fail(error, status);
   const parsed = parseResumeRow(data);
   if (!parsed) fail({ message: 'Bad insert response' }, status);
+  myResumes.update((list) => [...list.map((r) => (parsed.is_primary ? { ...r, is_primary: false } : r)), parsed]);
+  // The server orders the list (main first, then latest edited): reload it next time it's shown.
+  myResumes.invalidate();
   return parsed;
 }
 
@@ -204,7 +216,9 @@ export async function updateResume(id: string, patch: UpdateResumePatch): Promis
     const { data, error, status } = await supabase.from('resumes').update(row).eq('id', id).select('updated_at').maybeSingle();
     if (error) fail(error, status);
     if (!data) throw Object.assign(new Error('Résumé not found'), { code: 'not_found' });
-    return { updated_at: String((data as { updated_at: unknown }).updated_at ?? '') };
+    const updated_at = String((data as { updated_at: unknown }).updated_at ?? '');
+    patchResume(id, { ...(row as Partial<ResumeRow>), updated_at });
+    return { updated_at };
   });
 }
 
@@ -213,6 +227,7 @@ export async function deleteResume(id: string): Promise<void> {
   assertConfigured();
   const { data, error, status } = await supabase.from('resumes').delete().eq('id', id).select('id, is_primary');
   if (error) fail(error, status);
+  myResumes.update((list) => list.filter((r) => r.id !== id));
   await clearDraftsForResume(id);
   const wasPrimary = ((data ?? []) as { is_primary?: boolean }[]).some((r) => r.is_primary);
   if (!wasPrimary) return;
@@ -271,6 +286,8 @@ export async function setPrimaryResume(id: string): Promise<void> {
     const set = await supabase.from('resumes').update({ is_primary: true }).eq('id', id);
     if (set.error) fail(set.error, set.status);
   });
+  myResumes.update((list) => list.map((r) => ({ ...r, is_primary: r.id === id })));
+  myResumes.invalidate();
 }
 
 /** The database doesn't have the function yet (migration not applied). */

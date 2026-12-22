@@ -1,0 +1,105 @@
+/**
+ * A list (or any value) loaded from the server once and shared by every screen that shows it.
+ *
+ * - Screens show what is already here at once, and reload in the background when it is older than
+ *   `staleMs` (stale-while-revalidate). Loads already running are shared, never doubled.
+ * - Changes made in the app go through `update` (the new value, shown everywhere at once) or
+ *   `invalidate` (the next look reloads), so screens never disagree.
+ * - A failed load keeps the last value and records the error; a newer success clears it.
+ * - `clear` (sign-out) drops everything, including a load still running for the last person.
+ */
+export type ResourceSnapshot<T> = {
+  /** undefined until the first load succeeds. */
+  data: T | undefined;
+  /** The last load's error, until a load succeeds. */
+  error: unknown;
+  /** A load is running. */
+  loading: boolean;
+};
+
+export type Resource<T> = {
+  snapshot(): ResourceSnapshot<T>;
+  /** Fresh data from memory, else loads. `force` always loads. Rejects when the load fails. */
+  load(opts?: { force?: boolean }): Promise<T>;
+  /** Changes the value in memory (no-op before the first load). */
+  update(fn: (prev: T) => T): void;
+  /** The next `load` goes to the server. */
+  invalidate(): void;
+  clear(): void;
+  subscribe(listener: () => void): () => void;
+};
+
+export const DEFAULT_STALE_MS = 30_000;
+
+export function createResource<T>(
+  fetcher: () => Promise<T>,
+  opts: { staleMs?: number; onLoaded?: (value: T) => void; now?: () => number } = {},
+): Resource<T> {
+  const staleMs = opts.staleMs ?? DEFAULT_STALE_MS;
+  const now = opts.now ?? Date.now;
+  let snap: ResourceSnapshot<T> = { data: undefined, error: undefined, loading: false };
+  let fetchedAt = 0;
+  let stale = true;
+  let inFlight: Promise<T> | null = null;
+  // Bumped by clear() and by each new load, so an older answer never overwrites a newer state.
+  let generation = 0;
+  const listeners = new Set<() => void>();
+
+  const set = (next: Partial<ResourceSnapshot<T>>) => {
+    snap = { ...snap, ...next };
+    listeners.forEach((l) => l());
+  };
+
+  function fetchNow(): Promise<T> {
+    const gen = ++generation;
+    set({ loading: true });
+    const p = fetcher().then(
+      (value) => {
+        if (gen !== generation) return value;
+        fetchedAt = now();
+        stale = false;
+        inFlight = null;
+        set({ data: value, error: undefined, loading: false });
+        opts.onLoaded?.(value);
+        return value;
+      },
+      (err: unknown) => {
+        if (gen === generation) {
+          inFlight = null;
+          set({ error: err, loading: false });
+        }
+        throw err;
+      },
+    );
+    inFlight = p;
+    return p;
+  }
+
+  return {
+    snapshot: () => snap,
+    load({ force = false } = {}) {
+      if (inFlight && !force) return inFlight;
+      const fresh = snap.data !== undefined && !stale && now() - fetchedAt < staleMs;
+      if (fresh && !force) return Promise.resolve(snap.data as T);
+      return fetchNow();
+    },
+    update(fn) {
+      if (snap.data === undefined) return;
+      set({ data: fn(snap.data) });
+    },
+    invalidate() {
+      stale = true;
+    },
+    clear() {
+      generation++;
+      inFlight = null;
+      stale = true;
+      fetchedAt = 0;
+      set({ data: undefined, error: undefined, loading: false });
+    },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}

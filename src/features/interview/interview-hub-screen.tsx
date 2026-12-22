@@ -14,7 +14,7 @@ import { Screen } from '@/components/ui/screen';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { loadRoles, loadTargetRoleId } from '@/features/career/api';
-import { listMyJobs } from '@/features/jobs/api';
+import { myJobs } from '@/features/jobs/api';
 import { CLOSED_STAGES } from '@/features/jobs/tracker';
 import type { JobListItem } from '@/features/jobs/types';
 import { track } from '@/lib/observability';
@@ -86,7 +86,7 @@ export function InterviewHubScreen() {
     active.current = true;
     Promise.allSettled([
       Promise.all([loadTargetRoleId(), loadRoles()]).then(([id, roles]) => roles.find((r) => r.id === id)?.title ?? null),
-      listMyJobs(),
+      myJobs.load(),
       listSessions(),
       sessionsLeft(),
     ]).then(([goal, jobs, sessions, left]) => {

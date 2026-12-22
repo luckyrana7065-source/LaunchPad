@@ -10,7 +10,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import type { ResumeRow } from '@contracts/resume';
-import { listResumes } from '@/features/resume/api';
+import { myResumes } from '@/features/resume/api';
 import { Sheet } from '@/features/resume/components/sheet';
 import { track } from '@/lib/observability';
 import { iconSize, minTouch, radius, spacing } from '@/theme/tokens';
@@ -79,9 +79,10 @@ export function ApplicationCard({ detail, onChange, onError }: Props) {
 
   async function openResumes() {
     setSheet('resume');
-    setResumes(null);
+    // The shared list (fresh copies from memory; reloaded if old) opens the picker at once.
+    setResumes(myResumes.snapshot().data ?? null);
     try {
-      setResumes(await listResumes());
+      setResumes(await myResumes.load());
     } catch {
       setSheet(null);
       onError(t('application.saveFailed'));

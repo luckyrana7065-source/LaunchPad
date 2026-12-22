@@ -1,8 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useFocusEffect } from 'expo-router';
+import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { FlashList } from '@shopify/flash-list';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring, ZoomIn } from 'react-native-reanimated';
@@ -15,16 +15,17 @@ import { haptic } from '@/components/ui/haptics';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { toFriendlyError } from '@/lib/errors';
+import { useResource } from '@/lib/store/use-resource';
 import { track } from '@/lib/observability';
 import { iconSize, maxContentWidth, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { listMyJobs, setTrackerStatus } from './api';
+import { myJobs, setTrackerStatus } from './api';
 import { Board } from './components/board';
 import { JobRow } from './components/job-row';
 import { MoveSheet } from './components/move-sheet';
 import { TrackerHeader, type TrackerView } from './components/tracker-header';
 import { friendlyJobError, JobError } from './errors';
-import { syncAllReminders, syncJobReminders } from './reminders';
+import { syncJobReminders } from './reminders';
 import { filterJobs, groupByStage, stageCounts, type StageFilter } from './tracker';
 import { trackerLabel, type JobListItem, type TrackerStatus } from './types';
 
@@ -96,13 +97,20 @@ function JobsSkeleton() {
 const VIEW_KEY = 'tracker:view';
 
 /** "Your jobs", the application tracker: a list or a board by stage, with search and stage filters. */
+const jobErrorText = (err: unknown) => (err instanceof JobError ? friendlyJobError(err.code).message : toFriendlyError(err).message);
+
 export function JobsListScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation('jobs');
-  const [items, setItems] = useState<JobListItem[] | null>(null);
+  // The shared list: shown at once when Home already loaded it, refreshed when shown and old.
+  const jobs = useResource(myJobs);
+  const items = jobs.data ?? null;
   const [refreshing, setRefreshing] = useState(false);
   const [retrying, setRetrying] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  // A failed move (the list itself is fine).
+  const [actionError, setActionError] = useState<string | null>(null);
+  const loadError = jobs.error === undefined ? null : jobErrorText(jobs.error);
+  const error = actionError ?? loadError;
   const [query, setQuery] = useState('');
   const [stage, setStage] = useState<StageFilter>('all');
   const [view, setView] = useState<TrackerView>('list');
@@ -115,24 +123,10 @@ export function JobsListScreen() {
   }, []);
 
   // On failure the last list stays on screen (with a banner); on a first load it stays null (error state).
-  const load = useCallback(async () => {
-    try {
-      const rows = await listMyJobs();
-      setItems(rows);
-      setError(null);
-      // Puts back reminders on a new phone, and drops those of jobs closed elsewhere. Never prompts.
-      syncAllReminders(rows);
-    } catch (err) {
-      setError(err instanceof JobError ? friendlyJobError(err.code).message : toFriendlyError(err).message);
-    }
-  }, []);
-
-  // Reload whenever the screen comes back into view (e.g. after a scan or a status change).
-  useFocusEffect(
-    useCallback(() => {
-      load();
-    }, [load]),
-  );
+  const load = async () => {
+    setActionError(null);
+    await jobs.reload();
+  };
 
   async function refresh() {
     setRefreshing(true);
@@ -156,7 +150,8 @@ export function JobsListScreen() {
   async function move(item: JobListItem, status: TrackerStatus) {
     setMoving(null);
     if (status === item.trackerStatus) return;
-    const patch = (fields: Partial<JobListItem>) => setItems((prev) => prev && prev.map((i) => (i.jobId === item.jobId ? { ...i, ...fields } : i)));
+    // Moved on screen at once (everywhere the list is shown); put back if saving fails.
+    const patch = (fields: Partial<JobListItem>) => myJobs.update((list) => list.map((i) => (i.jobId === item.jobId ? { ...i, ...fields } : i)));
     patch({ trackerStatus: status });
     haptic.select();
     announce(t('board.moved', { stage: trackerLabel(status) }));
@@ -170,7 +165,7 @@ export function JobsListScreen() {
     } catch (err) {
       patch({ trackerStatus: item.trackerStatus });
       haptic.error();
-      setError(err instanceof JobError ? friendlyJobError(err.code).message : toFriendlyError(err).message);
+      setActionError(jobErrorText(err));
     }
   }
 
