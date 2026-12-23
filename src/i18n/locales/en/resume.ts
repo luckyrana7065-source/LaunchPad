@@ -390,6 +390,13 @@ const resume = {
     verifiedBody: 'You proved these in a skill sprint. Tap one to add it.',
     verifiedA11y: 'Add {{skill}}, a verified skill',
     addGroup: 'Add skill group',
+    pickGroupTitle: 'Add {{skill}} to…',
+    pickGroupSubtitle: 'Choose the group it belongs in.',
+    pickGroupA11y: 'Add {{skill}} to {{group}}',
+    pickGroupFull: 'Full',
+    pickGroupEmpty: 'No skills yet',
+    pickGroupNew: 'New group',
+    pickGroupNewHint: 'You can name it after.',
   },
   achievements: {
     empty: 'Awards, ranks, scholarships, competitions, leadership. Anything you’re proud of.',

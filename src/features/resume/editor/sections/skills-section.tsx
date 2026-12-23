@@ -11,10 +11,12 @@ import { useResource } from '@/lib/store/use-resource';
 import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { AddButton } from '../add-button';
+import { Sheet } from '../../components/sheet';
 import { useEditor } from '../editor-context';
 import { Field } from '../fields';
 import { SortableList } from '../drag/sortable';
 import { ItemShell } from '../item-shell';
+import { canAddSkillGroup, skillGroupOptions } from './skill-group-picker';
 
 /** Chips are 36pt tall (20pt label + 2 × 8pt padding); hitSlop brings the touch target to 44pt. */
 const CHIP_SLOP = (minTouch - 36) / 2;
@@ -101,6 +103,60 @@ function GroupEditor({ group, index, verified }: { group: ResumeSkillGroup; inde
   );
 }
 
+/** "Add CapCut to…": the person picks the group a suggested skill goes into, or starts a new one. */
+function GroupPickerSheet({ skill, groups, onPick, onNewGroup, onClose }: { skill: string | null; groups: ResumeSkillGroup[]; onPick: (index: number) => void; onNewGroup: () => void; onClose: () => void }) {
+  const { colors } = useTheme();
+  const { t } = useTranslation('resume');
+  const options = skillGroupOptions(groups);
+  return (
+    <Sheet visible={!!skill} onClose={onClose} title={t('skills.pickGroupTitle', { skill: skill ?? '' })} subtitle={t('skills.pickGroupSubtitle')}>
+      <View style={styles.pickList}>
+        {options.map((o) => {
+          const name = o.label ?? t('skills.fallback', { n: o.index + 1 });
+          return (
+            <Pressable
+              key={o.index}
+              onPress={() => onPick(o.index)}
+              disabled={o.full}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: o.full }}
+              accessibilityLabel={t('skills.pickGroupA11y', { skill: skill ?? '', group: name })}
+              style={({ pressed }) => [styles.pickRow, { backgroundColor: pressed ? colors.surfaceAlt : 'transparent', opacity: o.full ? 0.5 : 1 }]}
+              testID={`skill-group-pick-${o.index}`}
+            >
+              <View style={styles.pickText}>
+                <Text variant="label">{name}</Text>
+                <Text variant="caption" muted numberOfLines={1}>
+                  {o.full ? t('skills.pickGroupFull') : o.preview || t('skills.pickGroupEmpty')}
+                </Text>
+              </View>
+              {o.full ? null : <Ionicons name="add-circle-outline" size={iconSize.md} color={colors.primary} />}
+            </Pressable>
+          );
+        })}
+        {canAddSkillGroup(groups) ? (
+          <Pressable
+            onPress={onNewGroup}
+            accessibilityRole="button"
+            style={({ pressed }) => [styles.pickRow, { backgroundColor: pressed ? colors.surfaceAlt : 'transparent' }]}
+            testID="skill-group-pick-new"
+          >
+            <View style={styles.pickText}>
+              <Text variant="label" color={colors.primary}>
+                {t('skills.pickGroupNew')}
+              </Text>
+              <Text variant="caption" muted>
+                {t('skills.pickGroupNewHint')}
+              </Text>
+            </View>
+            <Ionicons name="add" size={iconSize.md} color={colors.primary} />
+          </Pressable>
+        ) : null}
+      </View>
+    </Sheet>
+  );
+}
+
 export function SkillsSection({ groups }: { groups: ResumeSkillGroup[] }) {
   const { colors } = useTheme();
   const { dispatch, keys, missingKeywords } = useEditor();
@@ -110,6 +166,14 @@ export function SkillsSection({ groups }: { groups: ResumeSkillGroup[] }) {
   // Badges not on this résumé yet: one tap adds them.
   const onResume = new Set(groups.flatMap((g) => g.items.map(norm)));
   const toAdd = (badges.data ?? []).filter((b) => !onResume.has(norm(b.name)));
+  // The suggested skill waiting for a group. With no groups yet there's nothing to choose: it goes
+  // straight into a new "Skills" group.
+  const [picking, setPicking] = useState<string | null>(null);
+  const suggest = (skill: string) => {
+    haptic.tap();
+    if (groups.length === 0) dispatch({ type: 'addKeywords', keywords: [skill] });
+    else setPicking(skill);
+  };
   return (
     <View style={styles.wrap}>
       {toAdd.length ? (
@@ -120,10 +184,7 @@ export function SkillsSection({ groups }: { groups: ResumeSkillGroup[] }) {
             {toAdd.map((b) => (
               <Pressable
                 key={b.skillId}
-                onPress={() => {
-                  haptic.tap();
-                  dispatch({ type: 'addKeywords', keywords: [b.name] });
-                }}
+                onPress={() => suggest(b.name)}
                 accessibilityRole="button"
                 accessibilityLabel={t('skills.verifiedA11y', { skill: b.name })}
                 hitSlop={CHIP_SLOP}
@@ -149,10 +210,7 @@ export function SkillsSection({ groups }: { groups: ResumeSkillGroup[] }) {
             {missingKeywords.slice(0, 15).map((k) => (
               <Pressable
                 key={k}
-                onPress={() => {
-                  haptic.tap();
-                  dispatch({ type: 'addKeywords', keywords: [k] });
-                }}
+                onPress={() => suggest(k)}
                 accessibilityRole="button"
                 accessibilityLabel={t('skills.suggestA11y', { skill: k })}
                 hitSlop={CHIP_SLOP}
@@ -179,6 +237,19 @@ export function SkillsSection({ groups }: { groups: ResumeSkillGroup[] }) {
           </ItemShell>
         ))}
       </SortableList>
+      <GroupPickerSheet
+        skill={picking}
+        groups={groups}
+        onPick={(group) => {
+          if (picking) dispatch({ type: 'addSkill', group, value: picking });
+          setPicking(null);
+        }}
+        onNewGroup={() => {
+          if (picking) dispatch({ type: 'addSkillGroup', label: '', items: [picking] });
+          setPicking(null);
+        }}
+        onClose={() => setPicking(null)}
+      />
       <AddButton label={t('skills.addGroup')} count={groups.length} limit={LIMITS.skillGroups} onPress={() => dispatch({ type: 'addItem', section: 'skills' })} />
     </View>
   );
@@ -190,4 +261,7 @@ const styles = StyleSheet.create({
   chip: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.pill },
   suggest: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, borderWidth: 1 },
   suggestChip: { borderWidth: 1, borderStyle: 'dashed' },
+  pickList: { gap: spacing.xs },
+  pickRow: { minHeight: minTouch, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md },
+  pickText: { flex: 1, gap: 2 },
 });
