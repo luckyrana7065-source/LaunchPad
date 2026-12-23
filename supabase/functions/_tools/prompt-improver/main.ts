@@ -15,6 +15,7 @@ import { AI_FEATURES, type AiFeature } from '../../_shared/contracts/ai-api.ts';
 import { promptVersion } from '../../_shared/contracts/ai-feedback.ts';
 import { bridgeConfig } from '../../_shared/claude-bridge.ts';
 import { applyPrompt } from './apply.ts';
+import { shortError, supabaseUrlProblem } from './env.ts';
 import { unifiedDiff } from './diff.ts';
 import { draftPrompt, MAX_EXAMPLES } from './draft.ts';
 import { evaluate } from './evaluate.ts';
@@ -48,7 +49,7 @@ function requireEnv(name: string): string {
 
 async function fetchRows<T>(query: PromiseLike<{ data: unknown; error: { message: string } | null }>, what: string): Promise<T[]> {
   const { data, error } = await query;
-  if (error) throw new Error(`Reading ${what} failed: ${error.message}`);
+  if (error) throw new Error(`Reading ${what} failed: ${shortError(error.message)}`);
   return (data ?? []) as T[];
 }
 
@@ -74,7 +75,9 @@ async function setOutput(values: Record<string, string>) {
 }
 
 async function run(args: Args): Promise<void> {
-  const admin = createClient(requireEnv('SUPABASE_URL'), requireEnv('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
+  const urlProblem = supabaseUrlProblem(requireEnv('SUPABASE_URL'));
+  if (urlProblem) throw new Error(urlProblem);
+  const admin = createClient(requireEnv('SUPABASE_URL').trim(), requireEnv('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
   if (bridgeConfig()) console.log('AI calls go through the Claude bridge (Claude subscription).');
   else requireEnv('ANTHROPIC_API_KEY');
 
@@ -82,7 +85,7 @@ async function run(args: Args): Promise<void> {
     console.log('Dry run: not purging examples and not changing any file.');
   } else {
     const { data, error } = await admin.rpc('purge_expired_feedback_examples');
-    if (error) throw new Error(`Purging expired examples failed: ${error.message}`);
+    if (error) throw new Error(`Purging expired examples failed: ${shortError(error.message)}`);
     console.log(`Purged ${data ?? 0} expired shared example(s).`);
   }
 

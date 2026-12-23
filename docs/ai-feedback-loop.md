@@ -126,7 +126,9 @@ In GitHub, Settings → Secrets and variables → Actions:
   instead (made with `claude setup-token`; see [claude-bridge.md](claude-bridge.md#github-actions)).
   When both are set, the subscription token is used.
 - secret `SUPABASE_SERVICE_ROLE_KEY` (Supabase dashboard → Project settings → API)
-- variable `SUPABASE_URL`, e.g. `https://<project-ref>.supabase.co`
+- variable `SUPABASE_URL`: the **Project URL**, `https://<project-ref>.supabase.co` (Supabase dashboard →
+  Project Settings → API). Not the dashboard link (`https://supabase.com/dashboard/project/...`): with
+  that, the run stops at once and says so.
 
 And Settings → Actions → General → Workflow permissions: tick **"Allow GitHub Actions to create and
 approve pull requests"**. Without the secrets the workflow skips itself with a notice.
