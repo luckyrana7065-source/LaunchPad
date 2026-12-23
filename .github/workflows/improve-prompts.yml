@@ -5,6 +5,9 @@ name: Improve AI prompts (weekly)
 # pull request for the owner. Nothing reaches users until that pull request is merged.
 # See docs/ai-feedback-loop.md, section 5. Needs (Settings → Secrets and variables → Actions):
 #   secret   ANTHROPIC_API_KEY          key for the AI provider (spending counts toward the eval budget)
+#            or CLAUDE_CODE_OAUTH_TOKEN  a Claude subscription token from `claude setup-token`; when set,
+#                                        the calls run through the Claude bridge on the runner instead
+#                                        of the API key (docs/claude-bridge.md, "GitHub Actions")
 #   secret   SUPABASE_SERVICE_ROLE_KEY  service role key; reads the rating views, purges old examples
 #   variable SUPABASE_URL               the project URL, https://<project-ref>.supabase.co
 # and Settings → Actions → General → "Allow GitHub Actions to create and approve pull requests".
@@ -35,14 +38,22 @@ jobs:
         id: settings
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
         run: |
-          if [ -z "$ANTHROPIC_API_KEY" ] || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] || [ -z "$SUPABASE_URL" ]; then
-            echo "::notice::Skipped: add the ANTHROPIC_API_KEY and SUPABASE_SERVICE_ROLE_KEY secrets and the SUPABASE_URL variable (docs/ai-feedback-loop.md)."
+          if { [ -z "$ANTHROPIC_API_KEY" ] && [ -z "$CLAUDE_CODE_OAUTH_TOKEN" ]; } || [ -z "$SUPABASE_SERVICE_ROLE_KEY" ] || [ -z "$SUPABASE_URL" ]; then
+            echo "::notice::Skipped: add the CLAUDE_CODE_OAUTH_TOKEN (or ANTHROPIC_API_KEY) and SUPABASE_SERVICE_ROLE_KEY secrets and the SUPABASE_URL variable (docs/ai-feedback-loop.md)."
             echo "ready=false" >> "$GITHUB_OUTPUT"
           else
             echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+          # A subscription token wins over the API key.
+          if [ -n "$CLAUDE_CODE_OAUTH_TOKEN" ]; then
+            echo "::notice::AI calls use your Claude subscription (CLAUDE_CODE_OAUTH_TOKEN) through the Claude bridge."
+            echo "subscription=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "subscription=false" >> "$GITHUB_OUTPUT"
           fi
 
       - uses: actions/checkout@v4
@@ -52,6 +63,31 @@ jobs:
         if: steps.settings.outputs.ready == 'true'
         with:
           deno-version: v2.x
+
+      - uses: actions/setup-node@v4
+        if: steps.settings.outputs.ready == 'true' && steps.settings.outputs.subscription == 'true'
+        with:
+          node-version: 22
+
+      # The bridge runs on this runner only, at 127.0.0.1, for this job; the secret between it and
+      # the improver is made fresh each run and hidden from the log.
+      - name: Start the Claude bridge (Claude subscription)
+        if: steps.settings.outputs.ready == 'true' && steps.settings.outputs.subscription == 'true'
+        working-directory: tools/claude-bridge
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          npm ci --no-audit --no-fund
+          secret=$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")
+          echo "::add-mask::$secret"
+          BRIDGE_SECRET="$secret" nohup node server.mjs > "$RUNNER_TEMP/claude-bridge.log" 2>&1 &
+          for _ in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8787/health > /dev/null 2>&1; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8787/health || { cat "$RUNNER_TEMP/claude-bridge.log"; exit 1; }
+          echo "CLAUDE_BRIDGE_URL=http://127.0.0.1:8787" >> "$GITHUB_ENV"
+          echo "CLAUDE_BRIDGE_SECRET=$secret" >> "$GITHUB_ENV"
 
       - name: Run the prompt improver
         id: improve
@@ -70,6 +106,11 @@ jobs:
           deno run --allow-env --allow-net --allow-read --allow-write _tools/prompt-improver/main.ts $flags --report "$REPORT"
           # The report holds only counts, eval results and the prompt diff (never people's text).
           if [ -f "$REPORT" ]; then cat "$REPORT" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      # One line per AI call: route, model, time and tokens, never prompts or answers.
+      - name: Claude bridge log
+        if: always() && steps.settings.outputs.subscription == 'true'
+        run: cat "$RUNNER_TEMP/claude-bridge.log" 2>/dev/null || true
 
       # main.ts sets changed=true only when it wrote a new prompt (never in a dry run).
       - name: Open a pull request

@@ -44,8 +44,9 @@ App ─▶ Supabase Edge Function ─▶ tunnel (https) ─▶ bridge on your co
 - At most 3 calls run at once (`BRIDGE_MAX_CONCURRENT`); the rest wait their turn.
 - The API's refusal fallback (`server-side-fallback`) and the `max_tokens` cap don't apply. The
   output schema and the Edge Function's checks still do.
-- The evals, the weekly prompt improver and its GitHub workflow keep using the
-  API key, unless you set the two bridge variables in that shell.
+- Running the evals yourself keeps using the API key, unless you set the two bridge variables in
+  that shell. The weekly prompt improver on GitHub can use your subscription too; see
+  [GitHub Actions](#github-actions).
 
 ## Set it up
 
@@ -105,6 +106,39 @@ runs the bridge. Run `claude` once and sign in with your Claude account if you h
 7. **Check it.** `curl https://something-random.trycloudflare.com/health` should print
    `{"ok":true}`. Then scan a job in the app: the bridge terminal prints one line per call (route,
    model, time, tokens; never prompts or answers).
+
+## GitHub Actions
+
+The weekly prompt improver (`.github/workflows/improve-prompts.yml`) is the only workflow that
+makes AI calls. Give it a Claude subscription token and it runs the bridge on the GitHub runner
+itself, at `127.0.0.1`, for that one run. It needs no tunnel, and your computer doesn't have to be
+on.
+
+1. **Make a token** on your computer. This signs in with your Claude account and prints a
+   long-lived token for your subscription:
+
+   ```bash
+   claude setup-token
+   ```
+
+2. **Add it to GitHub.** Go to your repository → Settings → Secrets and variables → Actions → New
+   repository secret. Name it `CLAUDE_CODE_OAUTH_TOKEN` and paste the token as the value. Or, with
+   the GitHub CLI (it asks for the value, so the token doesn't go in your shell history):
+
+   ```bash
+   gh secret set CLAUDE_CODE_OAUTH_TOKEN
+   ```
+
+3. **Check it** from Actions → "Improve AI prompts (weekly)" → Run workflow, with "Dry run" ticked.
+   The run shows the notice "AI calls use your Claude subscription", and its last step lists one
+   line per AI call.
+
+When `CLAUDE_CODE_OAUTH_TOKEN` is set, it is used and `ANTHROPIC_API_KEY` is not. To go back to the
+API key, delete the `CLAUDE_CODE_OAUTH_TOKEN` secret. Each run makes one draft and two eval runs,
+which count toward your subscription's usage limits. The token lasts about a year; when it ends,
+the run fails at its first AI call, and you make a new one with step 1.
+
+The other workflows (CI and deploy) make no AI calls and need no change.
 
 ## Turn it off
 

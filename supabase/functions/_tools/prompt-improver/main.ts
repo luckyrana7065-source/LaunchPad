@@ -7,10 +7,13 @@
 // evals on the old and new prompt, and only if the new one is no worse writes it into the source file
 // and the pull request body to --report. --dry-run does everything except the purge and the write
 // to the source file. Exit code 0 when done or when there is nothing to do, 1 on error.
-// It spends real API credit (one draft plus two eval runs), so it never runs in CI.
+// It spends real API credit (one draft plus two eval runs), so it never runs in CI. With
+// CLAUDE_BRIDGE_URL and CLAUDE_BRIDGE_SECRET set, the calls go through the Claude bridge instead
+// (docs/claude-bridge.md) and ANTHROPIC_API_KEY isn't needed.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { AI_FEATURES, type AiFeature } from '../../_shared/contracts/ai-api.ts';
 import { promptVersion } from '../../_shared/contracts/ai-feedback.ts';
+import { bridgeConfig } from '../../_shared/claude-bridge.ts';
 import { applyPrompt } from './apply.ts';
 import { unifiedDiff } from './diff.ts';
 import { draftPrompt, MAX_EXAMPLES } from './draft.ts';
@@ -72,7 +75,8 @@ async function setOutput(values: Record<string, string>) {
 
 async function run(args: Args): Promise<void> {
   const admin = createClient(requireEnv('SUPABASE_URL'), requireEnv('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
-  requireEnv('ANTHROPIC_API_KEY');
+  if (bridgeConfig()) console.log('AI calls go through the Claude bridge (Claude subscription).');
+  else requireEnv('ANTHROPIC_API_KEY');
 
   if (args.dryRun) {
     console.log('Dry run: not purging examples and not changing any file.');
