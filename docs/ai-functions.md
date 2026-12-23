@@ -217,6 +217,10 @@ The functions read `ANTHROPIC_API_KEY` from Edge Function secrets. Without it th
 
 `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided to Edge Functions automatically.
 
+### Or use your Claude subscription (personal use)
+
+Instead of the API key, the functions can send AI calls to the Claude Agent SDK on your own computer, signed in with your Claude subscription. Set `CLAUDE_BRIDGE_URL` and `CLAUDE_BRIDGE_SECRET`; see [claude-bridge.md](claude-bridge.md). Only for your own use.
+
 ### Deploy
 
 ```bash
@@ -231,7 +235,7 @@ the function checks the user again.
 
 ```bash
 cd supabase/functions
-deno test --allow-env --allow-read=. --permit-no-files $(find . -name '*.deno.test.ts')   # offline, fake model and database
+deno test --allow-env --allow-read=. --allow-net=127.0.0.1 --permit-no-files $(find . -name '*.deno.test.ts')   # offline, fake model and database
 ```
 
 To evaluate prompt quality against the real model (costs about $1 per full run; refuses to

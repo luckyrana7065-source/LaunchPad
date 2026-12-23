@@ -5,12 +5,15 @@
 // - claudeStream: plain text, streamed as it is written (the résumé summary).
 // - Refusals, truncation and provider errors become HttpError codes the app understands;
 //   raw provider messages are logged, never returned to the client.
+// - With the CLAUDE_BRIDGE_URL and CLAUDE_BRIDGE_SECRET secrets set, both go through the owner's
+//   Claude Agent SDK bridge instead of the API (claude-bridge.ts); same models, checks and errors.
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import type { z } from 'zod';
 import { type AiCallOutcome, type AiCallRecord, recordAiCall } from './ai-calls.ts';
 import { promptVersion } from './contracts/ai-feedback.ts';
 import { estimateCallCost } from './ai-cost.ts';
+import { type BridgeConfig, type BridgeDone, bridgeConfig, BridgeFailure, bridgeJson, bridgeStream, httpErrorOf, jsonSchemaOf } from './claude-bridge.ts';
 import { HttpError } from './http.ts';
 import { type ClaudeModel, hasServerFallback, modelFor } from './models.ts';
 
@@ -143,10 +146,52 @@ function usageOf(
   };
 }
 
+/** The ai_calls fields from a bridge answer. A subscription has no per-call bill, so the cost is 0. */
+function bridgeUsage(feature: string, done: BridgeDone) {
+  console.log(JSON.stringify({ feature, via: 'agent_sdk', model: done.servedModel, stop_reason: done.stopReason, ...done.usage }));
+  return {
+    servedModel: done.servedModel,
+    stopReason: done.stopReason,
+    inputTokens: done.usage.inputTokens,
+    outputTokens: done.usage.outputTokens,
+    cacheReadTokens: done.usage.cacheReadTokens,
+    cacheWriteTokens: done.usage.cacheWriteTokens,
+    costMicros: 0,
+  };
+}
+
+/** Records a failed bridge call and returns the error to throw. */
+function bridgeFailed(err: unknown, feature: string, record: RecordFn): never {
+  if (!(err instanceof BridgeFailure)) throw err;
+  console.error(JSON.stringify({ feature, via: 'agent_sdk', bridge_error: err.code, status: err.status }));
+  const outcome: AiCallOutcome =
+    err.code === 'refusal' ? 'refusal' : err.code === 'truncated' ? 'truncated' : err.code === 'invalid_output' ? 'invalid_output' : err.code === 'bad_input' ? 'bad_input' : 'provider_error';
+  record(outcome, { providerStatus: err.status, stopReason: err.code === 'cancelled' ? 'client_cancelled' : null });
+  if (err.code === 'cancelled') throw new AiCallCancelled();
+  throw httpErrorOf(err.code);
+}
+
+async function claudeJsonViaBridge<S extends z.ZodType>(bridge: BridgeConfig, opts: ClaudeJsonOptions<S>, model: ClaudeModel, record: RecordFn): Promise<z.infer<S>> {
+  let answer;
+  try {
+    answer = await bridgeJson(bridge, { model, system: opts.system, content: opts.content, effort: opts.effort ?? 'low', schema: jsonSchemaOf(opts.schema) });
+  } catch (err) {
+    bridgeFailed(err, opts.feature, record);
+  }
+  const usage = bridgeUsage(opts.feature, answer);
+  // The same check as the API path: the schema is the contract, whoever wrote the JSON.
+  const parsed = opts.schema.safeParse(answer.output);
+  record(parsed.success ? 'ok' : 'invalid_output', usage);
+  if (!parsed.success) throw new HttpError(502, 'ai_unavailable');
+  return parsed.data;
+}
+
 export async function claudeJson<S extends z.ZodType>(opts: ClaudeJsonOptions<S>): Promise<z.infer<S>> {
-  const anthropic = getClient();
   const model = resolveModel(opts.feature);
   const record = callRecorder(opts, model);
+  const bridge = bridgeConfig();
+  if (bridge) return claudeJsonViaBridge(bridge, opts, model, record);
+  const anthropic = getClient();
   let response;
   try {
     response = await anthropic.beta.messages.parse({
@@ -217,10 +262,21 @@ export class AiCallCancelled extends Error {
  * connection fails the call (ai_unavailable), because text has already been shown.
  */
 export async function claudeStream(opts: ClaudeStreamOptions): Promise<string> {
-  const anthropic = getClient();
   const model = resolveModel(opts.feature);
   const record = callRecorder(opts, model);
   if (opts.signal?.aborted) throw new AiCallCancelled();
+  const bridge = bridgeConfig();
+  if (bridge) {
+    let answer;
+    try {
+      answer = await bridgeStream(bridge, { model, system: opts.system, content: opts.content, effort: opts.effort ?? 'low' }, opts.onText, opts.signal);
+    } catch (err) {
+      bridgeFailed(err, opts.feature, record);
+    }
+    record('ok', bridgeUsage(opts.feature, answer));
+    return answer.text;
+  }
+  const anthropic = getClient();
   const stream = anthropic.beta.messages.stream(
     {
       ...modelParams(model),

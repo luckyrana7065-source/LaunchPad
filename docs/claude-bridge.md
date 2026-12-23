@@ -1,0 +1,139 @@
+# Claude bridge: AI calls on your Claude subscription
+
+LaunchPad's AI features usually call the Claude API with `ANTHROPIC_API_KEY`, billed per call. The
+**bridge** lets them run through the **Claude Agent SDK** on your own computer instead, signed in with
+your Claude subscription. It is off until you set two Supabase secrets, and removing them puts every
+call back on the API.
+
+**Use it only for yourself.** A Claude subscription is for your own use. Anthropic's terms don't let
+an app offer claude.ai sign-in, or a subscription's usage, to other people. Turn the bridge off
+before anyone else uses LaunchPad (see [Turn it off](#turn-it-off)).
+
+## How it works
+
+```
+App ─▶ Supabase Edge Function ─▶ tunnel (https) ─▶ bridge on your computer ─▶ Agent SDK ─▶ Claude
+          (same checks, quotas,                       (tools/claude-bridge)     (your sign-in)
+           schemas and ai_calls)
+```
+
+- The Edge Functions don't change what they do. Prompts, models per feature (`_shared/models.ts`),
+  quotas, input checks and output schemas stay the same. Only the last step moves:
+  `_shared/claude.ts` sends the request to the bridge instead of the API
+  (`_shared/claude-bridge.ts`).
+- Each call is one Agent SDK `query()` with LaunchPad's own system prompt. It has **no tools**, no
+  MCP servers, no skills or plugins, no settings files and no saved session, and it runs in an empty
+  temporary folder. Nothing on your computer is in reach. Structured answers use the SDK's JSON
+  Schema output, which is made from the same zod schema, and the Edge Function still checks them
+  with that schema.
+- Streaming (the résumé summary) streams through the bridge too.
+- The bridge removes `ANTHROPIC_API_KEY` from its own environment, so the SDK always uses your
+  Claude sign-in and never your API key.
+- `ai_calls` rows still record each call's tokens and model, with cost 0, because a subscription has
+  no per-call bill. Function logs show `"via":"agent_sdk"`.
+
+## What's different from the API
+
+- **Your computer must be on.** The bridge and the tunnel both have to be running. When they aren't,
+  AI features fail with the usual "AI unavailable" message. Nothing falls back to the API, so you
+  never pay for API calls without knowing.
+- **Each call starts a little slower,** about 1 to 2 seconds more, because the SDK starts a Claude
+  Code process per call. Long answers, such as lessons, take about as long as before.
+- **Your subscription's usage limits apply,** and they are shared with your own use of Claude and
+  Claude Code. When you hit a limit, AI features show "AI unavailable" until it resets.
+- At most 3 calls run at once (`BRIDGE_MAX_CONCURRENT`); the rest wait their turn.
+- The API's refusal fallback (`server-side-fallback`) and the `max_tokens` cap don't apply. The
+  output schema and the Edge Function's checks still do.
+- The evals, the weekly prompt improver and its GitHub workflow keep using the
+  API key, unless you set the two bridge variables in that shell.
+
+## Set it up
+
+You need Node 20 or later, and Claude Code signed in with your subscription on the computer that
+runs the bridge. Run `claude` once and sign in with your Claude account if you haven't. Don't set
+`ANTHROPIC_API_KEY` in that shell; the bridge ignores it anyway.
+
+1. **Install.**
+
+   ```bash
+   cd tools/claude-bridge && npm install
+   ```
+
+2. **Make a secret.** Supabase and the bridge share it. Keep it to yourself and never put it in
+   the app.
+
+   ```bash
+   node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+   ```
+
+3. **Start the bridge** with that secret in place of `<secret>`. It listens on
+   `127.0.0.1:8787` only.
+
+   ```bash
+   BRIDGE_SECRET=<secret> npm start
+   ```
+
+   On Windows PowerShell: `$env:BRIDGE_SECRET="<secret>"; npm start`
+
+4. **Open a tunnel** in a second terminal, so Supabase can reach it over HTTPS. With Cloudflare's
+   free quick tunnel ([install `cloudflared`](https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/)):
+
+   ```bash
+   cloudflared tunnel --url http://localhost:8787
+   ```
+
+   It prints an address like `https://something-random.trycloudflare.com`. A quick tunnel gets a new
+   address each time it starts, so repeat step 5 then. A named Cloudflare tunnel, or ngrok with a
+   fixed domain, keeps one address.
+
+5. **Tell Supabase**, with the tunnel address and the same secret:
+
+   ```bash
+   npx supabase secrets set CLAUDE_BRIDGE_URL=https://something-random.trycloudflare.com CLAUDE_BRIDGE_SECRET=<secret>
+   ```
+
+   Or use the Dashboard: Edge Functions → Secrets. Only `https://` addresses are used (or
+   `http://localhost` for local runs).
+
+6. **Deploy the functions once** so they have the bridge code. Later secret changes need no
+   redeploy.
+
+   ```bash
+   npx supabase functions deploy
+   ```
+
+7. **Check it.** `curl https://something-random.trycloudflare.com/health` should print
+   `{"ok":true}`. Then scan a job in the app: the bridge terminal prints one line per call (route,
+   model, time, tokens; never prompts or answers).
+
+## Turn it off
+
+```bash
+npx supabase secrets unset CLAUDE_BRIDGE_URL CLAUDE_BRIDGE_SECRET
+```
+
+Calls go back to the API on the next request, as long as `ANTHROPIC_API_KEY` is still set in
+Supabase. Then stop the bridge and the tunnel (Ctrl+C).
+
+## Security
+
+- Every request needs `Authorization: Bearer <secret>`, compared in constant time; without it the
+  bridge answers 401. Anyone who learns the secret could use your subscription through the tunnel
+  address, so if it leaks, make a new one (steps 2, 3 and 5).
+- The bridge accepts only a model name, a system prompt, content blocks (text, images, PDFs), a JSON
+  schema and an effort level. It never runs tools, so a résumé or job post can't make it read files
+  or run commands. Prompts are sent as written (`verbatimPrompts`), so `@file` and `/command` text in
+  a résumé is just text.
+- Résumé and job content goes from Supabase through the tunnel provider to your computer, and from
+  there to Anthropic. It isn't stored on the way: the bridge keeps no sessions or logs of content.
+- Request bodies are capped at 30 MB.
+
+## Code
+
+- `tools/claude-bridge/server.mjs`: the HTTP server (`/v1/json`, `/v1/stream` as NDJSON, `/health`).
+- `tools/claude-bridge/bridge.mjs`: request checks, `query()` options, reading results.
+- `tools/claude-bridge/bridge.test.mjs`: tests with a fake `query()` (`node --test`). They run in CI
+  without installing the SDK.
+- `supabase/functions/_shared/claude-bridge.ts`: the Edge Function side.
+- `supabase/functions/_shared/claude-bridge.deno.test.ts`: tests against a fake bridge, including
+  every error, a dropped stream, a cancel, and that every AI output schema converts to JSON Schema.

@@ -39,7 +39,7 @@ jobs:
               || { echo "::error::supabase/config.toml: [functions.$f] needs import_map = \"./functions/deno.json\""; exit 1; }
           done
           deno check $(ls -d */ | grep -v '^_' | sed 's#/$#/index.ts#') _shared/claude.ts _shared/contracts/*.ts
-          deno test --allow-env --allow-read=. --permit-no-files $(find . -name '*.deno.test.ts')
+          deno test --allow-env --allow-read=. --allow-net=127.0.0.1 --permit-no-files $(find . -name '*.deno.test.ts')
       - uses: supabase/setup-cli@v1
         with:
           version: 3.7.0  # pinned: CLI updates have changed deploy flags before

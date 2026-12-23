@@ -28,6 +28,8 @@ jobs:
       - run: npm run typecheck
       - run: npx eslint . --max-warnings 0
       - run: npx jest --ci
+      - name: Claude bridge tests (fake Agent SDK, nothing installed)
+        run: node --test tools/claude-bridge/bridge.test.mjs
       - name: Web build
         run: npx expo export --platform web
         env:
@@ -68,7 +70,7 @@ jobs:
         run: deno check $(ls -d */ | grep -v '^_' | sed 's#/$#/index.ts#') _shared/claude.ts _shared/contracts/*.ts _tools/prompt-improver/main.ts job-from-screenshot/evals/run-evals.ts
       - name: Deno unit tests (*.deno.test.ts)
         working-directory: supabase/functions
-        run: deno test --allow-env --allow-read=. --permit-no-files $(find . -name '*.deno.test.ts')
+        run: deno test --allow-env --allow-read=. --allow-net=127.0.0.1 --permit-no-files $(find . -name '*.deno.test.ts')
 
   secrets:
     name: Secret scan

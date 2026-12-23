@@ -71,7 +71,7 @@
     "typecheck": "tsc --noEmit",
     "test": "jest",
     "test:db": "bash supabase/tests/run.sh",
-    "test:functions": "cd supabase/functions && deno test --allow-env --allow-read=. --permit-no-files $(find . -name \"*.deno.test.ts\")"
+    "test:functions": "cd supabase/functions && deno test --allow-env --allow-read=. --allow-net=127.0.0.1 --permit-no-files $(find . -name \"*.deno.test.ts\")"
   },
   "private": true,
   "jest": {
