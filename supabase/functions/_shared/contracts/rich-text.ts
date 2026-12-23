@@ -112,6 +112,8 @@ export function plainText(text: string): string {
 /** How much formatting a text uses, for the lesson evals. */
 export function formatStats(text: string): {
   bold: number;
+  /** Bold labels that open a list item ("- **Reader:** …"): structure, not emphasis. */
+  labels: number;
   /** Words in the longest bold run: a whole sentence in bold is shouting. */
   longestBold: number;
   marks: number;
@@ -126,6 +128,9 @@ export function formatStats(text: string): {
   const outsideCode = text.replace(/`[^`\n]+`/g, '');
   return {
     bold: count('bold'),
+    labels: parseBlocks(text)
+      .flatMap((b) => (b.kind === 'bullets' || b.kind === 'steps' ? b.items : []))
+      .filter((item) => item[0]?.style === 'bold').length,
     longestBold: Math.max(0, ...spans.filter((x) => x.style === 'bold').map((x) => x.text.split(/\s+/).length)),
     words: plainText(text).split(/\s+/).filter(Boolean).length,
     marks: count('mark'),
