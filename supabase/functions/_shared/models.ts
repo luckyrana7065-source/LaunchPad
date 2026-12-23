@@ -18,7 +18,7 @@ export const FEATURE_MODELS: Readonly<Record<AiFeature, ClaudeModel>> = {
   resume_structure: 'claude-haiku-5-5',
   resume_rewrite: 'claude-sonnet-5-6', // passed 2/2 on Sonnet
   resume_summary: 'claude-haiku-5-5', // passed its eval on Haiku
-  job_screenshot: 'claude-opus-5-5',
+  job_screenshot: 'claude-haiku-5-5', // passed 6/6 on Haiku
   resume_tailor: 'claude-sonnet-5-6', // passed 1/1 on Sonnet
   interview_questions: 'claude-haiku-5-5', // passed 3/3 on Haiku
   interview_feedback: 'claude-sonnet-5-6', // passed 4/4 on Sonnet

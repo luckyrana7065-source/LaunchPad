@@ -253,9 +253,9 @@ Prices per million tokens (checked 2026-12-23; `_shared/ai-cost.ts`):
 
 | Model | Input | Output | Used for |
 |---|---|---|---|
-| Claude Opus 5.5 | $4 | $20 | `job_screenshot` (until its new eval passes on Haiku), the prompt improver |
+| Claude Opus 5.5 | $4 | $20 | the weekly prompt improver only |
 | Claude Sonnet 5.6 | $2 | $10 | `resume_rewrite`, `resume_tailor`, `interview_feedback`, `sprint_lesson` |
-| Claude Haiku 5.5 (prompts up to 100K tokens) | $0.10 | $0.50 | `resume_structure`, `resume_summary`, `interview_questions`, `sprint_task` |
+| Claude Haiku 5.5 (prompts up to 100K tokens) | $0.10 | $0.50 | `resume_structure`, `resume_summary`, `job_screenshot`, `interview_questions`, `sprint_task` |
 
 Measured on Opus over the 30 days to 2026-12-23 (23 calls, all test traffic, `public.ai_calls`), and
 the same token counts priced on the model planned for each feature. A different model thinks a
@@ -264,7 +264,7 @@ different amount, so the planned column is an estimate until that feature's eval
 | Feature | Avg in / out tokens | Per call on Opus | Planned model | Per call (est.) |
 |---|---|---|---|---|
 | `resume_structure` | 10,990 / 2,135 | $0.087 | Haiku 5.5 (switched; eval 8/8) | $0.002 |
-| `job_screenshot` | 7,684 / 931 | $0.049 | Haiku 5.5, once its 6-case eval passes there | $0.001 |
+| `job_screenshot` | 7,684 / 931 | $0.049 | Haiku 5.5 (switched; eval 6/6 at $0.0009 a case, after a Job Fit matching fix) | $0.001 |
 | `interview_questions` | 3,554 / 947 | $0.033 | Haiku 5.5 (switched; eval 3/3 at $0.0003 a case) | $0.001 |
 | `resume_rewrite` | 1,963 / 1,898 | $0.046 | Sonnet 5.6 (switched; eval 2/2 at $0.008 a case) | $0.023 |
 | `resume_tailor` | 5,859 / 2,067 | $0.065 | Sonnet 5.6 (switched; eval 1/1 at $0.011) | $0.032 |
