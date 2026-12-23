@@ -74,7 +74,11 @@ const log = (entry) => console.log(JSON.stringify({ at: new Date().toISOString()
 const server = createServer(async (req, res) => {
   const started = Date.now();
   if (req.method === 'GET' && req.url === '/health') return send(res, 200, { ok: true });
-  if (!authorized(req)) return send(res, 401, { error: 'unauthorized' });
+  if (!authorized(req)) {
+    // Usually CLAUDE_BRIDGE_SECRET in Supabase is not the BRIDGE_SECRET this bridge was started with.
+    log({ route: req.url, error: 'unauthorized', hint: 'the secret in Supabase does not match BRIDGE_SECRET' });
+    return send(res, 401, { error: 'unauthorized' });
+  }
   if (req.method !== 'POST' || (req.url !== '/v1/json' && req.url !== '/v1/stream')) return send(res, 404, { error: 'not_found' });
 
   const stream = req.url === '/v1/stream';

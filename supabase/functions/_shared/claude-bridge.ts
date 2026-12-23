@@ -70,13 +70,21 @@ async function post(cfg: BridgeConfig, path: string, body: BridgeBody, signal?: 
   } catch (err) {
     if (signal?.aborted) throw new BridgeFailure('cancelled');
     // Not reachable: the computer is asleep, the bridge or the tunnel is not running, or it timed out.
-    console.error(JSON.stringify({ bridge: 'unreachable', error: err instanceof Error ? err.name : 'error' }));
+    const why = err instanceof Error ? `${err.name}: ${err.message}`.slice(0, 200) : 'error';
+    console.error(JSON.stringify({ bridge: 'unreachable', host: new URL(cfg.url).host, error: why }));
     throw new BridgeFailure('unavailable');
   }
 }
 
 async function failureOf(res: Response): Promise<BridgeFailure> {
   const body = await res.json().catch(() => ({}));
+  const hint =
+    res.status === 401
+      ? 'CLAUDE_BRIDGE_SECRET does not match the BRIDGE_SECRET the bridge was started with'
+      : res.status === 530 || res.status === 404 || res.status === 502
+        ? 'the tunnel address is not live: restart the tunnel and set CLAUDE_BRIDGE_URL to its new address'
+        : undefined;
+  console.error(JSON.stringify({ bridge: 'http_error', status: res.status, error: (body as { error?: unknown }).error ?? null, hint }));
   return new BridgeFailure(res.status === 401 ? 'unavailable' : asCode((body as { error?: unknown }).error), res.status);
 }
 
