@@ -11,6 +11,12 @@ import type { Resource, ResourceSnapshot } from './resource';
 export function useResource<T>(resource: Resource<T>): ResourceSnapshot<T> & { reload: () => Promise<void> } {
   const snap = useSyncExternalStore(resource.subscribe, resource.snapshot, resource.snapshot);
   const [focused, setFocused] = useState(false);
+  // Also load as soon as the screen appears. A screen shown while the app switches stage (finishing
+  // onboarding swaps every screen at once) can miss its one focus event, and would otherwise sit on
+  // its placeholder until the person left and came back. Loads are shared, so this never doubles one.
+  useEffect(() => {
+    resource.load().catch(() => {});
+  }, [resource]);
   useFocusEffect(
     useCallback(() => {
       setFocused(true);

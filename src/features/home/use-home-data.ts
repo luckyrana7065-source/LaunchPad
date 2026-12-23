@@ -36,6 +36,15 @@ async function loadGoal(): Promise<string | null | undefined> {
 }
 
 /**
+ * Starts loading what Home shows, for a screen that is about to open Home (finishing onboarding),
+ * so Home opens with it instead of a placeholder. Loads are shared, so Home reuses these.
+ */
+export function preloadHome(): void {
+  for (const r of [myJobs, myResumes, myStreak, mySkillGaps, myBadges, mySprints, myDailyMinutes]) r.load().catch(() => {});
+  void loadRoles().catch(() => {});
+}
+
+/**
  * Home's data. Jobs and résumés come from the shared lists, so Home shows them at once when another
  * screen loaded them, and reloads them in the background when they're old. Each part stands on its
  * own: one failing still shows the others, with a banner to try again.

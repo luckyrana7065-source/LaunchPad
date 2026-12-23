@@ -29,7 +29,19 @@ export function useFocusLoad<T>(load: () => Promise<T>, apply: (value: T) => voi
     });
   }, [load]);
 
-  useFocusEffect(reload);
+  // Also load once when the screen appears, if focus didn't already: a screen shown while the app
+  // switches stage (finishing onboarding) can miss its one focus event and never load.
+  const ranOnFocus = useRef(false);
+  const onFocus = useCallback(() => {
+    ranOnFocus.current = true;
+    reload();
+  }, [reload]);
+  useFocusEffect(onFocus);
+  useEffect(() => {
+    if (!ranOnFocus.current) reload();
+    // Only on mount: later loads come from focus.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   return reload;
 }
 

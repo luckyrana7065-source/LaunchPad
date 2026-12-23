@@ -7,6 +7,7 @@ import { haptic } from '@/components/ui/haptics';
 import { chooseTargetRole } from '@/features/career/api';
 import { CareerPathsView, type CareerPathsState } from '@/features/career/components/career-paths-view';
 import { fetchCareerPaths } from '@/features/career/load-paths';
+import { preloadHome } from '@/features/home/use-home-data';
 import { toFriendlyError } from '@/lib/errors';
 import { useAlive, useFocusLoad } from '@/lib/hooks/use-focus-load';
 import { track } from '@/lib/observability';
@@ -40,6 +41,8 @@ export default function CareerPaths() {
       setChoosingId(roleId);
       try {
         await chooseTargetRole(roleId);
+        // Home opens after the celebration: load it meanwhile, so it opens ready.
+        preloadHome();
         haptic.success();
         track('career_role_chosen', {});
         setCelebrating(title);
