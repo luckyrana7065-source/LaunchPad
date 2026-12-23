@@ -267,8 +267,8 @@ Prices per million tokens (checked 2026-12-23; `_shared/ai-cost.ts`):
 
 | Model | Input | Output | Used for |
 |---|---|---|---|
-| Claude Opus 5.5 | $4 | $20 | the weekly prompt improver; `skill_check` until its eval passes on a cheaper model |
-| Claude Sonnet 5.6 | $2 | $10 | `resume_rewrite`, `resume_tailor`, `interview_feedback`, `sprint_lesson` |
+| Claude Opus 5.5 | $4 | $20 | the weekly prompt improver only |
+| Claude Sonnet 5.6 | $2 | $10 | `resume_rewrite`, `resume_tailor`, `interview_feedback`, `sprint_lesson`, `skill_check` |
 | Claude Haiku 5.5 (prompts up to 100K tokens) | $0.10 | $0.50 | `resume_structure`, `resume_summary`, `job_screenshot`, `interview_questions`, `sprint_task` |
 
 Measured on Opus over the 30 days to 2026-12-23 (23 calls, all test traffic, `public.ai_calls`), and
@@ -285,6 +285,7 @@ different amount, so the planned column is an estimate until that feature's eval
 | `interview_feedback` | 3,529 / 1,014 | $0.034 | Sonnet 5.6 (switched; eval 4/4 at $0.010 a case) | $0.017 |
 | `sprint_lesson` | 1,617 / 1,210 | $0.031 | Sonnet 5.6 (switched; eval 5/5 at $0.027 a case; cached and shared) | $0.015 |
 | `resume_summary` | no calls yet | | Haiku 5.5 (switched; eval 1/1 at $0.0002) | |
+| `skill_check` | no calls yet | | Sonnet 5.6 (eval 6/6 at about $0.016 a case; cached and shared per skill) | |
 | `sprint_task` | no calls yet | | Haiku 5.5 (switched; eval 7/7 at $0.0002 a case, after two prompt fixes: no English-language tips, a word budget) | |
 
 ## Cost per call on Opus

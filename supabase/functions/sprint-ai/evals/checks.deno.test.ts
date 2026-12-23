@@ -134,3 +134,15 @@ Deno.test('skill test checks: a sound test passes; untestable, short or bold tes
   const negative = { ...GOOD_CHECK, questions: GOOD_CHECK.questions.map((q, i) => (i ? q : { ...q, question: 'Which of these is NOT a function?' })) };
   assert(failing(checkCase('check-excel'), negative).includes('no "all/none of the above" or "NOT" questions'));
 });
+
+Deno.test('skill test checks: same stem, different code and answers is not a repeat (real Sonnet output)', () => {
+  const stem = (code: string, options: string[]) => ({ question: `What does this code print?\n\`\`\`\n${code}\n\`\`\``, options, answer: 1, why: 'Because.' });
+  const sliced = stem('marks = [45, 72, 88, 39, 60]\nprint(marks[1:3])', ['`[45, 72]`', '`[72, 88]`', '`[72, 88, 39]`', '`[45, 72, 88]`']);
+  const ranged = stem('total = 0\nfor i in range(1, 5):\n    total += i\nprint(total)', ['`15`', '`10`', '`4`', '`5`']);
+  const out = { testable: true, questions: [sliced, ranged, ...GOOD_CHECK.questions.slice(2)] };
+  const r = checkSkillTest(checkCase('check-excel'), out).find((x) => x.name === 'no two questions alike')!;
+  assert(r.pass, r.detail);
+  // The same question twice (same options too) still fails.
+  const twice = { testable: true, questions: [sliced, sliced, ...GOOD_CHECK.questions.slice(2)] };
+  assert(!checkSkillTest(checkCase('check-excel'), twice).find((x) => x.name === 'no two questions alike')!.pass);
+});

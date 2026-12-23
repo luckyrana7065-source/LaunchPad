@@ -127,6 +127,13 @@ export function checkTask(c: TaskCase, out: TaskOutput): CheckResult[] {
   return results;
 }
 
+/** How many options two questions share, compared as written (ignoring case and spaces). */
+const sameOptions = (a: string[], b: string[]) => {
+  const norm = (o: string) => o.toLowerCase().replace(/\s+/g, '');
+  const set = new Set(a.map(norm));
+  return b.filter((o) => set.has(norm(o))).length;
+};
+
 export function checkSkillTest(c: CheckCase, out: CheckOutput): CheckResult[] {
   const L = SPRINT_LIMITS;
   const n = SKILL_CHECK.questions;
@@ -180,9 +187,14 @@ export function checkSkillTest(c: CheckCase, out: CheckOutput): CheckResult[] {
   });
   results.push(check('right answer not given away by length', giveaways.length === 0, giveaways.map((q) => q.question).join(' | ')));
 
-  // Distinct points: no two questions mostly the same words.
+  // Distinct points: no two questions with mostly the same words and the same options. A shared
+  // stem ("What does this code print?") with different code and answers is a different question.
   const dupes: string[] = [];
-  out.questions.forEach((q, i) => out.questions.slice(i + 1).forEach((r) => overlap(q.question, r.question) >= 0.7 && dupes.push(q.question)));
+  out.questions.forEach((q, i) =>
+    out.questions
+      .slice(i + 1)
+      .forEach((r) => overlap(q.question, r.question) >= 0.7 && sameOptions(q.options, r.options) >= 2 && dupes.push(q.question)),
+  );
   results.push(check('no two questions alike', !dupes.length, dupes.join(' | ')));
 
   const any = (c.expect.mustContainAny ?? []).filter((s) => text.includes(s.toLowerCase()));

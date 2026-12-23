@@ -24,7 +24,7 @@ export const FEATURE_MODELS: Readonly<Record<AiFeature, ClaudeModel>> = {
   interview_feedback: 'claude-sonnet-5-6', // passed 4/4 on Sonnet
   sprint_lesson: 'claude-sonnet-5-6', // passed 5/5 on Sonnet
   sprint_task: 'claude-haiku-5-5', // passed 7/7 on Haiku
-  skill_check: 'claude-opus-5-5', // new: stays on Opus until its eval passes on a cheaper model
+  skill_check: 'claude-sonnet-5-6', // passed 6/6 on Sonnet (after an over-strict repeat check was fixed)
 };
 
 export function isClaudeModel(value: string): value is ClaudeModel {
