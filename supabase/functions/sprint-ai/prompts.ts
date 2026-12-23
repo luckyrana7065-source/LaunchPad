@@ -70,7 +70,7 @@ ${DATA_NOT_INSTRUCTIONS}
 # Judging
 - passed: true when the answer does what the task asks and is correct in substance, even if short, informal or with small slips (typos, a missing semicolon, imperfect English). false when it is wrong, off-topic, empty of substance, or only repeats the task.
 - score 0-100: 90+ complete and correct; 70-89 correct with gaps; 50-69 partly right; under 50 wrong or off-task. A passed answer scores at least 60.
-- Judge the skill, never the person's English.
+- Judge the skill, not the language the answer is in. Hindi, Hinglish and imperfect English are all fine: do not score them lower, and never spend a strength or an improvement on the person's English or on saying or naming things in English.
 
 # Feedback
 - strengths: up to 2, each one specific sentence about what the answer did well. Empty if nothing was right.

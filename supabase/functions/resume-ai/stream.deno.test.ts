@@ -4,7 +4,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { assert, assertEquals, assertStringIncludes } from 'jsr:@std/assert@1';
 import { type AiCallRecord, setAiCallRecorder } from '../_shared/ai-calls.ts';
 import { setClaudeClientForTests } from '../_shared/claude.ts';
-import { FEATURE_MODELS } from '../_shared/models.ts';
+import { FEATURE_MODELS, hasServerFallback } from '../_shared/models.ts';
 
 const SUMMARY_MODEL = FEATURE_MODELS.resume_summary;
 import { promptVersion } from '../_shared/contracts/ai-feedback.ts';
@@ -83,13 +83,15 @@ Deno.test('stream: usage is recorded when the stream ends, against the right use
   assertEquals([r.inputTokens, r.outputTokens, r.stopReason], [2100, 90, 'end_turn']);
 });
 
-Deno.test('stream: the request uses the same model, fallbacks and settings as the JSON path, in plain text', async () => {
+Deno.test('stream: the request uses the feature\'s model and the same settings as the JSON path, in plain text', async () => {
   const calls = fakeClaudeStream(() => ({ deltas: ['IT student.'] }));
   await run(post({ ...STREAM_REQ, targetRoleTitle: 'Data Analyst', jobKeywords: ['SQL'] }));
   const p = calls[0].params;
   assertEquals(p.model, SUMMARY_MODEL);
-  assertEquals(p.betas, ['server-side-fallback-2026-07-01']);
-  assertEquals(p.fallbacks, 'default');
+  // A refusal fallback is asked for only where the model has one (not Haiku).
+  const fallback = hasServerFallback(SUMMARY_MODEL);
+  assertEquals(p.betas, fallback ? ['server-side-fallback-2026-07-01'] : undefined);
+  assertEquals(p.fallbacks, fallback ? 'default' : undefined);
   assertEquals(p.max_tokens, 4000);
   assertEquals(p.output_config, { effort: 'low' }); // no JSON format
   assertEquals(p.system, summaryStreamSystem());

@@ -250,7 +250,7 @@ Prices per million tokens (checked 2026-12-23; `_shared/ai-cost.ts`):
 |---|---|---|---|
 | Claude Opus 5.5 | $4 | $20 | every feature not listed below |
 | Claude Sonnet 5.6 | $2 | $10 | none yet |
-| Claude Haiku 5.5 (prompts up to 100K tokens) | $0.10 | $0.50 | `resume_structure` |
+| Claude Haiku 5.5 (prompts up to 100K tokens) | $0.10 | $0.50 | `resume_structure`, `resume_summary`, `interview_questions` |
 
 Measured on Opus over the 30 days to 2026-12-23 (23 calls, all test traffic, `public.ai_calls`), and
 the same token counts priced on the model planned for each feature. A different model thinks a
@@ -258,14 +258,15 @@ different amount, so the planned column is an estimate until that feature's eval
 
 | Feature | Avg in / out tokens | Per call on Opus | Planned model | Per call (est.) |
 |---|---|---|---|---|
-| `resume_structure` | 10,990 / 2,135 | $0.087 | Haiku 5.5 (switched) | $0.002 |
+| `resume_structure` | 10,990 / 2,135 | $0.087 | Haiku 5.5 (switched; eval 8/8) | $0.002 |
 | `job_screenshot` | 7,684 / 931 | $0.049 | Haiku 5.5, after an eval exists | $0.001 |
-| `interview_questions` | 3,554 / 947 | $0.033 | Haiku 5.5 | $0.001 |
+| `interview_questions` | 3,554 / 947 | $0.033 | Haiku 5.5 (switched; eval 3/3 at $0.0003 a case) | $0.001 |
 | `resume_rewrite` | 1,963 / 1,898 | $0.046 | Sonnet 5.6, then try Haiku | $0.023 |
 | `resume_tailor` | 5,859 / 2,067 | $0.065 | Sonnet 5.6 | $0.032 |
 | `interview_feedback` | 3,529 / 1,014 | $0.034 | Sonnet 5.6, or stay on Opus | $0.017 |
 | `sprint_lesson` | 1,617 / 1,210 | $0.031 | Sonnet 5.6 (cached and shared) | $0.015 |
-| `resume_summary`, `sprint_task` | no calls yet | | Haiku 5.5 | |
+| `resume_summary` | no calls yet | | Haiku 5.5 (switched; eval 1/1 at $0.0002) | |
+| `sprint_task` | no calls yet | | Haiku 5.5, once the task eval passes (6/7 first run: it suggested naming Excel terms in English; prompt fixed) | |
 
 ## Cost per call on Opus
 
