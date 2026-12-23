@@ -17,6 +17,8 @@ export type JobListItem = {
   company: string | null;
   location: string | null;
   fitScore: number | null;
+  /** The Job Fit formula the saved score came from (1 for scores saved before versions). */
+  fitVersion: number;
   trackerStatus: TrackerStatus;
   /** When the user added this job (ISO). */
   addedAt: string;

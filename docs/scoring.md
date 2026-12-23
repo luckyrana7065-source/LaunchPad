@@ -142,7 +142,9 @@ Years of experience come from the experience dates (see “Years of experience�
 Job Fit = 100 × (0.40·Rq + 0.15·Pf + 0.15·Ex + 0.10·Ed + 0.10·Kw + 0.10·Lo) − knockout penalties
 ```
 
-The result is clamped to 0–100 and rounded. Each letter is a component between 0 and 1, and the app shows each one as part of the “why”.
+The result is clamped to 0–100 and rounded. Each letter is a component between 0 and 1, and the app shows each one as part of the “why”. Some deal-breakers also cap the score (see Knockouts).
+
+This is formula version 2 (`JOB_FIT_FORMULA_VERSION`, saved in `fit_breakdown.formulaVersion`). Version 1 treated a post with no skills or years as a perfect match, so a post scanned without its requirements gave everyone 86–87%. The app quietly re-checks scores saved under version 1 the first time the job list loads.
 
 | Component | Weight | Meaning |
 | --- | --- | --- |
@@ -156,16 +158,20 @@ The result is clamped to 0–100 and rounded. Each letter is a component between
 ### Rq and Pf: skills
 
 - Share = job skills the candidate has ÷ job skills listed.
-- **An empty list counts as 1** (neutral). A job that lists no preferred skills should not lower anyone’s fit.
+- **No skills listed at all:** the must-haves are read from the skills catalog terms that the title and description name (up to 10, most-mentioned first; soft skills left out). A “Lead AI Engineer” post that mentions LLMs, RAG, MLOps, AWS, Python and PyTorch is scored on those, with a note that the post didn’t list its skills.
+- **Nothing to go on** (no skills listed and none named): Rq and Pf are **0.5**, never a free pass, with a note that the score is a rough guess.
+- **No preferred skills:** Pf follows Rq. A post without nice-to-haves neither helps nor hides a missing must-have.
 - A skill listed as both required and preferred counts once, as required. Duplicates like “JS” and “JavaScript” count once.
 - A candidate “has” a skill if it is in their skills (résumé + profile), implied by one of their skills, or named as a whole phrase anywhere in their résumé text.
 - Matched and missing skills are shown using the job’s own wording.
 
 ### Ex: experience
 
-- No minimum stated, or the candidate meets it: **1**.
+- Candidate meets the minimum: **1**.
+- **No years stated:** the title sets them, as a recruiter would read it. Lead → 6 years; Principal, Staff, Architect → 8; Head, Director, VP, Chief → 10; Senior, Manager → 3. An entry-level title (Intern, Trainee, Apprentice, Fresher, Junior, Entry level) means a maximum of 2. “Lead generation” is sales work, not a lead role. Stated years always win over the title.
+- **No years stated and no seniority in the title: 0.85**, the same “unknown” as education.
 - Below the minimum: **((years + 1) ÷ (minimum + 1))<sup>1.5</sup>**. The +1 keeps freshers from scoring a flat zero against “1+ years” posts, which in India are often open to strong freshers. Examples: fresher vs 0–1 years = 1; fresher vs 1 year = 0.35; 1 year vs 3 = 0.35; fresher vs 2 = 0.19; 6 years vs 8 = 0.69.
-- Above the maximum: no change for the first 2 extra years (recruiters rarely mind). After that, minus 0.05 per year, never below 0.7.
+- Above the maximum: no change for the first extra year. After that, minus 0.1 per year, never below 0.4. Far above it is a knockout (overqualified).
 
 ### Ed: education
 
@@ -183,6 +189,8 @@ The job’s education text is read into the same 1–5 scale as onboarding:
 - If several are listed (“B.Tech / Diploma”), the lowest one is the minimum.
 - Short codes that are also English words (BE, ME, MA, MS, BA, CA) only count when written in capitals.
 - Scoring: meets or exceeds = **1**; one level below = **0.5** (a diploma holder for a graduate job is often still considered); two or more below = **0.2**.
+- **The candidate’s level** is the higher of their onboarding answer and the degrees in their résumé’s Education section. A degree still in progress counts once it ends within 12 months (fresher posts take final-year students); before that it counts one level lower.
+- **Professional qualifications** (CA, CMA, CS, CFA, ACCA, CPA, FRM, PMP, CFP) are screened on their own, as recruiters do: a B.Com does not meet “CA required”. If the post requires one (not “preferred”, “a plus”, “good to have”), Ed is **1** when the résumé or skills show it (the certifications section counts) and **0.2** when not. Stages on the way don’t count: “CA Inter”, “CA Foundation”, “CFA Level 1”. Acronyms only match in capitals.
 - **Unknown on either side = 0.85.** Most entry-level Indian posts accept any graduate, so not knowing is mildly reassuring, but it should not beat a confirmed match.
 
 ### Kw: keywords
@@ -209,13 +217,16 @@ Checked in this order:
 
 ### Knockouts
 
-Knockouts are deal-breakers a recruiter or ATS filter would often reject on. They subtract points after the weighted sum and come with a message the user sees. Penalties are kept moderate (5–15 points) so one gap flags the risk without hiding everything else that fits.
+Knockouts are deal-breakers a recruiter or ATS filter would often reject on. They subtract points after the weighted sum and come with a message the user sees. Most penalties are moderate (5–15 points) so one gap flags the risk without hiding everything else that fits. Three are outright rejections for most recruiters, so they also **cap** the score however well the rest fits.
 
 | Knockout | Penalty | When | Message shown (example) |
 | --- | --- | --- | --- |
 | Missing core skills | 12 | The candidate has fewer than 40% of the required skills (and the job lists some). | “You have 1 of the 4 must-have skills. Recruiters usually filter on these first.” |
-| Experience gap | 10 | The job’s minimum is 2+ years and the candidate has less than half of it. Freshers are never hit for 0–1-year jobs. | “This job asks for at least 4 years of experience; your résumé shows about 1.” |
-| Education below minimum | 8 | Both levels are known and the candidate’s is below the job’s minimum. | “This job asks for a master’s degree or higher.” |
+| Experience gap | 10–25 | The job’s minimum (stated, or set by the title) is 2+ years and the candidate has less than half of it; for 5+ year minimums, less than three quarters. 10 points plus up to 15 more in proportion to the share missing. **Capped at 20%** when the candidate has under a third of a 5+ year minimum. Freshers are never hit for 0–1-year jobs. | “This job asks for at least 4 years of experience; your résumé shows about 1.” / “This is a lead role, which usually needs about 6+ years of experience; your résumé shows about 0.” |
+| Missing qualification | 12 | The post requires a professional qualification and the résumé doesn’t show it. **Capped at 40%.** | “This job asks for CA (Chartered Accountant), and your résumé doesn’t show it.” |
+| Overqualified | 6 | More than 5 years beyond the job’s maximum (stated, or 2 for an entry-level title). **Capped at 55%.** | “This job is for up to 1 years of experience; with about 16, recruiters may see you as overqualified.” |
+| Requirements unclear | 0 | A note, not a penalty: the post lists no skills. | “This post doesn’t list its skills, so we checked you against the skills its title and description name.” |
+| Education below minimum | 8 | Both levels are known and the candidate’s is below the job’s minimum (not used when the post asks for a qualification instead). | “This job asks for a master’s degree or higher.” |
 | Location mismatch | 8 | Onsite job in a different city, and the candidate said they will not relocate. | “This job is onsite in Chennai, and you said you’d rather not relocate.” |
 
 ---
@@ -236,7 +247,9 @@ Used by both scores, so they always agree on what “has this skill” means.
 
 ## Years of experience
 
-Calculated from the Experience section (internships count; projects and education don’t):
+Calculated from the Experience section (projects and education don’t count):
+
+- **Internships and traineeships count at half**, as recruiters weigh them: a role titled Intern, Internship, Trainee, Apprentice or Apprenticeship. A year as a Graduate Trainee is 6 months. “Internal Auditor” is a job, not an internship.
 
 - Both ends count: January to June is 6 months.
 - A year alone counts from January when it is a start date and to December when it is an end date (to the current month if it is this year). So “2022 – 2024” is 3 years, “2024 – 2024” is 1 year and “Jun 2024 – 2024” is 7 months. We never guess a month for display or storage; this rule is only for counting.
@@ -244,6 +257,10 @@ Calculated from the Experience section (internships count; projects and educatio
 - Overlapping or back-to-back roles are merged, so no month is counted twice.
 - Roles without a valid start date, or with a blank end that isn’t “Present”, are ignored.
 - Future months are cut off.
+
+## Tested like a recruiter would judge it
+
+`_shared/contracts/job-fit.levels.test.ts` builds 13 candidates from real-shaped résumés (fresher B.Com, final-year B.Tech with an internship, 2nd-year student, graduate trainee, 3-year analyst, 5-year data engineer, 8-year GenAI engineer with an AWS certification, 16-year data leader, CA, CA Inter, PMP and no-PMP project managers, onboarding-only) and scores them against 8 posts (trainee analyst, 2–4-year analyst, senior remote data engineer, the Lead AI post scanned without skills, head of data, CA required, PMP required, lead generation executive). Each of the 38 cases is a score band and the flags that must or must not show, plus checks that each post ranks the right person first. When you change a weight, these say whether a recruiter’s judgement changed, not just a number.
 
 ## Changing the scoring
 

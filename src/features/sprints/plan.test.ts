@@ -128,7 +128,7 @@ describe('nextStep', () => {
 describe('jobMoments', () => {
   const now = new Date('2026-12-22T06:00:00Z');
   const job = (over: Partial<JobListItem>): JobListItem => ({
-    jobId: 'a', title: 'A', company: null, location: null, fitScore: null, trackerStatus: 'applied', addedAt: '2026-12-01T00:00:00Z',
+    jobId: 'a', title: 'A', company: null, location: null, fitScore: null, fitVersion: 2, trackerStatus: 'applied', addedAt: '2026-12-01T00:00:00Z',
     appliedAt: null, nextFollowupAt: null, interviewDates: [], hasAppliedResume: false, ...over,
   });
 

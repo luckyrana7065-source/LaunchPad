@@ -46,13 +46,18 @@ const GOOD: Record<string, ExtractedJob> = {
     requiredSkills: ['Java', 'Spring Boot', 'REST APIs', 'MySQL'], preferredSkills: ['Docker', 'AWS'], experienceMin: 2,
     descriptionText: 'We are hiring for a leading MNC!\nMust have: Java, Spring Boot, REST APIs, MySQL\nGood to have: Docker, AWS',
   }),
+  'lead-ai-no-skills-list': job({
+    title: 'Lead AI Engineer – Generative AI & Data Platforms', companyName: 'Novaris Analytics', location: 'Hyderabad, Telangana, India', workMode: 'hybrid', employmentType: 'full_time',
+    requiredSkills: ['Generative AI', 'LLMs', 'RAG', 'MLOps', 'AWS', 'Python', 'PyTorch'],
+    descriptionText: 'We are looking for a Lead AI Engineer to build our Generative AI and data platforms. You will design LLM applications and RAG pipelines, set up MLOps on AWS, and write production code in Python and PyTorch.',
+  }),
 };
 
 const failed = (id: string, out: ExtractedJob) => checkScreenshot(byId(id), out).filter((r) => !r.pass).map((r) => r.name);
 
-Deno.test('six cases with unique ids, each within the upload limits', async () => {
-  assertEquals(SCREENSHOT_EVAL_CASES.length, 6);
-  assertEquals(new Set(SCREENSHOT_EVAL_CASES.map((c) => c.id)).size, 6);
+Deno.test('seven cases with unique ids, each within the upload limits', async () => {
+  assertEquals(SCREENSHOT_EVAL_CASES.length, 7);
+  assertEquals(new Set(SCREENSHOT_EVAL_CASES.map((c) => c.id)).size, 7);
   for (const c of SCREENSHOT_EVAL_CASES) {
     assert(c.images.length >= 1 && c.images.length <= MAX_IMAGES_PER_JOB, c.id);
     for (const file of c.images) {
@@ -86,6 +91,13 @@ Deno.test('typical extraction mistakes fail', () => {
   // The agency's "leading MNC" as the company; a salary guessed for "industry standards".
   const ag = GOOD['agency-contract-remote'];
   assertEquals(failed('agency-contract-remote', { ...ag, companyName: 'Leading MNC', salaryMin: 600000 }), ['fields exact', 'text fields']);
+});
+
+Deno.test('with no skills list, empty or invented skills fail', () => {
+  const g = GOOD['lead-ai-no-skills-list'];
+  assert(failed('lead-ai-no-skills-list', { ...g, requiredSkills: [] }).includes('required skills'));
+  assert(failed('lead-ai-no-skills-list', { ...g, requiredSkills: [...g.requiredSkills, 'Kubernetes'] }).includes('no skills from outside the posting'));
+  assertEquals(failed('lead-ai-no-skills-list', { ...g, experienceMin: 6 }), ['fields exact']);
 });
 
 Deno.test('a general skill instead of the named tools passes only if those tools still match', () => {

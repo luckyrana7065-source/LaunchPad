@@ -5,9 +5,13 @@ import {
   computeJobFit,
   educationScore,
   experienceScore,
+  experienceGapPenalty,
   KNOCKOUT_PENALTIES,
   locationScore,
   parseEducationLevel,
+  seniorityFromTitle,
+  SKILLS_UNKNOWN,
+  EXPERIENCE_UNKNOWN,
   type JobFitJob,
 } from './job-fit.ts';
 
@@ -52,7 +56,7 @@ describe('computeJobFit', () => {
     expect(r.matchedSkills).toEqual(['SQL', 'Python', 'Power BI', 'MS Excel', 'Tableau', 'A/B testing']);
     expect(r.missingRequiredSkills).toEqual([]);
     expect(r.knockouts).toEqual([]);
-    expect(r.formulaVersion).toBe(1);
+    expect(r.formulaVersion).toBe(2);
   });
 
   it('follows the documented formula exactly', () => {
@@ -64,14 +68,72 @@ describe('computeJobFit', () => {
     expect(r.knockouts.map((k) => k.id)).toEqual(['missing_core_skills']);
   });
 
-  it('treats empty requirement lists as neutral (1), not 0', () => {
+  it('never counts requirements the post doesn’t show as met: nothing to go on is a rough guess', () => {
     const r = computeJobFit(EMPTY_JOB, { ...CAND, skills: [], resumeText: '' });
-    expect(r.components.requiredSkills).toBe(1);
-    expect(r.components.preferredSkills).toBe(1);
-    expect(r.components.experience).toBe(1);
+    expect(r.components.requiredSkills).toBe(SKILLS_UNKNOWN);
+    expect(r.components.preferredSkills).toBe(SKILLS_UNKNOWN);
+    expect(r.components.experience).toBe(EXPERIENCE_UNKNOWN);
     expect(r.components.keywords).toBe(0.7);
     expect(r.components.location).toBe(0.8);
-    expect(r.knockouts).toEqual([]);
+    expect(r.knockouts.map((k) => [k.id, k.penalty])).toEqual([['requirements_unclear', 0]]);
+    expect(r.score).toBeLessThan(65);
+  });
+
+  // The reported bug: a post scanned without its skills section gave everyone 86-87%.
+  const LEAD: JobFitJob = {
+    ...EMPTY_JOB,
+    title: 'Lead AI Engineer – Generative AI & Data Platforms',
+    location: 'Hyderabad, Telangana, India',
+    work_mode: 'hybrid',
+    description_text:
+      'We are looking for a Lead AI Engineer to build Generative AI and data platforms. You will design LLM applications, RAG pipelines and MLOps on AWS using Python and PyTorch, and lead a team of engineers.',
+  };
+  const person = (o: Partial<CandidateFitInput>): CandidateFitInput => ({
+    skills: [],
+    resumeText: '',
+    yearsExperience: 0,
+    educationLevel: 3,
+    city: 'Hyderabad',
+    openToRelocate: null,
+    remotePreferred: null,
+    ...o,
+  });
+
+  it('a post with no skills list is checked against the skills its title and description name', () => {
+    const r = computeJobFit(LEAD, person({ skills: ['MS Excel', 'Tally ERP'] }));
+    expect(r.missingRequiredSkills).toEqual(expect.arrayContaining(['Generative AI', 'Python', 'PyTorch']));
+    expect(r.missingRequiredSkills).not.toContain('Lead');
+    expect(r.knockouts.find((k) => k.id === 'requirements_unclear')?.penalty).toBe(0);
+  });
+
+  it('scores a fresher without the skills near 0 for a Lead AI post, and a matching senior highly', () => {
+    const fresher = computeJobFit(LEAD, person({ skills: ['MS Excel', 'Communication'] }));
+    const noCv = computeJobFit(LEAD, person({ educationLevel: null }));
+    const senior = computeJobFit(LEAD, person({ skills: ['Python', 'Generative AI', 'LLMs', 'RAG', 'PyTorch', 'AWS', 'MLOps'], yearsExperience: 8, educationLevel: 4 }));
+    expect(fresher.score).toBeLessThan(15);
+    expect(noCv.score).toBeLessThan(15);
+    expect(fresher.knockouts.map((k) => k.id)).toEqual(expect.arrayContaining(['missing_core_skills', 'experience_gap']));
+    expect(fresher.knockouts.find((k) => k.id === 'experience_gap')?.message).toMatch(/lead role.*6\+ years/);
+    expect(senior.score).toBeGreaterThanOrEqual(80);
+  });
+
+  it('reads seniority from the title only when the post states no years', () => {
+    expect(seniorityFromTitle('Lead AI Engineer')).toEqual({ years: 6, label: 'a lead' });
+    expect(seniorityFromTitle('Sr. Data Analyst')?.years).toBe(3);
+    expect(seniorityFromTitle('Solutions Architect')?.years).toBe(8);
+    expect(seniorityFromTitle('Head of Marketing')?.years).toBe(10);
+    expect(seniorityFromTitle('Junior Team Lead')?.years).toBe(0);
+    expect(seniorityFromTitle('Data Analyst Trainee')?.years).toBe(0);
+    expect(seniorityFromTitle('Lead Generation Executive')).toBeNull();
+    expect(seniorityFromTitle('Data Analyst')).toBeNull();
+    // Stated years win over the title.
+    const stated = computeJobFit({ ...LEAD, experience_min: 0 }, person({ skills: ['Python', 'Generative AI'] }));
+    expect(stated.components.experience).toBe(1);
+  });
+
+  it('an empty nice-to-have list follows the must-haves instead of giving free points', () => {
+    const r = computeJobFit({ ...JOB, preferred_skills: [] }, { ...CAND, skills: ['SQL'], resumeText: '' });
+    expect(r.components.preferredSkills).toBe(r.components.requiredSkills);
   });
 
   it('counts a skill named only in the résumé text', () => {
@@ -91,11 +153,15 @@ describe('computeJobFit', () => {
     );
     expect(r.knockouts.map((k) => k.id).sort()).toEqual(['education_below_minimum', 'experience_gap', 'location_mismatch', 'missing_core_skills']);
     for (const k of r.knockouts) {
-      expect(k.penalty).toBe(KNOCKOUT_PENALTIES[k.id]);
+      // The experience gap grows with its size: 1 of 4 years is 10 + 15 × 0.75 ≈ 21.
+      expect(k.penalty).toBe(k.id === 'experience_gap' ? experienceGapPenalty(1, 4) : KNOCKOUT_PENALTIES[k.id]);
       expect(k.penalty).toBeGreaterThanOrEqual(5);
-      expect(k.penalty).toBeLessThanOrEqual(15);
+      expect(k.penalty).toBeLessThanOrEqual(25);
       expect(k.message.length).toBeGreaterThan(10);
     }
+    expect(experienceGapPenalty(1, 4)).toBe(21);
+    expect(experienceGapPenalty(0, 4)).toBe(25);
+    expect(experienceGapPenalty(1.9, 4)).toBe(18);
   });
 
   it('never knocks out a fresher for a 0–1 year job', () => {
@@ -111,9 +177,9 @@ describe('experienceScore', () => {
     expect(experienceScore(3, 3, null)).toBe(1);
     expect(experienceScore(1, 3, null)).toBeCloseTo(0.354, 2);
     expect(experienceScore(5, null, null)).toBe(1);
-    expect(experienceScore(6, 2, 5)).toBe(1); // within the 2-year grace
-    expect(experienceScore(9, 2, 5)).toBeCloseTo(0.9, 5);
-    expect(experienceScore(30, 2, 5)).toBe(0.7);
+    expect(experienceScore(6, 2, 5)).toBe(1); // within the 1-year grace
+    expect(experienceScore(9, 2, 5)).toBeCloseTo(0.7, 5);
+    expect(experienceScore(30, 2, 5)).toBe(0.4);
   });
   it('is non-decreasing up to the max', () => {
     let prev = 0;

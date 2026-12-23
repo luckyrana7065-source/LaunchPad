@@ -58,6 +58,7 @@ export function mapUserJobRow(row: unknown): JobListItem | null {
     company: str(job.company_name)?.trim() ?? null,
     location: str(job.location)?.trim() ?? null,
     fitScore: toFitScore(row.fit_score),
+    fitVersion: Number(row.fit_version) || 1,
     trackerStatus: toTrackerStatus(row.tracker_status),
     addedAt: str(row.created_at) ?? str(job.created_at) ?? '',
     appliedAt: str(row.applied_at),
@@ -103,7 +104,7 @@ export function toJobSummary(v: unknown): JobSummary | null {
   };
 }
 
-const KNOCKOUT_IDS = ['experience_gap', 'education_below_minimum', 'location_mismatch', 'missing_core_skills'] as const;
+const KNOCKOUT_IDS = ['experience_gap', 'education_below_minimum', 'location_mismatch', 'missing_core_skills', 'requirements_unclear', 'missing_credential', 'overqualified'] as const;
 
 /** user_jobs.fit_breakdown (jsonb) → JobFitResult, or null if it isn't one. */
 export function parseFit(v: unknown): JobFitResult | null {
@@ -127,7 +128,8 @@ export function parseFit(v: unknown): JobFitResult | null {
     missingRequiredSkills: strings(v.missingRequiredSkills),
     missingPreferredSkills: strings(v.missingPreferredSkills),
     knockouts,
-    formulaVersion: 1,
+    // Scores saved before formula 2 carry no version.
+    formulaVersion: v.formulaVersion === 2 ? 2 : 1,
   };
 }
 

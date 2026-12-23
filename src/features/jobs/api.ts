@@ -1,5 +1,6 @@
 import type { JobFromScreenshotResponse } from '@contracts/ai-api';
 import type { AiMeta } from '@contracts/ai-feedback';
+import { JOB_FIT_FORMULA_VERSION } from '@contracts/job';
 import { parseMeta } from '@/features/ai-feedback/api';
 import { validateCustomSkill } from '@/features/skills/custom-skill';
 import { withRetry } from '@/lib/retry';
@@ -112,7 +113,7 @@ export async function listMyJobs(): Promise<JobListItem[]> {
   return withRetry(async () => {
     const { data, error } = await supabase
       .from('user_jobs')
-      .select('job_id, fit_score, tracker_status, created_at, applied_at, next_followup_at, interview_dates, applied_resume_id, jobs(id, title, company_name, location, created_at)')
+      .select('job_id, fit_score, fit_version:fit_breakdown->>formulaVersion, tracker_status, created_at, applied_at, next_followup_at, interview_dates, applied_resume_id, jobs(id, title, company_name, location, created_at)')
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
       .limit(200);
@@ -126,7 +127,29 @@ export async function listMyJobs(): Promise<JobListItem[]> {
  * screens agree at once. After each load, reminders are put back on a new phone and dropped for
  * jobs closed elsewhere (never prompts).
  */
-export const myJobs = createResource(listMyJobs, { name: 'jobs', onLoaded: (rows) => void syncAllReminders(rows) });
+export const myJobs = createResource(listMyJobs, {
+  name: 'jobs',
+  onLoaded: (rows) => {
+    void syncAllReminders(rows);
+    refreshOldScores(rows);
+  },
+});
+
+// Scores saved by an older Job Fit formula, re-checked in the background once per session
+// (no AI, no quota), two at a time so a long list doesn't flood the server.
+const refreshed = new Set<string>();
+function refreshOldScores(rows: JobListItem[]) {
+  const old = rows.filter((r) => r.fitScore !== null && r.fitVersion < JOB_FIT_FORMULA_VERSION && !refreshed.has(r.jobId));
+  for (const r of old) refreshed.add(r.jobId);
+  const next = async (): Promise<void> => {
+    const job = old.shift();
+    if (!job) return;
+    await rescoreJob(job.jobId).catch(() => refreshed.delete(job.jobId));
+    return next();
+  };
+  void next();
+  void next();
+}
 
 /** Changes one job in the shared list (if it's loaded). */
 function patchListItem(jobId: string, fields: Partial<JobListItem>) {

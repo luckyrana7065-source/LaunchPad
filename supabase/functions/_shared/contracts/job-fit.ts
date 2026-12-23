@@ -4,16 +4,23 @@
 //
 // clamped to 0..100 and rounded. Every component is 0..1. docs/scoring.md explains
 // each part in plain language.
-import { JOB_FIT_WEIGHTS, type CandidateFitInput, type JobFitKnockout, type JobFitResult, type JobSummary } from './job.ts';
+//
+// Like a recruiter, it never counts a requirement the post doesn't show as met (formula 2):
+// no skills list → the skills the title and description name; no years → the title's seniority
+// ("Lead" ≈ 6+ years); nothing to go on → half credit and a note that the score is a rough guess.
+import { JOB_FIT_FORMULA_VERSION, JOB_FIT_WEIGHTS, type CandidateFitInput, type JobFitKnockout, type JobFitResult, type JobSummary } from './job.ts';
 import { extractJdKeywords } from './jd-keywords.ts';
-import { canonicalSkillKey, createSkillMatcher, uniqueSkills, type SkillMatcher } from './skill-match.ts';
+import { canonicalSkillKey, createSkillMatcher, normalizeWords, scanCatalog, uniqueSkills, type SkillMatcher } from './skill-match.ts';
 
 export { extractJdKeywords, JD_KEYWORD_LIMIT } from './jd-keywords.ts';
 
 export type JobFitJob = Pick<
   JobSummary,
   'required_skills' | 'preferred_skills' | 'experience_min' | 'experience_max' | 'education' | 'location' | 'work_mode' | 'description_text'
->;
+> & {
+  /** Read for seniority ("Lead", "Senior") and skills when the post lists none. */
+  title?: string | null;
+};
 
 // ---------------------------------------------------------------------------
 // Constants (each one is explained in docs/scoring.md)
@@ -27,10 +34,10 @@ export type JobFitJob = Pick<
  */
 export const EXPERIENCE_CURVE = 1.5;
 /** Years above the stated maximum before any reduction. Recruiters rarely mind a little extra. */
-export const OVER_MAX_GRACE_YEARS = 2;
+export const OVER_MAX_GRACE_YEARS = 1;
 /** Reduction per year beyond max + grace, floored at OVER_MAX_FLOOR. */
-export const OVER_MAX_STEP = 0.05;
-export const OVER_MAX_FLOOR = 0.7;
+export const OVER_MAX_STEP = 0.1;
+export const OVER_MAX_FLOOR = 0.4;
 
 /**
  * Education: one level below the job's minimum still gets half credit (a diploma
@@ -69,16 +76,126 @@ export const LOCATION_REMOTE_PREF_HYBRID = 0.8;
 export const KNOCKOUT_PENALTIES = {
   /** Fewer than 40% of the must-have skills: the most common reason for ATS rejection. */
   missing_core_skills: 12,
-  /** Under half the minimum years, with a minimum of 2+ years (so freshers vs "0–1 yrs" are never hit). */
+  /**
+   * Under half the minimum years, with a minimum of 2+ years (so freshers vs "0–1 yrs" are never hit).
+   * The base; the full penalty grows with the gap (see experienceGapPenalty), up to 25.
+   */
   experience_gap: 10,
   /** Below the stated minimum qualification (e.g. 12th pass for a "B.Tech" job). */
   education_below_minimum: 8,
   /** Onsite job in another city and the candidate said they won't relocate. */
   location_mismatch: 8,
+  /** A note, not a penalty: the post didn't show what it needs. */
+  requirements_unclear: 0,
+  /** A professional qualification the post requires (CA, CFA, PMP…) and the résumé doesn't show. */
+  missing_credential: 12,
+  /** Far more experience than a junior post's maximum: recruiters often pass, expecting a short stay. */
+  overqualified: 6,
 } as const satisfies Record<JobFitKnockout['id'], number>;
 export const CORE_SKILLS_MIN_SHARE = 0.4;
+/** Extra experience-gap points for having none of the minimum, scaled by how much is missing. */
+export const EXPERIENCE_GAP_SCALE = 15;
+/**
+ * Score caps for what recruiters reject on outright, however well the rest fits:
+ * - under a third of a 5+ year minimum (3 years for "Head of Data, 12+ years");
+ * - a required qualification missing (no CA for "CA required");
+ * - far more experience than a junior post's maximum (16 years for a trainee post).
+ */
+export const SEVERE_GAP_SHARE = 1 / 3;
+export const SEVERE_GAP_MIN_YEARS = 5;
+export const SEVERE_GAP_CAP = 20;
+export const MISSING_CREDENTIAL_CAP = 40;
+export const OVERQUALIFIED_CAP = 55;
+
+/** Senior posts (5+ years): falling short by more than a quarter of the minimum is already a gap. */
+export const SENIOR_GAP_SHARE = 0.75;
+export const SENIOR_GAP_MIN_YEARS = 5;
+
+/** Whether a recruiter would flag the experience as too little for this minimum. */
+export function hasExperienceGap(years: number, min: number): boolean {
+  if (min < EXPERIENCE_GAP_MIN_YEARS) return false;
+  const share = min >= SENIOR_GAP_MIN_YEARS ? SENIOR_GAP_SHARE : EXPERIENCE_GAP_SHARE;
+  return years < share * min;
+}
+
+/** 10 points plus up to 15 more, in proportion to the share of the minimum that's missing. */
+export function experienceGapPenalty(years: number, min: number): number {
+  const missing = Math.min(1, Math.max(0, 1 - Math.max(0, years) / min));
+  return Math.round(KNOCKOUT_PENALTIES.experience_gap + EXPERIENCE_GAP_SCALE * missing);
+}
+/** Years beyond the stated (or, for an entry-level title, implied) maximum that count as overqualified. */
+export const OVERQUALIFIED_YEARS = 5;
+/** An entry-level title ("Trainee", "Junior") with no stated maximum is for about this many years at most. */
+export const ENTRY_LEVEL_MAX_YEARS = 2;
+
+/**
+ * Professional qualifications that are screened as such, not as an education level: a B.Com
+ * without CA does not meet "CA required". Acronyms match only in capitals; "CA Inter" or
+ * "CA Foundation" is a stage on the way, not the qualification.
+ */
+const CREDENTIALS: { name: string; patterns: RegExp[] }[] = [
+  { name: 'CA (Chartered Accountant)', patterns: [/\bCA\b(?![ -]?(Inter|Intermediate|Foundation|Final|aspirant|student))/, /\bchartered accountant\b/i] },
+  { name: 'CMA', patterns: [/\b(CMA|ICWA|ICWAI)\b/, /\bcost (and|&) management accountant\b/i, /\bcost accountant\b/i] },
+  { name: 'CS (Company Secretary)', patterns: [/\bACS\b/, /\bcompany secretary\b/i] },
+  { name: 'CFA', patterns: [/\bCFA\b(?![ -]?(Level|L)\s?[12]\b)/, /\bchartered financial analyst\b/i] },
+  { name: 'ACCA', patterns: [/\bACCA\b/] },
+  { name: 'CPA', patterns: [/\bCPA\b/, /\bcertified public accountant\b/i] },
+  { name: 'FRM', patterns: [/\bFRM\b/] },
+  { name: 'PMP', patterns: [/\bPMP\b/, /\bproject management professional\b/i] },
+  { name: 'CFP', patterns: [/\bCFP\b/, /\bcertified financial planner\b/i] },
+];
+
+/** Words that make a qualification a plus rather than a requirement. */
+const PREFERRED_TEXT = /\b(prefer\w*|good to have|nice to have|plus|advantage\w*|desirable|bonus)\b/i;
+
+/**
+ * The professional qualifications a job's education text requires (any one of them is enough).
+ * "PMP preferred" or "CA is a plus" requires nothing.
+ */
+export function requiredCredentials(education: string | null | undefined): typeof CREDENTIALS {
+  if (!education || PREFERRED_TEXT.test(education)) return [];
+  return CREDENTIALS.filter((c) => c.patterns.some((p) => p.test(education)));
+}
 export const EXPERIENCE_GAP_SHARE = 0.5;
 export const EXPERIENCE_GAP_MIN_YEARS = 2;
+
+/**
+ * Missing requirements (formula 2). A post that lists no skills is read for the skills its title
+ * and description name, at most SKILLS_FROM_TEXT_LIMIT of them. With nothing to read at all, both
+ * skill parts get SKILLS_UNKNOWN: an unknown is a coin toss, never a match.
+ */
+export const SKILLS_FROM_TEXT_LIMIT = 10;
+export const SKILLS_UNKNOWN = 0.5;
+/** No years stated and no seniority in the title: most such posts are entry-level, but not all. */
+export const EXPERIENCE_UNKNOWN = 0.85;
+
+/**
+ * Typical minimum years for a title's seniority in Indian job posts, used only when the post states
+ * no years. Entry-level words come first and win ("Junior Lead" is junior); then the most senior.
+ * "Lead generation" is a sales task, not seniority.
+ */
+const SENIORITY: [RegExp, number, string][] = [
+  [/\b(intern|internship|trainee|apprentice|fresher|freshers|entry[ -]level|junior|jr)\b/i, 0, 'an entry-level'],
+  [/\b(head|director|vice president|vp|chief|cto|cio|cfo)\b/i, 10, 'a head or director'],
+  [/\b(principal|staff|architect|distinguished)\b/i, 8, 'a principal or architect'],
+  [/\b(lead)\b(?! ?gen)/i, 6, 'a lead'],
+  [/\b(senior|sr)\b/i, 3, 'a senior'],
+  [/\b(manager)\b/i, 3, 'a manager'],
+];
+
+/** The title's implied minimum years, or null when it says nothing about seniority. */
+export function seniorityFromTitle(title: string | null | undefined): { years: number; label: string } | null {
+  if (!title) return null;
+  for (const [re, years, label] of SENIORITY) if (re.test(title)) return { years, label };
+  return null;
+}
+
+/** Skills from the catalog that a text names, most mentioned first (no role words such as "Lead"). */
+function skillsNamedIn(text: string): string[] {
+  const hits = scanCatalog(normalizeWords(text)).hits.filter((h) => h.kind !== 'S');
+  hits.sort((x, y) => y.count - x.count || x.first - y.first);
+  return uniqueSkills(hits.map((h) => h.name)).slice(0, SKILLS_FROM_TEXT_LIMIT);
+}
 
 const round4 = (n: number) => Math.round(n * 10_000) / 10_000;
 const clamp01 = (n: number) => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0);
@@ -252,19 +369,45 @@ export function locationScore(job: Pick<JobFitJob, 'work_mode' | 'location'>, c:
 const EDUCATION_NAMES = ['', 'school (10th/12th)', 'a diploma', 'a bachelor’s degree', 'a master’s degree', 'a doctorate'];
 
 export function computeJobFit(job: JobFitJob, candidate: CandidateFitInput): JobFitResult {
-  const required = uniqueSkills(job.required_skills ?? []);
+  const listed = uniqueSkills(job.required_skills ?? []);
+  const listedPreferred = uniqueSkills(job.preferred_skills ?? []);
+  // No skills list: the skills the title and description name are what the job needs.
+  const fromText =
+    listed.length === 0 && listedPreferred.length === 0
+      ? skillsNamedIn([job.title, job.description_text].filter(Boolean).join('\n'))
+      : [];
+  const required = listed.length > 0 ? listed : fromText;
   const requiredKeys = new Set(required.map(canonicalSkillKey));
   // A skill listed as both required and preferred is counted once, as required.
-  const preferred = uniqueSkills(job.preferred_skills ?? []).filter((s) => !requiredKeys.has(canonicalSkillKey(s)));
+  const preferred = listedPreferred.filter((s) => !requiredKeys.has(canonicalSkillKey(s)));
   const matcher = createSkillMatcher(candidate.skills ?? [], candidate.resumeText ?? '');
+  const skillsUnknown = required.length === 0 && preferred.length === 0;
 
-  const rq = skillShare(required, matcher);
-  const pf = skillShare(preferred, matcher);
+  const rqRaw = skillShare(required, matcher);
+  const rq = required.length === 0 ? { ...rqRaw, share: skillsUnknown ? SKILLS_UNKNOWN : rqRaw.share } : rqRaw;
+  const pfRaw = skillShare(preferred, matcher);
+  // No nice-to-haves listed: they add nothing either way, so this part follows the must-haves.
+  const pf = preferred.length === 0 ? { ...pfRaw, share: rq.share } : pfRaw;
 
-  const ex = experienceScore(candidate.yearsExperience, job.experience_min, job.experience_max);
+  // No years stated: the title's seniority stands in ("Lead" ≈ 6+ years), else a mild unknown.
+  const titled = seniorityFromTitle(job.title);
+  const seniority = job.experience_min == null ? titled : null;
+  const minYears = job.experience_min ?? (seniority && seniority.years > 0 ? seniority.years : null);
+  // A junior title with no stated maximum is still a junior job.
+  const maxYears = job.experience_max ?? (titled?.years === 0 ? ENTRY_LEVEL_MAX_YEARS : null);
+  const ex =
+    job.experience_min == null && job.experience_max == null && !seniority
+      ? EXPERIENCE_UNKNOWN
+      : experienceScore(candidate.yearsExperience, minYears, maxYears);
 
   const requiredEd = parseEducationLevel(job.education);
-  const ed = educationScore(requiredEd, candidate.educationLevel);
+  // A required qualification (CA, CFA…) is screened on its own: having it meets the education bar,
+  // missing it doesn't, whatever the degree.
+  const credentials = requiredCredentials(job.education);
+  const candidateText = [...(candidate.skills ?? []), candidate.resumeText ?? ''].join('\n');
+  const hasCredential = credentials.some((c) => c.patterns.some((p) => p.test(candidateText)));
+  const credentialMissing = credentials.length > 0 && !hasCredential;
+  const ed = credentials.length === 0 ? educationScore(requiredEd, candidate.educationLevel) : hasCredential ? 1 : EDUCATION_FAR_BELOW;
 
   const keywords = extractJdKeywords(job.description_text);
   const kw = keywords.length === 0 ? KEYWORD_UNKNOWN : clamp01(keywords.filter((k) => matcher.has(k)).length / keywords.length / KEYWORD_FULL_COVERAGE);
@@ -281,6 +424,19 @@ export function computeJobFit(job: JobFitJob, candidate: CandidateFitInput): Job
   };
 
   const knockouts: JobFitKnockout[] = [];
+  if (skillsUnknown) {
+    knockouts.push({
+      id: 'requirements_unclear',
+      penalty: KNOCKOUT_PENALTIES.requirements_unclear,
+      message: 'We couldn’t see the skills this job needs, so this score is a rough guess. Scan the requirements part of the post for an accurate score.',
+    });
+  } else if (fromText.length > 0) {
+    knockouts.push({
+      id: 'requirements_unclear',
+      penalty: KNOCKOUT_PENALTIES.requirements_unclear,
+      message: 'This post doesn’t list its skills, so we checked you against the skills its title and description name.',
+    });
+  }
   if (required.length > 0 && rq.share < CORE_SKILLS_MIN_SHARE) {
     knockouts.push({
       id: 'missing_core_skills',
@@ -288,15 +444,36 @@ export function computeJobFit(job: JobFitJob, candidate: CandidateFitInput): Job
       message: `You have ${rq.matched.length} of the ${required.length} must-have skills. Recruiters usually filter on these first.`,
     });
   }
-  const min = job.experience_min;
-  if (min !== null && min >= EXPERIENCE_GAP_MIN_YEARS && candidate.yearsExperience < EXPERIENCE_GAP_SHARE * min) {
+  const caps: number[] = [];
+  const min = minYears;
+  if (min !== null && hasExperienceGap(candidate.yearsExperience, min)) {
+    const yours = Math.round(Math.max(0, candidate.yearsExperience) * 10) / 10;
+    if (min >= SEVERE_GAP_MIN_YEARS && candidate.yearsExperience < SEVERE_GAP_SHARE * min) caps.push(SEVERE_GAP_CAP);
     knockouts.push({
       id: 'experience_gap',
-      penalty: KNOCKOUT_PENALTIES.experience_gap,
-      message: `This job asks for at least ${min} years of experience; your résumé shows about ${Math.round(Math.max(0, candidate.yearsExperience) * 10) / 10}.`,
+      penalty: experienceGapPenalty(candidate.yearsExperience, min),
+      message:
+        job.experience_min != null
+          ? `This job asks for at least ${min} years of experience; your résumé shows about ${yours}.`
+          : `This is ${seniority?.label} role, which usually needs about ${min}+ years of experience; your résumé shows about ${yours}.`,
     });
   }
-  if (requiredEd !== null && candidate.educationLevel !== null && candidate.educationLevel < requiredEd) {
+  if (maxYears !== null && candidate.yearsExperience > maxYears + OVERQUALIFIED_YEARS) {
+    caps.push(OVERQUALIFIED_CAP);
+    knockouts.push({
+      id: 'overqualified',
+      penalty: KNOCKOUT_PENALTIES.overqualified,
+      message: `This job is for up to ${maxYears} years of experience; with about ${Math.round(candidate.yearsExperience)}, recruiters may see you as overqualified.`,
+    });
+  }
+  if (credentialMissing) {
+    caps.push(MISSING_CREDENTIAL_CAP);
+    knockouts.push({
+      id: 'missing_credential',
+      penalty: KNOCKOUT_PENALTIES.missing_credential,
+      message: `This job asks for ${credentials.map((c) => c.name).join(' or ')}, and your résumé doesn’t show it.`,
+    });
+  } else if (credentials.length === 0 && requiredEd !== null && candidate.educationLevel !== null && candidate.educationLevel < requiredEd) {
     knockouts.push({
       id: 'education_below_minimum',
       penalty: KNOCKOUT_PENALTIES.education_below_minimum,
@@ -316,7 +493,7 @@ export function computeJobFit(job: JobFitJob, candidate: CandidateFitInput): Job
     0,
   );
   const penalty = knockouts.reduce((s, k) => s + k.penalty, 0);
-  const score = Math.round(Math.min(100, Math.max(0, 100 * weighted - penalty)));
+  const score = Math.round(Math.min(100, ...caps, Math.max(0, 100 * weighted - penalty)));
 
   const matchedSkills = [...rq.matched, ...pf.matched];
   return {
@@ -326,6 +503,6 @@ export function computeJobFit(job: JobFitJob, candidate: CandidateFitInput): Job
     missingRequiredSkills: rq.missing,
     missingPreferredSkills: pf.missing,
     knockouts,
-    formulaVersion: 1,
+    formulaVersion: JOB_FIT_FORMULA_VERSION,
   };
 }

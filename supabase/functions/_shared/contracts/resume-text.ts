@@ -104,7 +104,7 @@ export function monthIndex(value: string | null | undefined, edge: 'start' | 'en
 
 /**
  * Total years of experience from dated roles in the Experience section
- * (internships included; projects and education are not work experience).
+ * (internships and traineeships count at half; projects and education are not work experience).
  * - Both ends inclusive: Jan–Jun of one year is 6 months.
  * - Year-only dates (see monthIndex): a start year counts from January, an end year
  *   up to December (or up to `now` in the current year). So "2022 – 2024" is 3 years,
@@ -117,7 +117,8 @@ export function monthIndex(value: string | null | undefined, edge: 'start' | 'en
  */
 export function yearsOfExperience(resume: ResumeContent, now: Date = new Date()): number {
   const nowIdx = now.getUTCFullYear() * 12 + now.getUTCMonth();
-  const ranges: [number, number][] = [];
+  const work: [number, number][] = [];
+  const internships: [number, number][] = [];
   for (const x of resume.experience) {
     const start = monthIndex(x.startDate, 'start', now);
     if (start === null) continue;
@@ -125,21 +126,30 @@ export function yearsOfExperience(resume: ResumeContent, now: Date = new Date())
     if (end === null) continue;
     const e = Math.min(end, nowIdx);
     if (start > e) continue;
-    ranges.push([start, e]);
+    (INTERNSHIP_TITLE.test(x.title) ? internships : work).push([start, e]);
   }
-  ranges.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  const months = mergedMonths(work) + INTERNSHIP_WEIGHT * mergedMonths(internships);
+  return Math.round((months / 12) * 100) / 100;
+}
+
+/** Recruiters count an internship or traineeship as about half the experience of a job. */
+export const INTERNSHIP_WEIGHT = 0.5;
+const INTERNSHIP_TITLE = /\b(intern|internship|trainee|apprentice|apprenticeship)\b/i;
+
+/** Months covered by a set of inclusive month ranges, overlaps counted once. */
+function mergedMonths(input: [number, number][]): number {
+  const ranges = [...input].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   let months = 0;
   let cur: [number, number] | null = null;
   for (const r of ranges) {
-    if (cur && r[0] <= cur[1] + 1) {
-      cur[1] = Math.max(cur[1], r[1]);
-    } else {
+    if (cur && r[0] <= cur[1] + 1) cur[1] = Math.max(cur[1], r[1]);
+    else {
       if (cur) months += cur[1] - cur[0] + 1;
       cur = [r[0], r[1]];
     }
   }
   if (cur) months += cur[1] - cur[0] + 1;
-  return Math.round((months / 12) * 100) / 100;
+  return months;
 }
 
 /**

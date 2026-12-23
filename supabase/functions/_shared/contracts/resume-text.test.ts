@@ -42,8 +42,11 @@ describe('yearsOfExperience', () => {
     expect(yearsOfExperience(withRoles(role('2020-01', '2020-12'), role('2022-01', '2022-12')), NOW)).toBe(2);
   });
 
-  it('counts internships like any other role', () => {
-    expect(yearsOfExperience(withRoles(role('2025-05', '2025-07', 'Summer Intern')), NOW)).toBe(0.25);
+  it('counts internships and traineeships at half, as recruiters do', () => {
+    expect(yearsOfExperience(withRoles(role('2025-05', '2025-07', 'Summer Intern')), NOW)).toBe(0.13);
+    expect(yearsOfExperience(withRoles(role('2024-01', '2024-12', 'Graduate Trainee'), role('2025-01', '2025-12', 'Analyst')), NOW)).toBe(1.5);
+    // "Internal Auditor" is a job, not an internship.
+    expect(yearsOfExperience(withRoles(role('2025-01', '2025-12', 'Internal Auditor')), NOW)).toBe(1);
   });
 
   it('ignores undated, half-dated, invalid and reversed roles', () => {

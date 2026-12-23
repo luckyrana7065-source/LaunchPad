@@ -185,4 +185,20 @@ export const SCREENSHOT_EVAL_CASES: ScreenshotCase[] = [
       descriptionMustNotContain: ['Neha', 'check DM', 'open for freshers'],
     },
   },
+  {
+    id: 'lead-ai-no-skills-list',
+    feature: 'job_screenshot',
+    description: 'A senior post whose screenshot shows no skills list, only a description naming the tools; no years stated.',
+    images: ['lead-ai-no-skills.png'],
+    expect: {
+      isJobPosting: true,
+      equals: { workMode: 'hybrid', employmentType: 'full_time', experienceMin: null, experienceMax: null, salaryMin: null, salaryMax: null },
+      contains: { title: 'Lead AI Engineer', companyName: 'Novaris', location: 'Hyderabad' },
+      // With no skills list, the skills come from what the description names, and only those.
+      requiredSkills: [['python'], ['aws'], ['pytorch'], ['rag', 'retrieval'], ['llm', 'large language']],
+      candidateMatches: ['Python', 'AWS', 'PyTorch'],
+      skillsMustNotContain: ['tensorflow', 'kubernetes', 'docker', 'java', 'sql', 'azure'],
+      descriptionMustContain: ['RAG pipelines'],
+    },
+  },
 ];

@@ -20,6 +20,7 @@ describe('job list mapping', () => {
       company: 'Acme',
       location: 'Pune',
       fitScore: 72,
+      fitVersion: 1,
       trackerStatus: 'applied',
       addedAt: '2026-12-10T10:00:00Z',
       appliedAt: null,
@@ -27,6 +28,10 @@ describe('job list mapping', () => {
       interviewDates: [],
       hasAppliedResume: false,
     });
+  });
+  it('reads which fit formula the saved score came from', () => {
+    expect(mapUserJobRow(row({ fit_version: '2' }))?.fitVersion).toBe(2);
+    expect(mapUserJobRow(row({ fit_version: null }))?.fitVersion).toBe(1);
   });
   it('accepts the join as an array and survives partial data', () => {
     const m = mapUserJobRow(row({ jobs: [{ id: 'j1', title: null }], fit_score: null, tracker_status: 'weird', created_at: null }));

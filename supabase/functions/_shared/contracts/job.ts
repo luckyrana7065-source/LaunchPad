@@ -44,7 +44,8 @@ export const JOB_FIT_WEIGHTS = {
 export type JobFitComponent = keyof typeof JOB_FIT_WEIGHTS;
 
 export type JobFitKnockout = {
-  id: 'experience_gap' | 'education_below_minimum' | 'location_mismatch' | 'missing_core_skills';
+  /** requirements_unclear is a note, not a penalty: the post didn't show what it needs. */
+  id: 'experience_gap' | 'education_below_minimum' | 'location_mismatch' | 'missing_core_skills' | 'requirements_unclear' | 'missing_credential' | 'overqualified';
   penalty: number; // points subtracted from the 0-100 score
   message: string; // plain-English, shown to the user
 };
@@ -56,8 +57,12 @@ export type JobFitResult = {
   missingRequiredSkills: string[];
   missingPreferredSkills: string[];
   knockouts: JobFitKnockout[];
-  formulaVersion: 1;
+  /** 2: missing requirements are read from the title and description, never counted as met. */
+  formulaVersion: 1 | 2;
 };
+
+/** The current Job Fit formula. A saved score from an older one is re-checked when opened. */
+export const JOB_FIT_FORMULA_VERSION = 2;
 
 /** What the candidate side brings to a fit calculation. */
 export type CandidateFitInput = {

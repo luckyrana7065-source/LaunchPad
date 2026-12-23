@@ -239,10 +239,10 @@ and length, an injected skill name and a "Prove it" retake that must ask new que
 for right, wrong, typo-ridden, injected, empty and Hinglish answers, about $0.60; skill tests for
 Excel, a niche skill, a soft skill, an SQL retake, a driving licence (not testable) and an injected
 skill name, `--group skill_check`) and
-`job-from-screenshot/evals/run-evals.ts` (6 cases, needs `--allow-read` for the images: a job board
+`job-from-screenshot/evals/run-evals.ts` (7 cases, needs `--allow-read` for the images: a job board
 post with a suggested job under it, a Hinglish WhatsApp-style forward with replies, a deadline with no
 year and a stipend, one posting across two overlapping screenshots, a course advert that is not a job,
-a posting with injected text, and an agency post with no salary and comments; about $0.15 on Opus).
+a posting with injected text, an agency post with no salary and comments, and a lead post that shows no skills list; about $0.15 on Opus).
 The screenshots are rendered from HTML in `job-from-screenshot/evals/screenshots/src` (a generic phone
 UI and made-up companies). Their checks are tested offline with canned outputs
 (`evals/checks.deno.test.ts`). The weekly prompt improver uses all four suites.

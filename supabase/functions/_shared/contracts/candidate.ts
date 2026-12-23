@@ -3,7 +3,8 @@
 // compute exactly the same score.
 import type { CandidateFitInput } from './job.ts';
 import { EMPTY_RESUME, type ResumeContent, ResumeContentSchema } from './resume.ts';
-import { resumeSkills, resumeToPlainText, yearsOfExperience } from './resume-text.ts';
+import { parseEducationLevel } from './job-fit.ts';
+import { monthIndex, resumeSkills, resumeToPlainText, yearsOfExperience } from './resume-text.ts';
 
 /** onboarding_profiles columns used for Job Fit. */
 export type OnboardingFitRow = {
@@ -22,6 +23,28 @@ export const EXPERIENCE_LEVEL_YEARS: Record<string, number> = {
   y1_3: 2,
   y3_plus: 4,
 };
+
+/** A degree still in progress counts as earned when it ends within this many months (final year). */
+export const FINAL_YEAR_MONTHS = 12;
+
+/**
+ * Highest education level the résumé's Education section shows, on the 1..5 scale. A degree still in
+ * progress counts once it is in its final year (fresher posts take final-year students); earlier, it
+ * counts one level lower ("pursuing B.Tech" is not yet a graduate).
+ */
+export function resumeEducationLevel(resume: ResumeContent, now: Date): number | null {
+  const nowIdx = now.getUTCFullYear() * 12 + now.getUTCMonth();
+  let best: number | null = null;
+  for (const e of resume.education) {
+    const level = parseEducationLevel(e.degree);
+    if (level === null) continue;
+    const end = e.endDate === null ? null : monthIndex(e.endDate, 'end', now);
+    const done = end !== null && end - nowIdx <= FINAL_YEAR_MONTHS;
+    const counted = done ? level : Math.max(1, level - 1);
+    best = best === null ? counted : Math.max(best, counted);
+  }
+  return best;
+}
 
 /**
  * Stored résumé JSON is trusted only as far as it parses. A section that
@@ -74,11 +97,15 @@ export function buildCandidate(src: CandidateSources, now: Date): CandidateFitIn
 
   const ob = src.onboarding;
   const education = ob?.education_level;
+  const answered = typeof education === 'number' && education >= 1 && education <= 5 ? education : null;
+  // The higher of what onboarding says and what the résumé shows, as a recruiter would read it.
+  const fromResume = src.resume ? resumeEducationLevel(src.resume, now) : null;
+  const educationLevel = answered === null ? fromResume : fromResume === null ? answered : Math.max(answered, fromResume);
   return {
     skills,
     resumeText: src.resume ? resumeToPlainText(src.resume) : '',
     yearsExperience,
-    educationLevel: typeof education === 'number' && education >= 1 && education <= 5 ? education : null,
+    educationLevel,
     city: ob?.preferred_city?.trim() || null,
     openToRelocate: ob?.open_to_relocate ?? null,
     remotePreferred: ob?.remote_preferred ?? null,
