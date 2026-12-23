@@ -23,7 +23,7 @@ export const FEATURE_MODELS: Readonly<Record<AiFeature, ClaudeModel>> = {
   interview_questions: 'claude-haiku-5-5', // passed 3/3 on Haiku
   interview_feedback: 'claude-opus-5-5',
   sprint_lesson: 'claude-opus-5-5',
-  sprint_task: 'claude-opus-5-5',
+  sprint_task: 'claude-haiku-5-5', // passed 7/7 on Haiku
 };
 
 export function isClaudeModel(value: string): value is ClaudeModel {

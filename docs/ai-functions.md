@@ -250,7 +250,7 @@ Prices per million tokens (checked 2026-12-23; `_shared/ai-cost.ts`):
 |---|---|---|---|
 | Claude Opus 5.5 | $4 | $20 | every feature not listed below |
 | Claude Sonnet 5.6 | $2 | $10 | none yet |
-| Claude Haiku 5.5 (prompts up to 100K tokens) | $0.10 | $0.50 | `resume_structure`, `resume_summary`, `interview_questions` |
+| Claude Haiku 5.5 (prompts up to 100K tokens) | $0.10 | $0.50 | `resume_structure`, `resume_summary`, `interview_questions`, `sprint_task` |
 
 Measured on Opus over the 30 days to 2026-12-23 (23 calls, all test traffic, `public.ai_calls`), and
 the same token counts priced on the model planned for each feature. A different model thinks a
@@ -266,7 +266,7 @@ different amount, so the planned column is an estimate until that feature's eval
 | `interview_feedback` | 3,529 / 1,014 | $0.034 | Sonnet 5.6, or stay on Opus | $0.017 |
 | `sprint_lesson` | 1,617 / 1,210 | $0.031 | Sonnet 5.6 (cached and shared) | $0.015 |
 | `resume_summary` | no calls yet | | Haiku 5.5 (switched; eval 1/1 at $0.0002) | |
-| `sprint_task` | no calls yet | | Haiku 5.5, once the task eval passes (6/7 first run: it suggested naming Excel terms in English; prompt fixed) | |
+| `sprint_task` | no calls yet | | Haiku 5.5 (switched; eval 7/7 at $0.0002 a case, after two prompt fixes: no English-language tips, a word budget) | |
 
 ## Cost per call on Opus
 
