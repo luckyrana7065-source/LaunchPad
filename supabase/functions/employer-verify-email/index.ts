@@ -5,12 +5,12 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import {
   challengeState,
+  checkCode,
   checkWorkEmail,
   generateOtp,
   hashOtp,
   MAX_SENDS_PER_HOUR,
   OTP_TTL_MINUTES,
-  timingSafeEqual,
 } from '../_shared/employer-otp.ts';
 import { errorResponse, json, preflight, requireUser } from '../_shared/http.ts';
 
@@ -104,11 +104,18 @@ async function verify(userId: string, body: Record<string, unknown>) {
   const state = challengeState(c);
   if (state !== 'open') return json({ error: state }, 400);
 
-  // Count the attempt before checking, so parallel guesses can't skip the limit.
-  await admin.from('employer_email_verifications').update({ attempts: c.attempts + 1 }).eq('id', c.id).eq('attempts', c.attempts);
-
-  const expected = await hashOtp(code, c.id, OTP_SECRET);
-  if (!timingSafeEqual(expected, c.code_hash)) return json({ error: 'wrong_code' }, 400);
+  const result = await checkCode(code, c, OTP_SECRET, async (id, attempts) => {
+    const { data, error } = await admin
+      .from('employer_email_verifications')
+      .update({ attempts: attempts + 1 })
+      .eq('id', id)
+      .eq('attempts', attempts)
+      .select('id');
+    if (error) throw error;
+    return (data?.length ?? 0) > 0;
+  });
+  if (result === 'try_again') return json({ error: 'try_again' }, 409);
+  if (result === 'wrong_code') return json({ error: 'wrong_code' }, 400);
 
   const now = new Date().toISOString();
   const { data: consumed } = await admin

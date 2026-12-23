@@ -1,4 +1,4 @@
-import { challengeState, checkWorkEmail, generateOtp, hashOtp, timingSafeEqual, websiteToDomain } from './employer-otp';
+import { challengeState, checkCode, checkWorkEmail, generateOtp, hashOtp, timingSafeEqual, websiteToDomain } from './employer-otp';
 
 const blocked = ['gmail.com', 'mailinator.com'];
 
@@ -42,5 +42,35 @@ describe('OTP crypto', () => {
     expect(challengeState({ attempts: 5, expires_at: future, consumed_at: null })).toBe('too_many_attempts');
     expect(challengeState({ attempts: 0, expires_at: new Date(0).toISOString(), consumed_at: null })).toBe('expired');
     expect(challengeState({ attempts: 0, expires_at: future, consumed_at: future })).toBe('already_used');
+  });
+});
+
+describe('checkCode', () => {
+  /** A row whose counter only moves when it still has the value the caller read, like the SQL update. */
+  const row = () => {
+    let attempts = 0;
+    const claim = async (_id: string, read: number) => {
+      if (attempts !== read) return false;
+      attempts += 1;
+      return true;
+    };
+    return { claim, attempts: () => attempts };
+  };
+
+  it('accepts the right code and refuses a wrong one, counting both', async () => {
+    const r = row();
+    const code_hash = await hashOtp('123456', 'c1', 'secret');
+    expect(await checkCode('000000', { id: 'c1', attempts: 0, code_hash }, 'secret', r.claim)).toBe('wrong_code');
+    expect(await checkCode('123456', { id: 'c1', attempts: 1, code_hash }, 'secret', r.claim)).toBe('ok');
+    expect(r.attempts()).toBe(2);
+  });
+
+  it('guesses sent at the same moment: only one is checked, even if another is right', async () => {
+    const r = row();
+    const code_hash = await hashOtp('123456', 'c1', 'secret');
+    const guesses = ['000000', '111111', '123456', '222222'];
+    const results = await Promise.all(guesses.map((g) => checkCode(g, { id: 'c1', attempts: 0, code_hash }, 'secret', r.claim)));
+    expect(results).toEqual(['wrong_code', 'try_again', 'try_again', 'try_again']);
+    expect(r.attempts()).toBe(1);
   });
 });

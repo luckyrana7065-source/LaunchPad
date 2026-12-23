@@ -78,3 +78,18 @@ export function challengeState(c: Challenge, now = new Date()): Exclude<VerifyOu
   if (c.attempts >= MAX_ATTEMPTS) return 'too_many_attempts';
   return 'open';
 }
+
+/**
+ * Checks a guess, counting it first. `claimAttempt` moves the counter from the value we read to the
+ * next, and says whether it did: when another guess got there first, this one is not checked at all.
+ * Otherwise guesses sent at the same moment would share one count and pass the limit.
+ */
+export async function checkCode(
+  code: string,
+  challenge: { id: string; attempts: number; code_hash: string },
+  secret: string,
+  claimAttempt: (id: string, attempts: number) => Promise<boolean>,
+): Promise<'ok' | 'wrong_code' | 'try_again'> {
+  if (!(await claimAttempt(challenge.id, challenge.attempts))) return 'try_again';
+  return timingSafeEqual(await hashOtp(code, challenge.id, secret), challenge.code_hash) ? 'ok' : 'wrong_code';
+}

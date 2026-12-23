@@ -192,13 +192,15 @@ export function limiter(limit) {
   let active = 0;
   const waiting = [];
   return async (fn) => {
+    // A finished call hands its place straight to the next in line, so a call arriving in between can't take it too.
     if (active >= limit) await new Promise((r) => waiting.push(r));
-    active++;
+    else active++;
     try {
       return await fn();
     } finally {
-      active--;
-      waiting.shift()?.();
+      const next = waiting.shift();
+      if (next) next();
+      else active--;
     }
   };
 }

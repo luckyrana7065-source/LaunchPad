@@ -124,3 +124,22 @@ test('at most N queries run at once', async () => {
   await Promise.all([job(), job(), job(), job(), job()]);
   assert.equal(peak, 2);
 });
+
+test('a call that arrives just as another ends waits its turn', async () => {
+  const run = limiter(1);
+  let active = 0;
+  let peak = 0;
+  let release;
+  const gate = new Promise((r) => (release = r));
+  const job = async () => {
+    peak = Math.max(peak, ++active);
+    await new Promise((r) => setTimeout(r, 5));
+    active--;
+  };
+  const first = run(() => gate);
+  const queued = run(job);
+  const late = gate.then(() => run(job));
+  release();
+  await Promise.all([first, queued, late]);
+  assert.equal(peak, 1);
+});
