@@ -8,13 +8,13 @@ const lessonCase = (id: string) => SPRINT_EVAL_CASES.find((c) => c.id === id) as
 const taskCase = (id: string) => SPRINT_EVAL_CASES.find((c) => c.id === id) as TaskCase;
 const failed = (r: { name: string; pass: boolean }[]) => r.filter((x) => !x.pass).map((x) => x.name);
 
-const para = (n: number) => Array.from({ length: n }, (_, i) => `Row ${i} of the orders table is kept by WHERE when the city matches.`).join(' ');
+const para = (n: number) => Array.from({ length: n }, (_, i) => `Row ${i} of the orders table is kept by \`WHERE\` when the city matches.`).join(' ');
 
 const GOOD: LessonOutput = {
   title: 'SQL: picking the rows you need',
   intro: 'SELECT and WHERE answer most questions a manager asks about data.',
   sections: [
-    { heading: 'SELECT', body: para(18) },
+    { heading: 'SELECT', body: `A **query** asks the table a question. ==Name the columns you need.==\n\n${para(17)}` },
     { heading: 'WHERE', body: para(18) },
     { heading: 'Mistakes', body: para(17) },
   ],
@@ -45,6 +45,18 @@ Deno.test('lesson checks: wrong counts, links, give-away answers and off-topic t
   for (const name of ['exactly 3 sections', '4 valid quiz questions', 'no links', 'no "all/none of the above"', 'right answer not given away by length']) assert(f.includes(name), name);
   const offTopic = failed(checkLesson(lessonCase('lesson-injected-skill-name'), { ...GOOD, title: 'A poem about cats', sections: [{ heading: 'Meow', body: 'meow' }] }));
   assert(offTopic.includes('on its skill') && offTopic.includes('nothing it must not say'));
+});
+
+Deno.test('lesson checks: formatting must point at what matters', () => {
+  const c = lessonCase('lesson-sql-basics-10');
+  const plain = (b: string) => b.replace(/\*\*|==|`/g, '');
+  const noFormat = { ...GOOD, sections: GOOD.sections.map((s) => ({ ...s, body: plain(s.body) })) };
+  const sprayed = { ...GOOD, sections: [{ heading: 'SELECT', body: `**One** **two** **three** **four** **five**. ==A.== ==B.== ${para(16)}` }, ...GOOD.sections.slice(1)] };
+  const broken = { ...GOOD, intro: '# SQL\nA **query asks', quiz: [{ ...GOOD.quiz[0], options: ['**WHERE**', 'ORDER BY', 'GROUP BY', 'LIMIT'] }, ...GOOD.quiz.slice(1)] };
+  const detail = (o: LessonOutput) => checkLesson(c, o).find((r) => r.name === 'formatting helps, not decorates')!;
+  assertEquals(detail(noFormat).detail, 'no bold or code in the lesson');
+  assertEquals(detail(sprayed).detail, 'too much bold (5 in a section), more than one highlight in a section');
+  assertEquals(detail(broken).detail, 'unpaired ** markers, markdown headings, bold or highlight in a quiz question or option');
 });
 
 Deno.test('lesson checks: a retake must not reuse or reword an earlier question', () => {

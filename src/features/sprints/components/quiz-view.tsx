@@ -5,7 +5,9 @@ import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Card } from '@/components/ui/card';
 import { RadioOption } from '@/components/ui/radio-option';
+import { RichText } from '@/components/ui/rich-text';
 import { Text } from '@/components/ui/text';
+import { plainText } from '@contracts/rich-text';
 import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
@@ -19,21 +21,23 @@ export function QuizQuestions({ quiz, answers, onAnswer }: { quiz: PublicLesson[
           key={qi}
           style={styles.question}
           accessibilityRole="radiogroup"
-          accessibilityLabel={`${t('session.question', { n: qi + 1, total: quiz.length })}. ${q.question}`}
+          accessibilityLabel={`${t('session.question', { n: qi + 1, total: quiz.length })}. ${plainText(q.question)}`}
         >
           <Text variant="caption" muted>
             {t('session.question', { n: qi + 1, total: quiz.length })}
           </Text>
-          <Text variant="button">{q.question}</Text>
+          <RichText inline variant="button">
+            {q.question}
+          </RichText>
           {q.options.map((o, oi) => (
             <RadioOption
               key={oi}
-              title={o}
+              title={plainText(o)}
               selected={answers[qi] === oi}
               onPress={() => onAnswer(qi, oi)}
               accessibilityLabel={t('session.optionA11y', {
                 n: oi + 1,
-                text: o,
+                text: plainText(o),
               })}
               testID={`sprint-q${qi}-o${oi}`}
             />
@@ -52,9 +56,9 @@ export function QuizResults({ quiz, answers, result }: { quiz: PublicLesson['qui
   return (
     <View style={styles.wrap} testID="sprint-quiz-results">
       <Card tone="brand" padding="md" accessibilityLabel={t('session.scoreA11y', { score: result.score })} testID="sprint-quiz-score">
-        <Text variant="heading" center>
+        <RichText inline variant="heading" center>
           {t('session.score', { correct, total: quiz.length })}
-        </Text>
+        </RichText>
       </Card>
       {quiz.map((q, qi) => {
         const r = result.results[qi];
@@ -63,9 +67,9 @@ export function QuizResults({ quiz, answers, result }: { quiz: PublicLesson['qui
           <Animated.View key={qi} entering={FadeInDown.delay(motion.stagger * qi).duration(motion.base)} style={styles.question}>
             <View style={styles.head}>
               <Ionicons name={r.correct ? 'checkmark-circle' : 'close-circle'} size={iconSize.md} color={r.correct ? colors.success : colors.danger} />
-              <Text variant="button" style={styles.flex}>
+              <RichText inline variant="button" style={styles.flex}>
                 {q.question}
-              </Text>
+              </RichText>
             </View>
             {q.options.map((o, oi) => {
               const isRight = oi === r.answer;
@@ -81,18 +85,20 @@ export function QuizResults({ quiz, answers, result }: { quiz: PublicLesson['qui
                     },
                   ]}
                   accessible
-                  accessibilityLabel={`${isRight ? t('session.rightAnswer') : t('session.wrong')}: ${o}`}
+                  accessibilityLabel={`${isRight ? t('session.rightAnswer') : t('session.wrong')}: ${plainText(o)}`}
                 >
-                  <Text variant="caption" color={isRight ? colors.success : colors.danger}>
+                  <Text variant="label" color={isRight ? colors.success : colors.danger}>
                     {isRight ? t('session.rightAnswer') : t('session.wrong')}
                   </Text>
-                  <Text variant="bodySmall">{o}</Text>
+                  <RichText inline variant="bodySmall">
+                    {o}
+                  </RichText>
                 </View>
               );
             })}
-            <Text variant="bodySmall" muted>
-              {`${t('session.why')}: ${r.why}`}
-            </Text>
+            <RichText inline variant="bodySmall" muted>
+              {`**${t('session.why')}:** ${r.why}`}
+            </RichText>
           </Animated.View>
         );
       })}

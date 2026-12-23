@@ -1,4 +1,7 @@
-/** Daily skill sprints, streaks and badges (Phase 4). Gentle: no guilt, no pressure. */
+/**
+ * Daily skill sprints, streaks and badges (Phase 4). Gentle: no guilt, no pressure.
+ * **Bold** marks the key part of a line; strings with it are shown with RichText (_shared/contracts/rich-text.ts).
+ */
 const sprints = {
   hub: {
     title: 'Skill sprints',
@@ -32,7 +35,7 @@ const sprints = {
     '0': 'Basics',
     '1': 'Practice',
     '2': 'Prove it',
-    proveHint: 'Pass this one to earn the badge.',
+    proveHint: 'Pass this one to **earn the badge**.',
   },
   streak: {
     days_one: '{{count}}-day streak',
@@ -48,7 +51,7 @@ const sprints = {
   },
   badges: {
     title: 'Verified skills',
-    empty: 'Pass a skill’s “Prove it” sprint to earn its badge. Badges add the skill to your profile and count in your job matches.',
+    empty: 'Pass a skill’s **“Prove it”** sprint to earn its badge. Badges add the skill to your profile and **count in your job matches**.',
     a11y: 'Verified skill: {{name}}',
     verified: 'Verified',
   },
@@ -57,13 +60,13 @@ const sprints = {
     readTime: 'Lesson',
     toQuiz: 'Take the quiz',
     quizTitle: 'Quick quiz',
-    quizHint: 'Pick one answer for each question. Your first try counts.',
+    quizHint: 'Pick one answer for each question. **Your first try counts.**',
     question: 'Question {{n}} of {{total}}',
     optionA11y: 'Option {{n}}: {{text}}',
     answered: '{{n}} of {{total}} answered',
     check: 'Check my answers',
     checking: 'Checking…',
-    score: 'You got {{correct}} of {{total}} right',
+    score: 'You got **{{correct}} of {{total}}** right',
     scoreA11y: 'Quiz score {{score}} out of 100',
     right: 'Right',
     wrong: 'Not this one',
@@ -76,8 +79,8 @@ const sprints = {
     answerLabel: 'Your answer',
     words_one: '{{count}} word',
     words_other: '{{count}} words',
-    needMore_one: 'Add at least {{count}} more word.',
-    needMore_other: 'Add at least {{count}} more words.',
+    needMore_one: 'Add at least **{{count}} more word**.',
+    needMore_other: 'Add at least **{{count}} more words**.',
     submitTask: 'Check my answer',
     checkingTask: 'Reading your answer…',
     passed: 'That passes. Nice work.',
@@ -87,12 +90,12 @@ const sprints = {
     improvements: 'To make it stronger',
     tryAgain_one: 'Try again ({{count}} try left)',
     tryAgain_other: 'Try again ({{count}} tries left)',
-    noTriesLeft: 'No more tries on this task. You can still finish the sprint.',
+    noTriesLeft: '**No more tries on this task.** You can still finish the sprint.',
     finish: 'Finish sprint',
     skipTask: 'Skip the task and finish',
     skipTaskProve: 'Finish without the badge',
-    badgeNeedsTask: 'At this level, passing the task earns the badge.',
-    badgeNeedsQuiz: 'The badge needs a quiz score of 80 or more. You can take “Prove it” again on another day.',
+    badgeNeedsTask: 'At this level, **passing the task earns the badge**.',
+    badgeNeedsQuiz: 'The badge needs a quiz score of **80 or more**. You can take “Prove it” again on another day.',
     draftRestored: 'We kept what you’d written.',
     loadFailed: 'This sprint didn’t load.',
     gone: 'This sprint is from another day. Start a new one from Skill sprints.',
@@ -104,7 +107,7 @@ const sprints = {
     badgeTitle: '{{name}} badge earned',
     badgeBody: 'It’s on your profile now and counts in your job matches.',
     addToResume: 'Add it to your résumé',
-    next: 'Next time: {{level}}',
+    next: 'Next time: **{{level}}**',
     again: 'Do another sprint',
     home: 'Back to Home',
   },
@@ -129,8 +132,8 @@ const sprints = {
   interview: {
     jobTitle: 'Next: a skill this job asks for',
     goalTitle: 'Next: your top skill gap',
-    jobBody: 'The job asks for {{skill}}, and it isn’t on your profile yet. A short sprint today is a good start.',
-    goalBody: '{{skill}} is the skill you’re missing most for your goal. A short sprint today is a good start.',
+    jobBody: 'The job asks for **{{skill}}**, and it isn’t on your profile yet. A short sprint today is a good start.',
+    goalBody: '**{{skill}}** is the skill you’re missing most for your goal. A short sprint today is a good start.',
     meta: '{{minutes}} min · {{level}}',
     action: 'Start a {{skill}} sprint',
   },

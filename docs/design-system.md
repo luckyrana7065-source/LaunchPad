@@ -41,6 +41,12 @@ Lint (`eslint.config.js`) and tests (`src/theme/*.test.ts`) enforce the rules be
 | Error | `ErrorState` (whole screen/section) or `ErrorBanner` (inline, above a form) | Friendly text from `toFriendlyError`, never a raw message. Always offer **Try again** when retrying can help. |
 | Success | the content | Confirm important actions: haptic `success`, a short message, or a visible change. |
 
+### Emphasis in text (`RichText`)
+`src/components/ui/rich-text.tsx` shows a small format (`supabase/functions/_shared/contracts/rich-text.ts`): `**bold**` for a key term or number, `==highlight==` for the one idea to remember, `` `code` `` for formulas, code and keys, `- ` and `1. ` lists, and code blocks. Sprint lessons, quiz explanations, the task and its feedback use it, and so do UI strings that mark their key part in bold (shown with `<RichText inline>`; screen-reader labels use `plainText`).
+- Bold one key part of a line, not whole paragraphs. A highlight at most once per section.
+- No underline: on a phone it reads as a link.
+- Italics only for a small aside (e.g. "We kept what you'd written."); they are harder to read on small screens and in a second language.
+
 ## Motion
 
 - Transitions 150–250ms (`motion.*`). Layout animations: `FadeIn.duration(motion.base)`, `FadeInDown.duration(motion.base).delay(i * motion.stagger)`.

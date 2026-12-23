@@ -23,12 +23,14 @@ import { ErrorBanner } from '@/components/ui/error-banner';
 import { ErrorState } from '@/components/ui/error-state';
 import { haptic } from '@/components/ui/haptics';
 import { Screen } from '@/components/ui/screen';
+import { RichText } from '@/components/ui/rich-text';
 import { Skeleton, SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { FeedbackBar } from '@/features/ai-feedback/feedback-bar';
 import { myResumes } from '@/features/resume/api';
 import { sprintDraftKey } from '@/lib/drafts';
+import { plainText } from '@contracts/rich-text';
 import { useResource } from '@/lib/store/use-resource';
 import { scoreBand, track } from '@/lib/observability';
 import { iconSize, motion, radius, spacing } from '@/theme/tokens';
@@ -291,11 +293,11 @@ export function SprintSessionScreen() {
             {t('done.streak', { count: done.streak.current })}
           </Text>
           {done.level < PROVE_LEVEL ? (
-            <Text muted center>
+            <RichText inline muted center>
               {t('done.next', {
                 level: t(`level.${done.level + 1}` as 'level.1'),
               })}
-            </Text>
+            </RichText>
           ) : null}
         </View>
         {done.badge ? (
@@ -380,16 +382,16 @@ export function SprintSessionScreen() {
           <>
             <QuizResults quiz={lesson.quiz} answers={answers} result={quiz} />
             {prove && !badgePossible ? (
-              <Text variant="bodySmall" muted testID="sprint-badge-needs-quiz">
+              <RichText inline variant="bodySmall" muted testID="sprint-badge-needs-quiz">
                 {t('session.badgeNeedsQuiz')}
-              </Text>
+              </RichText>
             ) : null}
           </>
         ) : (
           <>
-            <Text variant="bodySmall" muted>
+            <RichText inline variant="bodySmall" muted>
               {t('session.quizHint')}
-            </Text>
+            </RichText>
             <QuizQuestions
               quiz={lesson.quiz}
               answers={answers}
@@ -432,7 +434,7 @@ export function SprintSessionScreen() {
         onPress={checkTask}
         loading={busy === 'task'}
         disabled={need > 0 || busy === 'finish'}
-        accessibilityHint={need > 0 ? t('session.needMore', { count: need }) : undefined}
+        accessibilityHint={need > 0 ? plainText(t('session.needMore', { count: need })) : undefined}
         testID="sprint-submit-task"
       />
       {!retrying ? (
@@ -455,9 +457,9 @@ export function SprintSessionScreen() {
         {t('session.taskTitle')}
       </Text>
       <Card tone="soft" padding="md">
-        <Text selectable testID="sprint-task-prompt">
+        <RichText selectable testID="sprint-task-prompt">
           {lesson.task.prompt}
-        </Text>
+        </RichText>
       </Card>
       <Pressable
         onPress={() => setShowHint((s) => !s)}
@@ -474,14 +476,14 @@ export function SprintSessionScreen() {
         </View>
         {showHint ? (
           <Animated.View entering={FadeIn.duration(motion.base)}>
-            <Text variant="bodySmall">{lesson.task.lookingFor}</Text>
+            <RichText variant="bodySmall">{lesson.task.lookingFor}</RichText>
           </Animated.View>
         ) : null}
       </Pressable>
       {badgePossible && !task?.feedback.passed ? (
-        <Text variant="bodySmall" muted testID="sprint-badge-needs-task">
+        <RichText inline variant="bodySmall" muted testID="sprint-badge-needs-task">
           {t('session.badgeNeedsTask')}
-        </Text>
+        </RichText>
       ) : null}
 
       <ErrorBanner message={error} onRetry={showingFeedback ? undefined : need === 0 ? checkTask : undefined} />
@@ -504,13 +506,13 @@ export function SprintSessionScreen() {
             textAlignVertical="top"
             testID="sprint-task-answer"
           />
-          <Text variant="caption" muted>
+          <RichText inline variant="caption" muted>
             {need > 0 && text.trim()
               ? `${t('session.words', { count: words })} · ${t('session.needMore', { count: need })}`
               : t('session.words', { count: words })}
-          </Text>
+          </RichText>
           {restored ? (
-            <Text variant="caption" muted>
+            <Text variant="caption" muted style={styles.aside}>
               {t('session.draftRestored')}
             </Text>
           ) : null}
@@ -542,9 +544,9 @@ function TaskFeedbackView({ result }: { result: TaskResult }) {
         <Points title={t('session.improvements')} items={feedback.improvements} icon="arrow-forward" color={colors.primary} />
       ) : null}
       {!feedback.passed && result.attemptsLeft === 0 ? (
-        <Text variant="caption" muted center>
+        <RichText inline variant="caption" muted center>
           {t('session.noTriesLeft')}
-        </Text>
+        </RichText>
       ) : null}
       {result.meta ? <FeedbackBar target={{ feature: 'sprint_task', meta: result.meta }} question="sprintTask" testID="sprint-task-rate" /> : null}
     </Animated.View>
@@ -558,9 +560,9 @@ function Points({ title, items, icon, color }: { title: string; items: string[];
       {items.map((p, i) => (
         <View key={i} style={styles.point}>
           <Ionicons name={icon} size={iconSize.sm} color={color} style={styles.pointIcon} />
-          <Text variant="bodySmall" style={styles.flex}>
+          <RichText inline variant="bodySmall" style={styles.flex}>
             {p}
-          </Text>
+          </RichText>
         </View>
       ))}
     </View>
@@ -584,6 +586,8 @@ const styles = StyleSheet.create({
     minHeight: spacing.xl,
   },
   answer: { minHeight: ANSWER_MIN_HEIGHT },
+  /** A small aside, not an instruction: set apart in italics. */
+  aside: { fontStyle: 'italic' },
   verdict: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   points: { gap: spacing.sm },
   point: { flexDirection: 'row', gap: spacing.sm },

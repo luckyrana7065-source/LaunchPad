@@ -13,6 +13,7 @@ import { haptic } from '@/components/ui/haptics';
 import { RadioOption } from '@/components/ui/radio-option';
 import { Screen } from '@/components/ui/screen';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
+import { RichText } from '@/components/ui/rich-text';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { useSkillCatalog } from '@/features/skills/catalog';
@@ -270,9 +271,9 @@ export function SprintHubScreen() {
               ))}
             </View>
             {selected?.level === PROVE_LEVEL ? (
-              <Text variant="bodySmall" muted testID="sprint-prove-hint">
+              <RichText inline variant="bodySmall" muted testID="sprint-prove-hint">
                 {t('level.proveHint')}
-              </Text>
+              </RichText>
             ) : null}
           </View>
         </>

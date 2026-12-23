@@ -6,6 +6,7 @@ import { StyleSheet, View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
+import { RichText } from '@/components/ui/rich-text';
 import { Text } from '@/components/ui/text';
 import { getMyJob } from '@/features/jobs/api';
 import { useResource } from '@/lib/store/use-resource';
@@ -65,7 +66,7 @@ export function InterviewSprintCard({ jobId }: { jobId: string | null }) {
           {title}
         </Text>
       </View>
-      <Text>{body}</Text>
+      <RichText inline>{body}</RichText>
       <View style={styles.chips} accessible accessibilityLabel={`${gap.name}. ${t('interview.meta', { minutes, level })}`}>
         <Chip label={gap.name} tone="brand" />
         <Chip label={t('interview.meta', { minutes, level })} />

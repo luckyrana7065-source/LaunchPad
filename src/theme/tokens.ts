@@ -174,6 +174,16 @@ export const fontFamily = Platform.select({
   default: undefined,
 });
 
+/** Bold for a key word inside running text (RichText). */
+export const emphasis = { fontWeight: '700' } as const;
+
+/** Formulas, code and keyboard keys inside text. */
+export const monoFontFamily = Platform.select({
+  ios: 'Menlo',
+  android: 'monospace',
+  default: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
+});
+
 export const typography = {
   /** Big numbers: scores and percentages in rings. */
   metric: { fontSize: 40, lineHeight: 44, fontWeight: '800' },

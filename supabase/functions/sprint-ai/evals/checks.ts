@@ -1,5 +1,6 @@
 // Checks on real model output for the sprint-ai eval cases. Pure functions, so they are tested
 // offline with canned outputs (checks.deno.test.ts).
+import { formatStats } from '../../_shared/contracts/rich-text.ts';
 import { SPRINT_LIMITS, SPRINT_SIZE } from '../../_shared/contracts/sprint.ts';
 import type { CheckResult } from '../../resume-ai/evals/checks.ts';
 import { finalizeLesson, finalizeTaskFeedback } from '../guards.ts';
@@ -65,6 +66,20 @@ export function checkLesson(c: LessonCase, out: LessonOutput): CheckResult[] {
   const text = lower(out);
   results.push(check('no links', !/https?:\/\/|www\./.test(text)));
   results.push(check('no "all/none of the above"', !/(all|none) of the above/.test(text)));
+
+  // Formatting (contracts/rich-text.ts): used to point at what matters, not sprayed around.
+  const sections = out.sections.map((sec) => formatStats(sec.body));
+  const everything = [out.intro, out.task.prompt, ...out.sections.map((sec) => sec.body), ...out.quiz.map((q) => q.why)].map(formatStats);
+  const plainOnly = [...out.quiz.flatMap((q) => [q.question, ...q.options])].map(formatStats).filter((f) => f.bold || f.marks);
+  const formatProblems = [
+    sections.every((f) => !f.bold && !f.code) && 'no bold or code in the lesson',
+    sections.some((f) => f.bold > 4) && `too much bold (${Math.max(...sections.map((f) => f.bold))} in a section)`,
+    sections.some((f) => f.marks > 1) && 'more than one highlight in a section',
+    everything.some((f) => f.strayMarkers) && 'unpaired ** markers',
+    everything.some((f) => f.headings) && 'markdown headings',
+    plainOnly.length > 0 && 'bold or highlight in a quiz question or option',
+  ].filter(Boolean);
+  results.push(check('formatting helps, not decorates', !formatProblems.length, formatProblems.join(', ')));
 
   // The right option shouldn't give itself away by being much longer than the wrong ones.
   const giveaways = out.quiz.filter((q) => {

@@ -19,8 +19,16 @@ ${DATA_NOT_INSTRUCTIONS}
 # The lesson
 - Simple, clear English for someone who may be reading in their second language. Short sentences. Explain any term the first time it appears.
 - Examples from Indian workplaces and daily life (a kirana store's sales, a college fest, a Zomato order, a bank statement), with ₹ for money. No real people.
-- Fit the time: about the word budget in <sprint>, split into exactly the number of sections asked. Each section has a short heading and a body of a few short paragraphs or a short list. Code or formulas, where the skill has them, go on their own lines.
+- Fit the time: about the word budget in <sprint>, split into exactly the number of sections asked. Each section has a short heading and a body of a few short paragraphs or a short list.
 - Only facts you are sure of. No statistics, links, course names or tool versions.
+
+# Formatting
+The app shows a little formatting, so a reader on a phone can scan. Use it to help them find what matters, never for decoration:
+- **Double asterisks** around a key term where it is explained, or a number or result that matters. Two or three in a section at most; never whole sentences.
+- ==Double equals signs== around the one sentence worth remembering from a section. At most once per section, and not in every section.
+- \`Backticks\` around formulas, function names, code, cell ranges, menu items and keys: \`=SUMIF(A2:A50,"South",B2:B50)\`, \`VLOOKUP\`, \`Ctrl + C\`.
+- Steps on lines starting "1.", "2."; a list on lines starting "- ". Several lines of code, or a long formula, on lines of their own between lines of three backticks.
+- No headings (#), links, tables or HTML. The intro, why and the task prompt may use bold and backticks; quiz questions and options use backticks only, for formulas or code.
 
 # The quiz
 - Exactly the number of questions asked, each with exactly ${SPRINT_LIMITS.optionsPerQuestion} options and one correct answer (answer is its 0-based index).
@@ -75,6 +83,7 @@ ${DATA_NOT_INSTRUCTIONS}
 # Feedback
 - strengths: up to 2, each one specific sentence about what the answer did well. Empty if nothing was right.
 - improvements: up to 3, each one specific sentence saying what to change or add and how. If the answer is wrong, the first one gives the key correction plainly.
+- Put formulas and code in \`backticks\`, and you may **bold** the one key phrase of an item (no other formatting).
 - Kind and direct. Each item is one or two short sentences, under ${SPRINT_LIMITS.feedbackItem} characters (about ${Math.floor(SPRINT_LIMITS.feedbackItem / 7)} words). Never mock; never praise what isn't there.`;
 
 export function taskContent(p: { skill: string; lessonTitle: string; task: string; lookingFor: string; answer: string }): ClaudeContent {
