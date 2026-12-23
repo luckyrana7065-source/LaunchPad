@@ -5,7 +5,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { signOut } from '@/auth/auth-actions';
@@ -62,6 +62,7 @@ function LaunchError() {
 
 function RootNavigator() {
   const { stage } = useAuth();
+  const { t } = useTranslation();
   useScreenViews();
   const { dark, colors } = useTheme();
   const ready = stage !== 'loading';
@@ -69,7 +70,14 @@ function RootNavigator() {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
 
-  if (!ready) return null;
+  // The splash screen covers this at launch; after signing in it shows while the account loads.
+  if (!ready) {
+    return (
+      <View style={[styles.wait, { backgroundColor: colors.background }]} accessible accessibilityRole="progressbar" accessibilityLabel={t('states.loading')}>
+        <ActivityIndicator size="large" color={colors.primary} />
+      </View>
+    );
+  }
   if (stage === 'load_failed') return <LaunchError />;
 
   const base = dark ? DarkTheme : DefaultTheme;
@@ -117,5 +125,6 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  wait: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   center: { flexGrow: 1, justifyContent: 'center' },
 });

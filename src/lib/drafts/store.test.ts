@@ -5,7 +5,11 @@ import {
   clearResumeDraft,
   clearInterviewDrafts,
   clearUserDrafts,
+  clearJobNotesDraft,
   interviewDraftKey,
+  jobNotesKey,
+  loadJobNotesDraft,
+  saveJobNotesDraft,
   clearSprintDraft,
   sprintDraftKey,
   DRAFT_PREFIX,
@@ -259,5 +263,30 @@ describe('corrupt data', () => {
   it('treats a storage read failure as no draft', async () => {
     (AsyncStorage.getItem as jest.Mock).mockRejectedValueOnce(new Error('locked'));
     expect(await loadNotesDraft(ASHA, NOW)).toBeNull();
+  });
+});
+
+describe('notes on a job', () => {
+  it('keeps the text with what it started from, per person and job', async () => {
+    await saveJobNotesDraft(ASHA, 'job-1', 'Spoke to HR', 'old', NOW);
+    expect(await loadJobNotesDraft(ASHA, 'job-1', NOW)).toMatchObject({ text: 'Spoke to HR', base: 'old' });
+    expect(await loadJobNotesDraft(ASHA, 'job-2', NOW)).toBeNull();
+    expect(await loadJobNotesDraft(RAVI, 'job-1', NOW)).toBeNull();
+    await clearJobNotesDraft(ASHA, 'job-1');
+    expect(await loadJobNotesDraft(ASHA, 'job-1', NOW)).toBeNull();
+  });
+
+  it('remembers that notes were emptied', async () => {
+    await saveJobNotesDraft(ASHA, 'job-1', '', 'old', NOW);
+    expect((await loadJobNotesDraft(ASHA, 'job-1', NOW))?.text).toBe('');
+  });
+
+  it('is kept by pruning until it expires, and deleted with the account', async () => {
+    await saveJobNotesDraft(ASHA, 'job-1', 'x', '', NOW);
+    expect(await pruneDrafts(NOW + DAY)).toBe(0);
+    expect(await pruneDrafts(NOW + DRAFT_TTL_MS + DAY)).toBe(1);
+    await saveJobNotesDraft(ASHA, 'job-1', 'x', '', NOW);
+    await clearUserDrafts(ASHA);
+    expect(await AsyncStorage.getItem(jobNotesKey(ASHA, 'job-1'))).toBeNull();
   });
 });

@@ -177,3 +177,12 @@ function clearMemoryCaches() {
   myResumes.clear();
   clearSprintCaches();
 }
+
+/**
+ * The session ended without "Sign out" here: revoked, expired for good, or signed out on another
+ * device or tab. Nothing of theirs may stay on screen, or remind whoever signs in next.
+ */
+export function forgetPerson() {
+  clearMemoryCaches();
+  void clearAllReminders();
+}

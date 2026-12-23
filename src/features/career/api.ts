@@ -1,5 +1,6 @@
 import type { CareerFitInput, Role } from '@/features/onboarding/types';
 import { withRetry } from '@/lib/retry';
+import { requireUserId } from '@/lib/session';
 import { assertConfigured, supabase } from '@/lib/supabase';
 import { parseRoleRow, ROLE_SELECT, ROLE_SELECT_WITH_NAMES, toCareerFitInput } from './mappers';
 
@@ -60,18 +61,11 @@ export function clearRolesCache() {
 // The user's fit input
 // ---------------------------------------------------------------------------
 
-async function currentUserId(): Promise<string> {
-  const { data, error } = await supabase.auth.getSession();
-  const id = data.session?.user.id;
-  if (error || !id) throw Object.assign(new Error('Not signed in'), { code: 'session_expired' });
-  return id;
-}
-
 /** Loads the signed-in user's onboarding answers and skill slugs. */
 /** The person's answers for ranking careers, and the goal they chose (one read of their profile). */
 export async function loadCareerFitInput(): Promise<{ input: CareerFitInput; targetRoleId: string | null }> {
   assertConfigured();
-  const userId = await currentUserId();
+  const userId = await requireUserId();
   const [profileRes, skillsRes] = await Promise.all([
     withRetry(async () => {
       const res = await supabase
@@ -132,7 +126,7 @@ export async function loadSkillNames(slugs: string[]): Promise<Record<string, st
  */
 export async function chooseTargetRole(roleId: string, { switching = false }: { switching?: boolean } = {}): Promise<void> {
   assertConfigured();
-  const userId = await currentUserId();
+  const userId = await requireUserId();
   const now = new Date().toISOString();
   if (switching) {
     // Already set up: only the goal changes; when onboarding was completed stays as it was.
@@ -164,7 +158,7 @@ export async function chooseTargetRole(roleId: string, { switching = false }: { 
 /** The role the person chose as their goal, or null if none (or it was removed from the catalogue). */
 export async function loadTargetRoleId(): Promise<string | null> {
   assertConfigured();
-  const userId = await currentUserId();
+  const userId = await requireUserId();
   return withRetry(async () => {
     const { data, error } = await supabase.from('onboarding_profiles').select('target_role_id').eq('user_id', userId).maybeSingle();
     if (error) throw error;

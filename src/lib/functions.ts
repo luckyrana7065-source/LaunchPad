@@ -1,4 +1,5 @@
 import { fetch as expoFetch } from 'expo/fetch';
+import { isNetworkError } from './errors';
 import { functionsBaseUrl, publishableKey, supabase } from './supabase';
 
 type Invoke = typeof supabase.functions.invoke;
@@ -20,6 +21,8 @@ function isUnauthorized(error: unknown): boolean {
 async function recoverSession(): Promise<boolean> {
   const { error } = await supabase.auth.refreshSession();
   if (!error) return true;
+  // Offline: the session may be fine. Signing out would lose it for good over a dropped connection.
+  if (isNetworkError(error)) return false;
   await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
   return false;
 }

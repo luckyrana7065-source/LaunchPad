@@ -92,16 +92,20 @@ export function JobDetailScreen() {
   const [attempt, setAttempt] = useState(0);
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [removing, setRemoving] = useState(false);
+  const [partialFailed, setPartialFailed] = useState(false);
+
+  // A status on its way to the server: a load that answers meanwhile still has the old one.
+  const pendingStatus = useRef<TrackerStatus | null>(null);
 
   useEffect(() => {
     let active = true;
     // With the scan result already on screen, a failed background refresh stays silent.
-    const hasCached = peekJobDetail(id) !== null;
+    const cached = peekJobDetail(id);
     getMyJob(id)
       .then((d) => {
         if (!active) return;
         if (d) {
-          setDetail(d);
+          setDetail(pendingStatus.current ? { ...d, trackerStatus: pendingStatus.current } : d);
           setLoad('ready');
         } else {
           // Not in this person's jobs (removed, or another account's cached copy): never show it.
@@ -111,7 +115,10 @@ export function JobDetailScreen() {
         }
       })
       .catch((err) => {
-        if (!active || hasCached) return;
+        if (!active) return;
+        // Only the scan result is here: the person's own status and notes are still missing.
+        if (cached?.partial) setPartialFailed(true);
+        if (cached) return;
         setLoad('error');
         setError(messageFor(err));
       });
@@ -122,7 +129,8 @@ export function JobDetailScreen() {
 
   function retryLoad() {
     setError(null);
-    setLoad('loading');
+    setPartialFailed(false);
+    if (!detail) setLoad('loading');
     setAttempt((n) => n + 1);
   }
 
@@ -148,23 +156,26 @@ export function JobDetailScreen() {
 
   async function changeStatus(status: TrackerStatus) {
     if (!detail) return;
-    const previous = detail;
+    const previous = detail.trackerStatus;
+    pendingStatus.current = status;
     setDetail({ ...detail, trackerStatus: status });
     setAskApplied(false);
     setSavingStatus(true);
     setError(null);
     try {
       const { appliedAt, appliedResume } = await setTrackerStatus(id, status, { appliedAt: detail.appliedAt, hasAppliedResume: !!detail.appliedResume });
-      setDetail((d) => (d ? { ...d, appliedAt, appliedResume: appliedResume ?? d.appliedResume } : d));
+      setDetail((d) => (d ? { ...d, trackerStatus: status, appliedAt, appliedResume: appliedResume ?? d.appliedResume } : d));
       if (status === 'offer') haptic.success();
       track('job_status_changed', { status, via: 'detail' });
       // Closing an application cancels its reminders; reopening brings them back.
       syncJobReminders(toReminderJob({ ...detail, trackerStatus: status }), { ask: false });
     } catch (err) {
-      setDetail(previous);
+      // Only the status goes back: anything else that changed meanwhile is right.
+      setDetail((d) => (d ? { ...d, trackerStatus: previous } : d));
       haptic.error();
       setError(messageFor(err));
     } finally {
+      pendingStatus.current = null;
       setSavingStatus(false);
     }
   }
@@ -174,7 +185,7 @@ export function JobDetailScreen() {
     if (!url) return;
     try {
       await WebBrowser.openBrowserAsync(url, { presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET });
-      if (detail?.trackerStatus === 'saved') setAskApplied(true);
+      if (detail?.trackerStatus === 'saved' && !detail.partial) setAskApplied(true);
     } catch {
       setError(t('errors.openApplyFailed'));
     }
@@ -347,13 +358,28 @@ export function JobDetailScreen() {
           </Animated.View>
         ) : null}
 
-        <SectionCard index={2} title={t('detail.statusTitle')}>
-          <TrackerPicker value={detail.trackerStatus} onChange={changeStatus} disabled={savingStatus} />
-        </SectionCard>
+        {detail.partial ? (
+          <SectionCard index={2} title={t('application.title')}>
+            {partialFailed ? (
+              <ErrorBanner message={t('application.loadFailed')} onRetry={retryLoad} />
+            ) : (
+              <Skeleton label={t('application.loadingA11y')}>
+                <SkeletonBlock height={spacing.xxxl} />
+                <SkeletonText lines={3} />
+              </Skeleton>
+            )}
+          </SectionCard>
+        ) : (
+          <>
+            <SectionCard index={2} title={t('detail.statusTitle')}>
+              <TrackerPicker value={detail.trackerStatus} onChange={changeStatus} disabled={savingStatus} />
+            </SectionCard>
 
-        <SectionCard index={2} title={t('application.title')}>
-          <ApplicationCard key={detail.job.id} detail={detail} onChange={setDetail} onError={setError} />
-        </SectionCard>
+            <SectionCard index={2} title={t('application.title')}>
+              <ApplicationCard key={detail.job.id} detail={detail} onChange={setDetail} onError={setError} />
+            </SectionCard>
+          </>
+        )}
 
         {/* Practice fits any open application, most of all one with an interview coming up. */}
         {detail.trackerStatus !== 'rejected' && detail.trackerStatus !== 'withdrawn' ? (

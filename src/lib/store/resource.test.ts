@@ -91,6 +91,67 @@ describe('createResource', () => {
     expect(r.snapshot().data).toBe('new');
   });
 
+  it('keeps a change made while a load is running, even when the older answer lands after it', async () => {
+    const second = deferred<string[]>();
+    const answers = [Promise.resolve(['saved']), second.promise];
+    const onLoaded = jest.fn();
+    const r = createResource(() => answers.shift()!, { onLoaded });
+    await r.load();
+    const p = r.load({ force: true });
+    r.update((l) => l.map(() => 'applied'));
+    expect(r.snapshot().data).toEqual(['applied']);
+    second.resolve(['saved', 'new']); // read before the change reached the server
+    await expect(p).resolves.toEqual(['applied', 'applied']);
+    expect(r.snapshot().data).toEqual(['applied', 'applied']);
+    expect(onLoaded).toHaveBeenLastCalledWith(['applied', 'applied']);
+  });
+
+  it('applies a change made during the very first load', async () => {
+    const d = deferred<number[]>();
+    const r = createResource(() => d.promise);
+    const p = r.load();
+    r.update((l) => l.filter((n) => n !== 2));
+    expect(r.snapshot().data).toBeUndefined();
+    d.resolve([1, 2, 3]);
+    await p;
+    expect(r.snapshot().data).toEqual([1, 3]);
+  });
+
+  it('does not repeat a change on a load that started after it', async () => {
+    const answers = [Promise.resolve([1]), Promise.resolve([1, 2])];
+    const r = createResource(() => answers.shift()!);
+    await r.load();
+    r.update((l) => [...l, 2]);
+    await r.load({ force: true });
+    expect(r.snapshot().data).toEqual([1, 2]);
+  });
+
+  it('an invalidate during a load is not lost: the next load goes to the server and wins', async () => {
+    const first = deferred<string>();
+    const answers = [first.promise, Promise.resolve('new')];
+    const fetcher = jest.fn(() => answers.shift()!);
+    const r = createResource(fetcher);
+    const p1 = r.load();
+    r.invalidate();
+    await expect(r.load()).resolves.toBe('new');
+    first.resolve('old');
+    await p1;
+    expect(r.snapshot().data).toBe('new');
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it('an invalidate during a load that then finishes still makes the next look reload', async () => {
+    const first = deferred<string>();
+    const answers = [first.promise, Promise.resolve('new')];
+    const r = createResource(() => answers.shift()!);
+    const p1 = r.load();
+    r.invalidate();
+    first.resolve('old');
+    await p1;
+    expect(r.snapshot().data).toBe('old');
+    await expect(r.load()).resolves.toBe('new');
+  });
+
   it('calls onLoaded with each successful load', async () => {
     const onLoaded = jest.fn();
     const r = createResource(async () => 'x', { onLoaded });

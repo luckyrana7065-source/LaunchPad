@@ -3,7 +3,9 @@ import type { AiMeta } from '@contracts/ai-feedback';
 import { JOB_FIT_FORMULA_VERSION } from '@contracts/job';
 import { parseMeta } from '@/features/ai-feedback/api';
 import { validateCustomSkill } from '@/features/skills/custom-skill';
+import { clearJobNotesDraft } from '@/lib/drafts';
 import { withRetry } from '@/lib/retry';
+import { requireUserId } from '@/lib/session';
 import { createResource } from '@/lib/store/resource';
 import { assertConfigured, supabase } from '@/lib/supabase';
 import { invokeFunction } from '@/lib/functions';
@@ -22,13 +24,6 @@ const JOB_COLUMNS =
 /** Reading screenshots takes 10-30 s; allow for a slow network on top. */
 const SCAN_TIMEOUT_MS = 120_000;
 
-async function currentUserId(): Promise<string> {
-  const { data } = await supabase.auth.getSession();
-  const id = data.session?.user.id;
-  if (!id) throw new JobError('unauthorized');
-  return id;
-}
-
 // ---------------------------------------------------------------------------
 // Detail cache: the scan result is shown instantly on the job screen, then
 // refreshed from the database.
@@ -41,8 +36,20 @@ export const forgetJobDetail = (jobId: string) => void detailCache.delete(jobId)
 export const clearJobCache = () => {
   detailCache.clear();
   scanMeta.clear();
+  changes.clear();
+  epoch++;
   myJobs.clear();
 };
+
+/**
+ * How many times each job was changed from this phone. A read that started before a change can
+ * answer after it, with the old status or dates; it must not undo what the person just did.
+ */
+const changes = new Map<string, number>();
+const changed = (jobId: string) => void changes.set(jobId, (changes.get(jobId) ?? 0) + 1);
+// Bumped on sign-out, so a read still running for the last person is never kept.
+let epoch = 0;
+const version = (jobId: string) => `${epoch}:${changes.get(jobId) ?? 0}`;
 
 /** The AI call that read each freshly scanned job, so the person can say whether it read the post right. */
 const scanMeta = new Map<string, AiMeta>();
@@ -63,20 +70,24 @@ export async function scanJob(images: PreparedImage[], opts: { resumeId?: string
     });
     if (error) throw error;
     if (!data?.job?.id) throw new JobError('internal_error');
-    // Keep the saved tracker status if this job was already on the list.
+    // Keep the saved application if this job was already on the list. Known only from the list (or
+    // not at all, when someone has scanned this post before), it is partial until it's been read.
     const previous = detailCache.get(data.job.id);
+    const listed = myJobs.snapshot().data?.find((j) => j.jobId === data.job.id);
     const meta = parseMeta(data.meta);
     if (meta) scanMeta.set(data.job.id, meta);
     primeJobDetail({
       job: data.job,
       fit: parseFit(data.fit),
-      trackerStatus: previous?.trackerStatus ?? 'saved',
-      appliedAt: previous?.appliedAt ?? null,
-      nextFollowupAt: previous?.nextFollowupAt ?? null,
-      interviewDates: previous?.interviewDates ?? [],
+      trackerStatus: (previous ?? listed)?.trackerStatus ?? 'saved',
+      appliedAt: (previous ?? listed)?.appliedAt ?? null,
+      nextFollowupAt: (previous ?? listed)?.nextFollowupAt ?? null,
+      interviewDates: (previous ?? listed)?.interviewDates ?? [],
       notes: previous?.notes ?? '',
       appliedResume: previous?.appliedResume ?? null,
+      ...((previous ? previous.partial : listed || data.duplicate) ? { partial: true } : {}),
     });
+    changed(data.job.id);
     // A new job (or a new fit for one already there): the list reloads next time it's shown.
     myJobs.invalidate();
     return data;
@@ -96,6 +107,7 @@ export async function rescoreJob(jobId: string, resumeId?: string): Promise<JobR
     const fit = parseFit(data?.fit);
     const cached = detailCache.get(jobId);
     if (cached) primeJobDetail({ ...cached, fit });
+    changed(jobId);
     patchListItem(jobId, { fitScore: fit?.score ?? null });
     return { fit };
   } catch (err) {
@@ -109,7 +121,7 @@ export async function rescoreJob(jobId: string, resumeId?: string): Promise<JobR
 
 export async function listMyJobs(): Promise<JobListItem[]> {
   assertConfigured();
-  const userId = await currentUserId();
+  const userId = await requireUserId();
   return withRetry(async () => {
     const { data, error } = await supabase
       .from('user_jobs')
@@ -160,8 +172,9 @@ const dropListItem = (jobId: string) => myJobs.update((list) => list.filter((j) 
 /** null when the job isn't on the user's list (deleted, or not theirs). */
 export async function getMyJob(jobId: string): Promise<UserJobDetail | null> {
   assertConfigured();
-  const userId = await currentUserId();
-  const detail = await withRetry(async () => {
+  const userId = await requireUserId();
+  const before = version(jobId);
+  const loaded = await withRetry(async () => {
     const { data, error } = await supabase
       .from('user_jobs')
       .select(`${DETAIL_COLUMNS}, jobs(${JOB_COLUMNS})`)
@@ -171,6 +184,12 @@ export async function getMyJob(jobId: string): Promise<UserJobDetail | null> {
     if (error) throw error;
     return mapUserJobDetail(data);
   });
+  // Changed here while this was loading: what the change left in memory is newer than this answer.
+  const stale = version(jobId) !== before;
+  const newer = stale ? detailCache.get(jobId) : undefined;
+  // Changed (or removed) from a list, with nothing in memory to go by: read it again.
+  if (stale && !newer) return getMyJob(jobId);
+  const detail = loaded && newer ? (newer.partial ? { ...loaded, fit: newer.fit } : { ...newer, job: loaded.job }) : loaded;
   if (detail) primeJobDetail(detail);
   // Not on this person's list any more (removed elsewhere): the shared list drops it too.
   else dropListItem(jobId);
@@ -183,12 +202,14 @@ export async function getMyJob(jobId: string): Promise<UserJobDetail | null> {
  */
 export async function removeMyJob(jobId: string): Promise<void> {
   assertConfigured();
-  const userId = await currentUserId();
+  const userId = await requireUserId();
   await withRetry(async () => {
     const { error } = await supabase.from('user_jobs').delete().eq('user_id', userId).eq('job_id', jobId);
     if (error) throw error;
   });
   forgetJobDetail(jobId);
+  changed(jobId);
+  await clearJobNotesDraft(userId, jobId);
   scanMeta.delete(jobId);
   dropListItem(jobId);
 }
@@ -219,7 +240,7 @@ export async function setTrackerStatus(
   current: { appliedAt: string | null; hasAppliedResume: boolean },
 ): Promise<{ appliedAt: string | null; appliedResume: AppliedResume | null | undefined }> {
   assertConfigured();
-  const userId = await currentUserId();
+  const userId = await requireUserId();
   const applying = APPLIED_OR_LATER.includes(status);
   const stamp = applying && !current.appliedAt ? new Date().toISOString() : current.appliedAt;
   const linked = await withRetry(async () => {
@@ -239,6 +260,7 @@ export async function setTrackerStatus(
     return row?.applied_resume_title ? { id: row.applied_resume_id ?? null, title: row.applied_resume_title } : null;
   });
   const cached = detailCache.get(jobId);
+  changed(jobId);
   if (cached) primeJobDetail({ ...cached, trackerStatus: status, appliedAt: stamp, appliedResume: linked });
   patchListItem(jobId, { trackerStatus: status, appliedAt: stamp, hasAppliedResume: current.hasAppliedResume || !!linked });
   return { appliedAt: stamp, appliedResume: linked };
@@ -267,7 +289,7 @@ export function toApplicationRow(patch: ApplicationPatch): Record<string, unknow
 /** Saves edits to an application (dates, interviews, notes, the résumé sent) and returns the fresh detail. */
 export async function updateApplication(jobId: string, patch: ApplicationPatch): Promise<UserJobDetail> {
   assertConfigured();
-  const userId = await currentUserId();
+  const userId = await requireUserId();
   const row = toApplicationRow(patch);
   const detail = await withRetry(async () => {
     const { data, error } = await supabase
@@ -281,6 +303,7 @@ export async function updateApplication(jobId: string, patch: ApplicationPatch):
     return mapUserJobDetail(data);
   });
   if (!detail) throw new JobError('bad_request');
+  changed(jobId);
   primeJobDetail(detail);
   patchListItem(jobId, {
     trackerStatus: detail.trackerStatus,
@@ -295,7 +318,7 @@ export async function updateApplication(jobId: string, patch: ApplicationPatch):
 /** The résumé exactly as linked to this application ("as sent"). null if none is linked. */
 export async function getAppliedResume(jobId: string): Promise<{ title: string; template: string | null; content: unknown } | null> {
   assertConfigured();
-  const userId = await currentUserId();
+  const userId = await requireUserId();
   return withRetry(async () => {
     const { data, error } = await supabase
       .from('user_jobs')

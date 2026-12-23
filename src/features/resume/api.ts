@@ -3,6 +3,7 @@ import { i18n } from '@/i18n';
 import { clearDraftsForResume } from '@/lib/drafts';
 import { toFriendlyError, type FriendlyError } from '@/lib/errors';
 import { withRetry } from '@/lib/retry';
+import { requireUserId } from '@/lib/session';
 import { proPriceParams } from '@/lib/pro-plan';
 import { createResource } from '@/lib/store/resource';
 import { assertConfigured, supabase } from '@/lib/supabase';
@@ -113,13 +114,6 @@ function clampScore(score: number | null): number | null {
   return score === null || !Number.isFinite(score) ? null : Math.max(0, Math.min(100, Math.round(score)));
 }
 
-async function currentUserId(): Promise<string> {
-  const { data } = await supabase.auth.getSession();
-  const id = data.session?.user.id;
-  if (!id) throw Object.assign(new Error('Not signed in'), { code: 'session_expired' });
-  return id;
-}
-
 export async function listResumes(): Promise<ResumeRow[]> {
   assertConfigured();
   return withRetry(async () => {
@@ -166,7 +160,7 @@ export async function createResume(input: CreateResumeInput): Promise<ResumeRow>
   assertConfigured();
   const content = validateContent(input.content);
   const title = cleanTitle(input.title || DEFAULT_TITLE);
-  const userId = await currentUserId();
+  const userId = await requireUserId();
 
   // The database also makes a person's first résumé the main one, if this count fails.
   const { count } = await supabase.from('resumes').select('id', { count: 'exact', head: true });
@@ -185,7 +179,7 @@ export async function createResume(input: CreateResumeInput): Promise<ResumeRow>
   if (error) fail(error, status);
   const parsed = parseResumeRow(data);
   if (!parsed) fail({ message: 'Bad insert response' }, status);
-  myResumes.update((list) => [...list.map((r) => (parsed.is_primary ? { ...r, is_primary: false } : r)), parsed]);
+  myResumes.update((list) => [...list.filter((r) => r.id !== parsed.id).map((r) => (parsed.is_primary ? { ...r, is_primary: false } : r)), parsed]);
   // The server orders the list (main first, then latest edited): reload it next time it's shown.
   myResumes.invalidate();
   return parsed;
@@ -276,7 +270,7 @@ export async function canCreateResume(): Promise<boolean> {
  */
 export async function setPrimaryResume(id: string): Promise<void> {
   assertConfigured();
-  const userId = await currentUserId();
+  const userId = await requireUserId();
   await withRetry(async () => {
     const rpc = await supabase.rpc('set_primary_resume', { p_id: id });
     if (!rpc.error) return;

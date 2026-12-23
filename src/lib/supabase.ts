@@ -1,4 +1,5 @@
-import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 import { tracedFetch } from './dev-trace';
 import { secureSessionStorage } from './secure-session-storage';
@@ -17,12 +18,17 @@ export const publishableKey = anonKey;
 
 const isNative = Platform.OS === 'ios' || Platform.OS === 'android';
 
+/** Where supabase-js keeps the session: its own default name, so people already signed in stay so. */
+export const sessionStorageKey = (projectUrl: string) => `sb-${new URL(projectUrl).hostname.split('.')[0]}-auth-token`;
+const storageKey = sessionStorageKey(isSupabaseConfigured ? url : 'https://not-configured.invalid');
+
 export const supabase: SupabaseClient = createClient(
   isSupabaseConfigured ? url : 'https://not-configured.invalid',
   isSupabaseConfigured ? anonKey : 'not-configured-anon-key-placeholder',
   {
     auth: {
       storage: isNative ? secureSessionStorage : undefined, // web uses localStorage
+      storageKey,
       autoRefreshToken: true,
       persistSession: true,
       detectSessionInUrl: Platform.OS === 'web',
@@ -38,6 +44,18 @@ if (isNative) {
     if (state === 'active') supabase.auth.startAutoRefresh();
     else supabase.auth.stopAutoRefresh();
   });
+}
+
+/**
+ * The session as it is stored on the phone, even when its token has expired and can't be renewed
+ * offline (`supabase.auth.getSession()` answers "none" then). Only for showing whose app this is:
+ * every request still goes through supabase-js, which renews the token first.
+ */
+export async function readStoredSession(): Promise<Session | null> {
+  const raw = await (isNative ? secureSessionStorage : AsyncStorage).getItem(storageKey);
+  if (!raw) return null;
+  const session = JSON.parse(raw) as Partial<Session> | null;
+  return session?.access_token && session.refresh_token && session.user?.id ? (session as Session) : null;
 }
 
 export function assertConfigured() {

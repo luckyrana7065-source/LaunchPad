@@ -1,4 +1,5 @@
 import { withRetry } from '@/lib/retry';
+import { requireUserId } from '@/lib/session';
 import { assertConfigured, supabase } from '@/lib/supabase';
 import { riasecScoresSchema, submitAnswersSchema, type SubmitAnswers } from './quiz/schema';
 import { removedSkillIds, SAVED_ANSWER_COLUMNS, toSavedAnswers, type SavedOnboardingRow, type SavedSkill } from './saved-answers';
@@ -80,9 +81,7 @@ export async function saveOnboardingAnswers(answers: OnboardingAnswers, riasec: 
   }
   const a = parsed.data;
 
-  const { data: sessionData } = await supabase.auth.getSession();
-  const userId = sessionData.session?.user.id;
-  if (!userId) throw Object.assign(new Error('No session'), { code: 'session_expired' });
+  const userId = await requireUserId();
 
   await withRetry(async () => unwrap(await supabase.from('profiles').update({ full_name: a.fullName }).eq('id', userId)));
 
@@ -107,9 +106,7 @@ export type SavedQuiz = { answers: OnboardingAnswers; skills: SavedSkill[] };
 /** The signed-in person's saved quiz answers, for "Retake the career quiz". */
 export async function loadSavedQuiz(): Promise<SavedQuiz> {
   assertConfigured();
-  const { data: sessionData } = await supabase.auth.getSession();
-  const userId = sessionData.session?.user.id;
-  if (!userId) throw Object.assign(new Error('No session'), { code: 'session_expired' });
+  const userId = await requireUserId();
   const [profile, row, skillRows] = await Promise.all([
     withRetry(async () => unwrapData(await supabase.from('profiles').select('full_name').eq('id', userId).maybeSingle())),
     withRetry(async () => unwrapData(await supabase.from('onboarding_profiles').select(SAVED_ANSWER_COLUMNS).eq('user_id', userId).maybeSingle())),
@@ -131,8 +128,6 @@ export async function saveRetakenQuiz(answers: OnboardingAnswers, riasec: Riasec
   await saveOnboardingAnswers(answers, riasec);
   const removed = removedSkillIds(before, answers);
   if (removed.length === 0) return;
-  const { data: sessionData } = await supabase.auth.getSession();
-  const userId = sessionData.session?.user.id;
-  if (!userId) throw Object.assign(new Error('No session'), { code: 'session_expired' });
+  const userId = await requireUserId();
   await withRetry(async () => unwrap(await supabase.from('user_skills').delete().eq('user_id', userId).in('skill_id', removed)));
 }

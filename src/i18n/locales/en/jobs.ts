@@ -136,6 +136,8 @@ const jobs = {
   },
   application: {
     title: 'Your application',
+    loadingA11y: 'Loading your application',
+    loadFailed: 'We couldn’t load your status, dates and notes for this job.',
     applied: 'Applied',
     addApplied: 'Add the date you applied',
     sentWith: 'Résumé sent',
@@ -155,6 +157,7 @@ const jobs = {
     notesPlaceholder: 'Who you spoke to, what they asked, salary discussed…',
     notesSave: 'Save notes',
     notesSaved: 'Notes saved',
+    notesKept: 'We couldn’t save your notes yet. They’re kept on this phone, and we’ll try again.',
     notesCount: '{{count}}/{{max}}',
     edit: 'Change',
     remindersOff: 'Reminders are off. Turn on notifications for LaunchPad in your phone’s settings to get them.',

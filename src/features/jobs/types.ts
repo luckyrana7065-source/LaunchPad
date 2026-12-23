@@ -58,6 +58,11 @@ export type UserJobDetail = {
   interviewDates: string[];
   notes: string;
   appliedResume: AppliedResume | null;
+  /**
+   * Shown straight after a scan, before the saved application (status, dates, notes) has been read.
+   * Those fields are then placeholders: never show them as the person's own, or save over them.
+   */
+  partial?: boolean;
 };
 
 /** job-rescore response, from the shared contracts. */

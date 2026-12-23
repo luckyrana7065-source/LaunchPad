@@ -2,23 +2,17 @@ import type { Profile } from '@/auth/stage';
 import { loadSkillNames } from '@/features/career/api';
 import { withRetry } from '@/lib/retry';
 import { assertConfigured, supabase } from '@/lib/supabase';
+import { requireUserId } from '@/lib/session';
 import type { PrefillSource } from './prefill';
 
 /** Reads the data the résumé builder needs from other features' tables. */
-
-async function userId(): Promise<string> {
-  const { data } = await supabase.auth.getSession();
-  const id = data.session?.user.id;
-  if (!id) throw Object.assign(new Error('Not signed in'), { code: 'session_expired' });
-  return id;
-}
 
 type OnboardingRow = NonNullable<PrefillSource['onboarding']> & { target_role_id: string | null };
 
 /** The signed-in user's onboarding row, or null. Never throws for a missing row. */
 export async function loadOnboarding(): Promise<OnboardingRow | null> {
   assertConfigured();
-  const uid = await userId();
+  const uid = await requireUserId();
   return withRetry(async () => {
     const { data, error } = await supabase
       .from('onboarding_profiles')
@@ -38,7 +32,7 @@ export async function loadRoleTitle(roleId: string | null): Promise<string | nul
 
 /** The user's skills with display names and catalog categories. */
 export async function loadUserSkills(): Promise<PrefillSource['skills']> {
-  const uid = await userId();
+  const uid = await requireUserId();
   return withRetry(async () => {
     const { data, error } = await supabase.from('user_skills').select('added_at, skills(name, category)').eq('user_id', uid).order('added_at');
     if (error) throw error;

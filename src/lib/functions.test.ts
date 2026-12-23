@@ -48,6 +48,13 @@ describe('invokeFunction', () => {
     expect(mockSignOut).toHaveBeenCalledWith({ scope: 'local' });
   });
 
+  it('stays signed in when the refresh failed only because the network dropped', async () => {
+    mockInvoke.mockResolvedValueOnce(unauthorized);
+    mockRefresh.mockResolvedValueOnce({ error: { name: 'AuthRetryableFetchError', message: 'Failed to fetch' } });
+    await expect(invokeFunction('job-rescore')).resolves.toBe(unauthorized);
+    expect(mockSignOut).not.toHaveBeenCalled();
+  });
+
   it('retries at most once', async () => {
     mockInvoke.mockResolvedValue(unauthorized);
     mockRefresh.mockResolvedValue({ error: null });

@@ -47,7 +47,19 @@ export const ResumeDraftSchema = z.object({
 });
 export type ResumeDraft = z.infer<typeof ResumeDraftSchema>;
 
-const AnyDraftSchema = z.discriminatedUnion('kind', [NotesDraftSchema, ResumeDraftSchema]);
+/** Notes on a job application not yet on the server. `base` is the server's text they started from. */
+export const JobNotesDraftSchema = z.object({
+  kind: z.literal('jobNotes'),
+  userId: z.string().min(1),
+  jobId: z.string().min(1),
+  savedAt,
+  // Empty is a real edit here: the person deleted their notes.
+  text: z.string().max(MAX_NOTES_CHARS),
+  base: z.string().max(MAX_NOTES_CHARS),
+});
+export type JobNotesDraft = z.infer<typeof JobNotesDraftSchema>;
+
+const AnyDraftSchema = z.discriminatedUnion('kind', [NotesDraftSchema, ResumeDraftSchema, JobNotesDraftSchema]);
 
 export function notesKey(userId: string): string {
   return `${DRAFT_PREFIX}:${userId}:notes`;
@@ -55,6 +67,10 @@ export function notesKey(userId: string): string {
 
 export function resumeKey(userId: string, resumeId: string): string {
   return `${DRAFT_PREFIX}:${userId}:resume:${resumeId}`;
+}
+
+export function jobNotesKey(userId: string, jobId: string): string {
+  return `${DRAFT_PREFIX}:${userId}:job-notes:${jobId}`;
 }
 
 function userPrefix(userId: string): string {
@@ -135,6 +151,21 @@ export function loadResumeDraft(userId: string, resumeId: string, now = Date.now
 
 export async function clearResumeDraft(userId: string, resumeId: string): Promise<void> {
   await AsyncStorage.removeItem(resumeKey(userId, resumeId)).catch(() => {});
+}
+
+// ---------- Notes on a job ----------
+
+export function saveJobNotesDraft(userId: string, jobId: string, text: string, base: string, now = Date.now()): Promise<boolean> {
+  const draft: JobNotesDraft = { kind: 'jobNotes', userId, jobId, savedAt: now, text, base };
+  return write(jobNotesKey(userId, jobId), draft);
+}
+
+export function loadJobNotesDraft(userId: string, jobId: string, now = Date.now()): Promise<JobNotesDraft | null> {
+  return read(jobNotesKey(userId, jobId), JobNotesDraftSchema, now, (d) => d.userId === userId && d.jobId === jobId);
+}
+
+export async function clearJobNotesDraft(userId: string, jobId: string): Promise<void> {
+  await AsyncStorage.removeItem(jobNotesKey(userId, jobId)).catch(() => {});
 }
 
 // ---------- Housekeeping ----------

@@ -1,9 +1,13 @@
 import type { Session } from '@supabase/supabase-js';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { isSupabaseConfigured, supabase } from '@/lib/supabase';
+import { isNetworkError } from '@/lib/errors';
+import { isSupabaseConfigured, readStoredSession, supabase } from '@/lib/supabase';
 import { POLICY_VERSION } from '@/features/legal/version';
 import { devTrace } from '@/lib/dev-trace';
+import { forgetPerson } from './auth-actions';
+import { createAuthStore } from './auth-store';
+import { clearProfileCache, readProfileCache, writeProfileCache } from './profile-cache';
 import { authStage, type AuthStage, type Profile } from './stage';
 
 type AuthContextValue = {
@@ -18,85 +22,68 @@ type AuthContextValue = {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [loading, setLoading] = useState(isSupabaseConfigured);
-  // The profile couldn't be loaded (offline, server error, or no row yet): shown as a retry screen.
-  const [profileError, setProfileError] = useState(false);
-  const sessionRef = useRef<Session | null>(null);
-  const profileRef = useRef<Profile | null>(null);
-  useEffect(() => {
-    profileRef.current = profile;
-  }, [profile]);
+const COLUMNS = 'id, full_name, email, email_verified, phone, phone_verified, auth_providers, onboarding_completed_at';
 
-  /** Throws when the profile can't be loaded; a profile already on screen is kept. */
-  const loadProfile = useCallback(async (userId: string | undefined) => {
-    if (!userId) {
-      setProfile(null);
-      setProfileError(false);
-      return;
-    }
-    const columns = 'id, full_name, email, email_verified, phone, phone_verified, auth_providers, onboarding_completed_at';
-    try {
-      let { data, error } = await supabase.from('profiles').select(`${columns}, policy_version`).eq('id', userId).maybeSingle();
-      // Database not yet migrated (no policy_version column): load the rest so the app still
-      // opens; the person is asked to agree, and agreeing works once the migration has run.
-      if (error?.code === '42703') {
-        const old = await supabase.from('profiles').select(columns).eq('id', userId).maybeSingle();
-        ({ error } = old);
-        data = old.data ? { ...old.data, policy_version: null } : null;
-      }
-      if (error) throw error;
-      if (!data) throw new Error('profile_missing');
-      setProfile(data as Profile);
-      setProfileError(false);
-    } catch (err) {
-      setProfileError(true);
-      throw err;
-    }
-  }, []);
+async function fetchProfile(userId: string): Promise<Profile> {
+  let { data, error } = await supabase.from('profiles').select(`${COLUMNS}, policy_version`).eq('id', userId).maybeSingle();
+  // Database not yet migrated (no policy_version column): load the rest so the app still
+  // opens; the person is asked to agree, and agreeing works once the migration has run.
+  if (error?.code === '42703') {
+    const old = await supabase.from('profiles').select(COLUMNS).eq('id', userId).maybeSingle();
+    ({ error } = old);
+    data = old.data ? { ...old.data, policy_version: null } : null;
+  }
+  if (error) throw error;
+  if (!data) throw new Error('profile_missing');
+  return data as Profile;
+}
+
+const createStore = () =>
+  createAuthStore({
+    policyVersion: POLICY_VERSION,
+    getSession: async () => {
+      const { data, error } = await supabase.auth.getSession();
+      return { session: data.session, offline: !data.session && !!error && isNetworkError(error) };
+    },
+    readStoredSession,
+    fetchProfile,
+    cache: { read: readProfileCache, write: writeProfileCache, clear: clearProfileCache },
+    onForget: forgetPerson,
+  });
+
+/** Who is signed in and which part of the app they belong in. The rules are in auth-store.ts. */
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [store] = useState(createStore);
+  const state = useSyncExternalStore(store.subscribe, store.snapshot, store.snapshot);
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
-    let active = true;
-    supabase.auth.getSession().then(async ({ data }) => {
-      if (!active) return;
-      sessionRef.current = data.session;
-      setSession(data.session);
-      await loadProfile(data.session?.user.id).catch(() => {});
-      if (active) setLoading(false);
-    });
-    const { data: sub } = supabase.auth.onAuthStateChange((event, next) => {
-      sessionRef.current = next;
-      setSession(next);
-      // The launch load above covers the first session, and a refreshed token is the same person:
-      // loading again would double the requests (and the wait) when the network is bad.
-      if (event === 'INITIAL_SESSION' || event === 'TOKEN_REFRESHED') return;
-      // Defer DB calls out of the auth callback (avoids a supabase-js deadlock).
-      setTimeout(() => loadProfile(next?.user.id).catch(() => {}), 0);
-    });
-    // Coming back to the app (often with the network back too) retries a profile that didn't load.
+    void store.start();
+    const { data: sub } = supabase.auth.onAuthStateChange((event, next) => store.onAuthEvent(event, next));
     const appState = AppState.addEventListener('change', (s) => {
-      if (s === 'active' && sessionRef.current && !profileRef.current) loadProfile(sessionRef.current.user.id).catch(() => {});
+      if (s === 'active') store.resume();
     });
     return () => {
-      active = false;
       sub.subscription.unsubscribe();
       appState.remove();
     };
-  }, [loadProfile]);
+  }, [store]);
 
   const value = useMemo<AuthContextValue>(
     () => ({
-      session,
-      profile,
-      stage: authStage({ loading, hasSession: !!session, profile, profileError, policyVersion: POLICY_VERSION }),
-      // The latest session, not this render's: right after verifying a code the new session isn't in state yet.
-      refreshProfile: () => loadProfile(sessionRef.current?.user.id),
-      markOnboarded: () => setProfile((p) => (p && !p.onboarding_completed_at ? { ...p, onboarding_completed_at: new Date().toISOString() } : p)),
+      session: state.session,
+      profile: state.profile,
+      stage: authStage({
+        loading: state.loading && isSupabaseConfigured,
+        hasSession: !!state.session,
+        profile: state.profile,
+        profileError: state.profileError,
+        policyVersion: POLICY_VERSION,
+      }),
+      refreshProfile: store.refreshProfile,
+      markOnboarded: store.markOnboarded,
     }),
-    [session, profile, profileError, loading, loadProfile],
+    [state, store],
   );
 
   useEffect(() => devTrace(`stage ${value.stage}`), [value.stage]);

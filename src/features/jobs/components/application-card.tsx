@@ -20,6 +20,7 @@ import { atTime, DEFAULT_FOLLOW_UP_HOUR, DEFAULT_INTERVIEW_HOUR, addDays, format
 import type { ReminderJob } from '../reminder-plan';
 import { syncJobReminders, type ReminderPermission } from '../reminders';
 import { MAX_INTERVIEWS, NOTES_MAX, type ApplicationPatch, type UserJobDetail } from '../types';
+import { useJobNotes } from '../use-job-notes';
 import { DateSheet } from './date-sheet';
 
 type Props = { detail: UserJobDetail; onChange: (d: UserJobDetail) => void; onError: (message: string | null) => void };
@@ -44,7 +45,7 @@ export function ApplicationCard({ detail, onChange, onError }: Props) {
   const [sheet, setSheet] = useState<SheetKind>(null);
   const [busy, setBusy] = useState(false);
   const [permission, setPermission] = useState<ReminderPermission | null>(null);
-  const [notes, setNotes] = useState(detail.notes);
+  const notes = useJobNotes(detail.job.id, detail.notes, onChange);
   const [resumes, setResumes] = useState<ResumeRow[] | null>(null);
   const applied = AFTER_APPLYING.includes(detail.trackerStatus) || !!detail.appliedAt;
   const now = new Date();
@@ -73,8 +74,15 @@ export function ApplicationCard({ detail, onChange, onError }: Props) {
   }
 
   async function saveNotes() {
-    if (notes === detail.notes) return;
-    if (await save({ notes })) announce(t('application.notesSaved'));
+    const result = await notes.save();
+    if (result === 'saved') {
+      onError(null);
+      haptic.success();
+      announce(t('application.notesSaved'));
+    } else if (result === 'failed') {
+      haptic.error();
+      onError(t('application.notesKept'));
+    }
   }
 
   async function openResumes() {
@@ -190,17 +198,17 @@ export function ApplicationCard({ detail, onChange, onError }: Props) {
       <View style={styles.block}>
         <TextField
           label={t('application.notes')}
-          value={notes}
-          onChangeText={(v) => setNotes(v.slice(0, NOTES_MAX))}
+          value={notes.text}
+          onChangeText={notes.edit}
           onBlur={saveNotes}
           placeholder={t('application.notesPlaceholder')}
           multiline
           maxLength={NOTES_MAX}
-          hint={t('application.notesCount', { count: notes.length, max: NOTES_MAX })}
+          hint={t('application.notesCount', { count: notes.text.length, max: NOTES_MAX })}
           style={styles.notes}
           testID="application-notes"
         />
-        {notes !== detail.notes ? <Button title={t('application.notesSave')} variant="secondary" onPress={saveNotes} loading={busy} /> : null}
+        {notes.unsaved ? <Button title={t('application.notesSave')} variant="secondary" onPress={saveNotes} loading={notes.saving} testID="application-notes-save" /> : null}
       </View>
       {busy ? <ActivityIndicator color={colors.primary} /> : null}
 

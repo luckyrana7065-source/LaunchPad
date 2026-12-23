@@ -86,7 +86,7 @@ export async function startSprint(opts: { skillId?: string; minutes: SprintMinut
       completed: false,
       day: indiaDay(),
     };
-    mySprints.update((list) => [item, ...list]);
+    mySprints.update((list) => [item, ...list.filter((s) => s.id !== item.id)]);
   }
   return data;
 }
