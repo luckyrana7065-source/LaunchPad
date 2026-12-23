@@ -107,7 +107,7 @@ Employers post jobs in LaunchPad. When a candidate applies, the employer sees th
 - Before **Apply**, one screen shows exactly what this employer will see:
   - **Always shared:** the résumé and the Job Fit score for that job, with its reasons (matched skills, gaps).
   - **Optional, off by default:** the mock-interview score and the top career paths from the quiz.
-- **Practice stays private.** Mock interviews are never shared automatically. The candidate shares one attempt they pick, or a dedicated "interview for this job" round. (Open decision 6.)
+- **Practice stays private.** Mock interviews are never shared automatically. To share an interview result, the candidate takes a separate "interview for this job" round, and only that round's result is shared; practice rounds are never shared. (Decision 6.)
 - The quiz is shown as career interests ("Top paths: Data analyst, Product"), never as a score. It measures interests, not ability. Phase 4 skill tests and badges can be shared as real scores.
 - Results are **frozen when the candidate applies**. The employer sees what the candidate agreed to share, with the date and scoring version. The candidate can choose to send an update.
 - Withdrawing an application removes the employer's access at once. The candidate sees who viewed their application and when.
@@ -117,7 +117,7 @@ Employers post jobs in LaunchPad. When a candidate applies, the employer sees th
 - Company account with team members, job posting, an applicant list with the shared results, and statuses (shortlisted, interview, hired, rejected).
 - No photo, gender, age, caste, religion or home address is shown, to avoid biased filtering.
 - No editing or bulk download. Employer terms forbid re-sharing the data or using it for anything else, and every view is logged.
-- Shared data is deleted once the job closes plus a retention period. (Open decision 7.)
+- Shared data is deleted 6 months after the job closes. (Decision 7; a lawyer confirms before launch.)
 
 **Data model (outline)**
 - Builds on what already exists behind the `employer_portal` flag (off): `organizations` with members, work-email verification for employers, jobs with source `employer_posted` (new employer jobs need manual review), and candidate opt-ins in the consents table.
@@ -126,7 +126,7 @@ Employers post jobs in LaunchPad. When a candidate applies, the employer sees th
 - `employer_access_log`: who viewed which application and when.
 - RLS: an employer member reads only applications to their own company's jobs, and only the items consented to. Every score is computed on the server and can't be changed by the candidate or the employer.
 
-**Revenue** (prices to be set by the owner; open decision 8): free basic job posts, promoted posts with an AI shortlist, a yearly campus-hiring pack, and a fee per successful hire.
+**Revenue** (decision 8): free basic job posts; a promoted post with an AI shortlist at ₹1,999 per job; a campus-hiring pack at ₹49,999 per campus (yearly); and ₹25,000 per successful hire.
 
 **Done when:** an employer can post a job, receive applications with exactly the consented results, and move candidates through statuses; withdrawal and deletion remove access; RLS tests prove one employer can't see another's applicants; a lawyer has reviewed the consent wording and employer terms.
 
@@ -137,6 +137,6 @@ Employers post jobs in LaunchPad. When a candidate applies, the employer sees th
 3. ~~Testing on real devices~~ Resolved: free EAS dev builds.
 4. ~~Tailor overwrites the main résumé~~ Resolved: tailoring saves a per-job copy (built in 2.3). The main résumé is never changed, and Re-check fit scores the job against its copy.
 5. **Free-plan limits.** The current 3 job scans per day may be too generous for cost, or too tight to show value. Let's set them with data once analytics is live.
-6. **Phase 6: how interview results are shared.** The candidate picks their best practice attempt, or takes a separate interview round for that job. I recommend the separate round: it is fairer to compare and keeps practice private.
-7. **Phase 6: how long employers keep shared data.** I suggest 6 months after the job closes. A lawyer should confirm.
-8. **Phase 6: employer prices.** Promoted posts, the campus-hiring pack and the per-hire fee. To set before the employer pilot.
+6. ~~Phase 6: how interview results are shared~~ Resolved: a separate interview round for that job. It is fairer to compare and keeps practice private.
+7. ~~Phase 6: how long employers keep shared data~~ Resolved: 6 months after the job closes, to be confirmed by a lawyer.
+8. ~~Phase 6: employer prices~~ Resolved: promoted post ₹1,999 per job, campus pack ₹49,999 per campus (yearly), ₹25,000 per hire. Still to settle before the pilot: whether prices include GST, how long a promoted post stays promoted, and whether the hire fee applies to interns.
