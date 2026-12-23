@@ -56,14 +56,20 @@ export type FriendlyJobError = {
   action: 'retry' | 'pick_other' | 'dismiss' | 'sign_in';
 };
 
-type ErrorCopyKey = 'quota' | 'notAJob' | 'unreadable' | 'tooLarge' | 'aiUnavailable' | 'network' | 'unauthorized' | 'badRequest' | 'notConfigured' | 'cancelled' | 'internal';
+type ErrorCopyKey = 'quota' | 'notAJob' | 'unreadable' | 'tooLarge' | 'aiUnavailable' | 'network' | 'unauthorized' | 'badRequest' | 'notConfigured' | 'cancelled' | 'internal' | 'notAJobText' | 'unreadableText' | 'textUnsupported';
 
 function copy(key: ErrorCopyKey, action: FriendlyJobError['action']): FriendlyJobError {
   return { title: i18n.t(`jobs:errors.${key}.title`), message: i18n.t(`jobs:errors.${key}.message`), action };
 }
 
 /** Plain-language copy (in the current language) for every error the job features can hit. */
-export function friendlyJobError(code: JobErrorCode): FriendlyJobError {
+export function friendlyJobError(code: JobErrorCode, source: 'screenshots' | 'text' = 'screenshots'): FriendlyJobError {
+  if (source === 'text') {
+    if (code === 'not_a_job_posting') return copy('notAJobText', 'pick_other');
+    if (code === 'unreadable') return copy('unreadableText', 'pick_other');
+    // The app checks the text before sending it, so a refusal is a server that only reads screenshots yet.
+    if (code === 'bad_request') return copy('textUnsupported', 'pick_other');
+  }
   switch (code) {
     case 'quota_exceeded':
       return copy('quota', 'dismiss');

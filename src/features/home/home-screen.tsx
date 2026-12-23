@@ -172,7 +172,7 @@ export function HomeScreen() {
             </Section>
           ) : null}
 
-          {upNext && !(step.kind === 'followUp' && step.jobId === upNext.job.jobId) ? (
+          {upNext && !((step.kind === 'followUp' || step.kind === 'deadline') && step.jobId === upNext.job.jobId) ? (
             <Section title={t('home.upNext.title')} index={i++}>
               <Card
                 padding="md"
@@ -181,7 +181,7 @@ export function HomeScreen() {
                 style={styles.row}
                 testID="home-up-next"
               >
-                <Bubble icon={upNext.event.kind === 'interview' ? 'calendar-outline' : 'notifications-outline'} />
+                <Bubble icon={upNext.event.kind === 'interview' ? 'calendar-outline' : upNext.event.kind === 'deadline' ? 'hourglass-outline' : 'notifications-outline'} />
                 <View style={styles.cardText}>
                   <Text variant="button" numberOfLines={2}>
                     {upNext.job.title}

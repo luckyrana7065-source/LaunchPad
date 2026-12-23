@@ -15,6 +15,14 @@ export const sameDay = (a: Date, b: Date) => a.getFullYear() === b.getFullYear()
 /** That calendar day at a local time. */
 export const atTime = (day: Date, hour: number, minute = 0) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), hour, minute);
 
+/** The last minute of a YYYY-MM-DD day, in local time; null if it isn't a real date. */
+export function endOfDay(date: string | null | undefined): Date | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date ?? '');
+  if (!m) return null;
+  const d = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), 23, 59);
+  return d.getMonth() === Number(m[2]) - 1 && d.getDate() === Number(m[3]) ? d : null;
+}
+
 /** Whole calendar days from today to that day (negative = past). */
 export function daysFromToday(d: Date, now: Date): number {
   return Math.round((startOfDay(d).getTime() - startOfDay(now).getTime()) / DAY_MS);

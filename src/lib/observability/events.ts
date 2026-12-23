@@ -17,7 +17,7 @@ export const ANALYTICS_EVENTS = {
   resume_created: z.object({ source: z.enum(['profile', 'pdf', 'rough']) }),
   resume_exported: z.object({ result: z.enum(['printed', 'shared', 'saved']) }),
   ai_suggestion_applied: z.object({ kind: z.enum(['bullet', 'summary']) }),
-  job_scanned: z.object({ outcome: z.enum(['ok', 'failed']) }),
+  job_scanned: z.object({ outcome: z.enum(['ok', 'failed']), source: z.enum(['screenshots', 'text']).optional() }),
   job_rechecked: z.object({ fit: band.nullable() }),
   /** Tailoring saved: how many changes were offered and kept, and how much Job Fit rose. */
   resume_tailored: z.object({

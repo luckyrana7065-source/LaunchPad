@@ -17,7 +17,7 @@ import { iconSize, minTouch, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { updateApplication } from '../api';
 import { atTime, DEFAULT_FOLLOW_UP_HOUR, DEFAULT_INTERVIEW_HOUR, addDays, formatWhen } from '../dates';
-import type { ReminderJob } from '../reminder-plan';
+import { toReminderJob } from '../reminder-plan';
 import { syncJobReminders, type ReminderPermission } from '../reminders';
 import { MAX_INTERVIEWS, NOTES_MAX, type ApplicationPatch, type UserJobDetail } from '../types';
 import { useJobNotes } from '../use-job-notes';
@@ -26,15 +26,6 @@ import { DateSheet } from './date-sheet';
 type Props = { detail: UserJobDetail; onChange: (d: UserJobDetail) => void; onError: (message: string | null) => void };
 type SheetKind = 'applied' | 'followup' | 'interview' | 'resume' | null;
 type DateKind = 'applied' | 'followup' | 'interview';
-
-export const toReminderJob = (d: UserJobDetail): ReminderJob => ({
-  jobId: d.job.id,
-  title: d.job.title,
-  company: d.job.company_name,
-  trackerStatus: d.trackerStatus,
-  nextFollowupAt: d.nextFollowupAt,
-  interviewDates: d.interviewDates,
-});
 
 const AFTER_APPLYING = ['applied', 'assessment', 'interview', 'offer', 'rejected', 'withdrawn'];
 

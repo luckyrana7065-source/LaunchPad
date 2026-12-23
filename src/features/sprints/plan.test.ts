@@ -94,7 +94,7 @@ describe('suggestedSkill', () => {
 
 describe('nextStep', () => {
   const now = new Date('2026-12-22T06:00:00Z');
-  const base: NextStepInput = { resumeCount: 1, jobCount: 3, interview: null, followUp: null, streak: streak(), skill: null, minutes: 10, hasOpenSprint: false, now };
+  const base: NextStepInput = { resumeCount: 1, jobCount: 3, interview: null, followUp: null, deadline: null, streak: streak(), skill: null, minutes: 10, hasOpenSprint: false, now };
   const m = (at: string) => ({ jobId: 'j', title: 'Analyst', company: 'Acme', at });
 
   it('asks for a résumé first, but not before résumés have loaded', () => {
@@ -110,6 +110,14 @@ describe('nextStep', () => {
   it('puts a due follow-up before the sprint, not a future one', () => {
     expect(nextStep({ ...base, followUp: m('2026-12-21T05:00:00Z') }).kind).toBe('followUp');
     expect(nextStep({ ...base, followUp: m('2026-12-25T05:00:00Z') }).kind).toBe('sprint');
+  });
+
+  it('puts a saved job closing within 2 days before a follow-up, but after a near interview', () => {
+    const closing = (day: number) => m(new Date(2026, 11, day, 23, 59).toISOString());
+    const today = { ...base, now: new Date(2026, 11, 22, 12) };
+    expect(nextStep({ ...today, deadline: closing(24), followUp: m('2026-12-20T05:00:00Z') })).toMatchObject({ kind: 'deadline', jobId: 'j' });
+    expect(nextStep({ ...today, deadline: closing(25) }).kind).toBe('sprint');
+    expect(nextStep({ ...today, deadline: closing(22), interview: m(new Date(2026, 11, 23, 11).toISOString()) }).kind).toBe('interview');
   });
 
   it('suggests the sprint until it is done, then a first job, then nothing', () => {
@@ -129,7 +137,7 @@ describe('jobMoments', () => {
   const now = new Date('2026-12-22T06:00:00Z');
   const job = (over: Partial<JobListItem>): JobListItem => ({
     jobId: 'a', title: 'A', company: null, location: null, fitScore: null, fitVersion: 2, trackerStatus: 'applied', addedAt: '2026-12-01T00:00:00Z',
-    appliedAt: null, nextFollowupAt: null, interviewDates: [], hasAppliedResume: false, ...over,
+    appliedAt: null, nextFollowupAt: null, interviewDates: [], deadline: null, hasAppliedResume: false, ...over,
   });
 
   it('finds the soonest interview and the earliest follow-up separately, ignoring closed applications', () => {
@@ -138,12 +146,15 @@ describe('jobMoments', () => {
         job({ jobId: 'f', nextFollowupAt: '2026-12-19T05:00:00Z' }),
         job({ jobId: 'i2', trackerStatus: 'interview', interviewDates: ['2026-12-26T05:00:00Z'] }),
         job({ jobId: 'i1', trackerStatus: 'interview', interviewDates: ['2026-12-23T05:00:00Z'], nextFollowupAt: '2026-12-24T05:00:00Z' }),
+        job({ jobId: 'd2', trackerStatus: 'saved', deadline: '2026-12-30' }),
+        job({ jobId: 'd1', trackerStatus: 'saved', deadline: '2026-12-25', nextFollowupAt: '2026-12-26T05:00:00Z' }),
         job({ jobId: 'x', trackerStatus: 'rejected', nextFollowupAt: '2026-12-01T05:00:00Z' }),
       ],
       now,
     );
     expect(out.interview?.jobId).toBe('i1');
     expect(out.followUp?.jobId).toBe('f');
+    expect(out.deadline?.jobId).toBe('d1');
   });
 });
 

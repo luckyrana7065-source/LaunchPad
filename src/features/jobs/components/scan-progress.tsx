@@ -26,6 +26,9 @@ const FRAME_H = 300;
 /** The bar eases toward 92% over a typical scan; it is pacing for a long wait, not a transition. */
 const EXPECTED_SCAN_MS = 26_000;
 
+/** Enough of the pasted post to fill the card. */
+const PREVIEW_CHARS = 700;
+
 function useElapsed(stepMs: number): number {
   const [elapsed, setElapsed] = useState(0);
   useEffect(() => {
@@ -41,16 +44,16 @@ function Corner({ style, color }: { style: object; color: string }) {
 }
 
 /**
- * "Reading your screenshot" state: the screenshots fanned out, a glowing scan
+ * "Reading your screenshot" state: the screenshots fanned out (or the pasted text), a glowing scan
  * line sweeping over the top one, rotating friendly status lines and a
  * progress bar that eases toward done over the usual 10-30 s.
  */
-export function ScanProgress({ uris }: { uris: string[] }) {
+export function ScanProgress({ uris = [], text }: { uris?: string[]; text?: string }) {
   const { colors } = useTheme();
   const { t } = useTranslation('jobs');
   const reduceMotion = useReducedMotion();
   const elapsed = useElapsed(400);
-  const message = scanMessageAt(elapsed);
+  const message = scanMessageAt(elapsed, text ? 'text' : 'screenshots');
 
   // Speak each new step. Android reads the live region below; iOS needs an announcement.
   useEffect(() => announce(message), [message]);
@@ -101,6 +104,11 @@ export function ScanProgress({ uris }: { uris: string[] }) {
         ))}
         <View style={[styles.card, { borderColor: colors.primary, backgroundColor: colors.surfaceAlt }]}>
           {uris[0] ? <Image source={{ uri: uris[0] }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+          {text ? (
+            <Text variant="caption" muted style={styles.pasted}>
+              {text.slice(0, PREVIEW_CHARS)}
+            </Text>
+          ) : null}
           <Animated.View style={[styles.glow, { backgroundColor: colors.primary }, glowStyle]} />
           <Animated.View style={[styles.line, lineStyle]}>
             <LinearGradient
@@ -128,7 +136,7 @@ export function ScanProgress({ uris }: { uris: string[] }) {
         <Animated.View style={[styles.bar, { backgroundColor: colors.primary }, barStyle]} />
       </View>
       <Text variant="caption" muted center>
-        {t('progress.note')}
+        {t(text ? 'progress.noteText' : 'progress.note')}
       </Text>
     </View>
   );
@@ -138,6 +146,7 @@ const styles = StyleSheet.create({
   wrap: { alignItems: 'center', gap: spacing.xl, paddingVertical: spacing.xl },
   stage: { width: FRAME_W + 60, height: FRAME_H + 20, alignItems: 'center', justifyContent: 'center' },
   card: { position: 'absolute', width: FRAME_W, height: FRAME_H, borderRadius: radius.lg, borderWidth: 2, overflow: 'hidden' },
+  pasted: { padding: spacing.md },
   backCard: { opacity: 0.55 },
   glow: { position: 'absolute', left: 0, right: 0, top: 0 },
   line: { position: 'absolute', left: 0, right: 0, top: spacing.md, height: 28, justifyContent: 'center' },

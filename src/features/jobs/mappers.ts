@@ -75,6 +75,7 @@ export function mapUserJobRow(row: unknown): JobListItem | null {
     appliedAt: str(row.applied_at),
     nextFollowupAt: str(row.next_followup_at),
     interviewDates: toIsoDates(row.interview_dates),
+    deadline: str(job.deadline),
     hasAppliedResume: !!str(row.applied_resume_id) || !!str(row.applied_resume_title),
   };
 }

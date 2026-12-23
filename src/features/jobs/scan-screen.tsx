@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { MAX_IMAGES_PER_JOB } from '@contracts/ai-api';
+import { MAX_IMAGES_PER_JOB, MAX_JOB_TEXT_CHARS } from '@contracts/ai-api';
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -8,20 +8,24 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
+import { Chip } from '@/components/ui/chip';
 import { haptic } from '@/components/ui/haptics';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
+import { TextField } from '@/components/ui/text-field';
 import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { scanJob } from './api';
+import { type JobPostInput, scanJob } from './api';
 import { ScanProgress } from './components/scan-progress';
 import { ScreenshotTray, type TrayImage } from './components/screenshot-tray';
 import { friendlyJobError, type JobErrorCode, readFunctionError } from './errors';
 import { type PickedImage, prepareImage } from './image-prep';
+import { checkJobText, isJobTextFull } from './job-text';
 import { addPicked, moveImage } from './tray-logic';
 import { track } from '@/lib/observability';
 
 type Picked = TrayImage & PickedImage;
+type Source = 'screenshots' | 'text';
 type Phase = { kind: 'pick' } | { kind: 'reading' } | { kind: 'error'; code: JobErrorCode };
 
 const TIPS: { icon: keyof typeof Ionicons.glyphMap; key: 'content' | 'sources' | 'privacy' }[] = [
@@ -32,11 +36,13 @@ const TIPS: { icon: keyof typeof Ionicons.glyphMap; key: 'content' | 'sources' |
 
 let nextId = 0;
 
-/** Pick 1–3 screenshots of a job post, read them, and open the matched job. */
+/** Add a job post (1–3 screenshots of it, or its text), read it, and open the matched job. */
 export function ScanJobScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation(['jobs', 'common']);
   const [images, setImages] = useState<Picked[]>([]);
+  const [source, setSource] = useState<Source>('screenshots');
+  const [postText, setPostText] = useState('');
   const [phase, setPhase] = useState<Phase>({ kind: 'pick' });
   const abortRef = useRef<AbortController | null>(null);
 
@@ -62,24 +68,38 @@ export function ScanJobScreen() {
     setPhase({ kind: 'pick' });
   }
 
+  const textCheck = checkJobText(postText);
+  const canRead = source === 'text' ? textCheck === 'ok' : images.length > 0;
+
+  function changeSource(next: Source) {
+    setSource(next);
+    setPhase({ kind: 'pick' });
+  }
+
+  async function prepare(): Promise<JobPostInput> {
+    if (source === 'text') return { text: postText };
+    const prepared = [];
+    for (const img of images) prepared.push(await prepareImage(img));
+    return { images: prepared };
+  }
+
   async function read() {
-    if (images.length === 0) return;
+    if (!canRead) return;
     const controller = new AbortController();
     abortRef.current = controller;
     setPhase({ kind: 'reading' });
     try {
-      const prepared = [];
-      for (const img of images) prepared.push(await prepareImage(img));
+      const post = await prepare();
       if (controller.signal.aborted) return;
-      const res = await scanJob(prepared, { signal: controller.signal });
+      const res = await scanJob(post, { signal: controller.signal });
       if (controller.signal.aborted) return;
       haptic.success();
-      track('job_scanned', { outcome: 'ok' });
+      track('job_scanned', { outcome: 'ok', source });
       router.replace({ pathname: '/(app)/jobs/[id]', params: { id: res.job.id, fresh: '1' } });
     } catch (err) {
       if (controller.signal.aborted) return;
       haptic.error();
-      track('job_scanned', { outcome: 'failed' });
+      track('job_scanned', { outcome: 'failed', source });
       setPhase({ kind: 'error', code: await readFunctionError(err) });
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
@@ -93,12 +113,14 @@ export function ScanJobScreen() {
   }
 
   const reading = phase.kind === 'reading';
-  const error = phase.kind === 'error' ? friendlyJobError(phase.code) : null;
+  const error = phase.kind === 'error' ? friendlyJobError(phase.code, source) : null;
 
   const footer = reading ? (
     <Button title={t('common:actions.cancel')} variant="ghost" onPress={cancel} />
   ) : error ? (
     <ErrorActions
+      source={source}
+      onUseScreenshots={() => changeSource('screenshots')}
       action={error.action}
       onRetry={read}
       onPickOther={() => pick(true)}
@@ -107,9 +129,9 @@ export function ScanJobScreen() {
     />
   ) : (
     <Button
-      title={images.length > 1 ? t('scan.submitMany', { n: images.length }) : t('scan.submit')}
+      title={source === 'screenshots' && images.length > 1 ? t('scan.submitMany', { n: images.length }) : t('scan.submit')}
       onPress={read}
-      disabled={images.length === 0}
+      disabled={!canRead}
       icon={<Ionicons name="sparkles" size={iconSize.md} color={colors.primaryText} />}
       testID="scan-submit"
     />
@@ -121,7 +143,7 @@ export function ScanJobScreen() {
       <Screen footer={footer}>
         {reading ? (
           <Animated.View entering={FadeIn.duration(motion.slow)}>
-            <ScanProgress uris={images.map((i) => i.uri)} />
+            {source === 'text' ? <ScanProgress text={postText} /> : <ScanProgress uris={images.map((i) => i.uri)} />}
           </Animated.View>
         ) : (
           <>
@@ -152,7 +174,41 @@ export function ScanJobScreen() {
               </Animated.View>
             ) : null}
 
-            {images.length === 0 ? (
+            <View style={styles.sources} accessibilityRole="radiogroup" accessibilityLabel={t('scan.sourceA11y')}>
+              <Chip
+                role="radio"
+                label={t('scan.sourceScreenshots')}
+                selected={source === 'screenshots'}
+                onPress={() => changeSource('screenshots')}
+                icon={<Ionicons name="images-outline" size={iconSize.sm} color={colors.text} />}
+                testID="scan-source-screenshots"
+              />
+              <Chip
+                role="radio"
+                label={t('scan.sourceText')}
+                selected={source === 'text'}
+                onPress={() => changeSource('text')}
+                icon={<Ionicons name="clipboard-outline" size={iconSize.sm} color={colors.text} />}
+                testID="scan-source-text"
+              />
+            </View>
+
+            {source === 'text' ? (
+              <Animated.View entering={FadeIn.duration(motion.base)}>
+                <TextField
+                  label={t('scan.textLabel')}
+                  value={postText}
+                  onChangeText={setPostText}
+                  placeholder={t('scan.textPlaceholder')}
+                  hint={t(isJobTextFull(postText) ? 'scan.textFull' : textCheck === 'link' ? 'scan.textLink' : textCheck === 'short' ? 'scan.textShort' : 'scan.textHint')}
+                  maxLength={MAX_JOB_TEXT_CHARS}
+                  multiline
+                  textAlignVertical="top"
+                  style={styles.textBox}
+                  testID="scan-text"
+                />
+              </Animated.View>
+            ) : images.length === 0 ? (
               <Animated.View entering={FadeInDown.delay(motion.stagger * 2).duration(motion.slow)}>
                 <Pressable
                   onPress={() => pick(false)}
@@ -193,11 +249,11 @@ export function ScanJobScreen() {
                 <Text variant="label" accessibilityRole="header">
                   {t('scan.tipsTitle')}
                 </Text>
-                {TIPS.map((tip) => (
+                {TIPS.filter((tip) => source === 'screenshots' || tip.key !== 'privacy').map((tip) => (
                   <View key={tip.key} style={styles.tip}>
                     <Ionicons name={tip.icon} size={iconSize.md} color={colors.primary} />
                     <Text variant="caption" style={styles.tipText}>
-                      {t(`scan.tips.${tip.key}`)}
+                      {t(source === 'text' && tip.key === 'content' ? 'scan.tips.contentText' : `scan.tips.${tip.key}`)}
                     </Text>
                   </View>
                 ))}
@@ -211,12 +267,16 @@ export function ScanJobScreen() {
 }
 
 function ErrorActions({
+  source,
+  onUseScreenshots,
   action,
   onRetry,
   onPickOther,
   onDismiss,
   onBack,
 }: {
+  source: Source;
+  onUseScreenshots: () => void;
   action: 'retry' | 'pick_other' | 'dismiss' | 'sign_in';
   onRetry: () => void;
   onPickOther: () => void;
@@ -224,6 +284,14 @@ function ErrorActions({
   onBack: () => void;
 }) {
   const { t } = useTranslation(['jobs', 'common']);
+  if (source === 'text' && (action === 'retry' || action === 'pick_other')) {
+    return (
+      <>
+        {action === 'retry' ? <Button title={t('common:actions.retry')} onPress={onRetry} /> : <Button title={t('scan.useScreenshots')} onPress={onUseScreenshots} />}
+        <Button title={t('scan.editText')} variant="ghost" onPress={onDismiss} />
+      </>
+    );
+  }
   switch (action) {
     case 'retry':
       return (
@@ -255,6 +323,8 @@ const styles = StyleSheet.create({
   intro: { gap: spacing.sm },
   drop: { borderWidth: 2, borderStyle: 'dashed', borderRadius: radius.xl, paddingVertical: spacing.xxxl, paddingHorizontal: spacing.xl, alignItems: 'center', gap: spacing.sm },
   dropIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.sm },
+  sources: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  textBox: { minHeight: 200, maxHeight: 320 },
   trayWrap: { gap: spacing.md },
   tip: { flexDirection: 'row', gap: spacing.md, alignItems: 'flex-start' },
   tipText: { flex: 1 },

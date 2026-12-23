@@ -74,9 +74,17 @@ event: error    data: {"error":"ai_unavailable"}           instead of done; same
 
 ### `job-from-screenshot`
 
-Reads 1-3 screenshots of a job posting and returns the job plus a fit score against the
-user's résumé (`JobFromScreenshotRequest` / `JobFromScreenshotResponse` in the contract).
-Metered as `job_screenshot`. It follows the same data-handling rules below.
+Reads one job posting, from 1-3 screenshots (`images`) or its pasted text (`text`, 80 to 15,000
+characters), and returns the job plus a fit score against the user's résumé
+(`JobFromScreenshotRequest` / `JobFromScreenshotResponse` in the contract). Both ways are metered as
+`job_screenshot` and follow the same data-handling rules below. Pasted text uses
+`EXTRACTION_TEXT_SYSTEM_PROMPT` (the screenshot rules plus a note) and is wrapped as untrusted data.
+The evals cover screenshots only so far.
+
+A saved posting belongs to the person who added it: `ownFingerprint` includes their user id. Adding it
+again updates that row (`withEarlierDetails` keeps what the second capture doesn't show) and returns
+`duplicate: true`. Rows from before this, shared by fingerprint, are reused only for people already
+linked to them, and are never changed.
 
 ### `interview-ai`
 

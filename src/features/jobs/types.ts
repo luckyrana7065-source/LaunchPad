@@ -27,6 +27,8 @@ export type JobListItem = {
   nextFollowupAt: string | null;
   /** Interview times (ISO), oldest first. */
   interviewDates: string[];
+  /** The post's last day to apply (YYYY-MM-DD), when it states one. */
+  deadline: string | null;
   /** A résumé is linked as the one sent. */
   hasAppliedResume: boolean;
 };

@@ -26,8 +26,10 @@ describe('job list mapping', () => {
       appliedAt: null,
       nextFollowupAt: null,
       interviewDates: [],
+      deadline: null,
       hasAppliedResume: false,
     });
+    expect(mapUserJobRow(row({ jobs: { id: 'j1', title: 'A', deadline: '2026-12-31' } }))?.deadline).toBe('2026-12-31');
   });
   it('reads which fit formula the saved score came from', () => {
     expect(mapUserJobRow(row({ fit_version: '2' }))?.fitVersion).toBe(2);

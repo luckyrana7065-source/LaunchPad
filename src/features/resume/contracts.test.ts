@@ -44,6 +44,8 @@ describe('shared contracts', () => {
     expect(ResumeAiRequestSchema.safeParse({ action: 'structure', source: { kind: 'rough', text: 'too short' } }).success).toBe(false);
     expect(ResumeAiRequestSchema.safeParse({ action: 'structure', source: { kind: 'pdf', base64: 'not base64!' } }).success).toBe(false);
     expect(JobFromScreenshotRequestSchema.safeParse({ images: [] }).success).toBe(false);
+    expect(JobFromScreenshotRequestSchema.safeParse({ text: 'We are hiring. '.repeat(10) }).success).toBe(true);
+    expect(JobFromScreenshotRequestSchema.safeParse({ text: 'https://jobs.example.com/1' }).success).toBe(false);
     expect(
       JobFromScreenshotRequestSchema.safeParse({ images: [{ mediaType: 'image/gif', base64: 'AAAA' }] }).success,
     ).toBe(false);

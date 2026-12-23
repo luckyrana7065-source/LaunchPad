@@ -1,7 +1,7 @@
 import { MAX_REMINDERS, planReminders, type ReminderJob } from './reminder-plan';
 
 const NOW = new Date(2026, 11, 22, 14, 0);
-const base: ReminderJob = { jobId: 'j1', title: 'Data Analyst', company: 'Acme', trackerStatus: 'applied', nextFollowupAt: null, interviewDates: [] };
+const base: ReminderJob = { jobId: 'j1', title: 'Data Analyst', company: 'Acme', trackerStatus: 'applied', nextFollowupAt: null, interviewDates: [], deadline: null };
 
 describe('planReminders', () => {
   it('reminds at the follow-up time, naming the job', () => {
@@ -25,6 +25,16 @@ describe('planReminders', () => {
     const tooEarly = new Date(2026, 11, 22, 21, 30); // tonight: the evening before has passed
     expect(planReminders([{ ...base, interviewDates: [tooEarly.toISOString()] }], NOW).map((p) => p.id.endsWith(':soon'))).toEqual([true]);
     expect(planReminders([{ ...base, nextFollowupAt: new Date(2026, 11, 1).toISOString() }], NOW)).toEqual([]);
+  });
+
+  it('reminds the morning before a saved job closes, or on the last morning, once', () => {
+    const saved = { ...base, trackerStatus: 'saved' as const };
+    const plan = planReminders([{ ...saved, deadline: '2026-12-31' }], NOW);
+    expect(plan.map((p) => [p.at, p.title])).toEqual([[new Date(2026, 11, 30, 10), 'Applications close tomorrow']]);
+    // Added this afternoon, closing tomorrow: this morning has gone, so tomorrow morning.
+    expect(planReminders([{ ...saved, deadline: '2026-12-23' }], NOW).map((p) => [p.at, p.title])).toEqual([[new Date(2026, 11, 23, 10), 'Last day to apply']]);
+    expect(planReminders([{ ...saved, deadline: '2026-12-22' }, { ...saved, deadline: '2026-12-01' }, { ...saved, deadline: 'soon' }], NOW)).toEqual([]);
+    expect(planReminders([{ ...base, deadline: '2026-12-31' }], NOW)).toEqual([]); // already applied
   });
 
   it('plans nothing for closed applications, and caps the total', () => {

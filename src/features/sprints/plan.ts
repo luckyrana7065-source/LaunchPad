@@ -1,4 +1,5 @@
 import { nextLevel, type SkillGap, type SprintMinutes, type StreakState } from '@contracts/sprint';
+import { daysFromToday } from '@/features/jobs/dates';
 import { upcomingEvent } from '@/features/jobs/tracker';
 import type { JobListItem } from '@/features/jobs/types';
 import type { Badge, SprintHistoryItem } from './types';
@@ -85,6 +86,7 @@ export type NextStep =
       company: string | null;
       at: string;
     }
+  | { kind: 'deadline'; jobId: string; title: string; company: string | null; at: string }
   | { kind: 'followUp'; jobId: string; title: string; company: string | null }
   | {
       kind: 'sprint';
@@ -105,6 +107,8 @@ export type NextStepInput = {
   interview: Moment | null;
   /** The earliest follow-up, on an open application. */
   followUp: Moment | null;
+  /** The soonest last day to apply, for a job that is only saved. */
+  deadline: Moment | null;
   streak: StreakState | null;
   skill: SkillChoice | null;
   minutes: SprintMinutes;
@@ -113,10 +117,12 @@ export type NextStepInput = {
 };
 
 const INTERVIEW_SOON_MS = 3 * 24 * 60 * 60 * 1000;
+/** Today, tomorrow or the day after: `at` is the end of the last day. */
+const DEADLINE_SOON_DAYS = 2;
 
 /**
  * In order: a résumé (everything else needs it), an interview in the next 3 days (practise for it),
- * a follow-up that is due, today's sprint, a first job, else nothing left for today.
+ * a saved job about to stop taking applications (it can't be done later), a follow-up that is due, today's sprint, a first job, else nothing left for today.
  */
 export function nextStep(i: NextStepInput): NextStep {
   const now = (i.now ?? new Date()).getTime();
@@ -126,6 +132,11 @@ export function nextStep(i: NextStepInput): NextStep {
     const ms = Date.parse(iv.at) - now;
     if (ms >= 0 && ms <= INTERVIEW_SOON_MS) return { kind: 'interview', jobId: iv.jobId, title: iv.title, company: iv.company, at: iv.at };
   }
+  const dl = i.deadline;
+  if (dl) {
+    const days = daysFromToday(new Date(dl.at), new Date(now));
+    if (days >= 0 && days <= DEADLINE_SOON_DAYS) return { kind: 'deadline', jobId: dl.jobId, title: dl.title, company: dl.company, at: dl.at };
+  }
   const fu = i.followUp;
   if (fu && Date.parse(fu.at) <= now) return { kind: 'followUp', jobId: fu.jobId, title: fu.title, company: fu.company };
   if (i.streak && (!i.streak.doneToday || i.hasOpenSprint)) return { kind: 'sprint', skill: i.skill, minutes: i.minutes, resume: i.hasOpenSprint };
@@ -133,16 +144,18 @@ export function nextStep(i: NextStepInput): NextStep {
   return i.streak ? { kind: 'done' } : { kind: 'sprint', skill: i.skill, minutes: i.minutes, resume: false };
 }
 
-/** The soonest interview and the earliest follow-up across open applications (each on its own). */
-export function jobMoments(jobs: JobListItem[], now: Date = new Date()): { interview: Moment | null; followUp: Moment | null } {
-  let interview: Moment | null = null;
-  let followUp: Moment | null = null;
-  for (const j of jobs) {
-    const base = { jobId: j.jobId, title: j.title, company: j.company };
-    const iv = upcomingEvent({ ...j, nextFollowupAt: null }, now);
-    if (iv && (!interview || Date.parse(iv.at) < Date.parse(interview.at))) interview = { ...base, at: iv.at };
-    const fu = upcomingEvent({ ...j, interviewDates: [] }, now);
-    if (fu && (!followUp || Date.parse(fu.at) < Date.parse(followUp.at))) followUp = { ...base, at: fu.at };
-  }
-  return { interview, followUp };
+/** The soonest interview, follow-up and last day to apply across open applications (each on its own). */
+export function jobMoments(jobs: JobListItem[], now: Date = new Date()): { interview: Moment | null; followUp: Moment | null; deadline: Moment | null } {
+  const none = { interviewDates: [], nextFollowupAt: null, deadline: null };
+  const soonest = (only: (j: JobListItem) => Partial<JobListItem>) =>
+    jobs.reduce<Moment | null>((best, j) => {
+      const event = upcomingEvent({ ...j, ...none, ...only(j) }, now);
+      if (!event || (best && Date.parse(best.at) <= Date.parse(event.at))) return best;
+      return { jobId: j.jobId, title: j.title, company: j.company, at: event.at };
+    }, null);
+  return {
+    interview: soonest((j) => ({ interviewDates: j.interviewDates })),
+    followUp: soonest((j) => ({ nextFollowupAt: j.nextFollowupAt })),
+    deadline: soonest((j) => ({ deadline: j.deadline })),
+  };
 }

@@ -167,3 +167,37 @@ export function normalizeJob(x: ExtractedJob, now: Date): NormalizedJob {
     deadline: cleanDeadline(x.deadline, now),
   };
 }
+
+/**
+ * A posting added again, keeping what the first time showed and this time doesn't: the second
+ * screenshot is often only part of the page. What is stated now wins.
+ */
+export function withEarlierDetails(now: NormalizedJob, before: NormalizedJob): NormalizedJob {
+  const hasSalary = now.salary_min != null || now.salary_max != null;
+  const hasExperience = now.experience_min != null || now.experience_max != null;
+  const hasSkills = now.required_skills.length > 0 || now.preferred_skills.length > 0;
+  const longer = (now.description_text?.length ?? 0) >= (before.description_text?.length ?? 0) ? now : before;
+  // Groups that only make sense together (a range, a salary with its currency) are taken whole.
+  const salary = hasSalary ? now : before;
+  const experience = hasExperience ? now : before;
+  const skills = hasSkills ? now : before;
+  return {
+    title: now.title,
+    company_name: now.company_name ?? before.company_name,
+    location: now.location ?? before.location,
+    work_mode: now.work_mode !== 'unknown' ? now.work_mode : before.work_mode,
+    employment_type: now.employment_type && now.employment_type !== 'unknown' ? now.employment_type : before.employment_type,
+    required_skills: skills.required_skills,
+    preferred_skills: skills.preferred_skills,
+    experience_min: experience.experience_min,
+    experience_max: experience.experience_max,
+    education: now.education ?? before.education,
+    salary_min: salary.salary_min,
+    salary_max: salary.salary_max,
+    salary_currency: salary.salary_currency,
+    salary_period: salary.salary_period,
+    description_text: longer.description_text,
+    apply_url: now.apply_url ?? before.apply_url,
+    deadline: now.deadline ?? before.deadline,
+  };
+}

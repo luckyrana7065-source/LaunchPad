@@ -8,11 +8,12 @@ import { Text } from '@/components/ui/text';
 import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { i18n } from '@/i18n';
+import { endOfDay } from '../dates';
 import { employmentLabel, formatDeadline, formatExperience, formatSalary, workModeLabel } from '../format';
 
 type Fact = { icon: keyof typeof Ionicons.glyphMap; label: string; a11y: string };
 
-export function jobFacts(job: JobSummary): Fact[] {
+export function jobFacts(job: JobSummary, now: Date = new Date()): Fact[] {
   const facts: Fact[] = [];
   const mode = workModeLabel(job.work_mode);
   if (mode) facts.push({ icon: job.work_mode === 'remote' ? 'home-outline' : 'business-outline', label: mode, a11y: i18n.t('jobs:header.workModeA11y', { mode }) });
@@ -22,9 +23,10 @@ export function jobFacts(job: JobSummary): Fact[] {
   if (salary) facts.push({ icon: 'cash-outline', label: salary, a11y: i18n.t('jobs:header.salaryA11y', { salary }) });
   const exp = formatExperience(job.experience_min, job.experience_max);
   if (exp) facts.push({ icon: 'trending-up-outline', label: exp, a11y: i18n.t('jobs:header.experienceA11y', { experience: exp }) });
-  const deadline = formatDeadline(job.deadline);
+  const deadline = formatDeadline(job.deadline, now);
   if (deadline) {
-    const applyBy = i18n.t('jobs:header.applyBy', { date: deadline });
+    const closed = (endOfDay(job.deadline)?.getTime() ?? Infinity) < now.getTime();
+    const applyBy = i18n.t(closed ? 'jobs:header.closed' : 'jobs:header.applyBy', { date: deadline });
     facts.push({ icon: 'calendar-outline', label: applyBy, a11y: applyBy });
   }
   return facts;

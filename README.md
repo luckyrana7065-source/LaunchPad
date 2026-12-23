@@ -1,6 +1,6 @@
 # LaunchPad
 
-An AI career coach for students and early-career job seekers: career path finder, ATS-friendly résumés, job match from screenshots, personalized mock interviews, daily skill sprints and an application tracker.
+An AI career coach for students and early-career job seekers: career path finder, ATS-friendly résumés, job match from a screenshot or pasted text, personalized mock interviews, daily skill sprints and an application tracker.
 
 Built with **React Native + Expo** (iOS, Android, web from one codebase) and **Supabase** (Postgres, Auth, Edge Functions).
 
@@ -12,7 +12,7 @@ Built with **React Native + Expo** (iOS, Android, web from one codebase) and **S
 
 - **Sign in:** mobile number + SMS OTP, Google, Apple, email + password (with reset).
   Every account ends up with a **verified mobile number**; Google/Apple/email users add one after signing in, and it's linked to the same account (no duplicates).
-- **Database** (`supabase/migrations`): profiles (phone + email + verified flags), standard and custom skills, jobs (incl. jobs read from screenshots, de-duplicated by fingerprint), tracker links, plans (₹499/month, ₹2,499 for 6 months), subscriptions, and employer tables that stay **switched off** behind the `employer_portal` feature flag.
+- **Database** (`supabase/migrations`): profiles (phone + email + verified flags), standard and custom skills, jobs (incl. jobs read from screenshots or pasted text, one private row per person and posting), tracker links, plans (₹499/month, ₹2,499 for 6 months), subscriptions, and employer tables that stay **switched off** behind the `employer_portal` feature flag.
 - **Server functions** (`supabase/functions`): `employer-verify-email` (company email OTP, switched off) and `delete-account` (required by both app stores).
 - **Design system:** light/dark themes, animated buttons, inputs, OTP boxes, haptics, accessible labels.
 

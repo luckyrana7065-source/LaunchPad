@@ -37,6 +37,13 @@ describe('friendlyJobError', () => {
       expect(e.message.length).toBeGreaterThan(10);
     }
   });
+  it('talks about the text, not screenshots, when the post was pasted', () => {
+    expect(friendlyJobError('not_a_job_posting', 'text').message).not.toMatch(/screenshot/i);
+    expect(friendlyJobError('unreadable', 'text').message).not.toMatch(/screenshot/i);
+    // A server that can't read text yet: point to what works.
+    expect(friendlyJobError('bad_request', 'text')).toMatchObject({ action: 'pick_other', message: expect.stringMatching(/use a screenshot/i) });
+    expect(friendlyJobError('network', 'text')).toEqual(friendlyJobError('network'));
+  });
   it('explains the daily quota', () => {
     expect(friendlyJobError('quota_exceeded').message).toBe('You’ve used today’s 3 free job matches – they reset tomorrow. Pro gives you 50 a day.');
   });

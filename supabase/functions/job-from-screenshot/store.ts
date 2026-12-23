@@ -24,8 +24,12 @@ export type { OnboardingFitRow };
 export type ResumeFitRow = { id: string; content: unknown };
 
 export interface JobStore {
-  /** A screenshot-sourced (non-employer) job with this fingerprint, if any. */
-  findJobByFingerprint(fingerprint: string): Promise<JobSummary | null>;
+  /** The person's own (non-employer) job with this fingerprint from ownFingerprint, if any. */
+  findOwnJob(userId: string, fingerprint: string): Promise<JobSummary | null>;
+  /** A job shared under the old fingerprint, only if this person is already linked to it. */
+  findLinkedJobByFingerprint(userId: string, fingerprint: string): Promise<JobSummary | null>;
+  /** Updates what the person's own job says, after they added the posting again. */
+  refreshOwnJob(userId: string, jobId: string, job: NormalizedJob): Promise<JobSummary>;
   /** Inserts a job; reports a unique-index conflict instead of throwing. */
   insertJob(row: JobInsert): Promise<InsertResult>;
   /** The job, only if this user is linked to it in user_jobs. */

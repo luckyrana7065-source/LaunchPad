@@ -26,15 +26,39 @@ export function toJobSummary(row: Record<string, unknown>): JobSummary {
 
 export function supabaseStore(admin: SupabaseClient): Store {
   return {
-    async findJobByFingerprint(fingerprint) {
+    async findOwnJob(userId, fingerprint) {
       const { data, error } = await admin
         .from('jobs')
         .select(JOB_SUMMARY_COLUMNS)
         .eq('fingerprint', fingerprint)
+        .eq('submitted_by', userId)
         .neq('source', 'employer_posted')
         .maybeSingle();
       if (error) throw error;
       return data ? toJobSummary(data) : null;
+    },
+
+    async findLinkedJobByFingerprint(userId, fingerprint) {
+      const { data, error } = await admin
+        .from('user_jobs')
+        .select(`jobs!inner(${JOB_SUMMARY_COLUMNS}, fingerprint, source)`)
+        .eq('user_id', userId)
+        .eq('jobs.fingerprint', fingerprint)
+        .neq('jobs.source', 'employer_posted')
+        .limit(1)
+        .maybeSingle();
+      if (error) throw error;
+      const job = (data as { jobs?: unknown } | null)?.jobs;
+      const row = Array.isArray(job) ? job[0] : job;
+      if (!row || typeof row !== 'object') return null;
+      const { fingerprint: _f, source: _s, ...rest } = row as Record<string, unknown>;
+      return toJobSummary(rest);
+    },
+
+    async refreshOwnJob(userId, jobId, job) {
+      const { data, error } = await admin.from('jobs').update(job).eq('id', jobId).eq('submitted_by', userId).select(JOB_SUMMARY_COLUMNS).single();
+      if (error) throw error;
+      return toJobSummary(data);
     },
 
     async insertJob(row) {

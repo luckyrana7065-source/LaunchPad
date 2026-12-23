@@ -10,6 +10,9 @@ export const MAX_PDF_BYTES = 4 * 1024 * 1024;
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024; // per image, after client-side downscale
 export const MAX_IMAGES_PER_JOB = 3; // one posting often spans several screens
 export const MAX_ROUGH_TEXT_CHARS = 12000;
+/** A job post pasted as text. A long posting is about 8,000 characters. */
+export const MIN_JOB_TEXT_CHARS = 80;
+export const MAX_JOB_TEXT_CHARS = 15_000;
 export const IMAGE_MAX_EDGE_PX = 1568; // downscale target; larger adds cost without accuracy
 
 const base64 = z.string().regex(/^[A-Za-z0-9+/]+={0,2}$/, 'must be base64');
@@ -106,20 +109,25 @@ export const SUMMARY_STREAM_CONTENT_TYPE = 'text/event-stream';
 
 // ---- job-from-screenshot ----------------------------------------------------
 
-export const JobFromScreenshotRequestSchema = z.object({
-  images: z
-    .array(z.object({ mediaType: z.enum(['image/jpeg', 'image/png', 'image/webp']), base64 }))
-    .min(1)
-    .max(MAX_IMAGES_PER_JOB),
-  /** Résumé to score against; defaults to the user's primary résumé. */
-  resumeId: z.string().uuid().optional(),
-});
+/** One posting: 1-3 screenshots of it, or its text pasted (never both). Older servers take only images. */
+export const JobFromScreenshotRequestSchema = z
+  .object({
+    images: z
+      .array(z.object({ mediaType: z.enum(['image/jpeg', 'image/png', 'image/webp']), base64 }))
+      .min(1)
+      .max(MAX_IMAGES_PER_JOB)
+      .optional(),
+    text: z.string().trim().min(MIN_JOB_TEXT_CHARS).max(MAX_JOB_TEXT_CHARS).optional(),
+    /** Résumé to score against; defaults to the user's primary résumé. */
+    resumeId: z.string().uuid().optional(),
+  })
+  .refine((r) => (r.images === undefined) !== (r.text === undefined), 'send images or text');
 export type JobFromScreenshotRequest = z.infer<typeof JobFromScreenshotRequestSchema>;
 
 export type JobFromScreenshotResponse = {
   job: JobSummary;
   fit: JobFitResult | null; // null when the user has no résumé or skills yet
-  /** true when this posting was already in the jobs table (matched by fingerprint). */
+  /** true when this person had added this posting before (matched by fingerprint). */
   duplicate: boolean;
   /** The extraction call, for "did we read this right?" feedback. Absent for duplicates read before. */
   meta?: AiMeta;

@@ -17,6 +17,7 @@ function job(id: string, over: Partial<JobListItem> = {}): JobListItem {
     appliedAt: null,
     nextFollowupAt: null,
     interviewDates: [],
+    deadline: null,
     hasAppliedResume: false,
     ...over,
   };

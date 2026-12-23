@@ -1,6 +1,6 @@
 # Offline drafts
 
-Rough notes that haven't been sent and résumé edits that haven't been saved are kept on the phone. They survive
+Rough notes that haven't been sent, and résumé edits and job notes that haven't been saved, are kept on the phone. They survive
 closing the app, a crash, going offline, and signing out and back in as the same person.
 
 ## Where they live
@@ -12,6 +12,7 @@ the same package uses `localStorage`.
 |---|---|
 | `launchpad.drafts.v1:<userId>:notes` | `{ kind: 'notes', userId, savedAt, text }` |
 | `launchpad.drafts.v1:<userId>:resume:<resumeId>` | `{ kind: 'resume', userId, resumeId, savedAt, baseUpdatedAt, baseHash, snapshot: { content, template } }` |
+| `launchpad.drafts.v1:<userId>:job-notes:<jobId>` | Notes on an application, and the saved text they started from |
 
 - Every value is checked with zod when it is read. Anything that is corrupt, over 200,000 characters, older than
   30 days, dated in the future, or stored under another user's or résumé's key is deleted, never shown.
@@ -25,6 +26,12 @@ the same package uses `localStorage`.
 and at once when the app goes to the background. Nothing is written until the stored draft has been read, so an
 empty box can't wipe it. Opening "New résumé" with a draft goes straight to the notes step and shows "Restored your
 notes from 4:05 pm" with **Clear**. The draft is deleted once the résumé is created.
+
+## Job notes
+
+`useJobNotes` (`src/features/jobs/use-job-notes.ts`) saves the notes box when it loses focus, when the screen closes and
+when the app goes to the background. What couldn't be saved stays on the phone and comes back when the job is opened. If
+the notes also changed on another device, both texts are kept (`mergeNotes`). Removing the job deletes its draft.
 
 ## Résumé edits (write-ahead)
 

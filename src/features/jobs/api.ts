@@ -59,12 +59,18 @@ export const peekScanMeta = (jobId: string) => scanMeta.get(jobId);
 // Edge Functions
 // ---------------------------------------------------------------------------
 
-/** Sends the screenshots to be read and matched. They are never stored anywhere. */
-export async function scanJob(images: PreparedImage[], opts: { resumeId?: string; signal?: AbortSignal } = {}): Promise<JobFromScreenshotResponse> {
+/** One job post, as screenshots of it or as its text. */
+export type JobPostInput = { images: PreparedImage[] } | { text: string };
+
+/** Sends the post to be read and matched. Screenshots are never stored anywhere. */
+export async function scanJob(post: JobPostInput, opts: { resumeId?: string; signal?: AbortSignal } = {}): Promise<JobFromScreenshotResponse> {
   try {
     assertConfigured();
     const { data, error } = await invokeFunction<JobFromScreenshotResponse>('job-from-screenshot', {
-      body: { images: images.map(({ mediaType, base64 }) => ({ mediaType, base64 })), ...(opts.resumeId ? { resumeId: opts.resumeId } : {}) },
+      body: {
+        ...('text' in post ? { text: post.text.trim() } : { images: post.images.map(({ mediaType, base64 }) => ({ mediaType, base64 })) }),
+        ...(opts.resumeId ? { resumeId: opts.resumeId } : {}),
+      },
       signal: opts.signal,
       timeout: SCAN_TIMEOUT_MS,
     });
@@ -125,7 +131,7 @@ export async function listMyJobs(): Promise<JobListItem[]> {
   return withRetry(async () => {
     const { data, error } = await supabase
       .from('user_jobs')
-      .select('job_id, fit_score, fit_version:fit_breakdown->>formulaVersion, tracker_status, created_at, applied_at, next_followup_at, interview_dates, applied_resume_id, jobs(id, title, company_name, location, created_at)')
+      .select('job_id, fit_score, fit_version:fit_breakdown->>formulaVersion, tracker_status, created_at, applied_at, next_followup_at, interview_dates, applied_resume_id, jobs(id, title, company_name, location, deadline, created_at)')
       .eq('user_id', userId)
       .order('created_at', { ascending: false })
       .limit(200);

@@ -81,8 +81,8 @@ const common = {
     loadingA11y: 'Loading your home',
     loadFailed: 'Some of your home didn’t load.',
     scan: {
-      title: 'Match a job from a screenshot',
-      body: 'Snap any job post and see your fit %, what matches and what’s missing.',
+      title: 'Match a job post',
+      body: 'Screenshot it or paste the text to see your fit %, what matches and what’s missing.',
     },
     upNext: {
       title: 'Up next',

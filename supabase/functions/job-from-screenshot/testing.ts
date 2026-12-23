@@ -5,6 +5,7 @@ import type { ExtractedJob, JobFitResult, JobSummary } from '../_shared/contract
 import { setClaudeTransportForTests } from '../_shared/claude.ts';
 import { BridgeFailure } from '../_shared/claude-bridge.ts';
 import { HttpError } from '../_shared/http.ts';
+import type { NormalizedJob } from './normalize.ts';
 import type { JobInsert, OnboardingFitRow, ResumeFitRow, Store } from './store.ts';
 
 export const USER = '11111111-1111-4111-8111-111111111111';
@@ -136,9 +137,23 @@ export class FakeStore implements Store {
     return job;
   }
 
-  findJobByFingerprint(fp: string) {
-    const j = this.jobs.find((x) => x.fingerprint === fp && x.source !== 'employer_posted');
+  findOwnJob(userId: string, fp: string) {
+    const j = this.jobs.find((x) => x.fingerprint === fp && x.submitted_by === userId && x.source !== 'employer_posted');
     return Promise.resolve(j ? this.summary(j) : null);
+  }
+
+  findLinkedJobByFingerprint(userId: string, fp: string) {
+    const j = this.jobs.find(
+      (x) => x.fingerprint === fp && x.source !== 'employer_posted' && this.userJobs.some((u) => u.user_id === userId && u.job_id === x.id),
+    );
+    return Promise.resolve(j ? this.summary(j) : null);
+  }
+
+  refreshOwnJob(userId: string, jobId: string, job: NormalizedJob) {
+    const j = this.jobs.find((x) => x.id === jobId && x.submitted_by === userId);
+    if (!j) return Promise.reject(new Error('not their job'));
+    Object.assign(j, job);
+    return Promise.resolve(this.summary(j));
   }
 
   insertJob(row: JobInsert) {

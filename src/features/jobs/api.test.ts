@@ -126,7 +126,7 @@ describe('scanJob', () => {
     mockResponses.push({ data: [{ ...jobRow('job-6'), job_id: 'job-6', tracker_status: 'interview', applied_at: '2026-12-02T00:00:00Z', interview_dates: ['2026-12-30T05:30:00Z'] }], error: null });
     await myJobs.load();
     mockInvoke.mockResolvedValue({ data: { job, fit: null, duplicate: true }, error: null });
-    await scanJob([]);
+    await scanJob({ images: [] });
     expect(peekJobDetail('job-6')).toMatchObject({ partial: true, trackerStatus: 'interview', interviewDates: ['2026-12-30T05:30:00.000Z'] });
 
     mockResponses.push({ data: jobRow('job-6', { tracker_status: 'interview', notes: 'Spoke to HR' }), error: null });
@@ -137,7 +137,7 @@ describe('scanJob', () => {
 
   it('a post no one has scanned before is complete at once', async () => {
     mockInvoke.mockResolvedValue({ data: { job: { ...job, id: 'job-7' }, fit: null, duplicate: false }, error: null });
-    await scanJob([]);
+    await scanJob({ images: [] });
     expect(peekJobDetail('job-7')).toMatchObject({ trackerStatus: 'saved', notes: '' });
     expect(peekJobDetail('job-7')?.partial).toBeUndefined();
   });
@@ -148,5 +148,15 @@ describe('removing a job', () => {
     await AsyncStorage.setItem(jobNotesKey('user-1', 'job-8'), 'x');
     await removeMyJob('job-8');
     expect(await AsyncStorage.getItem(jobNotesKey('user-1', 'job-8'))).toBeNull();
+  });
+});
+
+describe('scanJob input', () => {
+  it('sends pasted text on its own, trimmed, and never with images', async () => {
+    mockInvoke.mockResolvedValue({ data: { job: { id: 'job-t' }, fit: null, duplicate: false }, error: null });
+    await scanJob({ text: '  Data Analyst at Acme  ' });
+    expect(mockInvoke.mock.calls[0][1].body).toEqual({ text: 'Data Analyst at Acme' });
+    await scanJob({ images: [{ mediaType: 'image/jpeg', base64: 'AAAA' } as never] });
+    expect(mockInvoke.mock.calls[1][1].body).toEqual({ images: [{ mediaType: 'image/jpeg', base64: 'AAAA' }] });
   });
 });

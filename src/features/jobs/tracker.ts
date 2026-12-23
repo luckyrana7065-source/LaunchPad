@@ -1,3 +1,4 @@
+import { endOfDay } from './dates';
 import { TRACKER_STATUSES, type JobListItem, type TrackerStatus } from './types';
 
 /** The board's columns, in pipeline order. */
@@ -33,13 +34,13 @@ export function stageCounts(items: JobListItem[]): Record<StageFilter, number> {
   return counts;
 }
 
-export type UpcomingEvent = { kind: 'interview' | 'followup'; at: string; overdue: boolean };
+export type UpcomingEvent = { kind: 'interview' | 'followup' | 'deadline'; at: string; overdue: boolean };
 
 /**
  * What needs the person next on an open application: the soonest interview still to come, or the
- * follow-up (overdue once its day has passed). null for closed applications or nothing scheduled.
+ * follow-up (overdue once its day has passed), or the last day to apply while it's only saved. null for closed applications or nothing scheduled.
  */
-export function upcomingEvent(item: Pick<JobListItem, 'trackerStatus' | 'interviewDates' | 'nextFollowupAt'>, now: Date = new Date()): UpcomingEvent | null {
+export function upcomingEvent(item: Pick<JobListItem, 'trackerStatus' | 'interviewDates' | 'nextFollowupAt' | 'deadline'>, now: Date = new Date()): UpcomingEvent | null {
   if (CLOSED_STAGES.includes(item.trackerStatus)) return null;
   const nowMs = now.getTime();
   const events: UpcomingEvent[] = [];
@@ -50,6 +51,9 @@ export function upcomingEvent(item: Pick<JobListItem, 'trackerStatus' | 'intervi
     const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
     events.push({ kind: 'followup', at: new Date(followup).toISOString(), overdue: followup < startToday });
   }
+  // A deadline that has passed asks nothing of anyone, so it isn't an event.
+  const deadline = item.trackerStatus === 'saved' ? endOfDay(item.deadline) : null;
+  if (deadline && deadline.getTime() >= nowMs) events.push({ kind: 'deadline', at: deadline.toISOString(), overdue: false });
   return events.sort((a, b) => Date.parse(a.at) - Date.parse(b.at))[0] ?? null;
 }
 

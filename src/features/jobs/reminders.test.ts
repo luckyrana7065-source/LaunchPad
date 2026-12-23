@@ -10,7 +10,7 @@ const job = (jobId: string, day: number): ReminderJob => ({
   company: null,
   trackerStatus: 'applied',
   nextFollowupAt: new Date(2026, 11, day, 10).toISOString(),
-  interviewDates: [],
+  interviewDates: [], deadline: null,
 });
 
 beforeEach(() => {

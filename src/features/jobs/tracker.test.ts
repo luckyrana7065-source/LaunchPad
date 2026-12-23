@@ -15,6 +15,7 @@ const job = (over: Partial<JobListItem>): JobListItem => ({
   appliedAt: null,
   nextFollowupAt: null,
   interviewDates: [],
+  deadline: null,
   hasAppliedResume: false,
   ...over,
 });
@@ -46,6 +47,23 @@ describe('upcomingEvent', () => {
     expect(upcomingEvent(job({ trackerStatus: 'applied', nextFollowupAt: '2026-12-10T04:30:00Z' }), NOW)?.overdue).toBe(true);
     expect(upcomingEvent(job({ trackerStatus: 'rejected', nextFollowupAt: '2026-12-30T04:30:00Z' }), NOW)).toBeNull();
     expect(upcomingEvent(job({}), NOW)).toBeNull();
+  });
+});
+
+describe('deadlines', () => {
+  const kind = (over: Partial<JobListItem>) => upcomingEvent(job(over), NOW)?.kind ?? null;
+
+  it('counts until the end of the last day, and only while the job is saved', () => {
+    expect(upcomingEvent(job({ deadline: '2026-12-24' }), NOW)).toEqual({ kind: 'deadline', at: new Date(2026, 11, 24, 23, 59).toISOString(), overdue: false });
+    expect(kind({ deadline: '2026-12-22' })).toBe('deadline');
+    expect(kind({ deadline: '2026-12-20' })).toBeNull();
+    expect(kind({ deadline: '2026-12-24', trackerStatus: 'applied' })).toBeNull();
+    expect(kind({ deadline: '2026-02-31' })).toBeNull();
+  });
+
+  it('puts the saved job closing first at the top of its column', () => {
+    const groups = groupByStage([job({ jobId: 'new', addedAt: '2026-12-21T00:00:00Z' }), job({ jobId: 'later', deadline: '2027-01-10' }), job({ jobId: 'soon', deadline: '2026-12-24' })], NOW);
+    expect(groups.saved.map((j) => j.jobId)).toEqual(['soon', 'later', 'new']);
   });
 });
 

@@ -1,7 +1,7 @@
-// POST { images: [{ mediaType, base64 }], resumeId? } → JobFromScreenshotResponse
+// POST { images: [{ mediaType, base64 }] | text, resumeId? } → JobFromScreenshotResponse
 //
-// Reads 1-3 screenshots of one job posting with Claude vision, saves the job
-// (de-duplicated by fingerprint, private to linked users), links it to the
+// Reads one job posting with Claude, from 1-3 screenshots or its pasted text,
+// saves the job (private to the caller, one row per posting), links it to the
 // caller with a Job Fit score, and returns both. The screenshots exist only in
 // this request's memory; they are never stored or logged.
 import {
@@ -9,14 +9,14 @@ import {
   JobFromScreenshotRequestSchema,
   type JobFromScreenshotResponse,
 } from '../_shared/contracts/ai-api.ts';
-import { ExtractedJobSchema, type JobSummary } from '../_shared/contracts/job.ts';
-import { claudeJson, type ClaudeContent, imageBlock, newAiMeta, textBlock } from '../_shared/claude.ts';
+import { type ExtractedJob, ExtractedJobSchema, type JobSummary } from '../_shared/contracts/job.ts';
+import { claudeJson, type ClaudeContent, imageBlock, newAiMeta, textBlock, wrapUntrusted } from '../_shared/claude.ts';
 import { errorResponse, HttpError, json, preflight, readJsonBody } from '../_shared/http.ts';
 import { loadCandidate, scoreAndLink } from './candidate.ts';
-import { jobFingerprint } from './fingerprint.ts';
+import { jobFingerprint, ownFingerprint } from './fingerprint.ts';
 import { checkImages, MAX_BODY_BYTES, type UploadedImage } from './images.ts';
-import { normalizeJob } from './normalize.ts';
-import { EXTRACTION_SYSTEM_PROMPT, extractionInstruction } from './prompts.ts';
+import { normalizeJob, withEarlierDetails } from './normalize.ts';
+import { EXTRACTION_SYSTEM_PROMPT, EXTRACTION_TEXT_SYSTEM_PROMPT, extractionInstruction, extractionTextInstruction } from './prompts.ts';
 import type { JobInsert, Store } from './store.ts';
 
 export const FEATURE: AiFeature = 'job_screenshot';
@@ -28,6 +28,11 @@ export const EXTRACTION_CALL = { maxTokens: EXTRACTION_MAX_TOKENS, effort: 'low'
 /** The images in reading order, then the instruction. `today` is YYYY-MM-DD. */
 export function extractionContent(images: UploadedImage[], today: string): ClaudeContent {
   return [...images.map((img) => imageBlock(img.mediaType, img.base64)), textBlock(extractionInstruction(images.length, today))];
+}
+
+/** The pasted posting as untrusted data, then the instruction. */
+export function extractionTextContent(text: string, today: string): ClaudeContent {
+  return [textBlock(wrapUntrusted('job_posting', text)), textBlock(extractionTextInstruction(today))];
 }
 
 export type LogEntry = Record<string, string | number | boolean | null>;
@@ -73,9 +78,9 @@ export function createHandler(deps: HandlerDeps): (req: Request) => Promise<Resp
     const body = await readJsonBody(req, MAX_BODY_BYTES);
     const parsed = JobFromScreenshotRequestSchema.safeParse(body);
     if (!parsed.success) throw new HttpError(400, 'bad_request');
-    const { images, resumeId } = parsed.data;
-    entry.images = images.length;
-    entry.bytes = checkImages(images);
+    const { images, text, resumeId } = parsed.data;
+    entry.images = images?.length ?? 0;
+    entry.bytes = images ? checkImages(images) : text!.length;
 
     // Validate the résumé choice before spending quota or calling the model.
     const at = now();
@@ -84,15 +89,25 @@ export function createHandler(deps: HandlerDeps): (req: Request) => Promise<Resp
     if (!(await deps.store.consume(userId, FEATURE))) throw new HttpError(429, 'quota_exceeded');
 
     try {
-      const meta = newAiMeta(EXTRACTION_SYSTEM_PROMPT);
-      const { job, duplicate } = await extractAndSave(userId, images, at, entry, meta.callId);
+      const today = at.toISOString().slice(0, 10);
+      const system = images ? EXTRACTION_SYSTEM_PROMPT : EXTRACTION_TEXT_SYSTEM_PROMPT;
+      const meta = newAiMeta(system);
+      const extracted = await claudeJson({
+        callId: meta.callId,
+        system,
+        content: images ? extractionContent(images, today) : extractionTextContent(text!, today),
+        schema: ExtractedJobSchema,
+        ...EXTRACTION_CALL,
+        userId,
+      });
+      const { job, duplicate } = await saveJob(userId, extracted, at, entry);
       const fit = await scoreAndLink(deps.store, userId, job, candidate);
       entry.duplicate = duplicate;
       entry.fit = fit ? fit.score : null;
       const result: JobFromScreenshotResponse = { job, fit, duplicate, meta };
       return json(result);
     } catch (err) {
-      // The user keeps their quota unless the images simply weren't a job posting.
+      // The user keeps their quota unless what they sent simply wasn't a job posting.
       if (!(err instanceof HttpError && err.code === 'not_a_job_posting')) {
         await deps.store.refund(userId, FEATURE).catch(() => {
           entry.refund_failed = true;
@@ -103,32 +118,25 @@ export function createHandler(deps: HandlerDeps): (req: Request) => Promise<Resp
     }
   }
 
-  async function extractAndSave(
-    userId: string,
-    images: UploadedImage[],
-    at: Date,
-    entry: LogEntry,
-    callId: string,
-  ): Promise<{ job: JobSummary; duplicate: boolean }> {
-    const extracted = await claudeJson({
-      callId,
-      system: EXTRACTION_SYSTEM_PROMPT,
-      content: extractionContent(images, at.toISOString().slice(0, 10)),
-      schema: ExtractedJobSchema,
-      ...EXTRACTION_CALL,
-      userId,
-    });
+  async function saveJob(userId: string, extracted: ExtractedJob, at: Date, entry: LogEntry): Promise<{ job: JobSummary; duplicate: boolean }> {
     if (!extracted.isJobPosting) throw new HttpError(422, 'not_a_job_posting');
 
     const normalized = normalizeJob(extracted, at);
     entry.required_skills = normalized.required_skills.length;
     entry.preferred_skills = normalized.preferred_skills.length;
     entry.description_chars = normalized.description_text?.length ?? 0;
-    const fingerprint = await jobFingerprint(normalized);
+    const posting = await jobFingerprint(normalized);
+    const fingerprint = posting ? await ownFingerprint(userId, posting) : null;
 
-    if (fingerprint) {
-      const existing = await deps.store.findJobByFingerprint(fingerprint);
-      if (existing) return { job: existing, duplicate: true };
+    /** Added before by this person: the same job (with its notes and dates), saying what the posting says now. */
+    const refresh = async (own: JobSummary) => ({ job: await deps.store.refreshOwnJob(userId, own.id, withEarlierDetails(normalized, own)), duplicate: true });
+
+    if (posting && fingerprint) {
+      const own = await deps.store.findOwnJob(userId, fingerprint);
+      if (own) return refresh(own);
+      // Rows from before jobs were private to one person may have other people on them: never changed.
+      const linked = await deps.store.findLinkedJobByFingerprint(userId, posting);
+      if (linked) return { job: linked, duplicate: true };
     }
 
     const row: JobInsert = {
@@ -142,8 +150,8 @@ export function createHandler(deps: HandlerDeps): (req: Request) => Promise<Resp
     const inserted = await deps.store.insertJob(row);
     if (inserted.kind === 'inserted') return { job: inserted.job, duplicate: false };
 
-    // Someone else saved the same posting between our lookup and insert.
-    const winner = fingerprint ? await deps.store.findJobByFingerprint(fingerprint) : null;
+    // The same person's other request (a double tap) saved it between our lookup and insert.
+    const winner = fingerprint ? await deps.store.findOwnJob(userId, fingerprint) : null;
     if (!winner) throw new Error('job insert conflicted but no matching job was found');
     entry.insert_race = true;
     return { job: winner, duplicate: true };

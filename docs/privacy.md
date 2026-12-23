@@ -25,7 +25,11 @@ What the app does today, and what the owner still has to do before launch.
   scheduled on the phone (nothing goes to a push service); they are cleared on sign-out and on
   Delete my account so they never fire for the next person on a shared phone.
   "Remove from my jobs" on the job page deletes the person's row (notes, dates, status, the frozen
-  résumé copy) and cancels that job's reminders; the shared job post itself is kept.
+  résumé copy) and cancels that job's reminders; the job post itself is kept.
+- **Job posts are private to the person who added them.** What one person scans or pastes (the text, the
+  apply link) is never shown to someone else who adds the same post.
+- **Profile copy on the phone.** So the app opens without waiting for the network, it keeps the name and
+  account state (`launchpad.profile.v1`), without the email or phone number, and deletes it on sign-out.
 - **Code-sending wait.** To pace SMS codes, the phone keeps the numbers codes were sent to and when,
   for one hour, in local storage (`launchpad.otp-sends.v1`). Nothing is sent anywhere. Entries older
   than an hour are dropped the next time a code is sent or the app starts.

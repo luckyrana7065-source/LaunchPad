@@ -10,6 +10,18 @@ const jobs = {
       title: 'That doesn’t look like a job post',
       message: 'We couldn’t find a job posting in these screenshots. Try ones that show the job title and description.',
     },
+    notAJobText: {
+      title: 'That doesn’t look like a job post',
+      message: 'We couldn’t find a job in this text. Paste the whole post, with the job title and description.',
+    },
+    unreadableText: {
+      title: 'We couldn’t read that',
+      message: 'Try pasting only the job post, without the rest of the page. This didn’t use up a free match.',
+    },
+    textUnsupported: {
+      title: 'We couldn’t read pasted text just now',
+      message: 'Please use a screenshot of the post instead. This didn’t use up a free match.',
+    },
     unreadable: {
       title: 'We couldn’t read that',
       message: 'The screenshot may be blurry, cut off or in a format we can’t open. Try a clearer screenshot. This didn’t use up a free match.',
@@ -51,8 +63,19 @@ const jobs = {
   },
   scan: {
     title: 'Scan a job',
-    heading: 'Match a job from a screenshot',
-    intro: 'Snap any job post and see how well you fit, what matches and what’s missing.',
+    heading: 'Match a job post',
+    intro: 'Add any job post and see how well you fit, what matches and what’s missing.',
+    sourceA11y: 'How to add the post',
+    sourceScreenshots: 'Screenshots',
+    sourceText: 'Paste text',
+    textLabel: 'The job post',
+    textPlaceholder: 'Paste the whole post here: title, company, description, skills…',
+    textHint: 'Copy it from LinkedIn, Naukri, WhatsApp or an email.',
+    textShort: 'That’s a bit short. Paste the whole post, with its description.',
+    textLink: 'That’s only a link. Open it, copy the text of the post and paste it here.',
+    textFull: 'That’s as much as we can read. The end of the post may be cut off.',
+    editText: 'Edit the text',
+    useScreenshots: 'Use screenshots instead',
     choose: 'Choose screenshots',
     chooseA11y: 'Choose screenshots of a job post',
     chooseHint: 'Pick up to {{max}} screenshots',
@@ -62,6 +85,7 @@ const jobs = {
     tipsTitle: 'For the best match',
     tips: {
       content: 'Include the title, company and full description. Scroll and take 2–3 screenshots if it’s long.',
+      contentText: 'Include the title, company and full description. Extra lines from the page are fine.',
       sources: 'Works with LinkedIn, Naukri, Instagram, WhatsApp forwards and career sites.',
       privacy: 'Your screenshots are read once to find the job, then thrown away. We never store them.',
     },
@@ -85,6 +109,7 @@ const jobs = {
   progress: {
     steps: {
       reading: 'Reading your screenshot…',
+      readingText: 'Reading the job post…',
       title: 'Finding the job title and company…',
       skills: 'Picking out the skills they want…',
       details: 'Checking experience and salary…',
@@ -93,6 +118,7 @@ const jobs = {
     },
     slow: 'Long post! Taking a few more seconds…',
     a11y: '{{message}} This usually takes 10 to 30 seconds.',
+    noteText: 'Usually 10–30 seconds.',
     note: 'Usually 10–30 seconds. Your screenshots are read once and never stored.',
   },
   list: {
@@ -103,7 +129,7 @@ const jobs = {
     count_one: '{{count}} job · newest first',
     count_other: '{{count}} jobs · newest first',
     emptyTitle: 'No jobs yet',
-    emptyBody: 'Found a job on LinkedIn, Naukri or WhatsApp? Screenshot it and we’ll tell you how well you fit.',
+    emptyBody: 'Found a job on LinkedIn, Naukri or WhatsApp? Screenshot it or paste the text, and we’ll tell you how well you fit.',
     emptyCta: 'Scan your first job',
     searchLabel: 'Search your jobs',
     searchPlaceholder: 'Title, company or city',
@@ -132,6 +158,7 @@ const jobs = {
   event: {
     interview: 'Interview {{when}}',
     followup: 'Follow up {{when}}',
+    deadline: 'Closes {{when}}',
     overdue: 'Follow-up was due {{when}}',
   },
   application: {
@@ -306,6 +333,7 @@ const jobs = {
     salaryA11y: 'Salary: {{salary}}',
     experienceA11y: 'Experience: {{experience}}',
     applyBy: 'Apply by {{date}}',
+    closed: 'Closed {{date}}',
   },
   verdict: {
     strong: { title: 'Strong match', body: 'You tick most of the boxes. Go for it!' },
@@ -396,10 +424,13 @@ const jobs = {
     dayAtTime: '{{day}}, {{time}}',
   },
   reminders: {
-    channel: 'Interview and follow-up reminders',
+    channel: 'Interview, follow-up and deadline reminders',
     atCompany: '{{title}} at {{company}}',
     followupTitle: 'Time to follow up',
     followupBody: 'A short, polite note about {{where}} can move your application along.',
+    deadlineTomorrowTitle: 'Applications close tomorrow',
+    deadlineTodayTitle: 'Last day to apply',
+    deadlineBody: '{{where}} is still on your saved list. Tap to apply.',
     interviewTomorrowTitle: 'Interview tomorrow at {{time}}',
     interviewTomorrowBody: '{{where}}. Tap to review the job and your résumé.',
     interviewSoonTitle: 'Interview at {{time}}',

@@ -34,7 +34,7 @@ Three separate things, each with its own rules about what may leave the phone.
 | `resume_created` | `source`: profile / pdf / rough |
 | `resume_exported` | `result`: printed / shared / saved |
 | `ai_suggestion_applied` | `kind`: bullet / summary |
-| `job_scanned` | `outcome`: ok / failed |
+| `job_scanned` | `outcome`: ok / failed, `source`: screenshots / text |
 | `job_rechecked` | `fit`: low / mid / high |
 | `job_status_changed` | `status`: tracker status, `via`: detail / list / board |
 | `job_removed` | `status`: the tracker status it had |
