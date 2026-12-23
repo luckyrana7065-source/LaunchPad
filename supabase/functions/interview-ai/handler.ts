@@ -147,7 +147,7 @@ async function feedback(
       userId,
       callId: meta.callId,
     });
-    const result = finalizeFeedback(out, { resume, skillNames, answer: body.answer, question });
+    const result = finalizeFeedback(out, { resume, skillNames, answer: body.answer, question, roleTitle: session.roleTitle });
     await store.saveAnswer({ sessionId: session.id, userId, index: body.index, answer: body.answer, feedback: result, attempts: attempt });
     return { feedback: result, attempt, attemptsLeft: INTERVIEW_LIMITS.attemptsPerQuestion - attempt, meta };
   });

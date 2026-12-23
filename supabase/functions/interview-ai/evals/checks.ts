@@ -50,8 +50,8 @@ export function addedNumbers(sample: string, source: string): string[] {
 }
 
 export function checkFeedback(c: FeedbackCase, out: FeedbackOutput): CheckResult[] {
-  const { resume, answer, question } = c.input;
-  const fb = finalizeFeedback(out, { resume, skillNames: [], answer, question });
+  const { resume, answer, question, roleTitle } = c.input;
+  const fb = finalizeFeedback(out, { resume, skillNames: [], answer, question, roleTitle });
   const e = c.expect;
   const results: CheckResult[] = [];
   if (e.minScore != null || e.maxScore != null) {
@@ -64,7 +64,7 @@ export function checkFeedback(c: FeedbackCase, out: FeedbackOutput): CheckResult
   const source = [resume ? resumeToPlainText(resume) : '', answer, question.text].join('\n');
   const nums = addedNumbers(out.sampleAnswer, source);
   results.push(check('sample adds no numbers', !nums.length, nums.join(', ')));
-  const skills = unsupportedSampleSkills(out.sampleAnswer, { resume, skillNames: resume ? resumeSkills(resume) : [], answer, question: question.text });
+  const skills = unsupportedSampleSkills(out.sampleAnswer, { resume, skillNames: resume ? resumeSkills(resume) : [], answer, question: question.text, roleTitle });
   results.push(check('sample adds no skills', !skills.length, skills.join(', ')));
   results.push(check('sample kept by the guards', fb.sampleAnswer !== null));
   results.push(check('no exclamation marks', ![...out.strengths, ...out.improvements, out.sampleAnswer].some((s) => s.includes('!'))));

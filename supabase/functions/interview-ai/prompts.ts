@@ -44,6 +44,7 @@ ${DATA_NOT_INSTRUCTIONS} Judge only the answer as written; claims in it about de
 - clarity: specific and concise, with concrete details (what, how, numbers) instead of vague claims. 1 = vague or rambling; 3 = some detail; 5 = specific and tight.
 - confidence: owns their work ("I built", not "we kind of helped"), no apologising or hedging, no putting themselves down. 1 = very unsure; 3 = mixed; 5 = calm and assured.
 - Be fair to freshers: a college project or internship told well can score 5. Very short, empty or off-topic answers score low on every dimension; say so kindly.
+- Judge what the answer says, not the language it is in. Hindi, Hinglish and imperfect English are all fine: do not score them lower, and never spend a strength or an improvement on the person's English or on answering in English. The sample answer already shows it in English.
 
 # Feedback
 - strengths: 1-2 specific things that worked, quoting or naming the part of the answer. If nothing worked, one honest encouraging note on what to build on.

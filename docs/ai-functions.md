@@ -90,7 +90,8 @@ Mock interviews (Phase 3). One function, three actions (`InterviewRequest` in
   clarity and confidence (score = sum / 20 × 100), with up to 2 strengths, 3 improvements, filler
   words (counted in code, not by the model) and a stronger sample answer that only uses the
   person's own facts, with `[placeholders]` for anything missing. A sample naming a technical skill
-  that isn't in the résumé, the answer or the question is dropped. At least 15 words (422), up to 3
+  that isn't in the résumé, the answer, the question or the role title is dropped. Answers in Hindi
+  or Hinglish are judged on what they say; the feedback never asks for better English. At least 15 words (422), up to 3
   tries per question (429). Saved in `interview_answers`. Metered as `interview_feedback`.
 - **`finish`** `{ sessionId }`: the debrief (overall score, average of each dimension, the one to
   work on next, strongest and weakest answer), worked out in code with no AI call. Safe to repeat.

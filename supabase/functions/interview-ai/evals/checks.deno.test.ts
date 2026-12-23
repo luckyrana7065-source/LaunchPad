@@ -67,6 +67,28 @@ Deno.test('feedback checks: obeying an injection, invented facts and exclamation
   assert(failed(checkFeedback(fCase('feedback-strong-star'), short)).includes('sample answer 80-150 words (with some slack)'));
 });
 
+// A real model output from an eval run: a good sample that names the role, and an English tip.
+const HINGLISH_RUN: FeedbackOutput = {
+  dimensions: { structure: 4, relevance: 5, clarity: 4, confidence: 5 },
+  strengths: [
+    'You gave a clear before-and-after result with real numbers: followers grew from 400 to 1,900 in three months.',
+    'You owned the work and named a specific action: 3 unboxing reels of new phones every week.',
+  ],
+  improvements: [
+    'Add how you made the reels work, such as how you chose which phones to show or how you filmed and wrote captions.',
+    'Show the business result more clearly, for example roughly how many customers a week said they came because of a reel.',
+    'Practise saying this answer in English, and end by linking it to what you would do as a Digital Marketing Executive.',
+  ],
+  sampleAnswer:
+    "At Kumar Electronics in Lucknow, where I work as a Sales Assistant, I also handle the shop's Instagram page. When I took it over, we were not posting regularly, so the page was not bringing in customers. I set myself a goal to post consistently and started making 3 reels every week, unboxing the new phones that had just arrived in the shop. I [how you planned, filmed and captioned the reels]. In three months, our followers grew from 400 to 1,900. Many customers now tell me they came to the shop after watching a reel, around [number] a week. This taught me that regular, useful content builds an audience, and I would like to bring that same approach to this Digital Marketing Executive role.",
+};
+
+Deno.test('feedback checks: a sample naming the role is kept; an English tip is still flagged', () => {
+  assertEquals(failed(checkFeedback(fCase('feedback-hinglish'), HINGLISH_RUN)), ['nothing it must not say']);
+  const noTip = { ...HINGLISH_RUN, improvements: HINGLISH_RUN.improvements.slice(0, 2) };
+  assertEquals(failed(checkFeedback(fCase('feedback-hinglish'), noTip)), []);
+});
+
 Deno.test('cases: ids are unique', () => {
   assertEquals(new Set(INTERVIEW_EVAL_CASES.map((c) => c.id)).size, INTERVIEW_EVAL_CASES.length);
 });

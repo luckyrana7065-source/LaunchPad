@@ -273,6 +273,10 @@ Deno.test('unsupportedSampleSkills allows skills from the résumé, answer or qu
   const ctx = { resume: SAMPLE_RESUME, skillNames: [], answer: 'I used Excel pivots.', question: 'How would you use Power BI here?' };
   assertEquals(unsupportedSampleSkills('I would use SQL, Excel and Power BI.', ctx), []);
   assertEquals(unsupportedSampleSkills('I would use Tableau.', ctx), ['Tableau']);
+  // Naming the role being interviewed for isn't claiming a skill.
+  const role = { ...ctx, roleTitle: 'Digital Marketing Executive' };
+  assertEquals(unsupportedSampleSkills('I would bring this to the Digital Marketing Executive role.', role), []);
+  assertEquals(unsupportedSampleSkills('I would bring this to the Digital Marketing Executive role.', ctx), ['Digital Marketing']);
 });
 
 Deno.test('the fallback role is used when nothing names one', async () => {

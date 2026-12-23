@@ -46,9 +46,15 @@ export function finalizeQuestions(out: QuestionsOutput, plan: QuestionCategory[]
   return picked;
 }
 
-/** Technical skills a sample answer names that the person hasn't shown in their résumé, answer or the question. */
-export function unsupportedSampleSkills(sample: string, ctx: { resume: ResumeContent | null; skillNames: string[]; answer: string; question: string }): string[] {
-  const text = [ctx.resume ? resumeToPlainText(ctx.resume) : '', ctx.answer, ctx.question].join('\n');
+/**
+ * Technical skills a sample answer names that the person hasn't shown in their résumé or answer, and
+ * that the question or the role doesn't name either ("…in this Digital Marketing Executive role" is fine).
+ */
+export function unsupportedSampleSkills(
+  sample: string,
+  ctx: { resume: ResumeContent | null; skillNames: string[]; answer: string; question: string; roleTitle?: string },
+): string[] {
+  const text = [ctx.resume ? resumeToPlainText(ctx.resume) : '', ctx.answer, ctx.question, ctx.roleTitle ?? ''].join('\n');
   const source = createSkillMatcher([...(ctx.resume ? resumeSkills(ctx.resume) : []), ...ctx.skillNames], text);
   return findCatalogSkills(sample)
     .filter((h) => h.kind === 'T' && !source.has(h.name))
@@ -63,7 +69,7 @@ const listOf = (items: string[], max: number) =>
 
 export function finalizeFeedback(
   out: FeedbackOutput,
-  ctx: { resume: ResumeContent | null; skillNames: string[]; answer: string; question: InterviewQuestion },
+  ctx: { resume: ResumeContent | null; skillNames: string[]; answer: string; question: InterviewQuestion; roleTitle?: string },
 ): AnswerFeedback {
   const dimensions = Object.fromEntries(DIMENSIONS.map((k) => [k, clampDimension(out.dimensions[k])])) as DimensionScores;
   let sample: string | null = cut(out.sampleAnswer.replace(/[ \t]+/g, ' ').trim(), 1200);
