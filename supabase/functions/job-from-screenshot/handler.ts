@@ -22,6 +22,13 @@ import type { JobInsert, Store } from './store.ts';
 export const FEATURE: AiFeature = 'job_screenshot';
 /** A long posting transcribed in full fits comfortably; truncation is reported as unreadable. */
 export const EXTRACTION_MAX_TOKENS = 12000;
+/** Call settings shared by the Edge Function and its evals. */
+export const EXTRACTION_CALL = { maxTokens: EXTRACTION_MAX_TOKENS, effort: 'low' as const, feature: FEATURE };
+
+/** The images in reading order, then the instruction. `today` is YYYY-MM-DD. */
+export function extractionContent(images: UploadedImage[], today: string): ClaudeContent {
+  return [...images.map((img) => imageBlock(img.mediaType, img.base64)), textBlock(extractionInstruction(images.length, today))];
+}
 
 export type LogEntry = Record<string, string | number | boolean | null>;
 
@@ -103,18 +110,12 @@ export function createHandler(deps: HandlerDeps): (req: Request) => Promise<Resp
     entry: LogEntry,
     callId: string,
   ): Promise<{ job: JobSummary; duplicate: boolean }> {
-    const content: ClaudeContent = [
-      ...images.map((img) => imageBlock(img.mediaType, img.base64)),
-      textBlock(extractionInstruction(images.length, at.toISOString().slice(0, 10))),
-    ];
     const extracted = await claudeJson({
       callId,
       system: EXTRACTION_SYSTEM_PROMPT,
-      content,
+      content: extractionContent(images, at.toISOString().slice(0, 10)),
       schema: ExtractedJobSchema,
-      maxTokens: EXTRACTION_MAX_TOKENS,
-      effort: 'low',
-      feature: FEATURE,
+      ...EXTRACTION_CALL,
       userId,
     });
     if (!extracted.isJobPosting) throw new HttpError(422, 'not_a_job_posting');

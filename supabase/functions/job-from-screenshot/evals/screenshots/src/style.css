@@ -1,0 +1,27 @@
+/* Generic phone UI for eval screenshots. No real app's branding. */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 390px; font-family: -apple-system, 'Segoe UI', Roboto, 'Noto Sans', Arial, sans-serif; font-size: 15px; color: #1d2330; background: #f3f4f7; line-height: 1.45; }
+.status { height: 44px; display: flex; justify-content: space-between; align-items: center; padding: 0 20px; font-weight: 600; font-size: 14px; background: #fff; }
+.bar { height: 52px; display: flex; align-items: center; gap: 14px; padding: 0 16px; background: #fff; border-bottom: 1px solid #e3e5ea; font-size: 17px; font-weight: 600; }
+.bar .back { font-size: 22px; color: #3b5bdb; }
+.card { background: #fff; margin: 10px 0; padding: 16px; }
+.muted { color: #6b7280; font-size: 13px; }
+.tag { display: inline-block; background: #eef1fb; color: #3b5bdb; border-radius: 6px; padding: 2px 8px; font-size: 12px; margin: 4px 4px 0 0; }
+h1 { font-size: 21px; line-height: 1.3; margin: 6px 0 4px; }
+h2 { font-size: 16px; margin: 14px 0 6px; }
+ul { padding-left: 20px; } li { margin: 3px 0; }
+.btns { display: flex; gap: 10px; margin-top: 14px; }
+.btn { flex: 1; text-align: center; padding: 10px; border-radius: 22px; font-weight: 600; }
+.primary { background: #3b5bdb; color: #fff; } .ghost { border: 1.5px solid #3b5bdb; color: #3b5bdb; }
+.tabs { position: static; width: 390px; height: 64px; background: #fff; border-top: 1px solid #e3e5ea; display: flex; justify-content: space-around; align-items: center; font-size: 11px; color: #6b7280; }
+.logo { width: 44px; height: 44px; border-radius: 10px; background: #d9e2ff; display: flex; align-items: center; justify-content: center; font-weight: 700; color: #3b5bdb; }
+.row { display: flex; gap: 12px; align-items: center; }
+/* chat */
+.chat { background: #e9e4dc; min-height: 800px; padding: 10px 8px 80px; }
+.msg { background: #fff; border-radius: 10px; padding: 8px 10px; margin: 6px 40px 6px 0; font-size: 14.5px; }
+.msg.me { background: #dcf3d5; margin: 6px 0 6px 60px; }
+.who { font-size: 12.5px; font-weight: 700; color: #b0436f; }
+.fwd { font-size: 12px; color: #6b7280; font-style: italic; }
+.time { text-align: right; font-size: 11px; color: #8a8f98; }
+.input { position: static; width: 390px; height: 58px; background: #f3f1ee; display: flex; align-items: center; padding: 0 12px; }
+.input div { flex: 1; background: #fff; border-radius: 20px; padding: 9px 14px; color: #9aa0a6; }

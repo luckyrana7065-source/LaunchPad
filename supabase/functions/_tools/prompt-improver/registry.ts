@@ -5,6 +5,8 @@ import type { AiFeature } from '../../_shared/contracts/ai-api.ts';
 import { FEEDBACK_SYSTEM, QUESTIONS_SYSTEM } from '../../interview-ai/prompts.ts';
 import { LESSON_SYSTEM, TASK_SYSTEM } from '../../sprint-ai/prompts.ts';
 import { EXTRACTION_SYSTEM_PROMPT } from '../../job-from-screenshot/prompts.ts';
+import { SCREENSHOT_EVAL_CASES } from '../../job-from-screenshot/evals/cases.ts';
+import { runScreenshotEvalCase } from '../../job-from-screenshot/evals/run-evals.ts';
 import { INTERVIEW_EVAL_CASES } from '../../interview-ai/evals/cases.ts';
 import { runInterviewEvalCase } from '../../interview-ai/evals/run-evals.ts';
 import { EVAL_CASES } from '../../resume-ai/evals/fixtures/index.ts';
@@ -77,8 +79,7 @@ export const PROMPTS: Record<AiFeature, PromptEntry> = {
     file: 'job-from-screenshot/prompts.ts',
     constName: 'EXTRACTION_SYSTEM_PROMPT',
     live: EXTRACTION_SYSTEM_PROMPT,
-    evals: null,
-    noEvalsReason: 'no eval cases yet (job-from-screenshot has no evals)',
+    evals: { caseIds: SCREENSHOT_EVAL_CASES.map((c) => c.id), runner: caseRunner(SCREENSHOT_EVAL_CASES, runScreenshotEvalCase) },
   },
   interview_questions: {
     feature: 'interview_questions',

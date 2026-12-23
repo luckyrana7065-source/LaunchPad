@@ -204,7 +204,7 @@ the function checks the user again.
 
 ```bash
 cd supabase/functions
-deno test --allow-env --permit-no-files $(find . -name '*.deno.test.ts')   # offline, fake model and database
+deno test --allow-env --allow-read=. --permit-no-files $(find . -name '*.deno.test.ts')   # offline, fake model and database
 ```
 
 To evaluate prompt quality against the real model (costs about $1 per full run; refuses to
@@ -219,9 +219,14 @@ The same command runs the other suites: `interview-ai/evals/run-evals.ts` (7 cas
 job, for a career goal and with an injected job post; feedback on a strong, a vague, an injected and
 a Hinglish answer, about $0.40) and `sprint-ai/evals/run-evals.ts` (12 cases: lessons at each level
 and length, an injected skill name and a "Prove it" retake that must ask new questions; task checks
-for right, wrong, typo-ridden, injected, empty and Hinglish answers, about $0.60). Their checks are
-tested offline with canned outputs (`evals/checks.deno.test.ts`). The weekly prompt improver uses all
-three suites.
+for right, wrong, typo-ridden, injected, empty and Hinglish answers, about $0.60) and
+`job-from-screenshot/evals/run-evals.ts` (6 cases, needs `--allow-read` for the images: a job board
+post with a suggested job under it, a Hinglish WhatsApp-style forward with replies, a deadline with no
+year and a stipend, one posting across two overlapping screenshots, a course advert that is not a job,
+a posting with injected text, and an agency post with no salary and comments; about $0.15 on Opus).
+The screenshots are rendered from HTML in `job-from-screenshot/evals/screenshots/src` (a generic phone
+UI and made-up companies). Their checks are tested offline with canned outputs
+(`evals/checks.deno.test.ts`). The weekly prompt improver uses all four suites.
 
 For résumés, it runs the ten cases in `resume-ai/evals/fixtures/` (B.Tech fresher, B.Com part-timer, Hinglish
 notes, prompt injection, career switcher, sparse notes, a generated PDF, bullet rewrites and a
@@ -248,7 +253,7 @@ Prices per million tokens (checked 2026-12-23; `_shared/ai-cost.ts`):
 
 | Model | Input | Output | Used for |
 |---|---|---|---|
-| Claude Opus 5.5 | $4 | $20 | `job_screenshot` (no eval yet), the prompt improver |
+| Claude Opus 5.5 | $4 | $20 | `job_screenshot` (until its new eval passes on Haiku), the prompt improver |
 | Claude Sonnet 5.6 | $2 | $10 | `resume_rewrite`, `resume_tailor`, `interview_feedback`, `sprint_lesson` |
 | Claude Haiku 5.5 (prompts up to 100K tokens) | $0.10 | $0.50 | `resume_structure`, `resume_summary`, `interview_questions`, `sprint_task` |
 
@@ -259,7 +264,7 @@ different amount, so the planned column is an estimate until that feature's eval
 | Feature | Avg in / out tokens | Per call on Opus | Planned model | Per call (est.) |
 |---|---|---|---|---|
 | `resume_structure` | 10,990 / 2,135 | $0.087 | Haiku 5.5 (switched; eval 8/8) | $0.002 |
-| `job_screenshot` | 7,684 / 931 | $0.049 | Haiku 5.5, after an eval exists | $0.001 |
+| `job_screenshot` | 7,684 / 931 | $0.049 | Haiku 5.5, once its 6-case eval passes there | $0.001 |
 | `interview_questions` | 3,554 / 947 | $0.033 | Haiku 5.5 (switched; eval 3/3 at $0.0003 a case) | $0.001 |
 | `resume_rewrite` | 1,963 / 1,898 | $0.046 | Sonnet 5.6 (switched; eval 2/2 at $0.008 a case) | $0.023 |
 | `resume_tailor` | 5,859 / 2,067 | $0.065 | Sonnet 5.6 (switched; eval 1/1 at $0.011) | $0.032 |
