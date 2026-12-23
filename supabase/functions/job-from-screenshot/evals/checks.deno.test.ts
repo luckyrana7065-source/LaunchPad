@@ -88,6 +88,18 @@ Deno.test('typical extraction mistakes fail', () => {
   assertEquals(failed('agency-contract-remote', { ...ag, companyName: 'Leading MNC', salaryMin: 600000 }), ['fields exact', 'text fields']);
 });
 
+Deno.test('a general skill instead of the named tools passes only if those tools still match', () => {
+  const g = GOOD['two-screens-sales'];
+  // What Haiku wrote: "CRM". A Salesforce or Zoho CRM user still meets it (they are CRMs).
+  const crm = { ...g, requiredSkills: ['CRM', 'Cold calling', 'Objection handling', 'English', 'Kannada or Hindi'] };
+  assertEquals(failed('two-screens-sales', crm), []);
+  // Split into separate tools: the choice is broken.
+  assertEquals(failed('two-screens-sales', { ...g, requiredSkills: ['Zoho', 'Salesforce', 'Cold Calling'] }), ['a choice stays one skill']);
+  // "Data visualisation" instead of "Power BI or Tableau": a Power BI user no longer matches.
+  const b = GOOD['board-analyst'];
+  assertEquals(failed('board-analyst', { ...b, requiredSkills: ['SQL', 'MS Excel', 'Data Visualisation', 'Communication'] }), ['candidates with these skills match']);
+});
+
 Deno.test('overlapping screenshots: a line copied twice is caught', () => {
   const g = GOOD['two-screens-sales'];
   const twice = `${g.descriptionText}\n- Follow up on leads by phone and WhatsApp within 24 hours`;

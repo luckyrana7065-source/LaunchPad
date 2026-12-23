@@ -98,6 +98,19 @@ describe('skill choices in a job post', () => {
     for (const t of ['A/B Testing', 'CI/CD', 'UI/UX', 'SQL', 'Oracle']) expect(skillAlternatives(t)).toEqual([]);
   });
 
+  it('reads a choice in brackets after a general skill, keeping the skill', () => {
+    expect(skillAlternatives('CRM (Zoho or Salesforce)')).toEqual(['CRM', 'Zoho', 'Salesforce']);
+    expect(skillAlternatives('SQL (joins, window functions)')).toEqual([]);
+    for (const tool of ['Salesforce', 'Zoho CRM', 'CRM Software']) {
+      expect(createSkillMatcher([tool], '').has('CRM (Zoho or Salesforce)')).toBe(true);
+    }
+  });
+
+  it('a named CRM tool meets a plain "CRM" requirement', () => {
+    for (const tool of ['Salesforce', 'Zoho CRM', 'HubSpot']) expect(createSkillMatcher([tool], '').has('CRM')).toBe(true);
+    expect(createSkillMatcher(['Microsoft Excel'], '').has('CRM')).toBe(false);
+  });
+
   it('counts a choice as met when the candidate has any one option', () => {
     const m = createSkillMatcher(['MS Excel (Pivot Tables, VLOOKUP)', 'Power BI'], 'Built a Power BI dashboard.');
     expect(m.has('Power BI or Tableau')).toBe(true);

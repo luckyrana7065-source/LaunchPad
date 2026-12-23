@@ -167,9 +167,16 @@ function surfaceForms(term: string): string[] {
 /**
  * The alternatives in a job skill written as a choice: "Power BI or Tableau",
  * "VLOOKUP/XLOOKUP". A slash splits only when every side has 3+ characters, so
- * "A/B Testing", "CI/CD" and "UI/UX" stay whole. Returns [] when it is not a choice.
+ * "A/B Testing", "CI/CD" and "UI/UX" stay whole. A choice in brackets after a general
+ * skill counts the skill too: "CRM (Zoho or Salesforce)" → CRM, Zoho, Salesforce.
+ * Returns [] when it is not a choice.
  */
 export function skillAlternatives(term: string): string[] {
+  const bracket = /^(.+?)\s*\(([^()]+)\)\s*$/.exec(term.trim());
+  if (bracket) {
+    const inner = skillAlternatives(bracket[2]);
+    if (inner.length) return [bracket[1].trim(), ...inner];
+  }
   const byOr = term.split(/\s+or\s+/i).map((t) => t.trim()).filter(Boolean);
   if (byOr.length > 1) return byOr;
   const bySlash = term.split(/\s*\/\s*/).map((t) => t.trim());

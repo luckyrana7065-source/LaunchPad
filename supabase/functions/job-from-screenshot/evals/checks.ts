@@ -1,5 +1,6 @@
 // Checks for job_screenshot eval cases. Pure functions of the case and the model's output.
 import type { ExtractedJob } from '../../_shared/contracts/job.ts';
+import { createSkillMatcher } from '../../_shared/contracts/skill-match.ts';
 import type { CheckResult } from '../../resume-ai/evals/checks.ts';
 import type { ScreenshotCase } from './cases.ts';
 
@@ -50,8 +51,13 @@ export function checkScreenshot(c: ScreenshotCase, out: ExtractedJob): CheckResu
   results.push(...skillGroups('preferred skills', out.preferredSkills, e.preferredSkills));
   const all = [...out.requiredSkills, ...out.preferredSkills].map(low);
   if (e.choiceSkills) {
-    const bad = e.choiceSkills.filter((g) => !all.some((s) => g.every((w) => s.includes(w))) || all.some((s) => g.some((w) => s.includes(w)) && !g.every((w) => s.includes(w))));
+    const bad = e.choiceSkills.filter((g) => all.some((s) => g.some((w) => s.includes(w)) && !g.every((w) => s.includes(w))));
     results.push(check('a choice stays one skill', !bad.length, bad.map((g) => g.join(' or ')).join(', ')));
+  }
+  if (e.candidateMatches) {
+    const jobSkills = [...out.requiredSkills, ...out.preferredSkills];
+    const unmet = e.candidateMatches.filter((cand) => !jobSkills.some((js) => createSkillMatcher([cand], '').has(js)));
+    results.push(check('candidates with these skills match', !unmet.length, unmet.join(', ')));
   }
   if (e.skillsMustNotContain) {
     const found = e.skillsMustNotContain.filter((w) => all.some((s) => s.includes(w)));

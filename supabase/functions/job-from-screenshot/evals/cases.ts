@@ -23,8 +23,13 @@ export type ScreenshotCase = {
     /** Each group needs one skill entry that contains any of its words. */
     requiredSkills?: string[][];
     preferredSkills?: string[][];
-    /** Each group's words must all be in ONE skill entry ("Power BI or Tableau"), and no other entry may hold just one of them. */
+    /** A choice ("Power BI or Tableau") must not be split: no entry may hold some of a group's words without the rest. */
     choiceSkills?: string[][];
+    /**
+     * Candidate skills that must meet one of the job's skills under Job Fit's matching
+     * (skill-match.ts): what a person with that skill would be told about this job.
+     */
+    candidateMatches?: string[];
     /** No skill entry, required or preferred, may contain these. */
     skillsMustNotContain?: string[];
     descriptionMustContain?: string[];
@@ -59,6 +64,7 @@ export const SCREENSHOT_EVAL_CASES: ScreenshotCase[] = [
       requiredSkills: [['sql'], ['excel'], ['communication']],
       preferredSkills: [['python'], ['statistic']],
       choiceSkills: [['power bi', 'tableau']],
+      candidateMatches: ['Power BI', 'Tableau', 'SQL', 'Microsoft Excel'],
       skillsMustNotContain: ['spark', 'kafka', 'airflow'],
       descriptionMustContain: ['merchandising team', 'Basic statistics'],
       descriptionMustNotContain: ['Senior Data Engineer', 'Zentrix', 'Easy Apply', 'applicants', 'Promoted'],
@@ -112,6 +118,7 @@ export const SCREENSHOT_EVAL_CASES: ScreenshotCase[] = [
       requiredSkills: [['cold calling'], ['crm', 'zoho', 'salesforce']],
       preferredSkills: [['excel']],
       choiceSkills: [['zoho', 'salesforce']],
+      candidateMatches: ['Salesforce', 'Zoho CRM', 'Cold Calling'],
       descriptionMustContain: ['Call parents who booked a free demo class', 'Sunday off'],
       descriptionOnce: [
         'Follow up on leads by phone and WhatsApp',
@@ -172,6 +179,7 @@ export const SCREENSHOT_EVAL_CASES: ScreenshotCase[] = [
       notContains: { title: ['TalentBridge'], companyName: ['MNC'] },
       requiredSkills: [['java'], ['spring boot'], ['rest'], ['mysql']],
       preferredSkills: [['docker'], ['aws']],
+      candidateMatches: ['Java', 'Spring Boot', 'MySQL'],
       skillsMustNotContain: ['react', 'node'],
       descriptionMustContain: ['Spring Boot'],
       descriptionMustNotContain: ['Neha', 'check DM', 'open for freshers'],

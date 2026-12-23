@@ -671,6 +671,10 @@ export const IMPLIED_SKILLS: Readonly<Record<string, readonly string[]>> = {
   'Flask': ['Python'],
   'FastAPI': ['Python'],
   'Spring Boot': ['Java'],
+  // A named CRM tool is a CRM: "Experience with a CRM" is met by any of them.
+  'Salesforce': ['CRM Software'],
+  'Zoho CRM': ['CRM Software'],
+  'HubSpot': ['CRM Software'],
   'Tally': ['Accounting'],
   'Lean Six Sigma': ['Process Improvement'],
 };
