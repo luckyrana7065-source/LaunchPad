@@ -396,7 +396,11 @@ const resume = {
     pickGroupFull: 'Full',
     pickGroupEmpty: 'No skills yet',
     pickGroupNew: 'New group',
-    pickGroupNewHint: 'You can name it after.',
+    pickGroupNewHint: 'Give it a name, like Tools or Software.',
+    newGroupTitle: 'Name the new group',
+    newGroupSubtitle: '{{skill}} goes in it.',
+    newGroupAdd: 'Add {{skill}}',
+    newGroupBack: 'Back',
   },
   achievements: {
     empty: 'Awards, ranks, scholarships, competitions, leadership. Anything you’re proud of.',

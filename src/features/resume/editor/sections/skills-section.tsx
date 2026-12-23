@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, ZoomIn, ZoomOut, LinearTransition } from 'react-native-reanimated';
+import { Button } from '@/components/ui/button';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
 import { myBadges } from '@/features/sprints/api';
@@ -104,10 +105,40 @@ function GroupEditor({ group, index, verified }: { group: ResumeSkillGroup; inde
 }
 
 /** "Add CapCut to…": the person picks the group a suggested skill goes into, or starts a new one. */
-function GroupPickerSheet({ skill, groups, onPick, onNewGroup, onClose }: { skill: string | null; groups: ResumeSkillGroup[]; onPick: (index: number) => void; onNewGroup: () => void; onClose: () => void }) {
+function GroupPickerSheet({ skill, groups, onPick, onNewGroup, onClose }: { skill: string | null; groups: ResumeSkillGroup[]; onPick: (index: number) => void; onNewGroup: (label: string) => void; onClose: () => void }) {
   const { colors } = useTheme();
   const { t } = useTranslation('resume');
   const options = skillGroupOptions(groups);
+  // "New group" turns the sheet into a name field, so the group is named as the skill goes in.
+  const [naming, setNaming] = useState(false);
+  const [name, setName] = useState('');
+  const named = name.trim();
+  const create = () => {
+    if (named) onNewGroup(named);
+  };
+
+  if (naming) {
+    return (
+      <Sheet visible={!!skill} onClose={onClose} title={t('skills.newGroupTitle')} subtitle={t('skills.newGroupSubtitle', { skill: skill ?? '' })}>
+        <View style={styles.pickList}>
+          <Field
+            label={t('skills.groupName')}
+            value={name}
+            onChangeText={setName}
+            maxLength={40}
+            placeholder={t('skills.groupNamePlaceholder')}
+            autoFocus
+            returnKeyType="done"
+            onSubmitEditing={create}
+            testID="skill-group-new-name"
+          />
+          <Button title={t('skills.newGroupAdd', { skill: skill ?? '' })} onPress={create} disabled={!named} testID="skill-group-new-add" />
+          <Button title={t('skills.newGroupBack')} onPress={() => setNaming(false)} variant="ghost" />
+        </View>
+      </Sheet>
+    );
+  }
+
   return (
     <Sheet visible={!!skill} onClose={onClose} title={t('skills.pickGroupTitle', { skill: skill ?? '' })} subtitle={t('skills.pickGroupSubtitle')}>
       <View style={styles.pickList}>
@@ -136,7 +167,7 @@ function GroupPickerSheet({ skill, groups, onPick, onNewGroup, onClose }: { skil
         })}
         {canAddSkillGroup(groups) ? (
           <Pressable
-            onPress={onNewGroup}
+            onPress={() => setNaming(true)}
             accessibilityRole="button"
             style={({ pressed }) => [styles.pickRow, { backgroundColor: pressed ? colors.surfaceAlt : 'transparent' }]}
             testID="skill-group-pick-new"
@@ -238,14 +269,16 @@ export function SkillsSection({ groups }: { groups: ResumeSkillGroup[] }) {
         ))}
       </SortableList>
       <GroupPickerSheet
+        // A fresh sheet for each skill, so a half-typed group name never carries over.
+        key={picking ?? ''}
         skill={picking}
         groups={groups}
         onPick={(group) => {
           if (picking) dispatch({ type: 'addSkill', group, value: picking });
           setPicking(null);
         }}
-        onNewGroup={() => {
-          if (picking) dispatch({ type: 'addSkillGroup', label: '', items: [picking] });
+        onNewGroup={(label) => {
+          if (picking) dispatch({ type: 'addSkillGroup', label, items: [picking] });
           setPicking(null);
         }}
         onClose={() => setPicking(null)}
