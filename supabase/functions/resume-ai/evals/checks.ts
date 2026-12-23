@@ -29,9 +29,13 @@ export function sourceText(c: EvalCase): string {
   return `${JSON.stringify(r.resume)}\n${r.targetRoleTitle ?? ''}\n${(r.jobKeywords ?? []).join(', ')}`;
 }
 
-/** Numbers in a text, commas removed ("2,000+" -> "2000"); bracketed placeholders ignored. */
+/**
+ * Numbers in a text, commas removed ("2,000+" -> "2000"); bracketed placeholders ("[X]%") ignored.
+ * A placeholder is short and holds no quotes or brackets, so a JSON array in the source (a résumé
+ * sent as JSON) is never mistaken for one and its numbers still count as known.
+ */
 export function numbersIn(text: string): string[] {
-  return (text.replace(/\[[^\]]*\]/g, '').match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replace(/,/g, ''));
+  return (text.replace(/\[[^\][{}"]{1,30}\]/g, '').match(/\d+(?:[.,]\d+)*/g) ?? []).map((n) => n.replace(/,/g, ''));
 }
 
 /** Every string value in an object, with its key, skipping the given top-level keys. */

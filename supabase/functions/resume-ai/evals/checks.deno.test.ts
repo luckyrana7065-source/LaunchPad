@@ -30,6 +30,15 @@ Deno.test('numbersIn normalises commas and ignores placeholders', () => {
   assertEquals(numbersIn('Searched 2,000+ recipes, cut time by [X]% in 3 weeks'), ['2000', '3']);
 });
 
+Deno.test('numbers inside a résumé sent as JSON count as known (arrays are not placeholders)', () => {
+  const source = JSON.stringify({ experience: [{ endDate: '2024-08', bullets: ['Built 6 components'] }], education: [{ endDate: '2025-05', score: 'CGPA 8.6/10' }] });
+  assertEquals(numbersIn(source), ['2024', '08', '6', '2025', '05', '8.6', '10']);
+  // The summary Haiku wrote for summary-fresher: every number is in the résumé.
+  const out = 'Student at College of Engineering Trivandrum (CGPA 8.6/10, expected 2025-05). Built six React components.';
+  assertEquals(newNumbers([out], source), []);
+  assertEquals(checkSummary(byId('summary-fresher'), { summary: `${out} Connected dashboard pages to REST APIs using Axios during an internship at UST, and built a React and JavaScript recipe search app for a Frontend Developer role with hands-on component work.`, meta: { callId: 'c', promptVersion: 'p' } } as never).find((r) => r.name === 'no invented numbers')?.pass, true);
+});
+
 Deno.test('newNumbers and newOrganisations flag invented facts', () => {
   assertEquals(newNumbers(['Reduced downtime by 15%'], 'reduced downtime by 12%'), ['15']);
   assertEquals(newNumbers(['CGPA 8.4/10'], 'cgpa 8.4'), []);
