@@ -263,5 +263,5 @@ const styles = StyleSheet.create({
   suggestChip: { borderWidth: 1, borderStyle: 'dashed' },
   pickList: { gap: spacing.xs },
   pickRow: { minHeight: minTouch, flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md },
-  pickText: { flex: 1, gap: 2 },
+  pickText: { flex: 1, gap: spacing.xs },
 });
