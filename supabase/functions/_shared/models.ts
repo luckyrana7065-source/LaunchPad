@@ -16,13 +16,13 @@ export const DEFAULT_MODEL: ClaudeModel = 'claude-opus-5-5';
 export const FEATURE_MODELS: Readonly<Record<AiFeature, ClaudeModel>> = {
   // Extraction into fixed fields, the costliest call on Opus. Passed 8/8 structure cases on Haiku.
   resume_structure: 'claude-haiku-5-5',
-  resume_rewrite: 'claude-opus-5-5',
+  resume_rewrite: 'claude-sonnet-5-6', // passed 2/2 on Sonnet
   resume_summary: 'claude-haiku-5-5', // passed its eval on Haiku
   job_screenshot: 'claude-opus-5-5',
-  resume_tailor: 'claude-opus-5-5',
+  resume_tailor: 'claude-sonnet-5-6', // passed 1/1 on Sonnet
   interview_questions: 'claude-haiku-5-5', // passed 3/3 on Haiku
-  interview_feedback: 'claude-opus-5-5',
-  sprint_lesson: 'claude-opus-5-5',
+  interview_feedback: 'claude-sonnet-5-6', // passed 4/4 on Sonnet
+  sprint_lesson: 'claude-sonnet-5-6', // passed 5/5 on Sonnet
   sprint_task: 'claude-haiku-5-5', // passed 7/7 on Haiku
 };
 

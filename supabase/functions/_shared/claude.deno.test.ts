@@ -61,13 +61,16 @@ Deno.test('each call goes to its feature\'s model; Haiku calls ask for no refusa
   try {
     await quietly(() => claudeJson({ system: 's', content: [], schema: Schema, feature: 'resume_structure' }));
     await quietly(() => claudeJson({ system: 's', content: [], schema: Schema, feature: 'resume_rewrite' }));
-    assertEquals(params[0].model, 'claude-haiku-5-5');
+    await quietly(() => claudeJson({ system: 's', content: [], schema: Schema, feature: 'prompt_improver' }));
+    assertEquals(params.map((p) => p.model), ['claude-haiku-5-5', 'claude-sonnet-5-6', 'claude-opus-5-5']);
     assertEquals([params[0].betas, params[0].fallbacks], [undefined, undefined]);
-    assertEquals(params[1].model, 'claude-opus-5-5');
-    assertEquals([params[1].betas, params[1].fallbacks], [['server-side-fallback-2026-07-01'], 'default']);
-    // Priced at the model that ran: 10,000 x $0.10 + 2,000 x $0.50 per million on Haiku.
-    assertEquals([records[0].requestedModel, records[0].costMicros], ['claude-haiku-5-5', 2000]);
-    assertEquals([records[1].requestedModel, records[1].costMicros], ['claude-opus-5-5', 80_000]);
+    for (const p of params.slice(1)) assertEquals([p.betas, p.fallbacks], [['server-side-fallback-2026-07-01'], 'default']);
+    // Priced at the model that ran, for 10,000 tokens in and 2,000 out:
+    // Haiku $0.10/$0.50, Sonnet $2/$10, Opus $4/$20 per million.
+    assertEquals(
+      records.map((r) => [r.requestedModel, r.costMicros]),
+      [['claude-haiku-5-5', 2_000], ['claude-sonnet-5-6', 40_000], ['claude-opus-5-5', 80_000]],
+    );
   } finally {
     reset();
   }
