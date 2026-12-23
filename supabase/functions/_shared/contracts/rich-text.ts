@@ -110,12 +110,24 @@ export function plainText(text: string): string {
 }
 
 /** How much formatting a text uses, for the lesson evals. */
-export function formatStats(text: string): { bold: number; marks: number; code: number; strayMarkers: boolean; headings: boolean; links: boolean } {
+export function formatStats(text: string): {
+  bold: number;
+  /** Words in the longest bold run: a whole sentence in bold is shouting. */
+  longestBold: number;
+  marks: number;
+  code: number;
+  words: number;
+  strayMarkers: boolean;
+  headings: boolean;
+  links: boolean;
+} {
   const spans = text.split('\n').flatMap((l) => parseInline(l));
   const count = (s: InlineStyle) => spans.filter((x) => x.style === s).length;
   const outsideCode = text.replace(/`[^`\n]+`/g, '');
   return {
     bold: count('bold'),
+    longestBold: Math.max(0, ...spans.filter((x) => x.style === 'bold').map((x) => x.text.split(/\s+/).length)),
+    words: plainText(text).split(/\s+/).filter(Boolean).length,
     marks: count('mark'),
     code: count('code') + (text.match(/^\s*```/gm)?.length ?? 0) / 2,
     // Markers that did not pair up, e.g. "**term" or "==idea".

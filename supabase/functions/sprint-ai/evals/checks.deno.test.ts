@@ -51,11 +51,13 @@ Deno.test('lesson checks: formatting must point at what matters', () => {
   const c = lessonCase('lesson-sql-basics-10');
   const plain = (b: string) => b.replace(/\*\*|==|`/g, '');
   const noFormat = { ...GOOD, sections: GOOD.sections.map((s) => ({ ...s, body: plain(s.body) })) };
-  const sprayed = { ...GOOD, sections: [{ heading: 'SELECT', body: `**One** **two** **three** **four** **five**. ==A.== ==B.== ${para(16)}` }, ...GOOD.sections.slice(1)] };
+  const sprayed = { ...GOOD, sections: [{ heading: 'SELECT', body: `**One** **two** **three** **four** **five**. ==A.== ==B.== Short.` }, ...GOOD.sections.slice(1)] };
+  const shouting = { ...GOOD, intro: '**This whole long sentence is in bold so that nobody can miss it at all.**' };
   const broken = { ...GOOD, intro: '# SQL\nA **query asks', quiz: [{ ...GOOD.quiz[0], options: ['**WHERE**', 'ORDER BY', 'GROUP BY', 'LIMIT'] }, ...GOOD.quiz.slice(1)] };
   const detail = (o: LessonOutput) => checkLesson(c, o).find((r) => r.name === 'formatting helps, not decorates')!;
   assertEquals(detail(noFormat).detail, 'no bold or code in the lesson');
-  assertEquals(detail(sprayed).detail, 'too much bold (5 in a section), more than one highlight in a section');
+  assertEquals(detail(sprayed).detail, 'too much bold for the section length, more than one highlight in a section');
+  assertEquals(detail(shouting).detail, 'a whole sentence in bold');
   assertEquals(detail(broken).detail, 'unpaired ** markers, markdown headings, bold or highlight in a quiz question or option');
 });
 

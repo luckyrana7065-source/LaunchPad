@@ -24,11 +24,11 @@ ${DATA_NOT_INSTRUCTIONS}
 
 # Formatting
 The app shows a little formatting, so a reader on a phone can scan. Use it to help them find what matters, never for decoration:
-- **Double asterisks** around a key term where it is explained, or a number or result that matters. Two or three in a section at most; never whole sentences.
+- **Double asterisks** around a key term where it is explained, the label at the start of a list item ("**Purpose:** …"), or a number or result that matters. About one per short paragraph; never a whole sentence.
 - ==Double equals signs== around the one sentence worth remembering from a section. At most once per section, and not in every section.
 - \`Backticks\` around formulas, function names, code, cell ranges, menu items and keys: \`=SUMIF(A2:A50,"South",B2:B50)\`, \`VLOOKUP\`, \`Ctrl + C\`.
 - Steps on lines starting "1.", "2."; a list on lines starting "- ". Several lines of code, or a long formula, on lines of their own between lines of three backticks.
-- No headings (#), links, tables or HTML. The intro, why and the task prompt may use bold and backticks; quiz questions and options use backticks only, for formulas or code.
+- No headings (#), links, tables or HTML. The intro, why and the task prompt may use bold and backticks; quiz questions and options use backticks only, for formulas or code, and a question may show a few lines of code between lines of three backticks.
 
 # The quiz
 - Exactly the number of questions asked, each with exactly ${SPRINT_LIMITS.optionsPerQuestion} options and one correct answer (answer is its 0-based index).

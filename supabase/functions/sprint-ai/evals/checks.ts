@@ -73,7 +73,9 @@ export function checkLesson(c: LessonCase, out: LessonOutput): CheckResult[] {
   const plainOnly = [...out.quiz.flatMap((q) => [q.question, ...q.options])].map(formatStats).filter((f) => f.bold || f.marks);
   const formatProblems = [
     sections.every((f) => !f.bold && !f.code) && 'no bold or code in the lesson',
-    sections.some((f) => f.bold > 4) && `too much bold (${Math.max(...sections.map((f) => f.bold))} in a section)`,
+    // About one bold term per short paragraph: a defined term, a list label or a number that matters.
+    sections.some((f) => f.bold > Math.max(3, Math.ceil(f.words / 25))) && 'too much bold for the section length',
+    everything.some((f) => f.longestBold > 10) && 'a whole sentence in bold',
     sections.some((f) => f.marks > 1) && 'more than one highlight in a section',
     everything.some((f) => f.strayMarkers) && 'unpaired ** markers',
     everything.some((f) => f.headings) && 'markdown headings',

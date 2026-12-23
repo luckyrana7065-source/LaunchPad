@@ -26,9 +26,7 @@ export function QuizQuestions({ quiz, answers, onAnswer }: { quiz: PublicLesson[
           <Text variant="caption" muted>
             {t('session.question', { n: qi + 1, total: quiz.length })}
           </Text>
-          <RichText inline variant="button">
-            {q.question}
-          </RichText>
+          <RichText variant="button">{q.question}</RichText>
           {q.options.map((o, oi) => (
             <RadioOption
               key={oi}
@@ -67,9 +65,9 @@ export function QuizResults({ quiz, answers, result }: { quiz: PublicLesson['qui
           <Animated.View key={qi} entering={FadeInDown.delay(motion.stagger * qi).duration(motion.base)} style={styles.question}>
             <View style={styles.head}>
               <Ionicons name={r.correct ? 'checkmark-circle' : 'close-circle'} size={iconSize.md} color={r.correct ? colors.success : colors.danger} />
-              <RichText inline variant="button" style={styles.flex}>
-                {q.question}
-              </RichText>
+              <View style={styles.flex}>
+                <RichText variant="button">{q.question}</RichText>
+              </View>
             </View>
             {q.options.map((o, oi) => {
               const isRight = oi === r.answer;

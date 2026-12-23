@@ -31,6 +31,13 @@ describe('rich text', () => {
     ]);
   });
 
+  it('a quiz question can carry a few lines of code', () => {
+    expect(parseBlocks('What does this show?\n```\nprint(60 * 4)\n```')).toEqual([
+      { kind: 'paragraph', lines: [[{ text: 'What does this show?' }]] },
+      { kind: 'code', text: 'print(60 * 4)' },
+    ]);
+  });
+
   it('plain text drops the markers for screen readers', () => {
     expect(plainText('You got **3 of 4** right\n- `=SUM(A1:A5)` adds\n```\ncode\n```')).toBe('You got 3 of 4 right\n=SUM(A1:A5) adds\ncode');
   });
