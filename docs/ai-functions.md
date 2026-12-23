@@ -136,6 +136,11 @@ Daily skill sprints (Phase 4). Four actions (`SprintRequest` in `_shared/contrac
 - **`check_submit`** `{ attemptId, answers }`: scored on the server, once. 6 of 8 (75%) passes, and
   `finish_skill_check()` saves the score and adds the skill in one transaction. Returns each answer
   with the right one and why. No AI. Sending it again returns the first result.
+- **`check_prepare`** `{ skills }` (up to 3): writes the first question set, in parallel, for skills
+  that have none, so the test opens at once when the person taps "I have this". The job screen sends
+  its missing skills (must-haves first) when it opens; the test screen waits for a write already
+  running rather than starting a second. Cached skills cost nothing; each new one is metered as
+  `skill_check`. Never starts a test.
 
 **Streaks** count days in India with a finished sprint. One missed day a week (Monday to Sunday) is
 covered automatically; a second miss restarts the streak at 1, and the longest is kept. There is no
@@ -181,7 +186,7 @@ Per user per day, reset at midnight India time (`Asia/Kolkata`). Set in `public.
 | `interview_feedback` | `interview-ai` `feedback` (3 tries per question) | 30 | 200 |
 | `sprint_lesson` | `sprint-ai` `start`, only when the lesson isn't cached yet | 5 | 30 |
 | `sprint_task` | `sprint-ai` `task` (2 tries per sprint) | 10 | 60 |
-| `skill_check` | `sprint-ai` `check_start`, only when a new question set is written | 5 | 30 |
+| `skill_check` | `sprint-ai` `check_start` and `check_prepare`, only when a new question set is written | 15 | 60 |
 
 Pro limits exist only to stop abuse and runaway scripts.
 

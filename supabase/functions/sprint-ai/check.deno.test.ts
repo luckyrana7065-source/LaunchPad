@@ -253,3 +253,32 @@ Deno.test('skill test: bad names, wrong answer counts, someone else\'s attempt a
   assertEquals((await handler(broken)(post({ action: 'check_start', skill: 'SQL' }))).status, 502);
   assertEquals(broken.refunded, ['skill_check'], 'a failed write gives the quota back');
 });
+
+Deno.test('skill test: prepare writes missing sets in parallel, skips cached ones, never starts a test', async () => {
+  const store = fakeStore();
+  const calls = fakeClaude(() => CHECK_OUT);
+  await start(store, 'SQL');
+  assertEquals(calls.length, 1);
+  const res = await handler(store)(post({ action: 'check_prepare', skills: ['SQL', 'MS Excel', 'ms excel'] }));
+  assertEquals(res.status, 200);
+  assertEquals(await res.json(), { ready: 2 });
+  assertEquals(calls.length, 2, 'SQL was cached; Excel written once despite two spellings');
+  await handler(store)(post({ action: 'check_prepare', skills: ['Data-centric AI'] }));
+  assertEquals(calls.length, 3);
+  assertEquals(store.consumed, ['skill_check', 'skill_check', 'skill_check']);
+  assertEquals(store.attempts.length, 1, 'only the SQL test was started');
+  // Tapping now opens at once, from the cache.
+  fakeClaude(() => {
+    throw new Error('should not be called');
+  });
+  assertEquals((await start(store, 'Data-centric AI')).status, 'ready');
+});
+
+Deno.test('skill test: prepare survives a failure and takes at most 3 skills', async () => {
+  const store = fakeStore({ quota: false });
+  fakeClaude(() => CHECK_OUT);
+  const res = await handler(store)(post({ action: 'check_prepare', skills: ['SQL', 'Python'] }));
+  assertEquals([res.status, await res.json()], [200, { ready: 0 }]);
+  const tooMany = await handler(fakeStore())(post({ action: 'check_prepare', skills: ['A1', 'B2', 'C3', 'D4'] }));
+  assertEquals(tooMany.status, 400);
+});

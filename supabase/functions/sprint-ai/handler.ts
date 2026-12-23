@@ -4,13 +4,14 @@
 // POST { action: "finish", sprintId }               → SprintFinishResponse (no AI)
 // POST { action: "check_start", skill }             → SkillCheckStartResponse (AI only for a new question set)
 // POST { action: "check_submit", attemptId, answers } → SkillCheckSubmitResponse (no AI; a pass adds the skill)
+// POST { action: "check_prepare", skills }          → SkillCheckPrepareResponse (AI only for skills not cached yet)
 //
 // Auth, data and the model are injected so the flow is tested without Supabase or Anthropic.
 import { claudeJson, newAiMeta } from '../_shared/claude.ts';
 import type { AiFeature } from '../_shared/contracts/ai-api.ts';
 import { promptVersion } from '../_shared/contracts/ai-feedback.ts';
 import { wordCount } from '../_shared/contracts/interview.ts';
-import { nextDay, SKILL_CHECK, type SkillCheckStartResponse, type SkillCheckSubmitResponse, skillKey } from '../_shared/contracts/skill-check.ts';
+import { nextDay, SKILL_CHECK, type SkillCheckPrepareResponse, type SkillCheckStartResponse, type SkillCheckSubmitResponse, skillKey, uniqueSkills } from '../_shared/contracts/skill-check.ts';
 import {
   nextLevel,
   scoreQuiz,
@@ -75,6 +76,7 @@ export function createSprintHandler(deps: SprintDeps): (req: Request) => Promise
         res = json(await task(deps.store, userId, body));
       } else if (body.action === 'finish') res = json(await finish(deps.store, userId, body.sprintId));
       else if (body.action === 'check_start') res = json(await checkStart(deps.store, userId, body.skill, indiaDay(now()), entry));
+      else if (body.action === 'check_prepare') res = json(await checkPrepare(deps.store, userId, body.skills, entry));
       else res = json(await checkSubmit(deps.store, userId, body));
     } catch (err) {
       res = errorResponse(err);
@@ -283,22 +285,8 @@ async function checkStart(store: SprintStore, userId: string, skill: string, day
   entry.cache = cached ? 'hit' : 'miss';
   if (seen.length) entry.retake = true;
   if (!cached) {
-    const variant = checks.length ? Math.max(...checks.map((c) => c.variant)) + 1 : 0;
-    const usedQuestions = checks.flatMap((c) => c.check.questions.map((q) => q.question));
-    entry.variant = variant;
-    cached = await metered(store, userId, 'skill_check', async () => {
-      const meta = newAiMeta(CHECK_SYSTEM);
-      const out = await claudeJson({
-        system: CHECK_SYSTEM,
-        content: checkContent({ skill, usedQuestions }),
-        schema: CheckOutputSchema,
-        ...CHECK_CALL,
-        feature: 'skill_check',
-        userId,
-        callId: meta.callId,
-      });
-      return store.insertCheck({ skillKey: key, skillName: skill, promptVersion: CHECK_VERSION, variant, check: finalizeCheck(out) });
-    });
+    entry.variant = checks.length ? Math.max(...checks.map((c) => c.variant)) + 1 : 0;
+    cached = await writeCheck(store, userId, skill, checks);
   }
   if (!cached.check.testable) return { status: 'not_testable', skill };
 
@@ -312,6 +300,45 @@ async function checkStart(store: SprintStore, userId: string, skill: string, day
     questions: cached.check.questions.map(({ question, options }) => ({ question, options })),
     resumed: false,
   };
+}
+
+/** Writes the next question set for a skill (metered as skill_check), told which questions came before. */
+function writeCheck(store: SprintStore, userId: string, skill: string, checks: CachedCheck[]): Promise<CachedCheck> {
+  const variant = checks.length ? Math.max(...checks.map((c) => c.variant)) + 1 : 0;
+  const usedQuestions = checks.flatMap((c) => c.check.questions.map((q) => q.question));
+  return metered(store, userId, 'skill_check', async () => {
+    const meta = newAiMeta(CHECK_SYSTEM);
+    const out = await claudeJson({
+      system: CHECK_SYSTEM,
+      content: checkContent({ skill, usedQuestions }),
+      schema: CheckOutputSchema,
+      ...CHECK_CALL,
+      feature: 'skill_check',
+      userId,
+      callId: meta.callId,
+    });
+    return store.insertCheck({ skillKey: skillKey(skill), skillName: skill, promptVersion: CHECK_VERSION, variant, check: finalizeCheck(out) });
+  });
+}
+
+/**
+ * Writes the first question set for skills that have none, in parallel, so the test opens at once
+ * when the person taps "I have this". Skills already cached cost nothing. A failure (quota, a busy
+ * model) only means that skill is written on tap instead.
+ */
+async function checkPrepare(store: SprintStore, userId: string, skills: string[], entry: Record<string, unknown>): Promise<SkillCheckPrepareResponse> {
+  const unique = uniqueSkills(skills);
+  const results = await Promise.allSettled(
+    unique.map(async (skill) => {
+      const checks = await store.findChecks(skillKey(skill), CHECK_VERSION);
+      if (checks.length) return 'cached';
+      await writeCheck(store, userId, skill, checks);
+      return 'written';
+    }),
+  );
+  entry.written = results.filter((r) => r.status === 'fulfilled' && r.value === 'written').length;
+  entry.failed = results.filter((r) => r.status === 'rejected').length;
+  return { ready: results.filter((r) => r.status === 'fulfilled').length };
 }
 
 function checkResult(attempt: CheckAttemptRow & { check: NonNullable<CheckAttemptRow['check']> }, answers: number[]): SkillCheckSubmitResponse {

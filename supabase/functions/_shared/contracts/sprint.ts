@@ -87,6 +87,11 @@ export type StreakState = {
 // ---------- Requests and responses ----------
 
 const uuid = z.string().uuid();
+const skillName = z
+  .string()
+  .transform(cleanSkillName)
+  .pipe(z.string().min(1).max(SKILL_CHECK.skillMaxChars).regex(SKILL_NAME_PATTERN))
+  .refine((s) => skillKey(s).length > 0);
 
 export const SprintRequestSchema = z.discriminatedUnion('action', [
   z.object({
@@ -109,11 +114,12 @@ export const SprintRequestSchema = z.discriminatedUnion('action', [
   /** A skill test, for "I have this" on a job's skill gap (see skill-check.ts). */
   z.object({
     action: z.literal('check_start'),
-    skill: z
-      .string()
-      .transform(cleanSkillName)
-      .pipe(z.string().min(1).max(SKILL_CHECK.skillMaxChars).regex(SKILL_NAME_PATTERN))
-      .refine((s) => skillKey(s).length > 0),
+    skill: skillName,
+  }),
+  /** Writes question sets ahead of a tap, for the skills a job shows in Close the gap. */
+  z.object({
+    action: z.literal('check_prepare'),
+    skills: z.array(skillName).min(1).max(SKILL_CHECK.prepareMax),
   }),
   z.object({
     action: z.literal('check_submit'),

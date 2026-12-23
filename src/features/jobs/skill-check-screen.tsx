@@ -4,7 +4,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { announce } from '@/components/ui/announce';
 import { Button } from '@/components/ui/button';
@@ -14,7 +14,6 @@ import { ErrorState } from '@/components/ui/error-state';
 import { haptic } from '@/components/ui/haptics';
 import { RichText } from '@/components/ui/rich-text';
 import { Screen } from '@/components/ui/screen';
-import { Skeleton, SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { QuizQuestions, QuizResults } from '@/features/sprints/components/quiz-view';
 import { SprintError, sprintErrorMessage } from '@/features/sprints/errors';
@@ -95,18 +94,41 @@ export function SkillCheckScreen() {
       </Screen>
     );
   }
+  // While the questions load: what the test is and how it works, so the wait is reading time.
+  const rules = (
+    <>
+      <Text variant="title" accessibilityRole="header">
+        {t('check.heading', { skill })}
+      </Text>
+      <Card tone="soft" padding="md">
+        <RichText inline variant="bodySmall">
+          {t('check.intro', { skill })}
+        </RichText>
+        <RichText inline variant="bodySmall" muted>
+          {t('check.rules')}
+        </RichText>
+        {start?.status === 'ready' && start.resumed ? (
+          <Text variant="caption" muted style={styles.aside}>
+            {t('check.resumed')}
+          </Text>
+        ) : null}
+      </Card>
+    </>
+  );
   if (!start) {
     return (
       <Screen>
         {title}
-        <Skeleton label={t('check.loadingA11y')}>
-          <SkeletonBlock width="70%" height={28} />
-          <SkeletonText lines={2} />
-          <SkeletonBlock width="100%" height={180} />
-        </Skeleton>
-        <Text variant="caption" muted center>
-          {t('check.loading')}
-        </Text>
+        {rules}
+        <View style={styles.loading} accessible accessibilityRole="progressbar" accessibilityLabel={t('check.loadingA11y')} testID="check-loading">
+          <ActivityIndicator color={colors.primary} />
+          <Text variant="label" center>
+            {t('check.loading')}
+          </Text>
+          <Text variant="caption" muted center>
+            {t('check.loadingHint')}
+          </Text>
+        </View>
       </Screen>
     );
   }
@@ -245,22 +267,7 @@ export function SkillCheckScreen() {
       }
     >
       {title}
-      <Text variant="title" accessibilityRole="header">
-        {t('check.heading', { skill })}
-      </Text>
-      <Card tone="soft" padding="md">
-        <RichText inline variant="bodySmall">
-          {t('check.intro', { skill })}
-        </RichText>
-        <RichText inline variant="bodySmall" muted>
-          {t('check.rules')}
-        </RichText>
-        {ready.resumed ? (
-          <Text variant="caption" muted style={styles.aside}>
-            {t('check.resumed')}
-          </Text>
-        ) : null}
-      </Card>
+      {rules}
       <ErrorBanner message={error} onRetry={done === total ? submit : undefined} />
       <QuizQuestions
         quiz={quiz}
@@ -285,4 +292,5 @@ const styles = StyleSheet.create({
   resultTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   flex: { flex: 1 },
   aside: { fontStyle: 'italic' },
+  loading: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl },
 });

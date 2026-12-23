@@ -36,7 +36,7 @@ import { friendlyJobError, JobError, readFunctionError } from './errors';
 import { fitVerdict } from './format';
 import { ApplicationCard, toReminderJob } from './components/application-card';
 import { clearJobReminders, syncJobReminders } from './reminders';
-import { onSkillVerified } from './skill-check';
+import { onSkillVerified, prepareSkillChecks } from './skill-check';
 import { gapSkills, learnUrl } from './skill-gap';
 import type { TrackerStatus, UserJobDetail } from './types';
 import { scoreBand, track } from '@/lib/observability';
@@ -188,6 +188,13 @@ export function JobDetailScreen() {
     recheckRef.current = recheck;
   });
   useEffect(() => onSkillVerified(() => void recheckRef.current()), []);
+  // Write the tests for the missing skills (must-haves first) while the person reads the job.
+  const gapNames = gapSkills(detail?.fit ?? null)
+    .map((s) => s.name)
+    .join('\n');
+  useEffect(() => {
+    if (gapNames) prepareSkillChecks(gapNames.split('\n'));
+  }, [gapNames]);
 
   function learnSkill(name: string) {
     WebBrowser.openBrowserAsync(learnUrl(name), { presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET }).catch(() =>

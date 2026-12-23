@@ -264,6 +264,7 @@ const jobs = {
     rules: 'You get **one try a day** for each skill, and a new set of questions next time.',
     resumed: 'You started this test earlier today. Your questions are the same.',
     loading: 'Getting your questions ready…',
+    loadingHint: 'The first test for a skill can take about 15 seconds. After that it opens straight away.',
     loadingA11y: 'Loading the skill test',
     loadFailed: 'We couldn’t load the test',
     answered: '{{n}} of {{total}} answered',

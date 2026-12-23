@@ -1,4 +1,4 @@
-import { addUntestableSkill, onSkillVerified, startSkillCheck, submitSkillCheck } from './skill-check';
+import { addUntestableSkill, onSkillVerified, prepareSkillChecks, resetSkillCheckPrep, startSkillCheck, submitSkillCheck } from './skill-check';
 
 const mockInvoke = jest.fn();
 const mockAddSkill = jest.fn();
@@ -11,7 +11,10 @@ jest.mock('@/features/sprints/api', () => ({ mySkillGaps: { invalidate: () => mo
 
 const result = (passed: boolean) => ({ score: passed ? 75 : 50, passed, correct: passed ? 6 : 4, total: 8, retryOn: passed ? null : '2026-12-24', results: [] });
 
-beforeEach(() => jest.clearAllMocks());
+beforeEach(() => {
+  jest.clearAllMocks();
+  resetSkillCheckPrep();
+});
 
 describe('skill test', () => {
   it('starts a test for the skill on the sprint function', async () => {
@@ -59,5 +62,44 @@ describe('skill test', () => {
   it('turns a failed call into a sprint error code', async () => {
     mockInvoke.mockResolvedValue({ data: null, error: Object.assign(new Error('x'), { context: { status: 429, json: () => Promise.resolve({ error: 'quota_exceeded' }) } }) });
     await expect(startSkillCheck('SQL')).rejects.toMatchObject({ name: 'SprintError' });
+  });
+});
+
+describe('preparing tests ahead of a tap', () => {
+  const flush = () => new Promise((r) => setTimeout(r, 0));
+
+  it('asks once per skill, at most 3, skipping names the server would refuse', async () => {
+    mockInvoke.mockResolvedValue({ data: { ready: 3 }, error: null });
+    prepareSkillChecks(['SQL', 'sql', 'Excel <b>', 'Python', 'Tally', 'Power BI']);
+    await flush();
+    expect(mockInvoke).toHaveBeenCalledTimes(1);
+    expect(mockInvoke).toHaveBeenCalledWith('sprint-ai', expect.objectContaining({ body: { action: 'check_prepare', skills: ['SQL', 'Python', 'Tally'] } }));
+    prepareSkillChecks(['SQL', 'Python']);
+    await flush();
+    expect(mockInvoke).toHaveBeenCalledTimes(1);
+  });
+
+  it('opening a test waits for its background write instead of writing a second copy', async () => {
+    let finish: (v: unknown) => void = () => {};
+    mockInvoke.mockImplementationOnce(() => new Promise((r) => (finish = r)));
+    prepareSkillChecks(['SQL']);
+    mockInvoke.mockResolvedValueOnce({ data: { status: 'ready', attemptId: 'a1', skill: 'SQL', questions: [], resumed: false }, error: null });
+    const opening = startSkillCheck('SQL');
+    await flush();
+    expect(mockInvoke).toHaveBeenCalledTimes(1);
+    finish({ data: { ready: 1 }, error: null });
+    await opening;
+    expect(mockInvoke).toHaveBeenLastCalledWith('sprint-ai', expect.objectContaining({ body: { action: 'check_start', skill: 'SQL' } }));
+  });
+
+  it('a failed write is tried again later', async () => {
+    mockInvoke.mockResolvedValueOnce({ data: null, error: new Error('offline') });
+    prepareSkillChecks(['SQL']);
+    await flush();
+    await flush();
+    mockInvoke.mockResolvedValueOnce({ data: { ready: 1 }, error: null });
+    prepareSkillChecks(['SQL']);
+    await flush();
+    expect(mockInvoke).toHaveBeenCalledTimes(2);
   });
 });

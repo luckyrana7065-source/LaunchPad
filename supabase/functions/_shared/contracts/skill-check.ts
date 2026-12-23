@@ -10,7 +10,12 @@ export const SKILL_CHECK = {
   /** Question sets kept per skill; past this, a retake reuses the one answered longest ago. */
   maxVariants: 5,
   skillMaxChars: 60,
+  /** Skills a job screen may ask the server to write tests for ahead of a tap. */
+  prepareMax: 3,
 } as const;
+
+/** How many of the skills asked for now have a question set (or are known to be untestable). */
+export type SkillCheckPrepareResponse = { ready: number };
 
 /** Correct answers needed, for the screen's wording ("6 of 8"). */
 export const passCorrect = (total: number = SKILL_CHECK.questions) => Math.ceil((total * SKILL_CHECK.passScore) / 100);
@@ -30,6 +35,16 @@ export function skillKey(name: string): string {
 /** Same rule as add_skill: letters, digits, spaces and + # . / & ( ) ' - only. */
 export const SKILL_NAME_PATTERN = /^[\p{L}\p{N} +#./&()'-]+$/u;
 export const cleanSkillName = (raw: string) => raw.trim().replace(/\s+/g, ' ');
+
+/** One name per skill key, keeping the first spelling ("SQL" over a later "sql"). */
+export function uniqueSkills(names: string[]): string[] {
+  const seen = new Map<string, string>();
+  for (const n of names) {
+    const key = skillKey(n);
+    if (key && !seen.has(key)) seen.set(key, n);
+  }
+  return [...seen.values()];
+}
 
 /** A cached question set. `testable: false` is a skill a quiz can't check (a licence, a vehicle, availability). */
 export type SkillCheck = { testable: boolean; questions: QuizQuestion[] };
