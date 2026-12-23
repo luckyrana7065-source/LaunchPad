@@ -127,7 +127,7 @@ Deno.test('start: writes questions for the job in the planned order and saves th
   );
   assert(body.meta.callId);
   assertEquals(store.consumed, ['interview_questions']);
-  const text = (calls[0] as Params).messages[0].content[0].text as string;
+  const text = (calls[0] as Params).content[0].text as string;
   assert(text.includes('<job>') && text.includes('Power BI') && text.includes('Zoho'));
   // Contact details never reach the model.
   assert(!text.includes('priya.r@example.in') && !text.includes('98450'));
@@ -192,7 +192,7 @@ Deno.test('feedback: scores from the dimensions, counts fillers and saves the at
   assertEquals(body.attemptsLeft, 2);
   assertEquals(store.answers.get(`${SESSION_ID}:1`)?.score, 80);
   assertEquals(store.consumed, ['interview_feedback']);
-  const text = (calls[0] as Params).messages[0].content[0].text as string;
+  const text = (calls[0] as Params).content[0].text as string;
   assert(text.includes('<answer>') && text.includes('Tell me about your churn report'));
 });
 

@@ -1,9 +1,9 @@
 // Test doubles shared by the job function tests: an in-memory Store, a fake
-// Anthropic client and tiny image fixtures. Never imported by index.ts.
-import type Anthropic from '@anthropic-ai/sdk';
+// Claude (in place of the bridge) and tiny image fixtures. Never imported by index.ts.
 import type { AiFeature } from '../_shared/contracts/ai-api.ts';
 import type { ExtractedJob, JobFitResult, JobSummary } from '../_shared/contracts/job.ts';
-import { setClaudeClientForTests } from '../_shared/claude.ts';
+import { setClaudeTransportForTests } from '../_shared/claude.ts';
+import { BridgeFailure } from '../_shared/claude-bridge.ts';
 import { HttpError } from '../_shared/http.ts';
 import type { JobInsert, OnboardingFitRow, ResumeFitRow, Store } from './store.ts';
 
@@ -46,35 +46,37 @@ export function extracted(overrides: Partial<ExtractedJob> = {}): ExtractedJob {
 }
 
 // ---------------------------------------------------------------------------
-// Fake Anthropic client
+// Fake Claude (in place of the bridge)
 // ---------------------------------------------------------------------------
 
 export type FakeClaude = { calls: Record<string, unknown>[] };
 
-/** Installs a fake client whose parse() returns `reply` (or throws it if it's an Error). */
+/**
+ * Installs a fake Claude that answers `reply` (or throws it if it's an Error, e.g. a BridgeFailure).
+ * stopReason 'max_tokens' or 'refusal' fails the call as the bridge reports them.
+ */
 export function installFakeClaude(
   reply: ExtractedJob | Error | ((params: Record<string, unknown>) => ExtractedJob),
   stopReason = 'end_turn',
 ): FakeClaude {
   const fake: FakeClaude = { calls: [] };
-  const client = {
-    beta: {
-      messages: {
-        parse: (params: Record<string, unknown>) => {
-          fake.calls.push(params);
-          if (reply instanceof Error) return Promise.reject(reply);
-          const parsed = typeof reply === 'function' ? reply(params) : reply;
-          return Promise.resolve({
-            model: 'test-model',
-            stop_reason: stopReason,
-            usage: { input_tokens: 1200, output_tokens: 300, cache_read_input_tokens: 0 },
-            parsed_output: parsed,
-          });
-        },
-      },
+  setClaudeTransportForTests({
+    json: (req) => {
+      fake.calls.push(req);
+      if (reply instanceof Error) return Promise.reject(reply);
+      if (stopReason === 'max_tokens') return Promise.reject(new BridgeFailure('truncated'));
+      if (stopReason === 'refusal') return Promise.reject(new BridgeFailure('refusal'));
+      const output = typeof reply === 'function' ? reply(req) : reply;
+      return Promise.resolve({
+        output,
+        servedModel: req.model,
+        usage: { inputTokens: 1200, outputTokens: 300, cacheReadTokens: 0, cacheWriteTokens: 0 },
+        costUsd: 0,
+        stopReason,
+      });
     },
-  };
-  setClaudeClientForTests(client as unknown as Anthropic);
+    stream: () => Promise.reject(new Error('not used')),
+  });
   return fake;
 }
 

@@ -6,7 +6,7 @@
 // POST { action: "check_submit", attemptId, answers } → SkillCheckSubmitResponse (no AI; a pass adds the skill)
 // POST { action: "check_prepare", skills }          → SkillCheckPrepareResponse (AI only for skills not cached yet)
 //
-// Auth, data and the model are injected so the flow is tested without Supabase or Anthropic.
+// Auth, data and the model are injected so the flow is tested without Supabase or the Claude bridge.
 import { claudeJson, newAiMeta } from '../_shared/claude.ts';
 import type { AiFeature } from '../_shared/contracts/ai-api.ts';
 import { promptVersion } from '../_shared/contracts/ai-feedback.ts';

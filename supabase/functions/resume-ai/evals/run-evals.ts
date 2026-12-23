@@ -2,7 +2,7 @@
 // It spends real API credit (roughly $0.70-$1.20 for all twelve cases), so it never runs in CI.
 //
 //   cd supabase/functions
-//   ANTHROPIC_API_KEY=... deno run --allow-env --allow-net resume-ai/evals/run-evals.ts [--only <id>] [--group <action>] [--model <id>] [--verbose]
+//   CLAUDE_BRIDGE_URL=http://127.0.0.1:8787 CLAUDE_BRIDGE_SECRET=... deno run --allow-env --allow-net resume-ai/evals/run-evals.ts [--only <id>] [--group <action>] [--model <id>] [--verbose]
 //
 // --group structure runs only the structure cases; --model claude-haiku-5-5 tries a cheaper model
 // without changing _shared/models.ts. Each case prints what it cost.

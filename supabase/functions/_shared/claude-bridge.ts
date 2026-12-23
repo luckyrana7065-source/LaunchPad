@@ -1,13 +1,12 @@
-// Optional: run the AI calls through the Claude Agent SDK on the owner's own computer, signed in with
-// their Claude subscription, instead of the API (tools/claude-bridge, docs/claude-bridge.md).
+// The only way the AI calls reach Claude: the Claude Agent SDK on the owner's own computer, signed in
+// with their Claude subscription (tools/claude-bridge, docs/claude-bridge.md).
 //
-// On when both Edge Function secrets are set:
-//   CLAUDE_BRIDGE_URL     the bridge's public address (a tunnel to it), e.g. https://….trycloudflare.com
+// Set as Edge Function secrets (or in the shell, for evals and the prompt improver):
+//   CLAUDE_BRIDGE_URL     the bridge's address: https through a tunnel, or http://127.0.0.1 on the same machine
 //   CLAUDE_BRIDGE_SECRET  the same long random string the bridge was started with (BRIDGE_SECRET)
-// Remove them and every call goes back to the API with ANTHROPIC_API_KEY.
+// Without them, every AI feature answers "AI unavailable".
 //
-// For personal use only: Anthropic's terms don't allow offering a claude.ai sign-in to other people's
-// use of an app. Before anyone else uses LaunchPad, remove the bridge secrets.
+// For personal use only: a Claude subscription is for one person's own use.
 import { z } from 'zod';
 import { HttpError } from './http.ts';
 

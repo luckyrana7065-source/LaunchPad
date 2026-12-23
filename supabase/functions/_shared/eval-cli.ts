@@ -1,12 +1,13 @@
-// The command line shared by the eval runners: refuses to start without an API key (evals call the
-// real model and cost money), runs every case or some of them, prints each check with what the case
-// cost, and exits 1 when any case fails.
+// The command line shared by the eval runners: refuses to start without the Claude bridge (evals call
+// the real model, on the owner's subscription), runs every case or some of them, prints each check
+// with the tokens the case used, and exits 1 when any case fails.
 //
 //   --only <id>        one case
 //   --group <name>     the cases of one action or feature (the label printed after the case id)
 //   --model <id>       run on this model instead of the one models.ts sets, to try a cheaper model
 //                      before switching a feature to it
 //   --verbose          print every output, not only the failing ones
+import { bridgeConfig } from './claude-bridge.ts';
 import { type AiCallRecord, setAiCallRecorder } from './ai-calls.ts';
 import { setModelOverride } from './claude.ts';
 import { CLAUDE_MODELS, isClaudeModel } from './models.ts';
@@ -42,8 +43,8 @@ export function formatCost(c: CaseCost): string {
 }
 
 export async function runCli<C extends { id: string; description: string }>(cases: C[], run: (c: C) => Promise<EvalRun>, label: (c: C) => string) {
-  if (!Deno.env.get('ANTHROPIC_API_KEY')) {
-    console.error('Refusing to run: set ANTHROPIC_API_KEY (this calls the real API and costs money).');
+  if (!bridgeConfig()) {
+    console.error('Refusing to run: start the Claude bridge and set CLAUDE_BRIDGE_URL and CLAUDE_BRIDGE_SECRET (docs/claude-bridge.md). Each case uses your Claude subscription.');
     Deno.exit(2);
   }
   const args = parseEvalArgs(Deno.args);

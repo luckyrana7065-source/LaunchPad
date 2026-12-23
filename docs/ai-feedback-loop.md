@@ -122,9 +122,8 @@ is titled "Improve <feature> AI instructions (weekly)" on a `prompt-improver/<da
 
 In GitHub, Settings → Secrets and variables → Actions:
 
-- secret `ANTHROPIC_API_KEY`, **or** `CLAUDE_CODE_OAUTH_TOKEN` to run on your Claude subscription
-  instead (made with `claude setup-token`; see [claude-bridge.md](claude-bridge.md#github-actions)).
-  When both are set, the subscription token is used.
+- secret `CLAUDE_CODE_OAUTH_TOKEN`: a Claude subscription token made with `claude setup-token`; the run
+  starts the Claude bridge on the runner with it ([claude-bridge.md](claude-bridge.md#github-actions))
 - secret `SUPABASE_SERVICE_ROLE_KEY` (Supabase dashboard → Project settings → API)
 - variable `SUPABASE_URL`: the **Project URL**, `https://<project-ref>.supabase.co` (Supabase dashboard →
   Project Settings → API). Not the dashboard link (`https://supabase.com/dashboard/project/...`): with

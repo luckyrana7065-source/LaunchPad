@@ -1,10 +1,10 @@
 // write_summary with stream: true answers Server-Sent Events. These tests drive the handler with
 // a fake streaming client: no network, no Supabase.
-import Anthropic from '@anthropic-ai/sdk';
 import { assert, assertEquals, assertStringIncludes } from 'jsr:@std/assert@1';
 import { type AiCallRecord, setAiCallRecorder } from '../_shared/ai-calls.ts';
-import { setClaudeClientForTests } from '../_shared/claude.ts';
-import { FEATURE_MODELS, hasServerFallback } from '../_shared/models.ts';
+import { setClaudeTransportForTests } from '../_shared/claude.ts';
+import { BridgeFailure } from '../_shared/claude-bridge.ts';
+import { FEATURE_MODELS } from '../_shared/models.ts';
 
 const SUMMARY_MODEL = FEATURE_MODELS.resume_summary;
 import { promptVersion } from '../_shared/contracts/ai-feedback.ts';
@@ -34,7 +34,7 @@ async function run(req: Request, deps = fakeDeps().deps) {
     return { ...result, lines, records };
   } finally {
     setAiCallRecorder(null);
-    setClaudeClientForTests(null);
+    setClaudeTransportForTests(null);
   }
 }
 
@@ -76,7 +76,7 @@ Deno.test('stream: meta carries a fresh call id and the version of the plain-tex
 });
 
 Deno.test('stream: usage is recorded when the stream ends, against the right user and feature', async () => {
-  fakeClaudeStream(() => ({ deltas: ['IT student.'], usage: { input_tokens: 2100, output_tokens: 90, cache_read_input_tokens: 0 } }));
+  fakeClaudeStream(() => ({ deltas: ['IT student.'], usage: { inputTokens: 2100, outputTokens: 90 } }));
   const { records } = await run(post(STREAM_REQ));
   const r = records[0];
   assertEquals([r.outcome, r.userId, r.feature, r.requestedModel], ['ok', 'user-123', 'resume_summary', SUMMARY_MODEL]);
@@ -88,16 +88,12 @@ Deno.test('stream: the request uses the feature\'s model and the same settings a
   await run(post({ ...STREAM_REQ, targetRoleTitle: 'Data Analyst', jobKeywords: ['SQL'] }));
   const p = calls[0].params;
   assertEquals(p.model, SUMMARY_MODEL);
-  // A refusal fallback is asked for only where the model has one (not Haiku).
-  const fallback = hasServerFallback(SUMMARY_MODEL);
-  assertEquals(p.betas, fallback ? ['server-side-fallback-2026-07-01'] : undefined);
-  assertEquals(p.fallbacks, fallback ? 'default' : undefined);
-  assertEquals(p.max_tokens, 4000);
-  assertEquals(p.output_config, { effort: 'low' }); // no JSON format
+  assertEquals(p.maxTokens, 4000);
+  assertEquals([p.effort, p.schema], ['low', undefined]); // no JSON format
   assertEquals(p.system, summaryStreamSystem());
   assert(p.system.startsWith(SUMMARY_SYSTEM), 'same rules, only the output section is added');
   assert(p.system.endsWith(SUMMARY_PLAIN_TEXT_OUTPUT));
-  const text = p.messages[0].content.map((b: { text: string }) => b.text).join('\n');
+  const text = p.content.map((b: { text: string }) => b.text).join('\n');
   assertStringIncludes(text, 'Data Analyst');
   for (const secret of ['priya.r@example.in', '98450', 'github.com/priyar', 'Priya Raghavan']) assert(!text.includes(secret), secret);
   assert(calls[0].signal instanceof AbortSignal, 'the call can be stopped');
@@ -121,7 +117,7 @@ Deno.test('stream: an error mid-stream sends error after the partial text, with 
   const { deps, rpcCalls } = fakeDeps();
   fakeClaudeStream(() => ({
     deltas: DELTAS,
-    failAfter: { deltas: 2, error: new Anthropic.APIConnectionError({ message: 'socket closed' }) },
+    failAfter: { deltas: 2, error: new BridgeFailure('unavailable') },
   }));
   const { events, records } = await run(post(STREAM_REQ), deps);
   assertEquals(names(events), ['meta', 'delta', 'delta', 'error']);
@@ -130,7 +126,7 @@ Deno.test('stream: an error mid-stream sends error after the partial text, with 
   assertEquals(records.map((r) => r.outcome), ['provider_error']);
 });
 
-Deno.test('stream: a refusal by the whole fallback chain is ai_unavailable, refunds and is recorded as a refusal', async () => {
+Deno.test('stream: a refusal is ai_unavailable, refunds and is recorded as a refusal', async () => {
   const { deps, rpcCalls } = fakeDeps();
   fakeClaudeStream(() => ({ deltas: ['IT student'], stopReason: 'refusal' }));
   const { events, records } = await run(post(STREAM_REQ), deps);
@@ -140,18 +136,11 @@ Deno.test('stream: a refusal by the whole fallback chain is ai_unavailable, refu
   assertEquals(records.map((r) => r.outcome), ['refusal']);
 });
 
-Deno.test('stream: a mid-stream fallback keeps streaming and is recorded as a fallback', async () => {
+Deno.test('stream: an answer from another model than asked for is recorded as a fallback', async () => {
   fakeClaudeStream(() => ({
     deltas: ['IT student', ' with SQL skills.'],
     model: 'fallback-model',
-    usage: {
-      input_tokens: 500,
-      output_tokens: 40,
-      iterations: [
-        { type: 'message', model: SUMMARY_MODEL, input_tokens: 500, output_tokens: 5 },
-        { type: 'fallback_message', model: 'fallback-model', input_tokens: 500, output_tokens: 40 },
-      ],
-    },
+    usage: { inputTokens: 500, outputTokens: 40 },
   }));
   const { events, records } = await run(post(STREAM_REQ));
   assertEquals(names(events), ['meta', 'delta', 'delta', 'done']);
@@ -161,7 +150,7 @@ Deno.test('stream: a mid-stream fallback keeps streaming and is recorded as a fa
 
 Deno.test('stream: a provider error before any text sends meta then error, and refunds', async () => {
   const { deps, rpcCalls } = fakeDeps();
-  fakeClaudeStream(() => ({ error: Anthropic.APIError.generate(529, { type: 'error' }, 'Overloaded', new Headers()) }));
+  fakeClaudeStream(() => ({ error: new BridgeFailure('unavailable', 529) }));
   const { events, records } = await run(post(STREAM_REQ), deps);
   assertEquals(names(events), ['meta', 'error']);
   assertEquals(events![1].data, { error: 'ai_unavailable' });
@@ -247,7 +236,7 @@ Deno.test('stream: when the app stops listening, the model is stopped and the un
     });
   } finally {
     setAiCallRecorder(null);
-    setClaudeClientForTests(null);
+    setClaudeTransportForTests(null);
   }
   assertEquals(calls[0].signal?.aborted, true);
   assertEquals(rpcCalls.map((c) => c.fn), ['consume_ai_quota'], 'no refund: text was already shown');

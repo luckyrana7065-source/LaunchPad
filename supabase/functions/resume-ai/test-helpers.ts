@@ -1,6 +1,6 @@
 // Fakes shared by the resume-ai Deno tests. No network, no Supabase.
-import Anthropic from '@anthropic-ai/sdk';
-import { setClaudeClientForTests } from '../_shared/claude.ts';
+import { type ClaudeRequest, setClaudeTransportForTests } from '../_shared/claude.ts';
+import { BridgeFailure, type BridgeUsage } from '../_shared/claude-bridge.ts';
 import { HttpError } from '../_shared/http.ts';
 import type { ResumeContent } from '../_shared/contracts/resume.ts';
 import type { QuotaRpc, ResumeAiDeps } from './handler.ts';
@@ -8,26 +8,24 @@ import type { QuotaRpc, ResumeAiDeps } from './handler.ts';
 // deno-lint-ignore no-explicit-any
 export type Params = any;
 
-/** Installs a fake Anthropic client; `respond` returns parsed_output or throws. */
+const USAGE: BridgeUsage = { inputTokens: 1200, outputTokens: 800, cacheReadTokens: 0, cacheWriteTokens: 0 };
+const notStreaming = () => Promise.reject(new Error('this fake only answers JSON calls'));
+const notJson = () => Promise.reject(new Error('this fake only answers streamed calls'));
+
+/**
+ * Installs a fake Claude in place of the bridge. `respond` gets the request (model, system, content,
+ * effort, maxTokens, schema) and returns the JSON answer, or throws (a BridgeFailure, as the bridge would).
+ */
 export function fakeClaude(respond: (params: Params) => unknown) {
   const calls: Params[] = [];
-  const fake = {
-    beta: {
-      messages: {
-        parse: async (params: Params) => {
-          calls.push(params);
-          const parsed = await respond(params);
-          return {
-            model: 'fake-model',
-            stop_reason: 'end_turn',
-            usage: { input_tokens: 1200, output_tokens: 800, cache_read_input_tokens: 0 },
-            parsed_output: parsed,
-          };
-        },
-      },
+  setClaudeTransportForTests({
+    json: async (req: ClaudeRequest) => {
+      calls.push(req);
+      const output = await respond(req);
+      return { output, servedModel: req.model, usage: { ...USAGE }, costUsd: 0, stopReason: 'end_turn' };
     },
-  };
-  setClaudeClientForTests(fake as unknown as Anthropic);
+    stream: notStreaming,
+  });
   return calls;
 }
 
@@ -109,10 +107,11 @@ export const SAMPLE_RESUME: ResumeContent = {
 /** What a fake stream does: the text pieces it writes, how it ends, and where it fails. */
 export type FakeStreamScript = {
   deltas?: string[];
+  /** 'refusal' or 'max_tokens' fail the call after the text, as the bridge reports them. */
   stopReason?: string;
   model?: string;
-  usage?: Record<string, unknown>;
-  /** Rejects before any text (e.g. a provider error when the stream opens). */
+  usage?: Partial<BridgeUsage>;
+  /** Rejects before any text (e.g. the bridge can't be reached). */
   error?: unknown;
   /** Rejects after this many deltas have been written. */
   failAfter?: { deltas: number; error: unknown };
@@ -122,67 +121,43 @@ export type FakeStreamScript = {
 
 export type FakeStreamCall = { params: Params; signal?: AbortSignal };
 
-/**
- * Installs a fake Anthropic client whose beta.messages.stream behaves like the SDK's
- * BetaMessageStream as claudeStream uses it: on('text'), finalMessage(), currentMessage, and
- * an abort signal in the request options (aborting rejects with APIUserAbortError).
- */
+/** Installs a fake Claude that streams like the bridge: text pieces, then the answer or a BridgeFailure. */
 export function fakeClaudeStream(script: (params: Params) => FakeStreamScript) {
   const calls: FakeStreamCall[] = [];
-  const fake = {
-    beta: {
-      messages: {
-        stream: (params: Params, options?: { signal?: AbortSignal }) => {
-          const signal = options?.signal;
-          calls.push({ params, signal });
-          const s = script(params);
-          const model = s.model ?? 'fake-model';
-          const listeners: ((delta: string, snapshot: string) => void)[] = [];
-          let current: { model: string; usage: { input_tokens: number; output_tokens: number } } | undefined;
-          const aborted = () => new Anthropic.APIUserAbortError();
-          const wait = (ms: number) =>
-            new Promise<void>((resolve, reject) => {
-              if (signal?.aborted) return reject(aborted());
-              const t = setTimeout(resolve, ms);
-              signal?.addEventListener('abort', () => (clearTimeout(t), reject(aborted())), { once: true });
-            });
-          const done = (async () => {
-            await wait(0); // listeners attach first, as with the real SDK
-            if (s.error) throw s.error;
-            current = { model, usage: { input_tokens: 1200, output_tokens: 0 } };
-            let text = '';
-            for (const [i, d] of (s.deltas ?? []).entries()) {
-              if (s.failAfter && s.failAfter.deltas === i) throw s.failAfter.error;
-              await wait(s.delayMs ?? 0);
-              text += d;
-              current.usage.output_tokens += 10;
-              for (const l of listeners) l(d, text);
-            }
-            if (s.failAfter && s.failAfter.deltas === (s.deltas ?? []).length) throw s.failAfter.error;
-            if (signal?.aborted) throw aborted();
-            return {
-              model,
-              stop_reason: s.stopReason ?? 'end_turn',
-              usage: s.usage ?? { input_tokens: 1200, output_tokens: 300, cache_read_input_tokens: 0 },
-              content: text ? [{ type: 'text', text }] : [],
-            };
-          })();
-          done.catch(() => {}); // claudeStream awaits it; this only keeps an early rejection from being "unhandled"
-          return {
-            on(event: string, fn: (delta: string, snapshot: string) => void) {
-              if (event === 'text') listeners.push(fn);
-              return this;
-            },
-            finalMessage: () => done,
-            get currentMessage() {
-              return current;
-            },
-          };
-        },
-      },
+  setClaudeTransportForTests({
+    json: notJson,
+    stream: async (req: ClaudeRequest, onText: (t: string) => void, signal?: AbortSignal) => {
+      calls.push({ params: req, signal });
+      const s = script(req);
+      const cancelled = () => new BridgeFailure('cancelled');
+      const wait = (ms: number) =>
+        new Promise<void>((resolve, reject) => {
+          if (signal?.aborted) return reject(cancelled());
+          const t = setTimeout(resolve, ms);
+          signal?.addEventListener('abort', () => (clearTimeout(t), reject(cancelled())), { once: true });
+        });
+      await wait(0);
+      if (s.error) throw s.error;
+      let text = '';
+      for (const [i, d] of (s.deltas ?? []).entries()) {
+        if (s.failAfter && s.failAfter.deltas === i) throw s.failAfter.error;
+        await wait(s.delayMs ?? 0);
+        text += d;
+        onText(d);
+      }
+      if (s.failAfter && s.failAfter.deltas === (s.deltas ?? []).length) throw s.failAfter.error;
+      if (signal?.aborted) throw cancelled();
+      if (s.stopReason === 'refusal') throw new BridgeFailure('refusal');
+      if (s.stopReason === 'max_tokens') throw new BridgeFailure('truncated');
+      return {
+        text,
+        servedModel: s.model ?? req.model,
+        usage: { inputTokens: 1200, outputTokens: 300, cacheReadTokens: 0, cacheWriteTokens: 0, ...s.usage },
+        costUsd: 0,
+        stopReason: s.stopReason ?? 'end_turn',
+      };
     },
-  };
-  setClaudeClientForTests(fake as unknown as Anthropic);
+  });
   return calls;
 }
 

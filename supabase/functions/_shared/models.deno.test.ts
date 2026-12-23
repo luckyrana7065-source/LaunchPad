@@ -1,14 +1,13 @@
 // The per-feature model table and the eval command line built on it.
 import { assertEquals } from 'jsr:@std/assert@1';
 import type { AiCallRecord } from './ai-calls.ts';
-import { priceFor } from './ai-cost.ts';
 import { AI_FEATURES } from './contracts/ai-api.ts';
 import { formatCost, parseEvalArgs, sumCost } from './eval-cli.ts';
-import { CLAUDE_MODELS, DEFAULT_MODEL, FEATURE_MODELS, hasServerFallback, isClaudeModel, modelFor } from './models.ts';
+import { CLAUDE_MODELS, DEFAULT_MODEL, FEATURE_MODELS, isClaudeModel, modelFor } from './models.ts';
 
-Deno.test('every feature has a model, and every model a price', () => {
+Deno.test('every feature has a model from the list', () => {
   assertEquals(Object.keys(FEATURE_MODELS).sort(), [...AI_FEATURES].sort());
-  for (const model of CLAUDE_MODELS) assertEquals(priceFor(model) !== undefined, true, model);
+  for (const model of Object.values(FEATURE_MODELS)) assertEquals(CLAUDE_MODELS.includes(model), true, model);
 });
 
 Deno.test('labels that are not features (the prompt improver) use the default model', () => {
@@ -16,11 +15,7 @@ Deno.test('labels that are not features (the prompt improver) use the default mo
   assertEquals(modelFor('resume_structure'), FEATURE_MODELS.resume_structure);
 });
 
-Deno.test('only Haiku runs without a server-side refusal fallback', () => {
-  assertEquals(
-    CLAUDE_MODELS.filter((m) => !hasServerFallback(m)),
-    ['claude-haiku-5-5'],
-  );
+Deno.test('model names are checked', () => {
   assertEquals([isClaudeModel('claude-haiku-5-5'), isClaudeModel('gpt-4'), isClaudeModel('')], [true, false, false]);
 });
 

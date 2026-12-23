@@ -1,15 +1,14 @@
 // The weekly prompt improver (docs/ai-feedback-loop.md, section 5). Run from supabase/functions:
 //
-//   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... ANTHROPIC_API_KEY=... \
+//   SUPABASE_URL=... SUPABASE_SERVICE_ROLE_KEY=... CLAUDE_BRIDGE_URL=... CLAUDE_BRIDGE_SECRET=... \
 //     deno run --allow-env --allow-net --allow-read --allow-write _tools/prompt-improver/main.ts [--dry-run] [--report <path>]
 //
 // Purges expired shared examples, picks the weakest feature, drafts a new prompt, checks it, runs the
 // evals on the old and new prompt, and only if the new one is no worse writes it into the source file
 // and the pull request body to --report. --dry-run does everything except the purge and the write
 // to the source file. Exit code 0 when done or when there is nothing to do, 1 on error.
-// It spends real API credit (one draft plus two eval runs), so it never runs in CI. With
-// CLAUDE_BRIDGE_URL and CLAUDE_BRIDGE_SECRET set, the calls go through the Claude bridge instead
-// (docs/claude-bridge.md) and ANTHROPIC_API_KEY isn't needed.
+// Its AI calls (one draft plus two eval runs) go through the Claude bridge on the owner's Claude
+// subscription (docs/claude-bridge.md), so it never runs in CI.
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { AI_FEATURES, type AiFeature } from '../../_shared/contracts/ai-api.ts';
 import { promptVersion } from '../../_shared/contracts/ai-feedback.ts';
@@ -78,8 +77,8 @@ async function run(args: Args): Promise<void> {
   const urlProblem = supabaseUrlProblem(requireEnv('SUPABASE_URL'));
   if (urlProblem) throw new Error(urlProblem);
   const admin = createClient(requireEnv('SUPABASE_URL').trim(), requireEnv('SUPABASE_SERVICE_ROLE_KEY'), { auth: { persistSession: false } });
-  if (bridgeConfig()) console.log('AI calls go through the Claude bridge (Claude subscription).');
-  else requireEnv('ANTHROPIC_API_KEY');
+  if (!bridgeConfig()) throw new Error('Set CLAUDE_BRIDGE_URL and CLAUDE_BRIDGE_SECRET: AI calls go through the Claude bridge (docs/claude-bridge.md).');
+  console.log('AI calls go through the Claude bridge (Claude subscription).');
 
   if (args.dryRun) {
     console.log('Dry run: not purging examples and not changing any file.');

@@ -2,7 +2,7 @@
 // $0.15 for all six cases on Opus, well under a cent on Haiku), so it never runs in CI.
 //
 //   cd supabase/functions
-//   ANTHROPIC_API_KEY=... deno run --allow-env --allow-net --allow-read job-from-screenshot/evals/run-evals.ts [--only <id>] [--model <id>] [--verbose]
+//   CLAUDE_BRIDGE_URL=http://127.0.0.1:8787 CLAUDE_BRIDGE_SECRET=... deno run --allow-env --allow-net --allow-read job-from-screenshot/evals/run-evals.ts [--only <id>] [--model <id>] [--verbose]
 //
 // It makes the same model call the Edge Function makes (no quota, auth, database or Job Fit).
 // runScreenshotEvalCase is also used by the weekly prompt improver (_tools/prompt-improver).

@@ -1,9 +1,9 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { assert, assertEquals, assertFalse, assertMatch } from 'jsr:@std/assert@1';
 import { MAX_IMAGE_BYTES } from '../_shared/contracts/ai-api.ts';
 import { promptVersion } from '../_shared/contracts/ai-feedback.ts';
 import { EMPTY_RESUME } from '../_shared/contracts/resume.ts';
-import { setClaudeClientForTests } from '../_shared/claude.ts';
+import { setClaudeTransportForTests } from '../_shared/claude.ts';
+import { BridgeFailure } from '../_shared/claude-bridge.ts';
 import { jobFingerprint } from './fingerprint.ts';
 import { createHandler, EXTRACTION_MAX_TOKENS, type LogEntry } from './handler.ts';
 import { decodedLength, headBytes, magicMatches, MAX_BODY_BYTES } from './images.ts';
@@ -162,11 +162,12 @@ Deno.test('success: images in order then the instruction, low effort, job saved 
   assertEquals(r.status, 200);
   assertEquals(r.headers.get('Cache-Control'), 'no-store');
 
-  const params = fake.calls[0] as { system: string; max_tokens: number; output_config: { effort: string }; messages: { content: { type: string; source?: { media_type: string; data: string }; text?: string }[] }[] };
+  const params = fake.calls[0] as { system: string; maxTokens: number; effort: string; schema: { type: string }; content: { type: string; source?: { media_type: string; data: string }; text?: string }[] };
   assertEquals(params.system, EXTRACTION_SYSTEM_PROMPT);
-  assertEquals(params.max_tokens, EXTRACTION_MAX_TOKENS);
-  assertEquals(params.output_config.effort, 'low');
-  const content = params.messages[0].content;
+  assertEquals(params.maxTokens, EXTRACTION_MAX_TOKENS);
+  assertEquals(params.effort, 'low');
+  assertEquals(params.schema.type, 'object');
+  const content = params.content;
   assertEquals(content.map((c) => c.type), ['image', 'image', 'image', 'text']);
   assertEquals(content.slice(0, 3).map((c) => c.source?.media_type), ['image/png', 'image/jpeg', 'image/webp']);
   assertEquals(content[1].source?.data, JPEG);
@@ -203,7 +204,7 @@ Deno.test('not a job posting → 422, quota is NOT refunded, nothing saved', asy
 
 Deno.test('provider error → 503 ai_unavailable and the quota is refunded', async () => {
   const { handler, store } = setup();
-  installFakeClaude(new Anthropic.InternalServerError(529, { type: 'error' }, 'overloaded', new Headers()));
+  installFakeClaude(new BridgeFailure('unavailable', 503));
   const r = await call(handler, post(body()));
   assertEquals(r.status, 503);
   assertEquals(r.json, { error: 'ai_unavailable' });
@@ -213,7 +214,7 @@ Deno.test('provider error → 503 ai_unavailable and the quota is refunded', asy
 
 Deno.test('provider 400 (bad image) → 422 unreadable and refunded', async () => {
   const { handler, store } = setup();
-  installFakeClaude(new Anthropic.BadRequestError(400, { type: 'error' }, 'Could not process image', new Headers()));
+  installFakeClaude(new BridgeFailure('bad_input', 400));
   const r = await call(handler, post(body()));
   assertEquals(r.status, 422);
   assertEquals(r.json, { error: 'unreadable' });
@@ -361,5 +362,5 @@ Deno.test('error logs carry no job text either', async () => {
 });
 
 Deno.test('cleanup: fake client removed', () => {
-  setClaudeClientForTests(null);
+  setClaudeTransportForTests(null);
 });

@@ -4,7 +4,7 @@ name: Deploy Edge Functions
 # Needs two repository settings (Settings → Secrets and variables → Actions):
 #   secret   SUPABASE_ACCESS_TOKEN  personal access token from supabase.com/dashboard/account/tokens
 #   variable SUPABASE_PROJECT_REF   the project ref, e.g. the subdomain of your Supabase URL
-# Function secrets such as ANTHROPIC_API_KEY are set in the Supabase dashboard, never here.
+# Function secrets such as CLAUDE_BRIDGE_URL and CLAUDE_BRIDGE_SECRET are set in the Supabase dashboard, never here.
 on:
   workflow_dispatch:
     inputs:
@@ -33,7 +33,7 @@ jobs:
         working-directory: supabase/functions
         run: |
           # Every function needs its own config entry with the shared import map, or the deploy
-          # can't resolve npm packages (zod, the Anthropic SDK).
+          # can't resolve npm packages (zod).
           for f in $(ls -d */ | grep -v '^_' | sed 's#/$##'); do
             awk -v f="$f" '$0=="[functions." f "]"{s=1;next} /^\[/{s=0} s&&/^import_map = "\.\/functions\/deno\.json"$/{ok=1} END{exit !ok}' ../config.toml \
               || { echo "::error::supabase/config.toml: [functions.$f] needs import_map = \"./functions/deno.json\""; exit 1; }

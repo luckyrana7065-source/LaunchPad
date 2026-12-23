@@ -2,7 +2,7 @@
 // POST { action: "feedback", sessionId, index, answer }       → InterviewFeedbackResponse
 // POST { action: "finish", sessionId }                        → InterviewFinishResponse (no AI, no quota)
 //
-// Auth, data and the model are injected so the flow is tested without Supabase or Anthropic.
+// Auth, data and the model are injected so the flow is tested without Supabase or the Claude bridge.
 import { claudeJson, newAiMeta } from '../_shared/claude.ts';
 import type { AiFeature } from '../_shared/contracts/ai-api.ts';
 import { coerceResume } from '../_shared/contracts/candidate.ts';

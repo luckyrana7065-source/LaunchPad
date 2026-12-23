@@ -92,14 +92,22 @@ Deno.test('sanitizeDates blanks malformed dates, keeps years alone and keeps Pre
 });
 
 Deno.test('the structured-output schema tells the model a year alone is a valid date', async () => {
-  const { betaZodOutputFormat } = await import('@anthropic-ai/sdk/helpers/beta/zod');
+  const { jsonSchemaOf } = await import('../_shared/claude-bridge.ts');
   const { StructureOutputSchema } = await import('./schemas.ts');
   const { DATE_SCHEMA_PATTERN } = await import('../_shared/contracts/resume.ts');
-  const defs = Object.values((betaZodOutputFormat(StructureOutputSchema).schema as { $defs: Record<string, { description?: string }> }).$defs);
-  const dateDef = defs.find((d) => d.description?.includes('year alone as YYYY'));
+  // The JSON Schema the bridge gives the Agent SDK: find the date field's definition in it.
+  type Node = { description?: string; pattern?: string; [k: string]: unknown };
+  const found: Node[] = [];
+  const walk = (n: unknown) => {
+    if (!n || typeof n !== 'object') return;
+    if (typeof (n as Node).description === 'string' && (n as Node).description!.includes('year alone as YYYY')) found.push(n as Node);
+    for (const v of Object.values(n)) walk(v);
+  };
+  walk(jsonSchemaOf(StructureOutputSchema));
+  const dateDef = found[0];
   assert(dateDef, 'date definition in the schema');
-  // The SDK moves keywords the API doesn't take into the description, so the model still reads the pattern.
-  assert(dateDef.description!.includes(`pattern: ${JSON.stringify(DATE_SCHEMA_PATTERN)}`));
+  // The model reads the rule and the pattern.
+  assertEquals(dateDef.pattern, DATE_SCHEMA_PATTERN);
   // Lenient on purpose: an odd date is cleaned by sanitizeDates rather than failing the whole call.
   const odd = { resume: { ...SAMPLE_RESUME, certifications: [{ name: 'SQL', issuer: '', date: 'June 2024' }] }, warnings: [] };
   assert(StructureOutputSchema.safeParse(odd).success);

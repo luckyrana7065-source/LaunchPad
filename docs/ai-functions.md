@@ -1,8 +1,9 @@
 # AI Edge Functions
 
-LaunchPad's AI features run as Supabase Edge Functions (Deno) that call the Anthropic API
-through `supabase/functions/_shared/claude.ts`. The app never sees the API key and never
-talks to Anthropic directly.
+LaunchPad's AI features run as Supabase Edge Functions (Deno). Every AI call goes through
+`supabase/functions/_shared/claude.ts` to the **Claude bridge**: the Claude Agent SDK on the
+owner's own computer, signed in with their Claude subscription ([claude-bridge.md](claude-bridge.md)).
+There is no API key anywhere. The app never talks to Claude directly.
 
 Request and response types live in `supabase/functions/_shared/contracts/ai-api.ts`; the
 résumé shape is `ResumeContentSchema` in `_shared/contracts/resume.ts`.
@@ -202,24 +203,13 @@ Pro limits exist only to stop abuse and runaway scripts.
 
 ## Setup
 
-### Set the API key
+### Set up the Claude bridge
 
-The functions read `ANTHROPIC_API_KEY` from Edge Function secrets. Without it they answer
-`503 ai_unavailable`. Never put the key in the repo, the app, or `.env` files that are committed.
-
-- **Dashboard:** your project → **Edge Functions → Secrets** → add `ANTHROPIC_API_KEY` with the key from the Anthropic Console.
-- **CLI:**
-
-  ```bash
-  supabase secrets set ANTHROPIC_API_KEY=<your-key>
-  supabase secrets list   # shows the name and a digest, never the value
-  ```
+The functions read `CLAUDE_BRIDGE_URL` and `CLAUDE_BRIDGE_SECRET` from Edge Function secrets.
+Without them every AI feature answers `503 ai_unavailable`. Setup, step by step:
+[claude-bridge.md](claude-bridge.md). For personal use only.
 
 `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are provided to Edge Functions automatically.
-
-### Or use your Claude subscription (personal use)
-
-Instead of the API key, the functions can send AI calls to the Claude Agent SDK on your own computer, signed in with your Claude subscription. Set `CLAUDE_BRIDGE_URL` and `CLAUDE_BRIDGE_SECRET`; see [claude-bridge.md](claude-bridge.md). Only for your own use.
 
 ### Deploy
 
@@ -238,13 +228,17 @@ cd supabase/functions
 deno test --allow-env --allow-read=. --allow-net=127.0.0.1 --permit-no-files $(find . -name '*.deno.test.ts')   # offline, fake model and database
 ```
 
-To evaluate prompt quality against the real model (costs about $1 per full run; refuses to
-start without a key):
+To evaluate prompt quality against the real model, start the Claude bridge on your computer
+(claude-bridge.md, steps 1 to 3; no tunnel needed) and point the evals at it. They use your
+subscription and refuse to start without the bridge:
 
 ```bash
 cd supabase/functions
-ANTHROPIC_API_KEY=<your-key> deno run --allow-env --allow-net resume-ai/evals/run-evals.ts [--only <case-id>] [--verbose]
+CLAUDE_BRIDGE_URL=http://127.0.0.1:8787 CLAUDE_BRIDGE_SECRET=<secret> deno run --allow-env --allow-net resume-ai/evals/run-evals.ts [--only <case-id>] [--verbose]
 ```
+
+The dollar amounts below were measured on the API before the bridge; on the subscription the
+cases cost nothing per call, and each prints the tokens it used.
 
 The same command runs the other suites: `interview-ai/evals/run-evals.ts` (7 cases: questions for a
 job, for a career goal and with an injected job post; feedback on a strong, a vague, an injected and
@@ -278,11 +272,13 @@ the suite with `--model`, for example:
 deno run --allow-env --allow-net resume-ai/evals/run-evals.ts --group structure --model claude-haiku-5-5
 ```
 
-Every eval case prints its tokens and estimated cost, and the run prints the total, so two models
-can be compared on the same cases. Haiku has no server-side refusal fallback, so its requests leave
-`fallbacks` out and a refusal is an ordinary `ai_unavailable` error.
+Every eval case prints its tokens, and the run prints the total, so two models can be compared on
+the same cases. A refusal is an ordinary `ai_unavailable` error.
 
-Prices per million tokens (checked 2026-12-23; `_shared/ai-cost.ts`):
+The tables below are history: API prices and costs from before every call moved to the Claude
+subscription (2026-12-23). They still show which models are heavier.
+
+API prices per million tokens (checked 2026-12-23):
 
 | Model | Input | Output | Used for |
 |---|---|---|---|
@@ -307,7 +303,7 @@ different amount, so the planned column is an estimate until that feature's eval
 | `skill_check` | no calls yet | | Sonnet 5.6 (eval 6/6 at about $0.016 a case; cached and shared per skill) | |
 | `sprint_task` | no calls yet | | Haiku 5.5 (switched; eval 7/7 at $0.0002 a case, after two prompt fixes: no English-language tips, a word budget) | |
 
-## Cost per call on Opus
+## Cost per call on Opus (API, before the bridge)
 
 The worked estimates below are for Opus 5.5: **$4 per million input tokens, $20 per million output
 tokens.** Thinking is always on and is billed as output, so the output figures below include it.

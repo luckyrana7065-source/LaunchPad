@@ -2,7 +2,7 @@
 // for all seven cases), so it never runs in CI.
 //
 //   cd supabase/functions
-//   ANTHROPIC_API_KEY=... deno run --allow-env --allow-net interview-ai/evals/run-evals.ts [--only <id>] [--group <feature>] [--model <id>] [--verbose]
+//   CLAUDE_BRIDGE_URL=http://127.0.0.1:8787 CLAUDE_BRIDGE_SECRET=... deno run --allow-env --allow-net interview-ai/evals/run-evals.ts [--only <id>] [--group <feature>] [--model <id>] [--verbose]
 //
 // It makes the same model call the Edge Function makes (no quota, auth or database).
 // runInterviewEvalCase is also used by the weekly prompt improver (_tools/prompt-improver).

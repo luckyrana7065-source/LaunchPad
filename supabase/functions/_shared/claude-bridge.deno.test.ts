@@ -1,9 +1,9 @@
-// The Agent SDK bridge path of claude.ts, against a fake bridge: the same answers, checks, errors and
-// ai_calls rows as the API path, and every real output schema converts for the Agent SDK.
+// claude.ts over HTTP to a fake bridge: what is sent, answers, checks, errors and ai_calls rows,
+// and that every real output schema converts for the Agent SDK.
 import { assert, assertEquals, assertRejects } from 'jsr:@std/assert@1';
 import { z } from 'zod';
 import { type AiCallRecord, setAiCallRecorder } from './ai-calls.ts';
-import { AiCallCancelled, claudeJson, claudeStream, setClaudeClientForTests } from './claude.ts';
+import { AiCallCancelled, claudeJson, claudeStream } from './claude.ts';
 import { jsonSchemaOf, setBridgeConfigForTests } from './claude-bridge.ts';
 import { ExtractedJobSchema } from './contracts/job.ts';
 import { HttpError } from './http.ts';
@@ -26,8 +26,6 @@ async function withBridge(reply: (seen: Seen) => Response | Promise<Response>, r
     return reply(s);
   });
   setBridgeConfigForTests({ url: `http://127.0.0.1:${server.addr.port}`, secret: SECRET });
-  // The API client must never be touched while the bridge is on.
-  setClaudeClientForTests({} as never);
   const rows: AiCallRecord[] = [];
   setAiCallRecorder((r) => {
     rows.push(r);
@@ -37,7 +35,6 @@ async function withBridge(reply: (seen: Seen) => Response | Promise<Response>, r
     await run(seen);
   } finally {
     setBridgeConfigForTests(undefined);
-    setClaudeClientForTests(null);
     setAiCallRecorder(null);
     await server.shutdown();
   }
@@ -65,7 +62,7 @@ Deno.test('bridge json: sends the model, prompt and schema, checks the answer, r
   assertEquals([rows[0].outcome, rows[0].servedModel, rows[0].inputTokens, rows[0].outputTokens, rows[0].costMicros], ['ok', 'claude-haiku-5-5', 100, 20, 0]);
 });
 
-Deno.test('bridge json: an answer that breaks the schema is rejected like on the API path', async () => {
+Deno.test('bridge json: an answer that breaks the schema is rejected', async () => {
   const rows = await withBridge(
     () => json({ output: { title: '', skills: ['a', 'b', 'c', 'd'] }, ...DONE }),
     async () => {

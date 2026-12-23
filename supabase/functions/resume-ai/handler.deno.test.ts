@@ -1,7 +1,7 @@
 import { assert, assertEquals, assertStringIncludes } from 'jsr:@std/assert@1';
 import { promptVersion } from '../_shared/contracts/ai-feedback.ts';
-import Anthropic from '@anthropic-ai/sdk';
-import { setClaudeClientForTests } from '../_shared/claude.ts';
+import { setClaudeTransportForTests } from '../_shared/claude.ts';
+import { BridgeFailure, setBridgeConfigForTests } from '../_shared/claude-bridge.ts';
 import { MAX_PDF_BYTES } from '../_shared/contracts/ai-api.ts';
 import { createResumeAiHandler } from './handler.ts';
 import { REWRITE_SYSTEM, STRUCTURE_SYSTEM, SUMMARY_SYSTEM } from './prompts.ts';
@@ -34,14 +34,15 @@ async function call(req: Request, deps = fakeDeps().deps) {
 }
 
 function textOf(params: Params): string {
-  return params.messages[0].content
+  return params.content
     .filter((b: { type: string }) => b.type === 'text')
     .map((b: { text: string }) => b.text)
     .join('\n');
 }
 
+/** What the bridge reports for an error the model's side returned with this status. */
 function apiError(status: number) {
-  return Anthropic.APIError.generate(status, { type: 'error', error: { type: 'overloaded_error', message: 'Overloaded' } }, undefined, new Headers());
+  return new BridgeFailure(status === 400 ? 'bad_input' : 'unavailable', status);
 }
 
 
@@ -214,10 +215,9 @@ Deno.test('a PDF the provider cannot read gives 422 unreadable and refunds the q
   assertEquals(rpcCalls.map((c) => c.fn), ['consume_ai_quota', 'refund_ai_quota']);
 });
 
-Deno.test('a missing API key gives 503 ai_unavailable and refunds', async () => {
-  setClaudeClientForTests(null);
-  const saved = Deno.env.get('ANTHROPIC_API_KEY');
-  Deno.env.delete('ANTHROPIC_API_KEY');
+Deno.test('a Claude bridge that is not set up gives 503 ai_unavailable and refunds', async () => {
+  setClaudeTransportForTests(null);
+  setBridgeConfigForTests(null);
   try {
     const { deps, rpcCalls } = fakeDeps();
     const { res, body } = await call(post({ action: 'write_summary', resume: SAMPLE_RESUME }), deps);
@@ -225,15 +225,15 @@ Deno.test('a missing API key gives 503 ai_unavailable and refunds', async () => 
     assertEquals(body, { error: 'ai_unavailable' });
     assertEquals(rpcCalls.map((c) => c.fn), ['consume_ai_quota', 'refund_ai_quota']);
   } finally {
-    if (saved) Deno.env.set('ANTHROPIC_API_KEY', saved);
+    setBridgeConfigForTests(undefined);
   }
 });
 
 Deno.test('invalid structured output gives 502 ai_unavailable, refunds, and logs no model text', async () => {
   const { deps, rpcCalls } = fakeDeps();
   fakeClaude(() => {
-    // What the SDK throws when the JSON is truncated or breaks the schema; it quotes the output.
-    throw new Anthropic.AnthropicError('Failed to parse structured output: SyntaxError: "{"resume":{"contact":{"fullName":"Priya Raghavan"');
+    // What the bridge reports when the model's JSON can't be read.
+    throw new BridgeFailure('invalid_output', 502);
   });
   const { res, body, lines } = await call(post({ action: 'structure', source: { kind: 'rough', text: NOTES } }), deps);
   assertEquals(res.status, 502);
@@ -293,13 +293,10 @@ Deno.test('structure (rough notes): returns the contract shape and sends wrapped
   assertEquals(res.headers.get('cache-control'), 'no-store');
 
   const p = calls[0];
-  // Structure runs on Haiku, which has no server-side refusal fallback, so none is asked for.
   assertEquals(p.model, 'claude-haiku-5-5');
-  assertEquals([p.betas, p.fallbacks], [undefined, undefined]);
   assertEquals(p.system, STRUCTURE_SYSTEM);
-  assertEquals(p.output_config.effort, 'low');
-  assertEquals(p.output_config.format.type, 'json_schema');
-  assertEquals(p.messages.length, 1);
+  assertEquals(p.effort, 'low');
+  assertEquals(p.schema.type, 'object');
   const text = textOf(p);
   assertStringIncludes(text, `<resume_notes>\n${NOTES}\n</resume_notes>`);
   assertStringIncludes(text, '<target_role>\nData Analyst\n</target_role>');
@@ -311,7 +308,7 @@ Deno.test('structure (PDF): sends a document block and an instruction, not the b
   const { res, body } = await call(post({ action: 'structure', source: { kind: 'pdf', base64: PDF_B64 } }));
   assertEquals(res.status, 200);
   assertEquals(body, STRUCTURED);
-  const [doc, instruction] = calls[0].messages[0].content;
+  const [doc, instruction] = calls[0].content;
   assertEquals(doc, { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: PDF_B64 } });
   assertEquals(instruction.type, 'text');
   assert(!instruction.text.includes(PDF_B64));
@@ -375,7 +372,7 @@ Deno.test('rewrite_bullets: happy path keeps order, restores originals, uses med
   });
   const p = calls[0];
   assertEquals(p.system, REWRITE_SYSTEM);
-  assertEquals(p.output_config.effort, 'medium');
+  assertEquals(p.effort, 'medium');
   const text = textOf(p);
   assertStringIncludes(text, '<bullets>\n1. made excel sheet for daily sales\n2. handled customer calls\n</bullets>');
   assertStringIncludes(text, '<role_context>');
@@ -409,7 +406,7 @@ Deno.test('write_summary: happy path, low effort, contact details never sent', a
   assertEquals(body, { summary: 'Information Technology student with SQL and Python experience.' });
   const p = calls[0];
   assertEquals(p.system, SUMMARY_SYSTEM);
-  assertEquals(p.output_config.effort, 'low');
+  assertEquals(p.effort, 'low');
   const text = textOf(p);
   assertStringIncludes(text, '<resume>');
   assertStringIncludes(text, 'Zoho');
@@ -454,7 +451,7 @@ Deno.test('logs carry feature, sizes and status but never résumé text, PDFs, p
   assert(requestLogs[1].pdfBytes > 0);
   assertEquals(requestLogs[2].bullets, 2);
   // claude.ts's usage line is still there.
-  assert(all.some((l) => l.includes('"input_tokens":1200')));
+  assert(all.some((l) => l.includes('"inputTokens":1200')));
 });
 
 Deno.test('tailor on a résumé with nothing to rewrite is refused before any quota is spent', async () => {
