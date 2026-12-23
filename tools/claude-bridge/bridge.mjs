@@ -27,7 +27,17 @@ export function readRequest(body, { stream = false } = {}) {
   if (!Array.isArray(content) || content.length === 0) throw new BridgeError('bad_input', 'content');
   if (!stream && (!schema || typeof schema !== 'object')) throw new BridgeError('bad_input', 'schema');
   if (effort !== undefined && !EFFORTS.has(effort)) throw new BridgeError('bad_input', 'effort');
-  return /** @type {BridgeRequest} */ ({ model, system, content, schema: stream ? undefined : schema, effort });
+  return /** @type {BridgeRequest} */ ({ model, system, content, schema: stream ? undefined : forClaudeCode(schema), effort });
+}
+
+/**
+ * Claude Code checks the schema as draft-07 and refuses one that names another dialect in "$schema"
+ * (e.g. zod's default, 2020-12), so the line is dropped. LaunchPad's schemas use nothing that
+ * differs between the two.
+ */
+export function forClaudeCode(schema) {
+  const { $schema: _dialect, ...rest } = schema;
+  return rest;
 }
 
 /** One user turn, then the input ends, so the session ends after its answer. */

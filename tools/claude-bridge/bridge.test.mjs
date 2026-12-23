@@ -33,6 +33,11 @@ test('a request is checked before anything runs', () => {
   assert.equal(readRequest({ ...REQ, schema: undefined }, { stream: true }).schema, undefined);
 });
 
+test('the schema loses its "$schema" line, which Claude Code refuses for 2020-12', () => {
+  const req = readRequest({ ...REQ, schema: { $schema: 'https://json-schema.org/draft/2020-12/schema', type: 'object', properties: { a: { type: 'string' } } } });
+  assert.deepEqual(req.schema, { type: 'object', properties: { a: { type: 'string' } } });
+});
+
 test('the query has no tools, no settings, no MCP, no saved session, and never sees an API key', async () => {
   process.env.ANTHROPIC_API_KEY = 'sk-should-not-pass';
   const o = queryOptions(REQ, ctx());

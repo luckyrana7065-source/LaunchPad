@@ -51,9 +51,13 @@ export function bridgeConfig(): BridgeConfig | null {
 const CODES = new Set<BridgeCode>(['bad_input', 'refusal', 'truncated', 'invalid_output', 'unavailable', 'cancelled']);
 const asCode = (v: unknown): BridgeCode => (typeof v === 'string' && CODES.has(v as BridgeCode) ? (v as BridgeCode) : 'unavailable');
 
-/** The schema the model must follow, as JSON Schema for the Agent SDK. */
+/**
+ * The schema the model must follow, as JSON Schema for the Agent SDK. Claude Code reads draft-07 and
+ * refuses a schema that names another dialect, so it is draft-07 with no "$schema" line.
+ */
 export function jsonSchemaOf(schema: z.ZodType): Record<string, unknown> {
-  return z.toJSONSchema(schema, { io: 'input', unrepresentable: 'any' }) as Record<string, unknown>;
+  const { $schema: _dialect, ...rest } = z.toJSONSchema(schema, { target: 'draft-7', io: 'input', unrepresentable: 'any' }) as Record<string, unknown>;
+  return rest;
 }
 
 type BridgeBody = { model: string; system: string; content: unknown[]; effort?: string; schema?: Record<string, unknown> };

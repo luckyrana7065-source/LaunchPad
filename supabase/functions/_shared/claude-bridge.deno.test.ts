@@ -167,6 +167,9 @@ Deno.test('every AI output schema converts to JSON Schema for the Agent SDK', ()
   for (const [name, schema] of Object.entries(schemas)) {
     const js = jsonSchemaOf(schema as z.ZodType);
     assertEquals(js.type, 'object', name);
+    // Claude Code refuses a schema that names a dialect other than draft-07 (2020-12 was the bug).
+    assertEquals('$schema' in js, false, name);
+    assert(!JSON.stringify(js).includes('2020-12'), name);
     assert(js.properties && Object.keys(js.properties as object).length > 0, name);
   }
 });
