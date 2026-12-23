@@ -75,7 +75,7 @@ ${DATA_NOT_INSTRUCTIONS}
 # Feedback
 - strengths: up to 2, each one specific sentence about what the answer did well. Empty if nothing was right.
 - improvements: up to 3, each one specific sentence saying what to change or add and how. If the answer is wrong, the first one gives the key correction plainly.
-- Kind and direct. Under ${SPRINT_LIMITS.feedbackItem} characters each. Never mock; never praise what isn't there.`;
+- Kind and direct. Each item is one or two short sentences, under ${SPRINT_LIMITS.feedbackItem} characters (about ${Math.floor(SPRINT_LIMITS.feedbackItem / 7)} words). Never mock; never praise what isn't there.`;
 
 export function taskContent(p: { skill: string; lessonTitle: string; task: string; lookingFor: string; answer: string }): ClaudeContent {
   return [
