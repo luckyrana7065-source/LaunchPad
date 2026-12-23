@@ -2,7 +2,7 @@
 // Pure (no Deno or SDK imports) so it is tested from both Deno and Jest.
 //
 // Prices are USD per million tokens from Anthropic's public pricing page, checked
-// 2026-12-19. They are estimates for our own dashboards, not a bill: refused attempts
+// 2026-12-23. They are estimates for our own dashboards, not a bill: refused attempts
 // can be re-priced by the API, and prices change. Update PRICES when they do; a model
 // missing here is logged with a null cost instead of a guessed one.
 
@@ -27,14 +27,16 @@ const price = (input: number, output: number, cacheRead: number, longPrompt?: Mo
 });
 
 export const PRICES: Readonly<Record<string, ModelPrice>> = {
-  // The model every feature uses today.
+  // The models a feature can be set to (models.ts). Every one of them needs a price here.
   'claude-opus-5-5': price(4, 20, 0.2),
-  // Where the API may send a declined request (server-side fallback).
+  'claude-sonnet-5-6': price(2, 10, 0.1),
+  'claude-haiku-5-5': price(0.1, 0.5, 0.01, { aboveInputTokens: 100_000, input: 0.5, output: 2.5 }),
+  // Where the API may send a declined request (server-side fallback): Opus calls go to an
+  // earlier Opus, Sonnet calls to an earlier Sonnet. Haiku has no fallback.
   'claude-opus-5': price(5, 25, 0.5),
   'claude-opus-4-8': price(5, 25, 0.5),
-  // Candidates for cheaper features once their evals pass.
   'claude-sonnet-5-5': price(2, 10, 0.1),
-  'claude-haiku-5-5': price(0.1, 0.5, 0.01, { aboveInputTokens: 100_000, input: 0.5, output: 2.5 }),
+  'claude-sonnet-5': price(2, 10, 0.2),
 };
 
 /** The usage fields we read. Structurally matches the SDK's usage objects. */

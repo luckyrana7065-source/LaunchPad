@@ -1,7 +1,7 @@
 import { assert, assertEquals, assertStringIncludes } from 'jsr:@std/assert@1';
 import { promptVersion } from '../_shared/contracts/ai-feedback.ts';
 import Anthropic from '@anthropic-ai/sdk';
-import { CLAUDE_MODEL, setClaudeClientForTests } from '../_shared/claude.ts';
+import { setClaudeClientForTests } from '../_shared/claude.ts';
 import { MAX_PDF_BYTES } from '../_shared/contracts/ai-api.ts';
 import { createResumeAiHandler } from './handler.ts';
 import { REWRITE_SYSTEM, STRUCTURE_SYSTEM, SUMMARY_SYSTEM } from './prompts.ts';
@@ -293,7 +293,9 @@ Deno.test('structure (rough notes): returns the contract shape and sends wrapped
   assertEquals(res.headers.get('cache-control'), 'no-store');
 
   const p = calls[0];
-  assertEquals(p.model, CLAUDE_MODEL);
+  // Structure runs on Haiku, which has no server-side refusal fallback, so none is asked for.
+  assertEquals(p.model, 'claude-haiku-5-5');
+  assertEquals([p.betas, p.fallbacks], [undefined, undefined]);
   assertEquals(p.system, STRUCTURE_SYSTEM);
   assertEquals(p.output_config.effort, 'low');
   assertEquals(p.output_config.format.type, 'json_schema');

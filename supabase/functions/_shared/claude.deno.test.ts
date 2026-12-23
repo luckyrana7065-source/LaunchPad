@@ -4,13 +4,17 @@ import { assertEquals, assertRejects } from 'jsr:@std/assert@1';
 import { z } from 'zod';
 import { type AiCallRecord, setAiCallRecorder } from './ai-calls.ts';
 import { priceFor } from './ai-cost.ts';
-import { CLAUDE_MODEL, claudeJson, newAiMeta, setClaudeClientForTests } from './claude.ts';
+import { claudeJson, newAiMeta, resolveModel, setClaudeClientForTests, setModelOverride } from './claude.ts';
+import { DEFAULT_MODEL } from './models.ts';
+
+// 'resume_ai' is not a feature in models.ts, so these calls go to the default model.
+const CLAUDE_MODEL = DEFAULT_MODEL;
 import { promptVersion } from './contracts/ai-feedback.ts';
 import { HttpError } from './http.ts';
 
 const Schema = z.object({ ok: z.boolean() });
 
-function install(parse: () => Promise<unknown>) {
+function install(parse: (params?: unknown) => Promise<unknown>) {
   setClaudeClientForTests({ beta: { messages: { parse } } } as unknown as Anthropic);
   const records: AiCallRecord[] = [];
   setAiCallRecorder((r) => {
@@ -41,6 +45,42 @@ function quietly<T>(fn: () => Promise<T>): Promise<T> {
 
 Deno.test('the model in use has a price, so its cost is never logged as unknown', () => {
   assertEquals(priceFor(CLAUDE_MODEL) !== undefined, true);
+});
+
+Deno.test('each call goes to its feature\'s model; Haiku calls ask for no refusal fallback', async () => {
+  const params: Record<string, unknown>[] = [];
+  const records = install((p?: unknown) => {
+    params.push(p as Record<string, unknown>);
+    return Promise.resolve({
+      model: (p as { model: string }).model,
+      stop_reason: 'end_turn',
+      usage: { input_tokens: 10_000, output_tokens: 2_000 },
+      parsed_output: { ok: true },
+    });
+  });
+  try {
+    await quietly(() => claudeJson({ system: 's', content: [], schema: Schema, feature: 'resume_structure' }));
+    await quietly(() => claudeJson({ system: 's', content: [], schema: Schema, feature: 'resume_rewrite' }));
+    assertEquals(params[0].model, 'claude-haiku-5-5');
+    assertEquals([params[0].betas, params[0].fallbacks], [undefined, undefined]);
+    assertEquals(params[1].model, 'claude-opus-5-5');
+    assertEquals([params[1].betas, params[1].fallbacks], [['server-side-fallback-2026-07-01'], 'default']);
+    // Priced at the model that ran: 10,000 x $0.10 + 2,000 x $0.50 per million on Haiku.
+    assertEquals([records[0].requestedModel, records[0].costMicros], ['claude-haiku-5-5', 2000]);
+    assertEquals([records[1].requestedModel, records[1].costMicros], ['claude-opus-5-5', 80_000]);
+  } finally {
+    reset();
+  }
+});
+
+Deno.test('an eval run can send every feature to one model', () => {
+  try {
+    setModelOverride('claude-sonnet-5-6');
+    assertEquals([resolveModel('resume_structure'), resolveModel('interview_feedback')], ['claude-sonnet-5-6', 'claude-sonnet-5-6']);
+  } finally {
+    setModelOverride(null);
+  }
+  assertEquals(resolveModel('resume_structure'), 'claude-haiku-5-5');
 });
 
 Deno.test('a successful call is recorded with tokens, cost and the user', async () => {

@@ -229,13 +229,50 @@ summary) and checks that output is schema-valid, adds no numbers or organisation
 in the input, ignores injected instructions, and keeps to the length and style rules. Run it
 after any prompt change.
 
-## Cost per call
+## Which model each feature uses
 
-Pricing for the model set in `CLAUDE_MODEL` (`_shared/claude.ts`): **$4 per million input tokens,
-$20 per million output tokens.** Thinking is always on for this model and is billed as output, so
-the output figures below include it. Input includes the system prompt and the output schema that
-structured outputs adds. Token counts are estimates (about 4 characters per token for English
-text, 3 for JSON); they lean high on purpose.
+The model is set per feature in `supabase/functions/_shared/models.ts` (`FEATURE_MODELS`); calls that
+are not app features (the weekly prompt improver) use `DEFAULT_MODEL`. A feature moves to a cheaper
+model only after its eval suite passes on that model. To try one without changing the table, run
+the suite with `--model`, for example:
+
+```
+deno run --allow-env --allow-net resume-ai/evals/run-evals.ts --group structure --model claude-haiku-5-5
+```
+
+Every eval case prints its tokens and estimated cost, and the run prints the total, so two models
+can be compared on the same cases. Haiku has no server-side refusal fallback, so its requests leave
+`fallbacks` out and a refusal is an ordinary `ai_unavailable` error.
+
+Prices per million tokens (checked 2026-12-23; `_shared/ai-cost.ts`):
+
+| Model | Input | Output | Used for |
+|---|---|---|---|
+| Claude Opus 5.5 | $4 | $20 | every feature not listed below |
+| Claude Sonnet 5.6 | $2 | $10 | none yet |
+| Claude Haiku 5.5 (prompts up to 100K tokens) | $0.10 | $0.50 | `resume_structure` |
+
+Measured on Opus over the 30 days to 2026-12-23 (23 calls, all test traffic, `public.ai_calls`), and
+the same token counts priced on the model planned for each feature. A different model thinks a
+different amount, so the planned column is an estimate until that feature's eval runs on it.
+
+| Feature | Avg in / out tokens | Per call on Opus | Planned model | Per call (est.) |
+|---|---|---|---|---|
+| `resume_structure` | 10,990 / 2,135 | $0.087 | Haiku 5.5 (switched) | $0.002 |
+| `job_screenshot` | 7,684 / 931 | $0.049 | Haiku 5.5, after an eval exists | $0.001 |
+| `interview_questions` | 3,554 / 947 | $0.033 | Haiku 5.5 | $0.001 |
+| `resume_rewrite` | 1,963 / 1,898 | $0.046 | Sonnet 5.6, then try Haiku | $0.023 |
+| `resume_tailor` | 5,859 / 2,067 | $0.065 | Sonnet 5.6 | $0.032 |
+| `interview_feedback` | 3,529 / 1,014 | $0.034 | Sonnet 5.6, or stay on Opus | $0.017 |
+| `sprint_lesson` | 1,617 / 1,210 | $0.031 | Sonnet 5.6 (cached and shared) | $0.015 |
+| `resume_summary`, `sprint_task` | no calls yet | | Haiku 5.5 | |
+
+## Cost per call on Opus
+
+The worked estimates below are for Opus 5.5: **$4 per million input tokens, $20 per million output
+tokens.** Thinking is always on and is billed as output, so the output figures below include it.
+Input includes the system prompt and the output schema that structured outputs adds. Token counts
+are estimates (about 4 characters per token for English text, 3 for JSON); they lean high on purpose.
 
 | Call | Input tokens | Output tokens | Input cost | Output cost | **Total** |
 |---|---|---|---|---|---|
@@ -263,8 +300,8 @@ What that means per user:
 
 Cost notes:
 
-- Output dominates: most of the bill is thinking plus JSON. The `effort` setting per action (`CALL_SETTINGS` in `resume-ai/schemas.ts`) is the main lever.
-- If the model declines a request, the API retries on a fallback model within the same call, billed at that model's rates. This should be rare for résumé text.
+- The model is the main lever: Haiku is 40 times cheaper than Opus on both input and output. After that, `effort` per action (`CALL_SETTINGS` in `resume-ai/schemas.ts`). Measured calls spend about as much on input as on output when the user sends a PDF or a screenshot.
+- If an Opus or Sonnet call is declined, the API retries on a fallback model within the same call, billed at that model's rates. Haiku has no fallback. Declines should be rare for résumé text.
 - Failed calls are refunded to the user's quota but are still billed by Anthropic if tokens were generated.
 - Real usage is in `public.ai_calls` (one row per call, written by `claudeJson`) and its daily rollup `public.ai_cost_daily` (calls, failures, fallbacks, tokens, estimated USD, p50/p90 latency per feature and model). Query them in the Supabase SQL editor, for example `select * from ai_cost_daily order by day desc;`. Costs are estimates from token counts and the price table in `_shared/ai-cost.ts`; update that table when prices change. Calls that fail inside the SDK's output parsing are recorded without token counts, because the SDK reports none.
-- Possible later saving: the structure system prompt plus schema (about 3,300 tokens) is identical on every call and could be prompt-cached, which bills cached input at a tenth of the price. `claudeJson` currently takes the system prompt as a plain string, so this needs a small change there.
+- Prompt caching is not on, by choice. A cache entry lasts 5 minutes and writing it costs 1.25 times the input price, so it only saves money when the same feature is called again within 5 minutes; at today's traffic almost every call would pay the write and never read it. The system prompts are 450-2,100 tokens, a small part of each call. Turn it on for a feature once `ai_calls` shows it called more than about once every 5 minutes.

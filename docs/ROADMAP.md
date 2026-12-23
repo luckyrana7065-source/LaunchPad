@@ -133,7 +133,7 @@ Employers post jobs in LaunchPad. When a candidate applies, the employer sees th
 ## Where I disagree or want a decision
 
 1. ~~Hindi review~~ Resolved: English only for now.
-2. ~~The model for every AI call~~ Resolved: the smaller model wherever evals show equal quality.
+2. ~~The model for every AI call~~ Resolved: the smaller model wherever evals show equal quality. Each feature's model is set in `_shared/models.ts`; `resume_structure` moved to Haiku 5.5 on 2026-12-23, the others follow as their evals pass (plan in `docs/ai-functions.md`).
 3. ~~Testing on real devices~~ Resolved: free EAS dev builds.
 4. ~~Tailor overwrites the main résumé~~ Resolved: tailoring saves a per-job copy (built in 2.3). The main résumé is never changed, and Re-check fit scores the job against its copy.
 5. **Free-plan limits.** The current 3 job scans per day may be too generous for cost, or too tight to show value. Let's set them with data once analytics is live.

@@ -3,7 +3,10 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { assert, assertEquals, assertStringIncludes } from 'jsr:@std/assert@1';
 import { type AiCallRecord, setAiCallRecorder } from '../_shared/ai-calls.ts';
-import { CLAUDE_MODEL, setClaudeClientForTests } from '../_shared/claude.ts';
+import { setClaudeClientForTests } from '../_shared/claude.ts';
+import { FEATURE_MODELS } from '../_shared/models.ts';
+
+const SUMMARY_MODEL = FEATURE_MODELS.resume_summary;
 import { promptVersion } from '../_shared/contracts/ai-feedback.ts';
 import { LIMITS } from '../_shared/contracts/resume.ts';
 import { cleanSummaryText } from './guards.ts';
@@ -76,7 +79,7 @@ Deno.test('stream: usage is recorded when the stream ends, against the right use
   fakeClaudeStream(() => ({ deltas: ['IT student.'], usage: { input_tokens: 2100, output_tokens: 90, cache_read_input_tokens: 0 } }));
   const { records } = await run(post(STREAM_REQ));
   const r = records[0];
-  assertEquals([r.outcome, r.userId, r.feature, r.requestedModel], ['ok', 'user-123', 'resume_summary', CLAUDE_MODEL]);
+  assertEquals([r.outcome, r.userId, r.feature, r.requestedModel], ['ok', 'user-123', 'resume_summary', SUMMARY_MODEL]);
   assertEquals([r.inputTokens, r.outputTokens, r.stopReason], [2100, 90, 'end_turn']);
 });
 
@@ -84,7 +87,7 @@ Deno.test('stream: the request uses the same model, fallbacks and settings as th
   const calls = fakeClaudeStream(() => ({ deltas: ['IT student.'] }));
   await run(post({ ...STREAM_REQ, targetRoleTitle: 'Data Analyst', jobKeywords: ['SQL'] }));
   const p = calls[0].params;
-  assertEquals(p.model, CLAUDE_MODEL);
+  assertEquals(p.model, SUMMARY_MODEL);
   assertEquals(p.betas, ['server-side-fallback-2026-07-01']);
   assertEquals(p.fallbacks, 'default');
   assertEquals(p.max_tokens, 4000);
@@ -143,7 +146,7 @@ Deno.test('stream: a mid-stream fallback keeps streaming and is recorded as a fa
       input_tokens: 500,
       output_tokens: 40,
       iterations: [
-        { type: 'message', model: CLAUDE_MODEL, input_tokens: 500, output_tokens: 5 },
+        { type: 'message', model: SUMMARY_MODEL, input_tokens: 500, output_tokens: 5 },
         { type: 'fallback_message', model: 'fallback-model', input_tokens: 500, output_tokens: 40 },
       ],
     },

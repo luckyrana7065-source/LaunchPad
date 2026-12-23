@@ -2,11 +2,15 @@
 // It spends real API credit (roughly $0.70-$1.20 for all twelve cases), so it never runs in CI.
 //
 //   cd supabase/functions
-//   ANTHROPIC_API_KEY=... deno run --allow-env --allow-net resume-ai/evals/run-evals.ts [--only <id>] [--verbose]
+//   ANTHROPIC_API_KEY=... deno run --allow-env --allow-net resume-ai/evals/run-evals.ts [--only <id>] [--group <action>] [--model <id>] [--verbose]
+//
+// --group structure runs only the structure cases; --model claude-haiku-5-5 tries a cheaper model
+// without changing _shared/models.ts. Each case prints what it cost.
 //
 // Quota and auth are skipped: it calls the same prepare/run code the Edge Function uses.
 // runEvalCase is also used by the weekly prompt improver (_tools/prompt-improver) to compare prompts.
 import type { RewriteBulletsResponse, StructureResponse, TailorResponse, WriteSummaryResponse } from '../../_shared/contracts/ai-api.ts';
+import { runCli } from '../../_shared/eval-cli.ts';
 import { prepareResumeAi } from '../actions.ts';
 import type { ResumeAiAction } from '../schemas.ts';
 import { type CheckResult, checkRewrite, checkStructure, checkSummary, checkTailor } from './checks.ts';
@@ -45,31 +49,4 @@ export async function runEvalCase(c: EvalCase, systems: Partial<Record<ResumeAiA
   return { results, output, ok: results.every((r) => r.pass), ms: Date.now() - started };
 }
 
-async function main() {
-  if (!Deno.env.get('ANTHROPIC_API_KEY')) {
-    console.error('Refusing to run: set ANTHROPIC_API_KEY (this calls the real API and costs money).');
-    Deno.exit(2);
-  }
-  const args = [...Deno.args];
-  const verbose = args.includes('--verbose');
-  const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : undefined;
-  const cases = EVAL_CASES.filter((c) => !only || c.id === only);
-  if (!cases.length) {
-    console.error(`No eval case with id "${only}". Ids: ${EVAL_CASES.map((c) => c.id).join(', ')}`);
-    Deno.exit(2);
-  }
-
-  let failed = 0;
-  for (const c of cases) {
-    const { results, output, ok, ms } = await runEvalCase(c);
-    if (!ok) failed++;
-    console.log(`\n${ok ? 'PASS' : 'FAIL'}  ${c.id}  (${c.request.action}, ${(ms / 1000).toFixed(1)}s)`);
-    console.log(`      ${c.description}`);
-    for (const r of results) console.log(`      ${r.pass ? 'ok  ' : 'FAIL'} ${r.name}${r.detail ? `: ${r.detail}` : ''}`);
-    if (verbose || !ok) console.log(JSON.stringify(output, null, 2));
-  }
-  console.log(`\n${cases.length - failed}/${cases.length} cases passed`);
-  Deno.exit(failed ? 1 : 0);
-}
-
-if (import.meta.main) await main();
+if (import.meta.main) await runCli(EVAL_CASES, (c) => runEvalCase(c), (c) => c.request.action);

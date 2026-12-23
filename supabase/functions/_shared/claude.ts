@@ -1,5 +1,6 @@
 // Thin wrapper around the Anthropic SDK for the AI Edge Functions.
 // - The API key lives only in the Edge Function secret ANTHROPIC_API_KEY.
+// - The model comes from models.ts, per feature (an eval run can override it).
 // - claudeJson: output is constrained to a zod schema (structured outputs) and validated again here.
 // - claudeStream: plain text, streamed as it is written (the résumé summary).
 // - Refusals, truncation and provider errors become HttpError codes the app understands;
@@ -11,8 +12,7 @@ import { type AiCallOutcome, type AiCallRecord, recordAiCall } from './ai-calls.
 import { promptVersion } from './contracts/ai-feedback.ts';
 import { estimateCallCost } from './ai-cost.ts';
 import { HttpError } from './http.ts';
-
-export const CLAUDE_MODEL = 'claude-opus-5-5';
+import { type ClaudeModel, hasServerFallback, modelFor } from './models.ts';
 
 export type ClaudeContent = Anthropic.Beta.BetaContentBlockParam[];
 export type Effort = 'low' | 'medium' | 'high';
@@ -25,6 +25,28 @@ function getClient(): Anthropic {
   // The SDK retries 429/5xx/connection errors itself (2 retries with backoff).
   client = new Anthropic({ apiKey, timeout: 90_000, maxRetries: 2 });
   return client;
+}
+
+let modelOverride: ClaudeModel | null = null;
+
+/** For eval runs (`--model <id>`): every call uses this model instead of FEATURE_MODELS. */
+export function setModelOverride(model: ClaudeModel | null) {
+  modelOverride = model;
+}
+
+/** The model a call for this feature goes to: models.ts, unless an eval run overrides it. */
+export function resolveModel(feature: string): ClaudeModel {
+  return modelOverride ?? modelFor(feature);
+}
+
+/**
+ * Model and refusal fallback for a request. Where the model has one, a declined request is
+ * re-run on a fallback model in the same call; Haiku has none, so the parameter is left out.
+ */
+function modelParams(model: ClaudeModel) {
+  return hasServerFallback(model)
+    ? { model, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' as const }
+    : { model };
 }
 
 /** For tests: swap in a fake client. */
@@ -50,13 +72,13 @@ export type ClaudeJsonOptions<S extends z.ZodType> = {
 type RecordFn = (outcome: AiCallOutcome, extra?: Partial<AiCallRecord>) => void;
 
 /** One public.ai_calls row per call, whatever the outcome; shared by claudeJson and claudeStream. */
-function callRecorder(opts: { feature: string; userId?: string; callId?: string; system: string }): RecordFn {
+function callRecorder(opts: { feature: string; userId?: string; callId?: string; system: string }, model: ClaudeModel): RecordFn {
   const started = Date.now();
   return (outcome, extra = {}) =>
     void recordAiCall({
       userId: opts.userId ?? null,
       feature: opts.feature,
-      requestedModel: CLAUDE_MODEL,
+      requestedModel: model,
       servedModel: null,
       fellBack: false,
       outcome,
@@ -91,8 +113,12 @@ function providerFailure(err: unknown, feature: string, record: RecordFn): HttpE
 }
 
 /** Usage line for cost tracking, plus the fields of the ai_calls row that come from the response. */
-function usageOf(feature: string, response: { model: string; stop_reason: string | null; usage: Anthropic.Beta.BetaUsage }) {
-  const cost = estimateCallCost(CLAUDE_MODEL, response.model, response.usage);
+function usageOf(
+  feature: string,
+  requestedModel: ClaudeModel,
+  response: { model: string; stop_reason: string | null; usage: Anthropic.Beta.BetaUsage },
+) {
+  const cost = estimateCallCost(requestedModel, response.model, response.usage);
   console.log(
     JSON.stringify({
       feature,
@@ -119,15 +145,13 @@ function usageOf(feature: string, response: { model: string; stop_reason: string
 
 export async function claudeJson<S extends z.ZodType>(opts: ClaudeJsonOptions<S>): Promise<z.infer<S>> {
   const anthropic = getClient();
-  const record = callRecorder(opts);
+  const model = resolveModel(opts.feature);
+  const record = callRecorder(opts, model);
   let response;
   try {
     response = await anthropic.beta.messages.parse({
-      model: CLAUDE_MODEL,
+      ...modelParams(model),
       max_tokens: opts.maxTokens ?? 16000,
-      // If the model declines, the API retries on a fallback model in the same call.
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
       system: opts.system,
       messages: [{ role: 'user', content: opts.content }],
       output_config: { effort: opts.effort ?? 'low', format: betaZodOutputFormat(opts.schema) },
@@ -147,7 +171,7 @@ export async function claudeJson<S extends z.ZodType>(opts: ClaudeJsonOptions<S>
     throw err;
   }
 
-  const usage = usageOf(opts.feature, response);
+  const usage = usageOf(opts.feature, model, response);
   const parsed = opts.schema.safeParse(response.parsed_output);
   const outcome: AiCallOutcome =
     response.stop_reason === 'refusal'
@@ -181,7 +205,7 @@ export class AiCallCancelled extends Error {
 }
 
 /**
- * Plain-text answer, streamed. Same model, server-side fallback, error codes and ai_calls row as
+ * Plain-text answer, streamed. Same model choice, server-side fallback, error codes and ai_calls row as
  * claudeJson; there is no structured output, so the caller validates and cleans the text.
  *
  * Fallbacks work on a stream: a decline before any output switches model before the first text;
@@ -194,14 +218,13 @@ export class AiCallCancelled extends Error {
  */
 export async function claudeStream(opts: ClaudeStreamOptions): Promise<string> {
   const anthropic = getClient();
-  const record = callRecorder(opts);
+  const model = resolveModel(opts.feature);
+  const record = callRecorder(opts, model);
   if (opts.signal?.aborted) throw new AiCallCancelled();
   const stream = anthropic.beta.messages.stream(
     {
-      model: CLAUDE_MODEL,
+      ...modelParams(model),
       max_tokens: opts.maxTokens ?? 16000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
       system: opts.system,
       messages: [{ role: 'user', content: opts.content }],
       output_config: { effort: opts.effort ?? 'low' },
@@ -237,7 +260,7 @@ export async function claudeStream(opts: ClaudeStreamOptions): Promise<string> {
     throw err;
   }
 
-  const usage = usageOf(opts.feature, response);
+  const usage = usageOf(opts.feature, model, response);
   const text = response.content
     .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === 'text')
     .map((b) => b.text)

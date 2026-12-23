@@ -66,7 +66,7 @@ The open questions waiting on the owner are at the end.
 |---|---|---|
 | 1 | Real-device builds | **Free EAS development builds.** The owner creates a free Expo account when Phase 2 needs it. |
 | 2 | Speech-to-text | **On-device recognition** (free; Hindi and en-IN). Audio never leaves the phone. Needs the dev build. |
-| 3 | AI model per task | **The smaller model where evals show equal quality**, plus prompt caching. The top model stays for résumé building and interview feedback. |
+| 3 | AI model per task | **The smaller model where evals show equal quality**, plus prompt caching. The top model stays for résumé building and interview feedback. **Changed 2026-12-23:** after seeing real cost per call, the owner chose a model per feature: Haiku 5.5 for extraction and short generation (résumé structure first), Sonnet 5.6 to try for rewriting, tailoring, interview feedback and lessons, Opus only where an eval shows it is needed. Prompt caching waits until traffic makes it pay. |
 | 4 | Real-API eval budget | **Up to about ₹1,000 a month.** Offline checks on every push; real-AI checks nightly or before releases, capped. The Anthropic key is stored as a GitHub secret by the owner. |
 | 5 | Second language and review | First answer: Hinglish instead of Hindi. **Changed the same day: English only, no second language for now.** |
 | 6 | SMS provider for launch | **MSG91**, with DLT registration before launch. Twilio stays for testing. |

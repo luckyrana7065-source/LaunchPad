@@ -2,7 +2,7 @@
 // all twelve cases), so it never runs in CI.
 //
 //   cd supabase/functions
-//   ANTHROPIC_API_KEY=... deno run --allow-env --allow-net sprint-ai/evals/run-evals.ts [--only <id>] [--verbose]
+//   ANTHROPIC_API_KEY=... deno run --allow-env --allow-net sprint-ai/evals/run-evals.ts [--only <id>] [--group <feature>] [--model <id>] [--verbose]
 //
 // It makes the same model call the Edge Function makes (no quota, auth or cache). runSprintEvalCase
 // is also used by the weekly prompt improver (_tools/prompt-improver) to compare prompts.
