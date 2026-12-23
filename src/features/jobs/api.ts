@@ -126,7 +126,7 @@ export async function listMyJobs(): Promise<JobListItem[]> {
  * screens agree at once. After each load, reminders are put back on a new phone and dropped for
  * jobs closed elsewhere (never prompts).
  */
-export const myJobs = createResource(listMyJobs, { onLoaded: (rows) => void syncAllReminders(rows) });
+export const myJobs = createResource(listMyJobs, { name: 'jobs', onLoaded: (rows) => void syncAllReminders(rows) });
 
 /** Changes one job in the shared list (if it's loaded). */
 function patchListItem(jobId: string, fields: Partial<JobListItem>) {

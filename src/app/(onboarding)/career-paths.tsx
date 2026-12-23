@@ -8,6 +8,7 @@ import { chooseTargetRole } from '@/features/career/api';
 import { CareerPathsView, type CareerPathsState } from '@/features/career/components/career-paths-view';
 import { fetchCareerPaths } from '@/features/career/load-paths';
 import { preloadHome } from '@/features/home/use-home-data';
+import { devTrace } from '@/lib/dev-trace';
 import { toFriendlyError } from '@/lib/errors';
 import { useAlive, useFocusLoad } from '@/lib/hooks/use-focus-load';
 import { track } from '@/lib/observability';
@@ -40,7 +41,9 @@ export default function CareerPaths() {
       setChooseError(null);
       setChoosingId(roleId);
       try {
+        devTrace('career chosen: saving');
         await chooseTargetRole(roleId);
+        devTrace('career saved');
         // Home opens after the celebration: load it meanwhile, so it opens ready.
         preloadHome();
         haptic.success();
@@ -50,6 +53,7 @@ export default function CareerPaths() {
         await sleep(reduceMotion ? 600 : CELEBRATION_MS);
         // The choice is saved, which completes onboarding: mark it here so the router guard moves
         // the person home now, even if reloading the profile is slow or fails. Then sync quietly.
+        devTrace('celebration over: opening Home');
         markOnboarded();
         refreshProfile().catch(() => {});
       } catch (e) {

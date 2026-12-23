@@ -11,6 +11,8 @@
  *   for ever: on iOS a request cut off while the app was in the background can hang, and since
  *   loads are shared, one hung load would otherwise keep every screen on its placeholder.
  */
+import { devTrace } from '../dev-trace';
+
 export type ResourceSnapshot<T> = {
   /** undefined until the first load succeeds. */
   data: T | undefined;
@@ -42,7 +44,7 @@ export function timeoutError(): Error {
 
 export function createResource<T>(
   fetcher: () => Promise<T>,
-  opts: { staleMs?: number; timeoutMs?: number; onLoaded?: (value: T) => void; now?: () => number } = {},
+  opts: { staleMs?: number; timeoutMs?: number; onLoaded?: (value: T) => void; now?: () => number; name?: string } = {},
 ): Resource<T> {
   const staleMs = opts.staleMs ?? DEFAULT_STALE_MS;
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
@@ -62,6 +64,8 @@ export function createResource<T>(
 
   function fetchNow(): Promise<T> {
     const gen = ++generation;
+    const t = Date.now();
+    if (opts.name) devTrace(`load ${opts.name} start`);
     set({ loading: true });
     let timer: ReturnType<typeof setTimeout> | undefined;
     const limit = new Promise<never>((_, reject) => {
@@ -69,6 +73,7 @@ export function createResource<T>(
     });
     const p = Promise.race([fetcher(), limit]).finally(() => clearTimeout(timer)).then(
       (value) => {
+        if (opts.name) devTrace(`load ${opts.name} done in ${Date.now() - t} ms${gen !== generation ? ' (dropped: newer load)' : ''}`);
         if (gen !== generation) return value;
         fetchedAt = now();
         stale = false;
@@ -78,6 +83,7 @@ export function createResource<T>(
         return value;
       },
       (err: unknown) => {
+        if (opts.name) devTrace(`load ${opts.name} failed in ${Date.now() - t} ms: ${(err as Error)?.message}`);
         if (gen === generation) {
           inFlight = null;
           set({ error: err, loading: false });

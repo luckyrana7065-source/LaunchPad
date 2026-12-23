@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
+import { devTrace } from '@/lib/dev-trace';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -110,6 +111,7 @@ export function HomeScreen() {
       hasOpenSprint: !!open,
     });
   }, [resumes, jobs, streak, gaps, badges, sprints, dailyMinutes]);
+  useEffect(() => devTrace(`home shows ${loading ? 'placeholder' : 'content'} (jobs ${jobs ? 'loaded' : 'not yet'}, résumés ${resumes ? 'loaded' : 'not yet'})`), [loading, jobs, resumes]);
   const first = profile?.full_name?.split(' ')[0];
   const greeting = first ? t('home.greeting', { name: first }) : t('home.greetingNoName');
   const { upNext, counts, recent, mainResume, resumeCount } = summary;

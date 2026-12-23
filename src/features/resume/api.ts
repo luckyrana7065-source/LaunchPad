@@ -137,7 +137,7 @@ export async function listResumes(): Promise<ResumeRow[]> {
  * The person's résumés, shared by Home, the Résumés tab and the job page. Every change below
  * updates it, so all screens agree at once.
  */
-export const myResumes = createResource(listResumes);
+export const myResumes = createResource(listResumes, { name: 'resumes' });
 
 const patchResume = (id: string, fields: Partial<ResumeRow>) => myResumes.update((list) => list.map((r) => (r.id === id ? { ...r, ...fields } : r)));
 

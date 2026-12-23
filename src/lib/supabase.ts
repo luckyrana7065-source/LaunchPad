@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
+import { tracedFetch } from './dev-trace';
 import { secureSessionStorage } from './secure-session-storage';
 
 // The publishable key (formerly "anon key") is designed to be public: every
@@ -27,6 +28,7 @@ export const supabase: SupabaseClient = createClient(
       detectSessionInUrl: Platform.OS === 'web',
       flowType: 'pkce', // OAuth codes can't be intercepted and reused
     },
+    global: { fetch: tracedFetch((...args) => fetch(...args)) },
   },
 );
 

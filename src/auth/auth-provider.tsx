@@ -3,6 +3,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { AppState } from 'react-native';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import { POLICY_VERSION } from '@/features/legal/version';
+import { devTrace } from '@/lib/dev-trace';
 import { authStage, type AuthStage, type Profile } from './stage';
 
 type AuthContextValue = {
@@ -98,6 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [session, profile, profileError, loading, loadProfile],
   );
 
+  useEffect(() => devTrace(`stage ${value.stage}`), [value.stage]);
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
