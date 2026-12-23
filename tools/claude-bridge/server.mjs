@@ -101,7 +101,7 @@ const server = createServer(async (req, res) => {
       log({ route: 'json', model: body.model, served: out.servedModel, ms: Date.now() - started, ...out.usage });
       return send(res, 200, out);
     } catch (err) {
-      log({ route: 'json', model: body.model, error: codeOf(err), detail: err instanceof BridgeError ? err.message : 'exception', ms: Date.now() - started });
+      log({ route: 'json', model: body.model, error: codeOf(err), detail: err instanceof BridgeError ? err.message : `exception: ${err?.message ?? err}`.slice(0, 300), ms: Date.now() - started });
       if (!(err instanceof BridgeError)) console.error(err);
       return send(res, STATUS[codeOf(err)] ?? 503, { error: codeOf(err) });
     }
@@ -115,7 +115,7 @@ const server = createServer(async (req, res) => {
     log({ route: 'stream', model: body.model, served: out.servedModel, ms: Date.now() - started, ...out.usage });
   } catch (err) {
     line({ error: abortController.signal.aborted ? 'cancelled' : codeOf(err) });
-    log({ route: 'stream', model: body.model, error: codeOf(err), ms: Date.now() - started });
+    log({ route: 'stream', model: body.model, error: codeOf(err), detail: err instanceof BridgeError ? err.message : `exception: ${err?.message ?? err}`.slice(0, 300), ms: Date.now() - started });
     if (!(err instanceof BridgeError) && !abortController.signal.aborted) console.error(err);
   }
   res.end();

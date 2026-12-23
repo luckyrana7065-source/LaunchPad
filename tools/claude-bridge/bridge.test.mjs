@@ -75,6 +75,7 @@ test('json: refusals, truncation, bad output and errors become codes the app kno
     [ok({ stop_reason: 'max_tokens' }), 'truncated'],
     [ok({ result: 'Sorry, I cannot.' }), 'invalid_output'],
     [{ type: 'result', subtype: 'error_max_structured_output_retries', is_error: true }, 'invalid_output'],
+    [{ type: 'result', subtype: 'error_max_turns', is_error: true }, 'invalid_output'],
     [{ type: 'result', subtype: 'error_during_execution', is_error: true, api_error_status: 400 }, 'bad_input'],
     [{ type: 'result', subtype: 'error_during_execution', is_error: true, api_error_status: 529 }, 'unavailable'],
   ];

@@ -65,8 +65,9 @@ export function queryOptions(req, ctx) {
     persistSession: false,
     // Résumé text goes to the model as written: no @file expansion or slash commands.
     verbatimPrompts: true,
-    // Structured output can take a second round trip; nothing else needs one.
-    maxTurns: req.schema ? 3 : 1,
+    // Structured output takes a round trip, and more when an answer doesn't fit the schema and is
+    // retried; nothing else needs one.
+    maxTurns: req.schema ? 8 : 1,
     includePartialMessages: !!ctx.stream,
     cwd: ctx.cwd,
     abortController: ctx.abortController,
@@ -113,10 +114,14 @@ function checkResult(result) {
   if (!result) throw new BridgeError('unavailable', 'no_result');
   if (result.stop_reason === 'refusal') throw new BridgeError('refusal');
   if (result.stop_reason === 'max_tokens') throw new BridgeError('truncated');
-  if (result.subtype === 'error_max_structured_output_retries') throw new BridgeError('invalid_output', result.subtype);
+  if (result.subtype === 'error_max_structured_output_retries' || result.subtype === 'error_max_turns') {
+    throw new BridgeError('invalid_output', result.subtype);
+  }
   if (result.subtype !== 'success' || result.is_error) {
     if (result.api_error_status === 400) throw new BridgeError('bad_input', 'api_400');
-    throw new BridgeError('unavailable', result.subtype ?? 'error');
+    // The reason goes to the bridge's log line (never the prompt or the answer).
+    const why = [result.subtype, result.api_error_status, ...(Array.isArray(result.errors) ? result.errors : [])].filter(Boolean).join(' | ');
+    throw new BridgeError('unavailable', why.slice(0, 300) || 'error');
   }
 }
 
