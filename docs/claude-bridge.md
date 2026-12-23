@@ -125,7 +125,7 @@ computer awake while they run.
    ```
 
 4. **Get your free fixed address.** In the ngrok dashboard, open **Domains** and create your free
-   domain. It looks like `something-something.ngrok-free.app`. Copy it.
+   domain. It looks like `something-something.ngrok-free.app` (newer accounts get `.ngrok-free.dev`). Copy it exactly.
 5. **Save the secret and the address** in a file the bridge reads. Create
    `tools/claude-bridge/.env` with these two lines (your secret, your address):
 

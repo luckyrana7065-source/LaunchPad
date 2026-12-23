@@ -8,7 +8,7 @@ cd "$(dirname "$0")"
 if [ ! -f .env ]; then
   echo "Missing tools/claude-bridge/.env. Create it with two lines:"
   echo "  BRIDGE_SECRET=<your secret>"
-  echo "  NGROK_DOMAIN=<your-name>.ngrok-free.app"
+  echo "  NGROK_DOMAIN=<your-name>.ngrok-free.app (or .ngrok-free.dev)"
   exit 1
 fi
 set -a
