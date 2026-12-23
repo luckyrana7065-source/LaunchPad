@@ -32,6 +32,11 @@ const designRules = [
 module.exports = defineConfig([
   expoConfig,
   { ignores: ['dist/*', 'supabase/functions/**', '.claude/**'] },
+  // The bridge has its own package.json, installed only where it runs (not in the app's CI job).
+  {
+    files: ['tools/claude-bridge/**'],
+    rules: { 'import/no-unresolved': ['error', { ignore: ['^@anthropic-ai/claude-agent-sdk$'] }] },
+  },
   {
     files: ['src/**/*.tsx'],
     ignores: ['src/**/*.test.tsx'],
