@@ -67,7 +67,12 @@ async function post(cfg: BridgeConfig, path: string, body: BridgeBody, signal?: 
   try {
     return await fetch(`${cfg.url}${path}`, {
       method: 'POST',
-      headers: { authorization: `Bearer ${cfg.secret}`, 'content-type': 'application/json' },
+      headers: {
+        authorization: `Bearer ${cfg.secret}`,
+        'content-type': 'application/json',
+        // ngrok's free addresses put a warning page in front of browser-like requests; this skips it.
+        'ngrok-skip-browser-warning': '1',
+      },
       body: JSON.stringify(body),
       signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
     });

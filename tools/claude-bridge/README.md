@@ -7,6 +7,7 @@ Setup, how it works, limits and security: [docs/claude-bridge.md](../../docs/cla
 
 ```bash
 npm install
-BRIDGE_SECRET=<a long random secret> npm start
+npm run up      # bridge + fixed ngrok address, from .env (BRIDGE_SECRET, NGROK_DOMAIN)
+npm start       # the bridge alone (BRIDGE_SECRET in the shell)
 npm test
 ```

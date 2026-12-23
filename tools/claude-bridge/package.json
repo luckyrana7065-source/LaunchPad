@@ -4,9 +4,12 @@
   "version": "1.0.0",
   "description": "Runs LaunchPad's AI calls through the Claude Agent SDK on your own computer, signed in with your Claude subscription.",
   "type": "module",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "start": "node server.mjs",
+    "up": "bash start.sh",
     "test": "node --test"
   },
   "dependencies": {

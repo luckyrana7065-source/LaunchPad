@@ -101,6 +101,67 @@ runs the bridge. Run `claude` once and sign in with your Claude account if you h
    `{"ok":true}`. Then scan a job in the app: the bridge terminal prints one line per call (route,
    model, time, tokens; never prompts or answers).
 
+## A fixed address with ngrok (recommended)
+
+A Cloudflare quick tunnel gets a new address every time, so you have to update `CLAUDE_BRIDGE_URL`
+each time. ngrok's free plan gives you **one address that never changes**, so you set it in Supabase
+once. Then a single command starts the bridge and the tunnel together, and on a Mac it keeps the
+computer awake while they run.
+
+**Once:**
+
+1. **Make a free ngrok account** at [ngrok.com](https://ngrok.com) and sign in.
+2. **Install ngrok:**
+
+   ```bash
+   brew install ngrok
+   ```
+
+3. **Connect it to your account.** In the ngrok dashboard, open **Your Authtoken** and copy the
+   token, then run this (with the token in place of `<token>`):
+
+   ```bash
+   ngrok config add-authtoken <token>
+   ```
+
+4. **Get your free fixed address.** In the ngrok dashboard, open **Domains** and create your free
+   domain. It looks like `something-something.ngrok-free.app`. Copy it.
+5. **Save the secret and the address** in a file the bridge reads. Create
+   `tools/claude-bridge/.env` with these two lines (your secret, your address):
+
+   ```
+   BRIDGE_SECRET=<your secret>
+   NGROK_DOMAIN=something-something.ngrok-free.app
+   ```
+
+   The file stays on your computer: git ignores it.
+6. **Tell Supabase the fixed address** (the same secret as in the file):
+
+   ```bash
+   npx supabase secrets set CLAUDE_BRIDGE_URL=https://something-something.ngrok-free.app CLAUDE_BRIDGE_SECRET=<your secret>
+   ```
+
+7. **Deploy once**, so the functions skip ngrok's warning page:
+
+   ```bash
+   npx supabase functions deploy
+   ```
+
+**Every time** you want to use the app, run this in `tools/claude-bridge` and leave the window open:
+
+```bash
+npm run up
+```
+
+It shows `LaunchPad Claude bridge on …` and `Tunnel: https://…`. Ctrl+C stops both. Nothing needs
+changing in Supabase.
+
+To check it, open `https://something-something.ngrok-free.app/health` in a browser on your phone.
+It should show `{"ok":true}` (ngrok may show a warning page first; tap **Visit Site**).
+
+If `npm run up` says the address is already in use, an earlier ngrok is still running: close that
+window, or run `pkill ngrok`, and start again.
+
 ## GitHub Actions
 
 The weekly prompt improver (`.github/workflows/improve-prompts.yml`) is the only workflow that
