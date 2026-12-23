@@ -100,6 +100,12 @@ export const SprintRequestSchema = z.discriminatedUnion('action', [
     skillId: uuid.optional(),
     minutes: z.union([z.literal(5), z.literal(10), z.literal(20)]),
   }),
+  /** Writes the lesson ahead of a tap, for the skill and length picked in the sprint hub. Never starts a sprint. */
+  z.object({
+    action: z.literal('prepare'),
+    skillId: uuid.optional(),
+    minutes: z.union([z.literal(5), z.literal(10), z.literal(20)]),
+  }),
   z.object({
     action: z.literal('quiz'),
     sprintId: uuid,
@@ -137,6 +143,9 @@ export type SprintProgress = {
   quiz: (SprintQuizResponse & { answers: number[] }) | null;
   task: { feedback: TaskFeedback; attempt: number; attemptsLeft: number } | null;
 };
+/** `ready`: the lesson exists, so starting opens at once (a "Prove it" retake may still write a new one). */
+export type SprintPrepareResponse = { ready: boolean };
+
 export type SprintStartResponse = {
   sprintId: string;
   skill: SprintSkill;

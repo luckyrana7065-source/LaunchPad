@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { PROVE_LEVEL, SPRINT_MINUTES, type SprintMinutes } from '@contracts/sprint';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -22,11 +22,16 @@ import { track } from '@/lib/observability';
 import { useResource } from '@/lib/store/use-resource';
 import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { myBadges, myDailyMinutes, mySkillGaps, mySprints, myStreak, startSprint } from './api';
+import { myBadges, myDailyMinutes, mySkillGaps, mySprints, myStreak, peekOpenSprint, prepareSprint, startSprint } from './api';
 import { BadgeList } from './components/badge-list';
 import { StreakCard } from './components/streak-card';
 import { sprintErrorMessage } from './errors';
 import { DEFAULT_MINUTES, levelFor, openSprintToday, reasonFor, suggestedSkill, type SkillChoice } from './plan';
+
+/** Wait this long after the skill or length changes before writing its lesson, so tapping through options writes nothing. */
+const PREPARE_DELAY_MS = 1200;
+/** After this long on "Start", say why it's taking a while. */
+const SLOW_START_MS = 3000;
 
 const MAX_GAPS = 5;
 const SEARCH_LIMIT = 6;
@@ -49,6 +54,8 @@ export function SprintHubScreen() {
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState('');
   const [starting, setStarting] = useState(false);
+  // Shown when "Start" has to wait for a lesson being written for the first time.
+  const [slowStart, setSlowStart] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const sprints = useMemo(() => history.data ?? [], [history.data]);
@@ -90,6 +97,15 @@ export function SprintHubScreen() {
 
   const loading = (gaps.data === undefined && gaps.error === undefined) || (history.data === undefined && history.error === undefined);
 
+  // Write the lesson for the skill and length on screen once they settle, so "Start" opens at once.
+  const prepSkillId = selected?.skillId;
+  useEffect(() => {
+    if (loading || continuing || !prepSkillId) return;
+    const timer = setTimeout(() => prepareSprint({ skillId: prepSkillId, minutes }), PREPARE_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [prepSkillId, minutes, continuing, loading]);
+
+
   const pickFromSearch = (skill: { id: string; name: string }) => {
     haptic.select();
     setExtra({
@@ -107,8 +123,10 @@ export function SprintHubScreen() {
     if (starting) return;
     setStarting(true);
     setError(null);
+    const slow = setTimeout(() => setSlowStart(true), SLOW_START_MS);
     try {
-      const data = await startSprint({ skillId: selected?.skillId, minutes });
+      // Today's sprint already open in this session: no need to ask the server again.
+      const data = (continuing && selected ? peekOpenSprint(selected.skillId, minutes) : null) ?? (await startSprint({ skillId: selected?.skillId, minutes }));
       haptic.success();
       track('sprint_started', {
         minutes,
@@ -129,6 +147,8 @@ export function SprintHubScreen() {
       setError(sprintErrorMessage(e, 'start'));
       if (!selected) setSearching(true);
     } finally {
+      clearTimeout(slow);
+      setSlowStart(false);
       setStarting(false);
     }
   };
@@ -151,6 +171,11 @@ export function SprintHubScreen() {
             disabled={loading}
             testID="sprint-start"
           />
+          {slowStart ? (
+            <Text variant="caption" muted center testID="sprint-slow-start">
+              {t('hub.slowStart')}
+            </Text>
+          ) : null}
         </>
       }
     >

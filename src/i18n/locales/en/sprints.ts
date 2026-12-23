@@ -20,6 +20,7 @@ const sprints = {
     start: 'Start sprint',
     continue: 'Continue today’s sprint',
     starting: 'Getting your lesson ready…',
+    slowStart: 'We’re writing this lesson for the first time. That can take up to a minute; after that it opens at once.',
     loadFailed: 'Your skills didn’t load.',
     skillA11y: '{{name}}, {{level}}. {{reason}}',
   },

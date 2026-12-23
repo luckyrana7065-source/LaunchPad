@@ -2,6 +2,7 @@ import type {
   SkillGap,
   SprintFinishResponse,
   SprintMinutes,
+  SprintPrepareResponse,
   SprintQuizResponse,
   SprintStartResponse,
   SprintTaskResponse,
@@ -40,7 +41,34 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
 const open = new Map<string, SprintStartResponse>();
 export const peekSprint = (id: string) => open.get(id) ?? null;
 
+/** Today's sprint for this skill and length, if it was started or opened in this app session. */
+export function peekOpenSprint(skillId: string, minutes: SprintMinutes): SprintStartResponse | null {
+  for (const s of open.values()) if (s.skill.id === skillId && s.minutes === minutes && s.lesson) return s;
+  return null;
+}
+
+// Lessons being written ahead of a tap, by skill and length. Writing one takes up to a minute the
+// first time anyone opens that skill and length; after that everyone gets it at once.
+const preparing = new Map<string, Promise<void>>();
+const prepKey = (skillId: string | undefined, minutes: SprintMinutes) => `${skillId ?? 'top'}:${minutes}`;
+
+/** Writes the lesson in the background so "Start sprint" opens at once. Never starts a sprint; failures are quiet. */
+export function prepareSprint(opts: { skillId?: string; minutes: SprintMinutes }): void {
+  const key = prepKey(opts.skillId, opts.minutes);
+  if (preparing.has(key)) return;
+  const job = call<SprintPrepareResponse>({ action: 'prepare', minutes: opts.minutes, ...(opts.skillId ? { skillId: opts.skillId } : {}) }).then(
+    () => undefined,
+    // Not written (offline, a busy model): "Start" writes it instead, and a later visit tries again.
+    () => {
+      preparing.delete(key);
+    },
+  );
+  preparing.set(key, job);
+}
+
 export async function startSprint(opts: { skillId?: string; minutes: SprintMinutes }): Promise<SprintStartResponse> {
+  // A lesson already being written: wait for it rather than paying for (and waiting on) a second copy.
+  await preparing.get(prepKey(opts.skillId, opts.minutes));
   const data = await call<SprintStartResponse>({
     action: 'start',
     minutes: opts.minutes,
@@ -80,6 +108,8 @@ export async function submitTask(sprintId: string, answer: string) {
 export async function finishSprint(sprintId: string, skill: { id: string; name: string }, minutes: SprintMinutes): Promise<SprintFinishResponse> {
   const data = await call<SprintFinishResponse>({ action: 'finish', sprintId });
   open.delete(sprintId);
+  // The next sprint for this skill is the next level: a different lesson to prepare.
+  for (const key of [...preparing.keys()]) if (key.startsWith(`${skill.id}:`)) preparing.delete(key);
   await clearSprintDraft(sprintId);
   myStreak.update(() => data.streak);
   myStreak.invalidate();
@@ -242,5 +272,6 @@ export const myDailyMinutes = createResource(loadDailyMinutes, {
 /** On sign-out. */
 export function clearSprintCaches() {
   open.clear();
+  preparing.clear();
   [myStreak, mySkillGaps, myBadges, mySprints, myDailyMinutes].forEach((r) => r.clear());
 }

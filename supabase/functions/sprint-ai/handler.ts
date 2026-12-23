@@ -20,6 +20,7 @@ import {
   type SprintFinishResponse,
   type Lesson,
   type SprintMinutes,
+  type SprintPrepareResponse,
   type SprintProgress,
   type SprintQuizResponse,
   SprintRequestSchema,
@@ -70,6 +71,7 @@ export function createSprintHandler(deps: SprintDeps): (req: Request) => Promise
       const body = parsed.data;
       entry.action = body.action;
       if (body.action === 'start') res = json(await start(deps.store, userId, body, indiaDay(now()), entry));
+      else if (body.action === 'prepare') res = json(await prepare(deps.store, userId, body, entry));
       else if (body.action === 'quiz') res = json(await quiz(deps.store, userId, body));
       else if (body.action === 'task') {
         entry.words = wordCount(body.answer);
@@ -134,27 +136,68 @@ async function start(
   entry.cache = cached ? 'hit' : 'miss';
   if (seen.length) entry.retake = true;
   if (!cached) {
-    const variant = lessons.length ? Math.max(...lessons.map((l) => l.variant)) + 1 : 0;
-    // A new version is told which questions earlier versions asked, so it asks different ones.
-    const usedQuestions = lessons.flatMap((l) => l.lesson.quiz.map((q) => q.question));
-    entry.variant = variant;
-    cached = await metered(store, userId, 'sprint_lesson', async () => {
-      meta = newAiMeta(LESSON_SYSTEM);
-      const out = await claudeJson({
-        system: LESSON_SYSTEM,
-        content: lessonContent({ skill: skill.name, category: skill.category, level, minutes: body.minutes, usedQuestions }),
-        schema: LessonOutputSchema,
-        ...LESSON_CALL,
-        feature: 'sprint_lesson',
-        userId,
-        callId: meta.callId,
-      });
-      const lesson = finalizeLesson(out, body.minutes);
-      return store.insertLesson({ skillId: skill.id, level, minutes: body.minutes, promptVersion: LESSON_VERSION, variant, lesson });
-    });
+    entry.variant = lessons.length ? Math.max(...lessons.map((l) => l.variant)) + 1 : 0;
+    meta = newAiMeta(LESSON_SYSTEM);
+    cached = await writeLesson(store, userId, skill, level, body.minutes, lessons, meta.callId);
   }
   const sprintId = await store.insertSprint({ userId, skillId: skill.id, lessonId: cached.id, level, minutes: body.minutes, day });
   return { sprintId, skill: publicSkill, level, minutes: body.minutes, lesson: toPublicLesson(cached.lesson), resumed: false, ...(meta ? { meta } : {}) };
+}
+
+/**
+ * Writes the next version of a lesson, told which questions earlier versions asked. The first
+ * version of a lesson is free: it is written once per catalog skill, level and length and shared
+ * by everyone, so the cost is bounded by the catalog. "Prove it" retake versions count as sprint_lesson.
+ */
+function writeLesson(
+  store: SprintStore,
+  userId: string,
+  skill: { id: string; name: string; category: string | null },
+  level: number,
+  minutes: SprintMinutes,
+  lessons: CachedLesson[],
+  callId: string,
+): Promise<CachedLesson> {
+  const variant = lessons.length ? Math.max(...lessons.map((l) => l.variant)) + 1 : 0;
+  const usedQuestions = lessons.flatMap((l) => l.lesson.quiz.map((q) => q.question));
+  const write = async () => {
+    const out = await claudeJson({
+      system: LESSON_SYSTEM,
+      content: lessonContent({ skill: skill.name, category: skill.category, level, minutes, usedQuestions }),
+      schema: LessonOutputSchema,
+      ...LESSON_CALL,
+      feature: 'sprint_lesson',
+      userId,
+      callId,
+    });
+    return store.insertLesson({ skillId: skill.id, level, minutes, promptVersion: LESSON_VERSION, variant, lesson: finalizeLesson(out, minutes) });
+  };
+  return lessons.length === 0 ? write() : metered(store, userId, 'sprint_lesson', write);
+}
+
+/**
+ * Writes the first version of the lesson the person is about to start (the skill and length picked
+ * in the hub), so "Start" opens at once: the lesson is the slow part, about a minute for 20 minutes
+ * of reading. Free and shared (see writeLesson); a lesson already written, today's open sprint, or a
+ * "Prove it" retake that needs a new version is left alone.
+ */
+async function prepare(
+  store: SprintStore,
+  userId: string,
+  body: { skillId?: string; minutes: SprintMinutes },
+  entry: Record<string, unknown>,
+): Promise<SprintPrepareResponse> {
+  const skill = body.skillId ? await store.findSkill(body.skillId) : await store.topGap(userId);
+  if (!skill) throw new HttpError(404, 'bad_request');
+  const level = nextLevel(await store.completedLevels(userId, skill.id));
+  const lessons = await store.findLessons(skill.id, level, body.minutes, LESSON_VERSION);
+  if (lessons.length) {
+    entry.cache = 'hit';
+    return { ready: true };
+  }
+  entry.cache = 'miss';
+  await writeLesson(store, userId, skill, level, body.minutes, lessons, newAiMeta(LESSON_SYSTEM).callId);
+  return { ready: true };
 }
 
 /** Quiz results and the last task feedback of a sprint picked up again (answers shown only once the quiz is in). */

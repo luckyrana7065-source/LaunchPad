@@ -115,7 +115,14 @@ Daily skill sprints (Phase 4). Four actions (`SprintRequest` in `_shared/contrac
   told the earlier questions so it asks different ones, and then shared); after 5 variants, retakes
   reuse the one answered longest ago. **The model sees only the skill's name**, so
   lessons hold no personal data and are reused by everyone. The quiz answer key stays on the server:
-  the app gets the questions and options only. Metered as `sprint_lesson`, only on a cache miss.
+  the app gets the questions and options only. A lesson's first version is free (written once per
+  catalog skill, level and length, and shared, so the cost is bounded by the catalog); only a
+  "Prove it" retake variant is metered as `sprint_lesson`.
+- **`prepare`** `{ skillId?, minutes }`: writes the first version of the lesson `start` would use, so
+  "Start sprint" opens at once. The hub sends it 1.2 s after the skill and length on screen settle
+  (not for today's open sprint), and `start` waits for a prepare already running rather than writing
+  a second copy. Writing a 20-minute lesson takes up to about a minute. Free, as above; a lesson
+  already written costs nothing. Never starts a sprint.
 - **`quiz`** `{ sprintId, answers }`: scored on the server, once per sprint, so a badge score is a
   first try. Returns which answers were right, the right answer and why. No AI.
 - **`task`** `{ sprintId, answer }`: the AI checks a short typed answer to the lesson's task (pass
@@ -187,7 +194,7 @@ Per user per day, reset at midnight India time (`Asia/Kolkata`). Set in `public.
 | `job_screenshot` | `job-from-screenshot` | 3 | 50 |
 | `interview_questions` | `interview-ai` `start` (also 3 rounds a week free, 30 Pro) | 3 | 20 |
 | `interview_feedback` | `interview-ai` `feedback` (3 tries per question) | 30 | 200 |
-| `sprint_lesson` | `sprint-ai` `start`, only when the lesson isn't cached yet | 5 | 30 |
+| `sprint_lesson` | `sprint-ai` `start`, only when a "Prove it" retake needs a new lesson version | 5 | 30 |
 | `sprint_task` | `sprint-ai` `task` (2 tries per sprint) | 10 | 60 |
 | `skill_check` | `sprint-ai` `check_start`, only when a retake set (or a test for a skill not from the person's jobs) is written | 15 | 60 |
 

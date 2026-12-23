@@ -184,7 +184,7 @@ Deno.test('start: writes a lesson for the top gap, sized to the time, and hides 
   assertEquals(body.lesson.quiz.length, 4, 'broken question dropped, 4 kept for 10 minutes');
   assert(!JSON.stringify(body).includes('"answer"') && !JSON.stringify(body).includes('WHERE filters rows'), 'answer key leaked');
   assert(body.meta?.callId);
-  assertEquals(store.consumed, ['sprint_lesson']);
+  assertEquals(store.consumed, [], 'a lesson’s first version is shared and free');
   assertEquals(calls.length, 1);
   assert(text(calls[0]).includes('<skill>\\nSQL (Data)\\n</skill>') && text(calls[0]).includes('level: basics'));
   assert(!text(calls[0]).includes(USER), 'the lesson prompt holds nothing about the person');
@@ -206,7 +206,7 @@ Deno.test('start: a cached lesson costs nothing; today\'s open sprint is picked 
   assertEquals(other.resumed, false);
   assertEquals(other.lesson.title, first.lesson.title);
   assertEquals(calls.length, 0);
-  assertEquals(store.consumed, ['sprint_lesson']);
+  assertEquals(store.consumed, []);
   assert(store.lessons.has(`${SQL.id}:0:10:${LESSON_VERSION}:0`));
 });
 
@@ -236,7 +236,7 @@ Deno.test('start: a "Prove it" retake gets a version of the quiz the person has 
   assert(text(calls[0]).includes('<used_questions>') && text(calls[0]).includes('Which keeps only Pune orders?'), 'earlier questions are named to avoid');
   assert(!text(calls[0]).includes(USER));
   assert(store.lessons.has(`${SQL.id}:2:10:${LESSON_VERSION}:1`));
-  assertEquals(store.consumed, ['sprint_lesson', 'sprint_lesson']);
+  assertEquals(store.consumed, ['sprint_lesson'], 'only the retake version counts');
   // Someone taking "Prove it" for the first time still gets the first version, from the cache.
   const fresh = fakeStore();
   fresh.levels = [0, 1];
@@ -265,19 +265,52 @@ Deno.test('start: the level follows finished sprints; an unknown skill or no gap
   assertEquals((await handler(fakeStore({ gap: false }))(post({ action: 'start', minutes: 5 }))).status, 404);
 });
 
-Deno.test('start: out of quota, or a broken lesson, refunds and saves nothing', async () => {
+Deno.test('start: out of lessons today still gets a first version; a broken lesson saves nothing', async () => {
   const out = fakeStore({ quota: false });
   fakeClaude(() => LESSON_OUT);
-  assertEquals((await handler(out)(post({ action: 'start', minutes: 10 }))).status, 429);
-  assertEquals(out.sprints.size, 0);
+  assertEquals((await handler(out)(post({ action: 'start', minutes: 10 }))).status, 200);
+  assertEquals(out.consumed, []);
 
   const broken = fakeStore();
   fakeClaude(() => ({ ...LESSON_OUT, quiz: LESSON_OUT.quiz.slice(2, 3) }));
   const res = await handler(broken)(post({ action: 'start', minutes: 10 }));
   assertEquals(res.status, 502);
   assertEquals((await res.json()).error, 'ai_unavailable');
-  assertEquals(broken.refunded, ['sprint_lesson']);
   assertEquals(broken.lessons.size, 0);
+  assertEquals(broken.sprints.size, 0);
+});
+
+Deno.test('start: a "Prove it" retake with no lessons left today is refused and refunded', async () => {
+  const store = fakeStore();
+  store.levels = [0, 1];
+  const first = await started(store);
+  await handler(store)(post({ action: 'quiz', sprintId: first.sprintId, answers: rightAnswers(store, first.sprintId) }));
+  await handler(store)(post({ action: 'finish', sprintId: first.sprintId }));
+  const out = fakeStore({ quota: false });
+  Object.assign(out, { levels: [0, 1], lessons: store.lessons, sprints: store.sprints });
+  fakeClaude(() => LESSON_OUT);
+  assertEquals((await handler(out)(post({ action: 'start', minutes: 10 }))).status, 429);
+  const broken = fakeStore();
+  Object.assign(broken, { levels: [0, 1], lessons: store.lessons, sprints: store.sprints });
+  fakeClaude(() => ({ ...LESSON_OUT, quiz: LESSON_OUT.quiz.slice(2, 3) }));
+  assertEquals((await handler(broken)(post({ action: 'start', minutes: 10 }))).status, 502);
+  assertEquals(broken.refunded, ['sprint_lesson']);
+});
+
+Deno.test('prepare: writes the lesson ahead of the tap, once, and never starts a sprint', async () => {
+  const store = fakeStore();
+  const calls = fakeClaude(() => LESSON_OUT);
+  const res = await handler(store)(post({ action: 'prepare', minutes: 20 }));
+  assertEquals([res.status, await res.json()], [200, { ready: true }]);
+  assertEquals(calls.length, 1);
+  assertEquals(store.sprints.size, 0);
+  assertEquals(store.consumed, []);
+  // Preparing again, or starting, uses the lesson already written.
+  await handler(store)(post({ action: 'prepare', minutes: 20 }));
+  const body = await (await handler(store)(post({ action: 'start', minutes: 20 }))).json();
+  assertEquals([body.resumed, calls.length], [false, 1]);
+  // Nothing to prepare for an unknown skill.
+  assertEquals((await handler(fakeStore({ gap: false }))(post({ action: 'prepare', minutes: 5 }))).status, 404);
 });
 
 Deno.test('quiz: scored on the server once, with the right answers and why', async () => {
@@ -320,7 +353,7 @@ Deno.test('task: judged by the AI, 2 tries, stops once passed', async () => {
   assertEquals(body.feedback, { passed: true, score: 92, strengths: ['Both conditions.', 'Clear.'], improvements: [] });
   assertEquals(body.attempt, 2);
   assertEquals((await handler(store)(post({ action: 'task', sprintId, answer }))).status, 409);
-  assertEquals(store.consumed, ['sprint_lesson', 'sprint_task', 'sprint_task']);
+  assertEquals(store.consumed, ['sprint_task', 'sprint_task']);
 });
 
 Deno.test('start: a sprint picked up again carries its quiz results and last task feedback', async () => {

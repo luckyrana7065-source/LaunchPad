@@ -1,4 +1,4 @@
-import { clearSprintCaches, finishSprint, mySkillGaps, mySprints, myBadges, myStreak, parseStreak, peekSprint, startSprint, toGap } from './api';
+import { clearSprintCaches, finishSprint, mySkillGaps, mySprints, myBadges, myStreak, parseStreak, peekOpenSprint, peekSprint, prepareSprint, startSprint, toGap } from './api';
 
 const mockInvoke = jest.fn();
 const mockRpc = jest.fn();
@@ -92,5 +92,40 @@ describe('finishSprint', () => {
     mockInvoke.mockResolvedValue({ data: { streak, badge: null, level: 0 }, error: null });
     await finishSprint('s2', SQL, 5);
     expect(myBadges.snapshot().data).toEqual([]);
+  });
+});
+
+describe('prepareSprint', () => {
+  const started = { sprintId: 's9', skill: SQL, level: 0, minutes: 20, lesson: { title: 'SQL' }, resumed: false };
+
+  it('writes the lesson once in the background, and Start waits for it instead of writing another', async () => {
+    mockFrom.mockReturnValue([]);
+    let finishPrep: (v: unknown) => void = () => {};
+    mockInvoke.mockImplementation((_fn: string, opts: { body: { action: string } }) =>
+      opts.body.action === 'prepare' ? new Promise((r) => (finishPrep = r)) : Promise.resolve({ data: started, error: null }),
+    );
+    prepareSprint({ skillId: 'sql', minutes: 20 });
+    prepareSprint({ skillId: 'sql', minutes: 20 });
+    expect(mockInvoke).toHaveBeenCalledTimes(1);
+    expect(mockInvoke).toHaveBeenCalledWith('sprint-ai', expect.objectContaining({ body: { action: 'prepare', minutes: 20, skillId: 'sql' } }));
+
+    const start = startSprint({ skillId: 'sql', minutes: 20 });
+    await Promise.resolve();
+    expect(mockInvoke).toHaveBeenCalledTimes(1);
+    finishPrep({ data: { ready: true }, error: null });
+    await start;
+    expect(mockInvoke).toHaveBeenCalledTimes(2);
+    expect(mockInvoke.mock.calls[1][1].body.action).toBe('start');
+    expect(peekOpenSprint('sql', 20)?.sprintId).toBe('s9');
+    expect(peekOpenSprint('sql', 10)).toBeNull();
+  });
+
+  it('a failed prepare is quiet, and the next visit tries again', async () => {
+    mockInvoke.mockResolvedValueOnce({ data: null, error: new Error('offline') });
+    prepareSprint({ skillId: 'sql', minutes: 5 });
+    await new Promise((r) => setTimeout(r, 0));
+    mockInvoke.mockResolvedValueOnce({ data: { ready: true }, error: null });
+    prepareSprint({ skillId: 'sql', minutes: 5 });
+    expect(mockInvoke).toHaveBeenCalledTimes(2);
   });
 });
