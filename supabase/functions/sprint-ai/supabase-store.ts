@@ -1,6 +1,6 @@
 // SprintStore on Supabase, with the service role. Every per-person query is scoped to the caller's id.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
-import type { SkillCheck } from '../_shared/contracts/skill-check.ts';
+import { type SkillCheck, skillKey } from '../_shared/contracts/skill-check.ts';
 import type { Lesson, SprintMinutes, StreakState, TaskFeedback } from '../_shared/contracts/sprint.ts';
 import { supabaseStore as jobStore } from '../job-from-screenshot/supabase-store.ts';
 import type { CheckAttemptRow, SprintRow, SprintStore } from './store.ts';
@@ -77,6 +77,29 @@ function toAttempt(d: AttemptDb): CheckAttemptRow {
 export function supabaseSprintStore(admin: SupabaseClient): SprintStore {
   const quota = jobStore(admin);
   return {
+    async jobSkillKeys(userId) {
+      const { data, error } = await admin
+        .from('user_jobs')
+        .select('fit_breakdown, jobs(required_skills, preferred_skills)')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(200);
+      if (error) throw error;
+      const keys = new Set<string>();
+      const add = (v: unknown) => {
+        if (typeof v === 'string' && v.trim()) keys.add(skillKey(v));
+      };
+      for (const row of (data ?? []) as { fit_breakdown: unknown; jobs: unknown }[]) {
+        for (const job of [row.jobs].flat() as { required_skills?: unknown; preferred_skills?: unknown }[]) {
+          for (const s of [job?.required_skills, job?.preferred_skills].flat()) add(s);
+        }
+        const fit = row.fit_breakdown as { missingRequiredSkills?: unknown; missingPreferredSkills?: unknown; skills?: unknown } | null;
+        if (!fit || typeof fit !== 'object') continue;
+        for (const s of [fit.missingRequiredSkills, fit.missingPreferredSkills].flat()) add(s);
+        if (Array.isArray(fit.skills)) for (const s of fit.skills) add((s as { name?: unknown } | null)?.name);
+      }
+      return keys;
+    },
     consume: (userId, feature) => quota.consume(userId, feature),
     refund: (userId, feature) => quota.refund(userId, feature),
 

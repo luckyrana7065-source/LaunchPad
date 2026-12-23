@@ -131,16 +131,19 @@ Daily skill sprints (Phase 4). Four actions (`SprintRequest` in `_shared/contrac
   answered (up to 5 sets per skill, then the one answered longest ago). One try per skill per day in
   India: today's unanswered test is picked up again; once answered it returns `passed` or `locked`
   (with the score and the next day). A skill a quiz can't check (a licence, a vehicle, availability)
-  returns `not_testable`, and the app lets the person add it themselves. Metered as `skill_check`,
-  only when a new set is written.
+  returns `not_testable`, and the app lets the person add it themselves. The first set for a skill
+  from the person's own saved jobs (listed, or checked by their fit) is free: it is written once and
+  shared by everyone, and job scans are metered themselves. Retake sets, and skills from anywhere
+  else, are metered as `skill_check`. A retake with no `skill_check` left that day reuses the set
+  answered longest ago instead of failing.
 - **`check_submit`** `{ attemptId, answers }`: scored on the server, once. 6 of 8 (75%) passes, and
   `finish_skill_check()` saves the score and adds the skill in one transaction. Returns each answer
   with the right one and why. No AI. Sending it again returns the first result.
 - **`check_prepare`** `{ skills }` (up to 3): writes the first question set, in parallel, for skills
   that have none, so the test opens at once when the person taps "I have this". The job screen sends
   its missing skills (must-haves first) when it opens; the test screen waits for a write already
-  running rather than starting a second. Cached skills cost nothing; each new one is metered as
-  `skill_check`. Never starts a test.
+  running rather than starting a second. Never uses the person's daily tests: it only writes skills
+  from their own saved jobs (free, as above) and skips any others. Never starts a test.
 
 **Streaks** count days in India with a finished sprint. One missed day a week (Monday to Sunday) is
 covered automatically; a second miss restarts the streak at 1, and the longest is kept. There is no
@@ -186,7 +189,7 @@ Per user per day, reset at midnight India time (`Asia/Kolkata`). Set in `public.
 | `interview_feedback` | `interview-ai` `feedback` (3 tries per question) | 30 | 200 |
 | `sprint_lesson` | `sprint-ai` `start`, only when the lesson isn't cached yet | 5 | 30 |
 | `sprint_task` | `sprint-ai` `task` (2 tries per sprint) | 10 | 60 |
-| `skill_check` | `sprint-ai` `check_start` and `check_prepare`, only when a new question set is written | 15 | 60 |
+| `skill_check` | `sprint-ai` `check_start`, only when a retake set (or a test for a skill not from the person's jobs) is written | 15 | 60 |
 
 Pro limits exist only to stop abuse and runaway scripts.
 

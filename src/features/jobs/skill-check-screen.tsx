@@ -25,8 +25,10 @@ import { learnUrl } from './skill-gap';
 
 type Ready = Extract<SkillCheckStartResponse, { status: 'ready' }>;
 
+const isQuota = (err: unknown) => err instanceof SprintError && err.code === 'quota_exceeded';
+
 function errorText(err: unknown, t: (k: 'check.quota') => string): string {
-  return err instanceof SprintError && err.code === 'quota_exceeded' ? t('check.quota') : sprintErrorMessage(err);
+  return isQuota(err) ? t('check.quota') : sprintErrorMessage(err);
 }
 
 /** "I have this" on a job's skill gap: 8 questions, 6 right adds the skill. One try a day. */
@@ -38,6 +40,8 @@ export function SkillCheckScreen() {
 
   const [start, setStart] = useState<SkillCheckStartResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // Out of new tests today: trying again won't help, so offer learning instead.
+  const [outOfTests, setOutOfTests] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);
   const [result, setResult] = useState<SkillCheckSubmitResponse | null>(null);
@@ -56,7 +60,11 @@ export function SkillCheckScreen() {
           track('skill_test_started', { resumed: res.resumed });
         }
       })
-      .catch((err) => active && setLoadError(errorText(err, t)));
+      .catch((err) => {
+        if (!active) return;
+        setOutOfTests(isQuota(err));
+        setLoadError(errorText(err, t));
+      });
     return () => {
       active = false;
     };
@@ -81,16 +89,20 @@ export function SkillCheckScreen() {
 
   if (!skill || (loadError && !start)) {
     return (
-      <Screen footer={backButton}>
+      <Screen footer={outOfTests ? <>{learnButton}{backButton}</> : backButton}>
         {title}
-        <ErrorState title={t('check.loadFailed')} message={loadError ?? t('check.loadFailed')} onRetry={
-            skill
+        <ErrorState
+          title={outOfTests ? t('check.quotaTitle') : t('check.loadFailed')}
+          message={loadError ?? t('check.loadFailed')}
+          onRetry={
+            skill && !outOfTests
               ? () => {
                   setLoadError(null);
                   setAttempt((n) => n + 1);
                 }
               : undefined
-          } />
+          }
+        />
       </Screen>
     );
   }

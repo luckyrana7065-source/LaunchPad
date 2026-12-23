@@ -77,6 +77,11 @@ export interface SprintStore {
   finishCheck(attemptId: string, userId: string, row: { answers: number[]; score: number; passed: boolean }): Promise<boolean>;
   /** Adds a skill to the person's list (already there: nothing changes). */
   addSkill(userId: string, skillName: string): Promise<void>;
+  /**
+   * Skill keys from the person's own saved jobs: their listed skills and the skills their fit
+   * checked (or found missing). The first test for one of these is free to write.
+   */
+  jobSkillKeys(userId: string): Promise<Set<string>>;
   consume(userId: string, feature: AiFeature): Promise<boolean>;
   refund(userId: string, feature: AiFeature): Promise<void>;
 }

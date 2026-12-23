@@ -286,7 +286,15 @@ async function checkStart(store: SprintStore, userId: string, skill: string, day
   if (seen.length) entry.retake = true;
   if (!cached) {
     entry.variant = checks.length ? Math.max(...checks.map((c) => c.variant)) + 1 : 0;
-    cached = await writeCheck(store, userId, skill, checks);
+    try {
+      cached = await writeCheck(store, userId, skill, checks, checks.length === 0 && (await isJobSkill(store, userId, key)));
+    } catch (err) {
+      // Out of new tests today: a retake reuses the set answered longest ago rather than failing.
+      const fallback = pickVariant(checks, seen, 0);
+      if (!(err instanceof HttpError && err.status === 429) || !fallback) throw err;
+      entry.cache = 'reused';
+      cached = fallback;
+    }
   }
   if (!cached.check.testable) return { status: 'not_testable', skill };
 
@@ -302,11 +310,21 @@ async function checkStart(store: SprintStore, userId: string, skill: string, day
   };
 }
 
-/** Writes the next question set for a skill (metered as skill_check), told which questions came before. */
-function writeCheck(store: SprintStore, userId: string, skill: string, checks: CachedCheck[]): Promise<CachedCheck> {
+/** A skill from one of the person's own saved jobs (what the gap card offers). */
+async function isJobSkill(store: SprintStore, userId: string, key: string): Promise<boolean> {
+  return (await store.jobSkillKeys(userId)).has(key);
+}
+
+/**
+ * Writes the next question set for a skill, told which questions came before. The first set for a
+ * skill from the person's own jobs is free: it is written once and shared by everyone, and those
+ * skills come from job scans, which are metered themselves. Retake sets, and skills from anywhere
+ * else, count as skill_check.
+ */
+function writeCheck(store: SprintStore, userId: string, skill: string, checks: CachedCheck[], free = false): Promise<CachedCheck> {
   const variant = checks.length ? Math.max(...checks.map((c) => c.variant)) + 1 : 0;
   const usedQuestions = checks.flatMap((c) => c.check.questions.map((q) => q.question));
-  return metered(store, userId, 'skill_check', async () => {
+  const write = async () => {
     const meta = newAiMeta(CHECK_SYSTEM);
     const out = await claudeJson({
       system: CHECK_SYSTEM,
@@ -318,21 +336,25 @@ function writeCheck(store: SprintStore, userId: string, skill: string, checks: C
       callId: meta.callId,
     });
     return store.insertCheck({ skillKey: skillKey(skill), skillName: skill, promptVersion: CHECK_VERSION, variant, check: finalizeCheck(out) });
-  });
+  };
+  return free ? write() : metered(store, userId, 'skill_check', write);
 }
 
 /**
  * Writes the first question set for skills that have none, in parallel, so the test opens at once
- * when the person taps "I have this". Skills already cached cost nothing. A failure (quota, a busy
+ * when the person taps "I have this". It never uses the person's daily tests: only skills from
+ * their own saved jobs are written (free, see writeCheck), others are skipped. A failure (a busy
  * model) only means that skill is written on tap instead.
  */
 async function checkPrepare(store: SprintStore, userId: string, skills: string[], entry: Record<string, unknown>): Promise<SkillCheckPrepareResponse> {
   const unique = uniqueSkills(skills);
+  const jobSkills = await store.jobSkillKeys(userId);
   const results = await Promise.allSettled(
     unique.map(async (skill) => {
       const checks = await store.findChecks(skillKey(skill), CHECK_VERSION);
       if (checks.length) return 'cached';
-      await writeCheck(store, userId, skill, checks);
+      if (!jobSkills.has(skillKey(skill))) throw new Error('not_a_job_skill');
+      await writeCheck(store, userId, skill, checks, true);
       return 'written';
     }),
   );

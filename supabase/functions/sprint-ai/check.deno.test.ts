@@ -34,7 +34,7 @@ type Fake = SprintStore & {
 
 const notSprint = () => Promise.reject(new Error('not used by skill tests'));
 
-function fakeStore(opts: { quota?: boolean } = {}): Fake {
+function fakeStore(opts: { quota?: boolean; jobSkills?: string[] } = {}): Fake {
   let n = 0;
   const store: Fake = {
     checks: [],
@@ -100,6 +100,7 @@ function fakeStore(opts: { quota?: boolean } = {}): Fake {
       store.added.push(name);
       return Promise.resolve();
     },
+    jobSkillKeys: () => Promise.resolve(new Set((opts.jobSkills ?? []).map(skillKey))),
     consume: (_u, f) => {
       store.consumed.push(f);
       return Promise.resolve(opts.quota ?? true);
@@ -254,8 +255,8 @@ Deno.test('skill test: bad names, wrong answer counts, someone else\'s attempt a
   assertEquals(broken.refunded, ['skill_check'], 'a failed write gives the quota back');
 });
 
-Deno.test('skill test: prepare writes missing sets in parallel, skips cached ones, never starts a test', async () => {
-  const store = fakeStore();
+Deno.test('skill test: prepare writes missing sets in parallel, skips cached ones, never starts a test or uses daily tests', async () => {
+  const store = fakeStore({ jobSkills: ['MS Excel', 'Data-centric AI'] });
   const calls = fakeClaude(() => CHECK_OUT);
   await start(store, 'SQL');
   assertEquals(calls.length, 1);
@@ -265,7 +266,7 @@ Deno.test('skill test: prepare writes missing sets in parallel, skips cached one
   assertEquals(calls.length, 2, 'SQL was cached; Excel written once despite two spellings');
   await handler(store)(post({ action: 'check_prepare', skills: ['Data-centric AI'] }));
   assertEquals(calls.length, 3);
-  assertEquals(store.consumed, ['skill_check', 'skill_check', 'skill_check']);
+  assertEquals(store.consumed, ['skill_check'], 'only tapping SQL (not from a saved job) used a daily test');
   assertEquals(store.attempts.length, 1, 'only the SQL test was started');
   // Tapping now opens at once, from the cache.
   fakeClaude(() => {
@@ -274,11 +275,43 @@ Deno.test('skill test: prepare writes missing sets in parallel, skips cached one
   assertEquals((await start(store, 'Data-centric AI')).status, 'ready');
 });
 
-Deno.test('skill test: prepare survives a failure and takes at most 3 skills', async () => {
-  const store = fakeStore({ quota: false });
-  fakeClaude(() => CHECK_OUT);
+Deno.test('skill test: prepare skips skills from outside the person’s jobs, survives a failure, takes at most 3', async () => {
+  const store = fakeStore({ quota: false, jobSkills: ['Python'] });
+  const calls = fakeClaude(() => {
+    throw new Error('model busy');
+  });
   const res = await handler(store)(post({ action: 'check_prepare', skills: ['SQL', 'Python'] }));
   assertEquals([res.status, await res.json()], [200, { ready: 0 }]);
+  assertEquals(calls.length, 1, 'SQL is not from a saved job: never written');
+  assertEquals(store.consumed, []);
   const tooMany = await handler(fakeStore())(post({ action: 'check_prepare', skills: ['A1', 'B2', 'C3', 'D4'] }));
   assertEquals(tooMany.status, 400);
+});
+
+Deno.test('skill test: the first test for a skill from your jobs never runs out', async () => {
+  // The reported bug: preparing tests for the jobs you opened used up the day's tests, so tapping
+  // "I have this" said "That's today's new tests".
+  const store = fakeStore({ quota: false, jobSkills: ['Tool Use and Function Calling', 'LLM Evaluation'] });
+  fakeClaude(() => CHECK_OUT);
+  const tapped = await start(store, 'Tool Use and Function Calling');
+  assertEquals(tapped.status, 'ready');
+  const prepared = await handler(store)(post({ action: 'check_prepare', skills: ['LLM Evaluation'] }));
+  assertEquals(await prepared.json(), { ready: 1 });
+  assertEquals(store.consumed, [], 'neither used a daily test');
+  // A skill typed in from elsewhere is still metered.
+  assertEquals((await handler(store)(post({ action: 'check_start', skill: 'Kubernetes' }))).status, 429);
+});
+
+Deno.test('skill test: a retake with no new tests left today reuses the set answered longest ago', async () => {
+  const store = fakeStore({ jobSkills: ['MS Excel'] });
+  fakeClaude(() => CHECK_OUT);
+  const first = await start(store);
+  await submit(store, first.attemptId, answers(store, first.attemptId, 3));
+  const out = fakeStore({ quota: false, jobSkills: ['MS Excel'] });
+  Object.assign(out, { checks: store.checks, attempts: store.attempts });
+  const calls = fakeClaude(() => CHECK_OUT);
+  const tomorrow = await start(out, 'MS Excel', new Date('2026-12-23T20:00:00Z'));
+  assertEquals([tomorrow.status, tomorrow.resumed], ['ready', false]);
+  assertEquals(calls.length, 0);
+  assertEquals(out.checks.length, 1, 'no new set written');
 });

@@ -127,6 +127,7 @@ function fakeStore(opts: { quota?: boolean; gap?: boolean; badge?: boolean } = {
     insertCheckAttempt: () => Promise.reject(new Error('unused')),
     finishCheck: () => Promise.resolve(false),
     addSkill: () => Promise.resolve(),
+    jobSkillKeys: () => Promise.resolve(new Set<string>()),
     consume: (_u, f) => {
       store.consumed.push(f);
       return Promise.resolve(opts.quota ?? true);
