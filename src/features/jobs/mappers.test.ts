@@ -1,6 +1,6 @@
 import { mapUserJobDetail, mapUserJobRow, mapUserJobRows, parseFit, toFitScore } from './mappers';
 import { addPicked, moveImage } from './tray-logic';
-import { explainComponent, FIT_COMPONENT_ORDER } from './fit-copy';
+import { closeMatches, explainComponent, fitComponentOrder, onlyListedSkills, weightPct } from './fit-copy';
 import { scanMessageAt } from './components/scan-progress-logic';
 
 const row = (over: Record<string, unknown> = {}) => ({
@@ -68,7 +68,7 @@ describe('fit and detail mapping', () => {
   it('parses a stored fit defensively', () => {
     const fit = parseFit(fitJson)!;
     expect(fit.score).toBe(64);
-    expect(fit.components).toEqual({ requiredSkills: 0.5, preferredSkills: 1, experience: 1, education: 0, keywords: 0.3, location: 0 });
+    expect(fit.components).toEqual({ requiredSkills: 0.5, preferredSkills: 1, experience: 1, role: 0, education: 0, keywords: 0.3, location: 0 });
     expect(fit.matchedSkills).toEqual(['SQL']);
     expect(fit.knockouts).toEqual([{ id: 'experience_gap', penalty: 10, message: 'Needs 3+ years' }]);
     expect(parseFit(null)).toBeNull();
@@ -91,9 +91,46 @@ describe('fit and detail mapping', () => {
   it('explains every component in plain English', () => {
     const fit = parseFit(fitJson)!;
     const job = mapUserJobDetail({ jobs: { id: 'j', title: 'T', required_skills: ['SQL', 'Python'], experience_min: 2 } })!.job;
-    for (const key of FIT_COMPONENT_ORDER) expect(explainComponent(key, fit, job).length).toBeGreaterThan(10);
+    for (const key of fitComponentOrder(fit)) expect(explainComponent(key, fit, job).length).toBeGreaterThan(10);
     expect(explainComponent('requiredSkills', fit, job)).toBe('You have 1 of the 2 must-have skills they list.');
-    expect(FIT_COMPONENT_ORDER[0]).toBe('requiredSkills');
+    expect(fitComponentOrder(fit)[0]).toBe('requiredSkills');
+    // Saved before formula 3: no role part to show yet.
+    expect(fitComponentOrder(fit)).not.toContain('role');
+  });
+
+  it('reads a formula 3 score: its own weights, skill evidence, close matches and relevant years', () => {
+    const weights = { requiredSkills: 0.28, preferredSkills: 0.1, experience: 0.2, role: 0.2, education: 0.05, keywords: 0.07, location: 0.1 };
+    const fit = parseFit({
+      score: 71,
+      components: { requiredSkills: 0.8, preferredSkills: 1, experience: 0.9, role: 0.6, education: 1, keywords: 0.7, location: 1 },
+      weights,
+      band: 'senior',
+      matchedSkills: ['SQL', 'Python'],
+      missingRequiredSkills: ['Power BI'],
+      missingPreferredSkills: [],
+      skills: [
+        { name: 'SQL', required: true, evidence: 'work', credit: 1, months: 30, lastUsedMonthsAgo: 0 },
+        { name: 'Python', required: true, evidence: 'listed', credit: 0.75 },
+        { name: 'Power BI', required: true, evidence: 'related', credit: 0.5, via: 'Tableau' },
+        { name: 'Junk', evidence: 'guessed' },
+      ],
+      relevantYears: 4.5,
+      knockouts: [{ id: 'leadership_gap', penalty: 10, message: 'This role leads a team.' }],
+      formulaVersion: 3,
+    })!;
+    expect(fit.formulaVersion).toBe(3);
+    expect(fit.weights).toEqual(weights);
+    expect(fit.band).toBe('senior');
+    expect(fit.skills?.map((s) => s.name)).toEqual(['SQL', 'Python', 'Power BI']);
+    expect(fit.knockouts.map((k) => k.id)).toEqual(['leadership_gap']);
+    expect(fitComponentOrder(fit).slice(0, 3)).toEqual(['requiredSkills', 'experience', 'role']);
+    expect(weightPct('role', fit)).toBe(20);
+    expect(closeMatches(fit)).toEqual(['Power BI (you have Tableau)']);
+    expect(onlyListedSkills(fit)).toEqual(['Python']);
+    const job = mapUserJobDetail({ jobs: { id: 'j', title: 'T', required_skills: ['SQL', 'Python', 'Power BI'], experience_min: 4 } })!.job;
+    expect(explainComponent('requiredSkills', fit, job)).toBe('You have 2 of the 3 must-have skills they list. 1 of the 2 you have is shown in your work or projects.');
+    expect(explainComponent('experience', fit, job)).toMatch(/about 4.5 years of your experience as relevant/);
+    expect(explainComponent('role', fit, job)).toMatch(/partly like this one/);
   });
 });
 

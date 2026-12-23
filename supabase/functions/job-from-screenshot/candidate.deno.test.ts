@@ -81,7 +81,7 @@ Deno.test('loadCandidate: primary résumé wins, else most recently updated', as
 Deno.test('fitScoreColumn rounds and clamps for the smallint check', () => {
   const fit = (score: number) => ({
     score,
-    components: { requiredSkills: 0, preferredSkills: 0, experience: 0, education: 0, keywords: 0, location: 0 },
+    components: { requiredSkills: 0, preferredSkills: 0, experience: 0, role: 0, education: 0, keywords: 0, location: 0 },
     matchedSkills: [],
     missingRequiredSkills: [],
     missingPreferredSkills: [],

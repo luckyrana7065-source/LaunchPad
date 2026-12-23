@@ -1,10 +1,11 @@
 // The candidate side of Job Fit, built from the user's résumé, skills and onboarding
 // answers. Pure, so the Edge Functions and the app (live "75% → 84%" while tailoring)
 // compute exactly the same score.
+import type { CandidateProfile } from './fit-evidence.ts';
 import type { CandidateFitInput } from './job.ts';
 import { EMPTY_RESUME, type ResumeContent, ResumeContentSchema } from './resume.ts';
 import { parseEducationLevel } from './job-fit.ts';
-import { monthIndex, resumeSkills, resumeToPlainText, yearsOfExperience } from './resume-text.ts';
+import { INTERNSHIP_TITLE, monthIndex, resumeSkills, resumeToPlainText, yearsOfExperience } from './resume-text.ts';
 
 /** onboarding_profiles columns used for Job Fit. */
 export type OnboardingFitRow = {
@@ -44,6 +45,33 @@ export function resumeEducationLevel(resume: ResumeContent, now: Date): number |
     best = best === null ? counted : Math.max(best, counted);
   }
   return best;
+}
+
+/**
+ * The résumé section by section, for evidence-based Job Fit (fit-evidence.ts). Contact details,
+ * college names and dates of birth are left out on purpose: they say nothing about fit and are
+ * where bias creeps in. Roles without a valid start, or with an invalid end, are left out, as
+ * in yearsOfExperience; a current role ends "now".
+ */
+export function candidateProfile(resume: ResumeContent, now: Date): CandidateProfile {
+  const nowMonth = now.getUTCFullYear() * 12 + now.getUTCMonth();
+  const roles = resume.experience.flatMap((x) => {
+    const start = monthIndex(x.startDate, 'start', now);
+    const endRaw = x.endDate === null ? nowMonth : monthIndex(x.endDate, 'end', now);
+    if (start === null || endRaw === null) return [];
+    const end = Math.min(endRaw, nowMonth);
+    if (start > end) return [];
+    return [{ title: x.title, text: [x.title, x.company, ...x.bullets].join('\n'), start, end, internship: INTERNSHIP_TITLE.test(x.title) }];
+  });
+  return {
+    nowMonth,
+    headline: resume.headline,
+    roles,
+    projects: resume.projects.map((p) => [p.name, p.role, ...p.bullets].join('\n')),
+    certifications: resume.certifications.map((c) => [c.name, c.issuer].join(' ')),
+    degrees: resume.education.map((e) => ({ text: [e.degree, e.field].join(' '), level: parseEducationLevel(e.degree) })),
+    otherText: [resume.summary, ...resume.achievements].join('\n'),
+  };
 }
 
 /**
@@ -103,11 +131,13 @@ export function buildCandidate(src: CandidateSources, now: Date): CandidateFitIn
   const educationLevel = answered === null ? fromResume : fromResume === null ? answered : Math.max(answered, fromResume);
   return {
     skills,
-    resumeText: src.resume ? resumeToPlainText(src.resume) : '',
+    // Without contact details: a name or email address must never match a skill or keyword.
+    resumeText: src.resume ? resumeToPlainText({ ...src.resume, contact: EMPTY_RESUME.contact }) : '',
     yearsExperience,
     educationLevel,
     city: ob?.preferred_city?.trim() || null,
     openToRelocate: ob?.open_to_relocate ?? null,
     remotePreferred: ob?.remote_preferred ?? null,
+    ...(src.resume ? { profile: candidateProfile(src.resume, now) } : {}),
   };
 }

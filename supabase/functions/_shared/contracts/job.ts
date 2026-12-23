@@ -1,5 +1,6 @@
 // Job extraction and Job Fit contracts, shared by the job-from-screenshot Edge
 // Function and the app.
+import type { CandidateProfile, SkillCheck } from './fit-evidence.ts';
 import { z } from 'zod';
 
 export const WORK_MODES = ['onsite', 'remote', 'hybrid', 'unknown'] as const;
@@ -30,49 +31,86 @@ export const ExtractedJobSchema = z.object({
 export type ExtractedJob = z.infer<typeof ExtractedJobSchema>;
 
 /**
- * Job Fit % = 100 × (0.40·Rq + 0.15·Pf + 0.15·Ex + 0.10·Ed + 0.10·Kw + 0.10·Lo) − knock-out penalties.
- * Each component is 0..1. Implemented in _shared/contracts/job-fit.ts.
+ * Job Fit % = 100 × Σ weight·component − knock-out penalties, capped for outright rejections.
+ * Each component is 0..1. The weights depend on the job's level, as HR matching engines shift
+ * them with the job: skills and education matter most for entry-level posts, relevant experience
+ * and role fit for senior ones. Implemented in _shared/contracts/job-fit.ts.
  */
 export const JOB_FIT_WEIGHTS = {
-  requiredSkills: 0.4,
-  preferredSkills: 0.15,
-  experience: 0.15,
-  education: 0.1,
-  keywords: 0.1,
+  requiredSkills: 0.34,
+  preferredSkills: 0.12,
+  experience: 0.16,
+  role: 0.12,
+  education: 0.07,
+  keywords: 0.09,
   location: 0.1,
 } as const;
 export type JobFitComponent = keyof typeof JOB_FIT_WEIGHTS;
 
+/** Which weights a job uses: entry (0–2 years, trainee titles), mid, or senior (5+ years, lead titles). */
+export const JOB_FIT_BANDS = ['entry', 'mid', 'senior'] as const;
+export type JobFitBand = (typeof JOB_FIT_BANDS)[number];
+export const JOB_FIT_PROFILES: Record<JobFitBand, Record<JobFitComponent, number>> = {
+  entry: { requiredSkills: 0.38, preferredSkills: 0.12, experience: 0.08, role: 0.07, education: 0.15, keywords: 0.1, location: 0.1 },
+  mid: JOB_FIT_WEIGHTS,
+  senior: { requiredSkills: 0.28, preferredSkills: 0.1, experience: 0.2, role: 0.2, education: 0.05, keywords: 0.07, location: 0.1 },
+};
+
 export type JobFitKnockout = {
   /** requirements_unclear is a note, not a penalty: the post didn't show what it needs. */
-  id: 'experience_gap' | 'education_below_minimum' | 'location_mismatch' | 'missing_core_skills' | 'requirements_unclear' | 'missing_credential' | 'overqualified';
+  id:
+    | 'experience_gap'
+    | 'education_below_minimum'
+    | 'location_mismatch'
+    | 'missing_core_skills'
+    | 'requirements_unclear'
+    | 'missing_credential'
+    | 'overqualified'
+    | 'leadership_gap'
+    | 'field_mismatch';
   penalty: number; // points subtracted from the 0-100 score
   message: string; // plain-English, shown to the user
 };
 
+/** One job skill, and where the résumé shows it (see fit-evidence.ts). */
+export type JobFitSkill = SkillCheck;
+
 export type JobFitResult = {
   score: number; // 0-100 integer
   components: Record<JobFitComponent, number>; // each 0..1
+  /** The weights this job used (they add up to 1). Missing on scores saved before formula 3. */
+  weights?: Record<JobFitComponent, number>;
+  band?: JobFitBand;
   matchedSkills: string[];
   missingRequiredSkills: string[];
   missingPreferredSkills: string[];
+  /** Every job skill checked, with its evidence. Missing on scores saved before formula 3. */
+  skills?: JobFitSkill[];
+  /** Years in roles like this one (total years count less when the roles were different). */
+  relevantYears?: number;
   knockouts: JobFitKnockout[];
-  /** 2: missing requirements are read from the title and description, never counted as met. */
-  formulaVersion: 1 | 2;
+  /**
+   * 2: missing requirements are read from the title and description, never counted as met.
+   * 3: evidence and recency of skills, related skills, relevant years, role fit, field of study,
+   *    industry and weights by job level.
+   */
+  formulaVersion: 1 | 2 | 3;
 };
 
 /** The current Job Fit formula. A saved score from an older one is re-checked when opened. */
-export const JOB_FIT_FORMULA_VERSION = 2;
+export const JOB_FIT_FORMULA_VERSION = 3;
 
 /** What the candidate side brings to a fit calculation. */
 export type CandidateFitInput = {
   skills: string[]; // display names, from résumé + user_skills
-  resumeText: string; // full plain text of the résumé, for keyword coverage
+  resumeText: string; // plain text of the résumé without contact details, for keyword coverage
   yearsExperience: number; // total years, from résumé dates (or onboarding level)
   educationLevel: number | null; // 1..5, same scale as onboarding_profiles.education_level
   city: string | null;
   openToRelocate: boolean | null;
   remotePreferred: boolean | null;
+  /** The résumé section by section (formula 3). Without it, skills count as listed, years as relevant. */
+  profile?: CandidateProfile;
 };
 
 /** Job row fields the app shows (subset of public.jobs). */

@@ -139,39 +139,85 @@ Years of experience come from the experience dates (see “Years of experience�
 ### The formula
 
 ```
-Job Fit = 100 × (0.40·Rq + 0.15·Pf + 0.15·Ex + 0.10·Ed + 0.10·Kw + 0.10·Lo) − knockout penalties
+Job Fit = 100 × Σ (weight × component) − knockout penalties
 ```
 
-The result is clamped to 0–100 and rounded. Each letter is a component between 0 and 1, and the app shows each one as part of the “why”. Some deal-breakers also cap the score (see Knockouts).
+The result is clamped to 0–100 and rounded. Each component is between 0 and 1, and the app shows each one, with its weight for this job, as part of the “why”. Some deal-breakers also cap the score (see Knockouts). Scoring is deterministic code, never the AI: the same résumé and post always get the same number, and every point can be explained.
 
-This is formula version 2 (`JOB_FIT_FORMULA_VERSION`, saved in `fit_breakdown.formulaVersion`). Version 1 treated a post with no skills or years as a perfect match, so a post scanned without its requirements gave everyone 86–87%. The app quietly re-checks scores saved under version 1 the first time the job list loads.
+This is formula version 3 (`JOB_FIT_FORMULA_VERSION`, saved in `fit_breakdown.formulaVersion`). The app quietly re-checks scores saved under an older version the first time the job list loads.
 
-| Component | Weight | Meaning |
-| --- | --- | --- |
-| Rq: required skills | 40% | Share of the job’s must-have skills the candidate has |
-| Pf: preferred skills | 15% | Share of the nice-to-have skills the candidate has |
-| Ex: experience | 15% | Years of experience against the job’s range |
-| Ed: education | 10% | Highest education against the job’s minimum |
-| Kw: keywords | 10% | Share of the job description’s key terms found in the résumé |
-| Lo: location | 10% | Whether the candidate can work where the job is |
+- **Version 1** treated a post with no skills or years as a perfect match, so a post scanned without its requirements gave everyone 86–87%.
+- **Version 2** read the missing requirements from the post, screened professional qualifications and added the overqualified and severe-gap knockouts.
+- **Version 3** scores the way HR matching engines do (see “Where version 3 comes from”). It asks *where* a skill is shown and how recently, counts close substitutes, counts only *relevant* years, compares the job titles and level someone has held, checks leadership, field of study and industry, and changes the weights with the job’s level.
+
+#### Weights by the job’s level
+
+| Component | Entry (trainee, 0–2 yrs) | Mid | Senior (5+ yrs) | Meaning |
+| --- | --- | --- | --- | --- |
+| Rq: required skills | 38% | 34% | 28% | Must-have skills, weighted by how the résumé proves them |
+| Pf: preferred skills | 12% | 12% | 10% | Nice-to-have skills, the same way |
+| Ex: relevant experience | 8% | 16% | 20% | Years in relevant roles against the job’s range |
+| Ro: role fit | 7% | 12% | 20% | Past job titles, level and (for lead roles) leadership |
+| Ed: education | 15% | 7% | 5% | Level, field of study, professional qualifications |
+| Kw: keywords and industry | 10% | 9% | 7% | The post’s key terms in the résumé, plus its industry |
+| Lo: location | 10% | 10% | 10% | Whether the candidate can work where the job is |
+
+Recruiters judge freshers mostly on skills and education, and senior people mostly on what they have done and at what level, so the weights follow the job. The level is **entry** if the title is entry-level (Intern, Trainee, Fresher…), the maximum is 2 years or less, or the minimum is 0 with no maximum; **senior** if the minimum (stated or set by the title) is 5+ years; otherwise **mid**. Each set adds up to 1 (a test checks it). The score saves the weights it used, so the breakdown always shows the right ones.
 
 ### Rq and Pf: skills
 
-- Share = job skills the candidate has ÷ job skills listed.
-- **No skills listed at all:** the must-haves are read from the skills catalog terms that the title and description name (up to 10, most-mentioned first; soft skills left out). A “Lead AI Engineer” post that mentions LLMs, RAG, MLOps, AWS, Python and PyTorch is scored on those, with a note that the post didn’t list its skills.
+**Which skills.** The post’s must-haves and nice-to-haves, as listed.
+
+- **No skills listed at all:** the must-haves are read from the skills catalog terms that the title and description name (up to 10, most-mentioned first; soft skills left out), with a note that the post didn’t list its skills.
 - **Nothing to go on** (no skills listed and none named): Rq and Pf are **0.5**, never a free pass, with a note that the score is a rough guess.
-- **No preferred skills:** Pf follows Rq. A post without nice-to-haves neither helps nor hides a missing must-have.
-- A skill listed as both required and preferred counts once, as required. Duplicates like “JS” and “JavaScript” count once.
-- A candidate “has” a skill if it is in their skills (résumé + profile), implied by one of their skills, or named as a whole phrase anywhere in their résumé text.
+- **No preferred skills:** Pf follows Rq. A skill listed as both counts once, as required. Duplicates like “JS” and “JavaScript” count once.
+
+**How each skill is proven.** A recruiter trusts a skill they can see someone use more than one in a list. Each job skill gets the credit of the best evidence the résumé has for it:
+
+| Evidence | Credit | Example |
+| --- | --- | --- |
+| Used in a job (named in that role’s title or bullets) | 1 | “Built Power BI dashboards for 40 stores” under Data Analyst |
+| … last used 3–6 years ago | 0.9 | |
+| … last used 6+ years ago | 0.8 | |
+| … used for under 12 months in all | × 0.9 | never below 0.8 |
+| A project, or a certification | 0.9 (0.8 for mid and senior posts) | A Power BI capstone; AWS ML Specialty |
+| Only listed (skills section, summary, onboarding) | 0.75 | |
+| A close substitute (related skill) | 0.5 | Tableau for a Power BI job |
+| Missing | 0 | |
+
+- Months used and last used are worked out from the roles’ dates, as a CV parser would: each month is counted once, however many roles name the skill. The app shows a skill listed but never shown in use under “Listed, not shown”, with a tip to add a line that shows it.
+- **Close substitutes** come from a short table of tools that do the same job (Power BI / Tableau / Looker / Qlik; AWS / Azure / GCP; PyTorch / TensorFlow / Keras; MySQL / PostgreSQL / SQL Server; React / Angular / Vue; Tally / Zoho Books / QuickBooks; and others, in `RELATED_SKILLS`). They earn half credit, still count as missing, and are shown as “Power BI (you have Tableau)”.
+- **Importance.** A skill named in the job title counts double (a Python Developer without Python is a bigger gap than one without Docker); one the description mentions twice or more counts 1.5×. Rq = Σ(importance × credit) ÷ Σ importance.
+- A candidate “has” a skill if it is in their skills (résumé + profile), implied by one of their skills, or named as a whole phrase anywhere in their résumé text (see “How skills are matched”).
 - Matched and missing skills are shown using the job’s own wording.
+- An onboarding-only profile (no résumé) has no evidence to read: skills it has count 1, as before.
 
-### Ex: experience
+### Ex: relevant experience
 
-- Candidate meets the minimum: **1**.
+**Relevant years, not total years.** Seven years in sales are not seven years as a data analyst. Each role is weighted by how relevant it is to this job, and each month counts once, at the weight of the most relevant role held that month:
+
+- **Relevance** of a role = the better of (a) how alike its title is to the job’s title (see Ro) and (b) how many of the job’s skills its bullets show: 4 or more is plenty, but one skill in passing (“kept the sales tracker in Excel”) doesn’t count, it takes two. (b) is capped at 0.9 so the title still matters.
+- **Weight** = 0.2 + 0.8 × min(1, relevance ÷ 0.6). A clearly relevant role counts in full; an unrelated one still counts a fifth (work habits, communication). Internships and traineeships count half on top of that.
+- The app explains it: “We count about 1.4 years of your experience as relevant to this job”, and the gap message says “about 1.4 years of relevant experience (7.1 in all)”.
+
+**Score.** Relevant years against the job’s range:
+
+- Meets the minimum: **1**.
 - **No years stated:** the title sets them, as a recruiter would read it. Lead → 6 years; Principal, Staff, Architect → 8; Head, Director, VP, Chief → 10; Senior, Manager → 3. An entry-level title (Intern, Trainee, Apprentice, Fresher, Junior, Entry level) means a maximum of 2. “Lead generation” is sales work, not a lead role. Stated years always win over the title.
 - **No years stated and no seniority in the title: 0.85**, the same “unknown” as education.
 - Below the minimum: **((years + 1) ÷ (minimum + 1))<sup>1.5</sup>**. The +1 keeps freshers from scoring a flat zero against “1+ years” posts, which in India are often open to strong freshers. Examples: fresher vs 0–1 years = 1; fresher vs 1 year = 0.35; 1 year vs 3 = 0.35; fresher vs 2 = 0.19; 6 years vs 8 = 0.69.
-- Above the maximum: no change for the first extra year. After that, minus 0.1 per year, never below 0.4. Far above it is a knockout (overqualified).
+- Above the maximum: no change for the first extra year. After that, minus 0.1 per year, never below 0.4. Far above it is a knockout (overqualified). Because this uses relevant years too, a sales professional switching to data is not “overqualified” for a data trainee post.
+
+### Ro: role fit
+
+What recruiters read first on a CV: has this person done this kind of job, at this level?
+
+- **Title match.** Job titles are compared on their role words, ignoring level words (Senior, Junior, II, Lead…) and decoration after a dash, bar or bracket (“Lead AI Engineer – Generative AI & Data Platforms” → *ai, engineer*), unless that leaves nothing (“Graduate Trainee - Analytics” → *analyst*). Synonyms are merged (developer = engineer, analytics = analyst, accounts = accountant, telecaller / lead generation = sales…), and near words count 0.6 (ML ≈ AI, data scientist ≈ analyst). The similarity is a weighted overlap of those words.
+- The best title held counts: in full if held in the last 2 years, × 0.85 if 2–5 years ago, × 0.7 if older. The résumé headline is a stated target, not a job held: × 0.9 for someone with no roles yet, × 0.5 next to roles in other fields.
+- **Nobody is expected to have held the title of an entry-level post:** title match is at least 0.7 there. For other posts, a résumé with no roles gets 0.35.
+- **Level.** The candidate’s level (0 fresher, 1 under 5 years, 2 under 8, 3 under 12, 4 more), raised to match a senior title they held for a year or more, against the job’s level (from its title, else its minimum years). Same level **1**; one above **0.8**; one below **0.7**; two apart **0.4**; more **0.15**; job level unknown **0.85**.
+- **Leadership**, only when the job leads people (a Lead / Manager / Head / Director / VP / Chief / Supervisor title, not “lead generation”, or a description that says lead / manage / mentor a team). **1** if a role shows it (a team-lead title, or “led a team of 4”, “mentored 3 analysts”); **0.6** if only a project, the summary or achievements show it (a club, a college fest); **0.2** if nothing does.
+- Ro = 0.7 × title + 0.3 × level, or 0.5 × title + 0.2 × level + 0.3 × leadership when the job leads people. A post with no title scores 0.5. An onboarding-only profile gets the “no roles” value.
 
 ### Ed: education
 
@@ -188,7 +234,8 @@ The job’s education text is read into the same 1–5 scale as onboarding:
 - Dots and spaces in abbreviations are ignored (“B. Tech”, “B.E.”, “M.C.A” all work).
 - If several are listed (“B.Tech / Diploma”), the lowest one is the minimum.
 - Short codes that are also English words (BE, ME, MA, MS, BA, CA) only count when written in capitals.
-- Scoring: meets or exceeds = **1**; one level below = **0.5** (a diploma holder for a graduate job is often still considered); two or more below = **0.2**.
+- Level: meets or exceeds = **1**; one level below = **0.5** (a diploma holder for a graduate job is often still considered); two or more below = **0.2**.
+- **Field of study.** When the post asks for one (“B.Tech in CS or IT”, “graduate in Commerce”), the level is multiplied by a field score: the same field **1**, a neighbouring one **0.75**, another field **0.45**, flagged as a knockout. Fields: computing, engineering (electronics included), maths and statistics, science, commerce (finance and economics included), business and management, design, arts and humanities, law, health. Neighbours: computing–engineering, computing–maths, engineering–science, maths–science, maths–commerce, commerce–business, design–arts. BCA and MCA count as computing, B.Tech and B.E. with no branch as engineering, B.Com as commerce, BBA and MBA as business. “Any stream”, “any discipline” and “any graduate” ask for no field. A degree name alone (“B.Tech / B.E.”) asks for no field either, and codes like IT, CS and AI only count in capitals (“it is good to have” is not IT).
 - **The candidate’s level** is the higher of their onboarding answer and the degrees in their résumé’s Education section. A degree still in progress counts once it ends within 12 months (fresher posts take final-year students); before that it counts one level lower.
 - **Professional qualifications** (CA, CMA, CS, CFA, ACCA, CPA, FRM, PMP, CFP) are screened on their own, as recruiters do: a B.Com does not meet “CA required”. If the post requires one (not “preferred”, “a plus”, “good to have”), Ed is **1** when the résumé or skills show it (the certifications section counts) and **0.2** when not. Stages on the way don’t count: “CA Inter”, “CA Foundation”, “CFA Level 1”. Acronyms only match in capitals.
 - **Unknown on either side = 0.85.** Most entry-level Indian posts accept any graduate, so not knowing is mildly reassuring, but it should not beat a confirmed match.
@@ -201,6 +248,7 @@ The job’s education text is read into the same 1–5 scale as onboarding:
   3. Ranked by: +3 for catalog skills, +1 per mention, +1.5 for tool-like words, +0.5 per extra word in a phrase, −1.5 for soft skills and spoken languages (real requirements, but ATS filters rarely key on them). Ties go to whichever appears first.
 - Filler words include common English words, words every job post uses (experience, candidate, role, strong, required, salary, CTC…), generic verbs (develop, manage, support…) and Indian city names.
 - Coverage = keywords found in the résumé (text or skills) ÷ keywords extracted. **Full credit at 80% coverage.**
+- **Industry.** When the post names an industry (banking and finance, healthcare, retail and e-commerce, education, logistics, manufacturing, telecom, real estate, media and advertising, travel and hospitality, energy), Kw = 0.85 × coverage + 0.15 × (1 if the résumé shows work in that industry, else 0). Domain experience is a plus recruiters look for, but rarely a must.
 - **No description = 0.7**: we cannot check, so we neither reward nor punish much.
 
 The ATS score uses the same keyword list when a résumé is tailored to a job. The tailor screen computes both Job Fit and ATS on the phone with the same shared code the server uses, so the live "75% → 84%" is the number saved.
@@ -222,12 +270,35 @@ Knockouts are deal-breakers a recruiter or ATS filter would often reject on. The
 | Knockout | Penalty | When | Message shown (example) |
 | --- | --- | --- | --- |
 | Missing core skills | 12 | The candidate has fewer than 40% of the required skills (and the job lists some). | “You have 1 of the 4 must-have skills. Recruiters usually filter on these first.” |
-| Experience gap | 10–25 | The job’s minimum (stated, or set by the title) is 2+ years and the candidate has less than half of it; for 5+ year minimums, less than three quarters. 10 points plus up to 15 more in proportion to the share missing. **Capped at 20%** when the candidate has under a third of a 5+ year minimum. Freshers are never hit for 0–1-year jobs. | “This job asks for at least 4 years of experience; your résumé shows about 1.” / “This is a lead role, which usually needs about 6+ years of experience; your résumé shows about 0.” |
+| Experience gap | 10–25 | The job’s minimum (stated, or set by the title) is 2+ years and the candidate has less than half of it in relevant roles; for 5+ year minimums, less than three quarters. 10 points plus up to 15 more in proportion to the share missing. **Capped at 20%** when the candidate has under a third of a 5+ year minimum. Freshers are never hit for 0–1-year jobs. | “This job asks for at least 4 years of experience; your résumé shows about 1.” / “This is a lead role, which usually needs about 6+ years of experience; your résumé shows about 0.” |
 | Missing qualification | 12 | The post requires a professional qualification and the résumé doesn’t show it. **Capped at 40%.** | “This job asks for CA (Chartered Accountant), and your résumé doesn’t show it.” |
-| Overqualified | 6 | More than 5 years beyond the job’s maximum (stated, or 2 for an entry-level title). **Capped at 55%.** | “This job is for up to 1 years of experience; with about 16, recruiters may see you as overqualified.” |
+| Overqualified | 6 | More than 5 *relevant* years beyond the job’s maximum (stated, or 2 for an entry-level title). **Capped at 55%.** | “This job is for up to 1 years of experience; with about 16 in this kind of work, recruiters may see you as overqualified.” |
+| Leadership gap | 10 | The title leads people (Lead, Manager, Head, Director, VP, Chief, Supervisor, Team Leader; not “lead generation”) and the résumé shows leadership only outside work, or not at all. | “This role leads a team, and your résumé doesn’t show you leading or mentoring people yet. Add it if you have.” |
+| Field mismatch | 4 | The post asks for a field of study and the candidate’s degrees are all in unrelated fields. | “This job asks for a degree in computer science or IT, and yours is in a different field.” |
 | Requirements unclear | 0 | A note, not a penalty: the post lists no skills. | “This post doesn’t list its skills, so we checked you against the skills its title and description name.” |
 | Education below minimum | 8 | Both levels are known and the candidate’s is below the job’s minimum (not used when the post asks for a qualification instead). | “This job asks for a master’s degree or higher.” |
 | Location mismatch | 8 | Onsite job in a different city, and the candidate said they will not relocate. | “This job is onsite in Chennai, and you said you’d rather not relocate.” |
+
+### What is never read: fairness
+
+A score that a recruiter might lean on must not reward who someone is rather than what they can do. The formula never reads:
+
+- **Name, email, phone, links or photo.** The résumé text that keywords are matched against is built without the contact block.
+- **Which college.** Only the degree’s level and field count, never the institution.
+- **Career gaps.** Only the months worked count, never the months between, so time off for study, health or caring for family costs nothing.
+- **Age, gender, religion, caste, marital status**, and anything else a person can’t change. None of them are in the inputs.
+
+Tests in `fit-evidence.test.ts` hold these: changing the name, email or college changes nothing; the same work with a two-year gap scores the same; adding a skill the job asks for never lowers a score. This follows the spirit of bias audits for automated hiring tools (New York City Local Law 144), which ask that scores not differ across groups for reasons unrelated to the job.
+
+### Where version 3 comes from
+
+Commercial matching engines don’t publish their exact formulas, but they describe what they weigh, and version 3 follows that:
+
+- **Per-concept scores, weights that change with the job** (Textkernel’s “bi-metric” search and match scoring): skills, job titles, experience, education, industry and location are scored separately and combined with weights set for the job.
+- **What CV parsers extract per skill**: where it was used, months of use and when it was last used (Textkernel, Phenom). We work these out from the roles’ dates.
+- **Skill taxonomies with related skills**: a close substitute counts partly, not as an exact match.
+- **Title normalisation**: “Software Developer” and “Software Engineer II” are the same role at different levels.
+- **Relevant, not total, experience**, and seniority judged from the titles held: the long-standing approach in candidate-matching patents (for example US 7,711,573 on résumé-to-job matching).
 
 ---
 
@@ -260,10 +331,13 @@ Calculated from the Experience section (projects and education don’t count):
 
 ## Tested like a recruiter would judge it
 
-`_shared/contracts/job-fit.levels.test.ts` builds 13 candidates from real-shaped résumés (fresher B.Com, final-year B.Tech with an internship, 2nd-year student, graduate trainee, 3-year analyst, 5-year data engineer, 8-year GenAI engineer with an AWS certification, 16-year data leader, CA, CA Inter, PMP and no-PMP project managers, onboarding-only) and scores them against 8 posts (trainee analyst, 2–4-year analyst, senior remote data engineer, the Lead AI post scanned without skills, head of data, CA required, PMP required, lead generation executive). Each of the 38 cases is a score band and the flags that must or must not show, plus checks that each post ranks the right person first. When you change a weight, these say whether a recruiter’s judgement changed, not just a number.
+`_shared/contracts/job-fit.levels.test.ts` builds 15 candidates from real-shaped résumés, with bullets and projects (fresher B.Com, final-year B.Tech with an internship, 2nd-year student, graduate trainee, 3-year analyst, 5-year data engineer, two 8-year GenAI engineers, one who has led a team and one who hasn’t, 16-year data leader, a 7-year sales professional who learnt SQL and Power BI, CA, CA Inter, PMP and no-PMP project managers, onboarding-only) and scores them against 8 posts (trainee analyst, 2–4-year analyst, senior remote data engineer, the Lead AI post scanned without skills, head of data, CA required, PMP required, lead generation executive). Each of the 43 cases is a score band and the flags that must or must not show, plus checks that each post ranks the right person first. When you change a weight, these say whether a recruiter’s judgement changed, not just a number.
+
+`_shared/contracts/fit-evidence.test.ts` tests each version 3 rule on its own, changing one thing at a time: work beats a list, recent beats old, projects for entry vs mid posts, Tableau for Power BI, a title-named skill, relevant years and the “(7.1 in all)” message, title matching, the weights per level, leadership, field of study, industry, and the fairness rules above.
 
 ## Changing the scoring
 
-- Keep ATS weights summing to 100 and Job Fit weights summing to 1 (tests enforce both).
+- Keep ATS weights summing to 100 and each Job Fit weight set summing to 1 (tests enforce both).
+- Never add an input from the “What is never read” list.
 - If you change a threshold, re-run `npx jest` and check the fixture scores above still meet their rules, then update this page.
-- Job Fit results carry `formulaVersion: 1`. Bump it if a change would make stored scores misleading.
+- Job Fit results carry `formulaVersion` (now 3). Bump it if a change would make stored scores misleading; the app re-checks older scores on its own.

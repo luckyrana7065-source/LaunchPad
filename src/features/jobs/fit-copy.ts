@@ -7,10 +7,28 @@ export function fitComponentLabel(key: JobFitComponent): string {
   return i18n.t(`jobs:fit.components.${key}`);
 }
 
-/** Display order: biggest weight first. */
-export const FIT_COMPONENT_ORDER = (Object.keys(JOB_FIT_WEIGHTS) as JobFitComponent[]).sort((a, b) => JOB_FIT_WEIGHTS[b] - JOB_FIT_WEIGHTS[a]);
+/** The weights this score used: its own (they depend on the job's level), else the defaults. */
+const weightsOf = (fit: JobFitResult) => fit.weights ?? JOB_FIT_WEIGHTS;
 
-export const weightPct = (key: JobFitComponent) => Math.round(JOB_FIT_WEIGHTS[key] * 100);
+/**
+ * Display order for this score: biggest weight first. A score saved before formula 3 has no
+ * role part; it is left out until the score is re-checked.
+ */
+export function fitComponentOrder(fit: JobFitResult): JobFitComponent[] {
+  const w = weightsOf(fit);
+  return (Object.keys(JOB_FIT_WEIGHTS) as JobFitComponent[])
+    .filter((k) => fit.weights || k !== 'role')
+    .sort((a, b) => w[b] - w[a]);
+}
+
+export const weightPct = (key: JobFitComponent, fit: JobFitResult) => Math.round(weightsOf(fit)[key] * 100);
+
+/** Skills the résumé only lists, with no role or project that shows them in use. */
+export const onlyListedSkills = (fit: JobFitResult) => (fit.skills ?? []).filter((s) => s.evidence === 'listed').map((s) => s.name);
+
+/** Job skills the candidate lacks but has a close substitute for: "Power BI (you have Tableau)". */
+export const closeMatches = (fit: JobFitResult) =>
+  (fit.skills ?? []).flatMap((s) => (s.evidence === 'related' && s.via ? [i18n.t('jobs:detail.closeMatchItem', { skill: s.name, via: s.via })] : []));
 
 const tier = (v: number) => (v >= 0.8 ? 'high' : v >= 0.4 ? 'mid' : 'low');
 
@@ -19,20 +37,33 @@ export function explainComponent(key: JobFitComponent, fit: JobFitResult, job: J
   const v = fit.components[key] ?? 0;
   switch (key) {
     case 'requiredSkills': {
-      const total = job.required_skills.length;
+      const checked = fit.skills?.filter((x) => x.required);
+      const total = checked ? checked.length : job.required_skills.length;
       if (total === 0) return i18n.t('jobs:fit.explain.requiredNone');
+      if (checked) {
+        const have = checked.filter((x) => x.evidence !== 'missing' && x.evidence !== 'related').length;
+        const shown = checked.filter((x) => x.evidence === 'work' || x.evidence === 'project' || x.evidence === 'certification').length;
+        const base = i18n.t('jobs:fit.explain.required', { have, count: total });
+        return have > 0 ? `${base} ${i18n.t('jobs:fit.explain.requiredShown', { count: shown, have })}` : base;
+      }
       const have = Math.max(0, total - fit.missingRequiredSkills.length);
       return i18n.t('jobs:fit.explain.required', { have, count: total });
     }
     case 'preferredSkills': {
-      const total = job.preferred_skills.length;
+      const checked = fit.skills?.filter((x) => !x.required);
+      const total = checked ? checked.length : job.preferred_skills.length;
       if (total === 0) return i18n.t('jobs:fit.explain.preferredNone');
-      const have = Math.max(0, total - fit.missingPreferredSkills.length);
+      const have = checked ? checked.filter((x) => x.evidence !== 'missing' && x.evidence !== 'related').length : Math.max(0, total - fit.missingPreferredSkills.length);
       return i18n.t('jobs:fit.explain.preferred', { have, count: total });
     }
-    case 'experience':
+    case 'role':
+      return i18n.t(`jobs:fit.explain.role.${tier(v)}`);
+    case 'experience': {
       if (job.experience_min == null && job.experience_max == null) return i18n.t('jobs:fit.explain.experienceNone');
-      return i18n.t(`jobs:fit.explain.experience.${tier(v)}`);
+      const text = i18n.t(`jobs:fit.explain.experience.${tier(v)}`);
+      const years = fit.relevantYears;
+      return years != null && years > 0 ? `${text} ${i18n.t('jobs:fit.explain.relevantYears', { years: Math.round(years * 10) / 10 })}` : text;
+    }
     case 'education':
       if (!job.education) return i18n.t('jobs:fit.explain.educationNone');
       return i18n.t(`jobs:fit.explain.education.${tier(v)}`);

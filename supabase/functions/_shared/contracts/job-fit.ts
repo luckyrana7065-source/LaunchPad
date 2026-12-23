@@ -1,16 +1,49 @@
 // Job Fit % (formula in job.ts). Pure: runs in the Edge Function and in app tests.
 //
-//   Job Fit = 100 × (0.40·Rq + 0.15·Pf + 0.15·Ex + 0.10·Ed + 0.10·Kw + 0.10·Lo) − knockout penalties
+//   Job Fit = 100 × Σ weight·component − knockout penalties, then capped for outright rejections
 //
-// clamped to 0..100 and rounded. Every component is 0..1. docs/scoring.md explains
-// each part in plain language.
+// over seven components (must-have skills, nice-to-have skills, relevant experience, role fit,
+// education, keywords and industry, location), each 0..1, with weights by the job's level
+// (JOB_FIT_PROFILES). Formula 3 reads the résumé the way HR matching engines do: where each
+// skill is shown and how recently (fit-evidence.ts), related skills, years in relevant roles,
+// title and seniority, leadership, field of study. docs/scoring.md explains each part.
 //
 // Like a recruiter, it never counts a requirement the post doesn't show as met (formula 2):
 // no skills list → the skills the title and description name; no years → the title's seniority
 // ("Lead" ≈ 6+ years); nothing to go on → half credit and a note that the score is a rough guess.
-import { JOB_FIT_FORMULA_VERSION, JOB_FIT_WEIGHTS, type CandidateFitInput, type JobFitKnockout, type JobFitResult, type JobSummary } from './job.ts';
+import {
+  JOB_FIT_FORMULA_VERSION,
+  JOB_FIT_PROFILES,
+  type CandidateFitInput,
+  type JobFitBand,
+  type JobFitComponent,
+  type JobFitKnockout,
+  type JobFitResult,
+  type JobFitSkill,
+  type JobSummary,
+} from './job.ts';
+import {
+  candidateLevel,
+  domainsIn,
+  EVIDENCE_CREDIT,
+  evidenceIndex,
+  FIELD_OTHER_CREDIT,
+  fieldNames,
+  fieldScore,
+  fieldsInJob,
+  leadershipEvidence,
+  levelFromTitle,
+  levelFromYears,
+  levelScore,
+  needsLeadership,
+  relevantYears,
+  skillEvidence,
+  titleSimilarity,
+  type CandidateProfile,
+  type Level,
+} from './fit-evidence.ts';
 import { extractJdKeywords } from './jd-keywords.ts';
-import { canonicalSkillKey, createSkillMatcher, normalizeWords, scanCatalog, uniqueSkills, type SkillMatcher } from './skill-match.ts';
+import { canonicalSkillKey, createSkillMatcher, normalizeWords, scanCatalog, uniqueSkills } from './skill-match.ts';
 
 export { extractJdKeywords, JD_KEYWORD_LIMIT } from './jd-keywords.ts';
 
@@ -89,6 +122,10 @@ export const KNOCKOUT_PENALTIES = {
   requirements_unclear: 0,
   /** A professional qualification the post requires (CA, CFA, PMP…) and the résumé doesn't show. */
   missing_credential: 12,
+  /** A lead, manager or head role and the résumé shows no leading of people. */
+  leadership_gap: 10,
+  /** A field of study asked for (CS/IT, commerce…) and the degree is in an unrelated one. */
+  field_mismatch: 4,
   /** Far more experience than a junior post's maximum: recruiters often pass, expecting a short stay. */
   overqualified: 6,
 } as const satisfies Record<JobFitKnockout['id'], number>;
@@ -199,18 +236,6 @@ function skillsNamedIn(text: string): string[] {
 
 const round4 = (n: number) => Math.round(n * 10_000) / 10_000;
 const clamp01 = (n: number) => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0);
-
-// ---------------------------------------------------------------------------
-// Skills
-// ---------------------------------------------------------------------------
-
-function skillShare(jobSkills: string[], matcher: SkillMatcher): { share: number; matched: string[]; missing: string[] } {
-  if (jobSkills.length === 0) return { share: 1, matched: [], missing: [] };
-  const matched: string[] = [];
-  const missing: string[] = [];
-  for (const s of jobSkills) (matcher.has(s) ? matched : missing).push(s);
-  return { share: matched.length / jobSkills.length, matched, missing };
-}
 
 // ---------------------------------------------------------------------------
 // Experience
@@ -368,38 +393,150 @@ export function locationScore(job: Pick<JobFitJob, 'work_mode' | 'location'>, c:
 
 const EDUCATION_NAMES = ['', 'school (10th/12th)', 'a diploma', 'a bachelor’s degree', 'a master’s degree', 'a doctorate'];
 
+/** Without any job titles or a headline: expected for entry-level posts, a gap for others. */
+export const ROLE_NO_TITLES_ENTRY = 0.7;
+export const ROLE_NO_TITLES = 0.35;
+/** The post has no title to compare with: half, like any unknown. */
+export const ROLE_UNKNOWN = 0.5;
+/**
+ * The résumé headline is a stated target, not a job held. For a fresher with no roles it is the best
+ * signal there is; next to roles held in other fields it is an aspiration, worth half.
+ */
+export const HEADLINE_CREDIT = 0.9;
+export const HEADLINE_CREDIT_WITH_ROLES = 0.5;
+/** A matching title held more than 2 / 5 years ago counts a little less. */
+export const OLD_TITLE_CREDIT = 0.85;
+export const OLDER_TITLE_CREDIT = 0.7;
+/** Role component, with and without leadership asked for: title, level, leadership. */
+export const ROLE_PARTS_LEADING = { title: 0.5, level: 0.2, leadership: 0.3 } as const;
+export const ROLE_PARTS = { title: 0.7, level: 0.3 } as const;
+/** Only a lead, manager or head title makes missing leadership a knockout ("mentor juniors" alone doesn't). */
+const LEADS_ROLE_TITLE = /\b(lead|manager|head|director|vice president|vp|chief|supervisor|team leader)\b(?! ?gen)/i;
+/** Importance of a job skill: named in the title, or mentioned twice or more in the description. */
+export const SKILL_IN_TITLE_WEIGHT = 2;
+export const SKILL_REPEATED_WEIGHT = 1.5;
+/** Industry: share of the keywords part, when the post names an industry. */
+export const DOMAIN_SHARE = 0.15;
+
+/** The job's band for weights: entry, mid or senior. */
+export function jobBand(min: number | null, max: number | null, titleYears: number | null): JobFitBand {
+  if (titleYears === 0 || (max !== null && max <= 2) || (min === 0 && max === null)) return 'entry';
+  if ((min !== null && min >= 5) || (titleYears !== null && titleYears >= 5)) return 'senior';
+  return 'mid';
+}
+
+/** A job's level on the 0..4 scale, from its title or its minimum years. */
+function jobLevel(title: string, min: number | null): Level | null {
+  const t = levelFromTitle(title);
+  if (t !== null) return t;
+  return min === null ? null : levelFromYears(min);
+}
+
+/** How important each job skill is to this post, for a weighted share. */
+function skillImportance(skills: string[], title: string, description: string): Map<string, number> {
+  const inTitle = new Set(scanCatalog(normalizeWords(title)).hits.map((h) => canonicalSkillKey(h.name)));
+  const counts = new Map(scanCatalog(normalizeWords(description)).hits.map((h) => [canonicalSkillKey(h.name), h.count]));
+  const out = new Map<string, number>();
+  for (const s of skills) {
+    const k = canonicalSkillKey(s);
+    out.set(s, inTitle.has(k) ? SKILL_IN_TITLE_WEIGHT : (counts.get(k) ?? 0) >= 2 ? SKILL_REPEATED_WEIGHT : 1);
+  }
+  return out;
+}
+
+function weightedShare(checks: JobFitSkill[], importance: Map<string, number>): number {
+  let total = 0;
+  let got = 0;
+  for (const c of checks) {
+    const w = importance.get(c.name) ?? 1;
+    total += w;
+    got += w * c.credit;
+  }
+  return total === 0 ? 0 : got / total;
+}
+
+/** Title fit: the best match among roles held (older ones count less) and the headline. */
+function titleFit(jobTitle: string, profile: CandidateProfile | undefined, entryLevel: boolean): number | null {
+  if (!jobTitle.trim()) return null;
+  // Onboarding only, no résumé: no titles to compare.
+  if (!profile) return entryLevel ? ROLE_NO_TITLES_ENTRY : ROLE_NO_TITLES;
+  let best = 0;
+  let any = false;
+  for (const r of profile.roles) {
+    any = true;
+    const ago = profile.nowMonth - r.end;
+    const age = ago <= 24 ? 1 : ago <= 60 ? OLD_TITLE_CREDIT : OLDER_TITLE_CREDIT;
+    best = Math.max(best, titleSimilarity(r.title, jobTitle) * age);
+  }
+  if (profile.headline.trim()) {
+    any = true;
+    const credit = profile.roles.length === 0 ? HEADLINE_CREDIT : HEADLINE_CREDIT_WITH_ROLES;
+    best = Math.max(best, titleSimilarity(profile.headline, jobTitle) * credit);
+  }
+  if (!any) return entryLevel ? ROLE_NO_TITLES_ENTRY : ROLE_NO_TITLES;
+  // Nobody applying to an entry-level post is expected to have held its title.
+  return entryLevel ? Math.max(best, ROLE_NO_TITLES_ENTRY) : best;
+}
+
 export function computeJobFit(job: JobFitJob, candidate: CandidateFitInput): JobFitResult {
+  const title = job.title ?? '';
+  const description = job.description_text ?? '';
+  const profile = candidate.profile;
   const listed = uniqueSkills(job.required_skills ?? []);
   const listedPreferred = uniqueSkills(job.preferred_skills ?? []);
   // No skills list: the skills the title and description name are what the job needs.
   const fromText =
-    listed.length === 0 && listedPreferred.length === 0
-      ? skillsNamedIn([job.title, job.description_text].filter(Boolean).join('\n'))
-      : [];
+    listed.length === 0 && listedPreferred.length === 0 ? skillsNamedIn([title, description].filter(Boolean).join('\n')) : [];
   const required = listed.length > 0 ? listed : fromText;
   const requiredKeys = new Set(required.map(canonicalSkillKey));
   // A skill listed as both required and preferred is counted once, as required.
   const preferred = listedPreferred.filter((s) => !requiredKeys.has(canonicalSkillKey(s)));
   const matcher = createSkillMatcher(candidate.skills ?? [], candidate.resumeText ?? '');
+  const idx = evidenceIndex(matcher, profile);
   const skillsUnknown = required.length === 0 && preferred.length === 0;
 
-  const rqRaw = skillShare(required, matcher);
-  const rq = required.length === 0 ? { ...rqRaw, share: skillsUnknown ? SKILLS_UNKNOWN : rqRaw.share } : rqRaw;
-  const pfRaw = skillShare(preferred, matcher);
-  // No nice-to-haves listed: they add nothing either way, so this part follows the must-haves.
-  const pf = preferred.length === 0 ? { ...pfRaw, share: rq.share } : pfRaw;
-
-  // No years stated: the title's seniority stands in ("Lead" ≈ 6+ years), else a mild unknown.
-  const titled = seniorityFromTitle(job.title);
+  // ---- The job's level: sets the weights, and how much a project counts as proof.
+  const titled = seniorityFromTitle(title);
   const seniority = job.experience_min == null ? titled : null;
   const minYears = job.experience_min ?? (seniority && seniority.years > 0 ? seniority.years : null);
   // A junior title with no stated maximum is still a junior job.
   const maxYears = job.experience_max ?? (titled?.years === 0 ? ENTRY_LEVEL_MAX_YEARS : null);
+  const band = jobBand(job.experience_min ?? (titled && titled.years > 0 ? titled.years : null), maxYears, titled?.years ?? null);
+
+  // ---- Skills: evidence, recency, related skills, importance.
+  const importance = skillImportance([...required, ...preferred], title, description);
+  const reqChecks = required.map((s) => skillEvidence(s, true, idx, matcher, band === 'entry'));
+  const prefChecks = preferred.map((s) => skillEvidence(s, false, idx, matcher, band === 'entry'));
+  const rqShare = required.length === 0 ? SKILLS_UNKNOWN : weightedShare(reqChecks, importance);
+  const pfShare = preferred.length === 0 ? null : weightedShare(prefChecks, importance);
+  // Only nice-to-haves listed: they are the skills the post asks for, so both parts use them.
+  const rq = skillsUnknown ? SKILLS_UNKNOWN : required.length === 0 ? (pfShare ?? SKILLS_UNKNOWN) : rqShare;
+  // No nice-to-haves listed: they add nothing either way, so this part follows the must-haves.
+  const pf = pfShare ?? rq;
+  const has = (c: JobFitSkill) => c.evidence !== 'missing' && c.evidence !== 'related';
+
+  // ---- Experience: years in relevant roles, against both the minimum and the maximum. A career
+  // switcher's 7 years in sales don't make them overqualified for a data trainee post.
+  const total = Math.max(0, candidate.yearsExperience);
+  const relevant = idx && idx.roles.length > 0 ? Math.min(total, relevantYears(idx, title, [...required, ...preferred])) : total;
   const ex =
     job.experience_min == null && job.experience_max == null && !seniority
       ? EXPERIENCE_UNKNOWN
-      : experienceScore(candidate.yearsExperience, minYears, maxYears);
+      : experienceScore(relevant, minYears, maxYears);
 
+  // ---- Role: title similarity, level, and leadership when the job leads people.
+  const leading = needsLeadership(title, description);
+  const tf = titleFit(title, profile, band === 'entry');
+  const lvl = levelScore(candidateLevel(total, profile?.roles ?? []), jobLevel(title, minYears));
+  const lead = leading ? leadershipEvidence(profile, profile?.roles ?? []) : null;
+  const role =
+    tf === null
+      ? ROLE_UNKNOWN
+      : lead === null
+        ? ROLE_PARTS.title * tf + ROLE_PARTS.level * lvl
+        : ROLE_PARTS_LEADING.title * tf + ROLE_PARTS_LEADING.level * lvl + ROLE_PARTS_LEADING.leadership * lead;
+
+  // ---- Education: level, field of study, and professional qualifications.
   const requiredEd = parseEducationLevel(job.education);
   // A required qualification (CA, CFA…) is screened on its own: having it meets the education bar,
   // missing it doesn't, whatever the degree.
@@ -407,17 +544,26 @@ export function computeJobFit(job: JobFitJob, candidate: CandidateFitInput): Job
   const candidateText = [...(candidate.skills ?? []), candidate.resumeText ?? ''].join('\n');
   const hasCredential = credentials.some((c) => c.patterns.some((p) => p.test(candidateText)));
   const credentialMissing = credentials.length > 0 && !hasCredential;
-  const ed = credentials.length === 0 ? educationScore(requiredEd, candidate.educationLevel) : hasCredential ? 1 : EDUCATION_FAR_BELOW;
+  const askedFields = fieldsInJob(job.education);
+  const field = fieldScore(askedFields, profile?.degrees ?? []);
+  const level = credentials.length === 0 ? educationScore(requiredEd, candidate.educationLevel) : hasCredential ? 1 : EDUCATION_FAR_BELOW;
+  const ed = field === null ? level : level * field;
 
+  // ---- Keywords and industry.
   const keywords = extractJdKeywords(job.description_text);
-  const kw = keywords.length === 0 ? KEYWORD_UNKNOWN : clamp01(keywords.filter((k) => matcher.has(k)).length / keywords.length / KEYWORD_FULL_COVERAGE);
+  const coverage = keywords.length === 0 ? KEYWORD_UNKNOWN : clamp01(keywords.filter((k) => matcher.has(k)).length / keywords.length / KEYWORD_FULL_COVERAGE);
+  const jobDomains = domainsIn([title, description].join('\n'));
+  const workText = profile ? [...profile.roles.map((r) => r.text), ...profile.projects].join('\n') : candidate.resumeText ?? '';
+  const domainMatch = jobDomains.length === 0 ? null : domainsIn(workText).some((d) => jobDomains.includes(d)) ? 1 : 0;
+  const kw = domainMatch === null ? coverage : (1 - DOMAIN_SHARE) * coverage + DOMAIN_SHARE * domainMatch;
 
   const lo = locationScore(job, candidate);
 
-  const components = {
-    requiredSkills: round4(clamp01(rq.share)),
-    preferredSkills: round4(clamp01(pf.share)),
+  const components: Record<JobFitComponent, number> = {
+    requiredSkills: round4(clamp01(rq)),
+    preferredSkills: round4(clamp01(pf)),
     experience: round4(clamp01(ex)),
+    role: round4(clamp01(role)),
     education: round4(clamp01(ed)),
     keywords: round4(clamp01(kw)),
     location: round4(clamp01(lo.score)),
@@ -437,33 +583,47 @@ export function computeJobFit(job: JobFitJob, candidate: CandidateFitInput): Job
       message: 'This post doesn’t list its skills, so we checked you against the skills its title and description name.',
     });
   }
-  if (required.length > 0 && rq.share < CORE_SKILLS_MIN_SHARE) {
+  // ATS filters check presence, not depth: a listed skill counts, a related one half.
+  const presence = weightedShare(
+    reqChecks.map((c) => ({ ...c, credit: has(c) ? 1 : c.evidence === 'related' ? EVIDENCE_CREDIT.related : 0 })),
+    importance,
+  );
+  if (required.length > 0 && presence < CORE_SKILLS_MIN_SHARE) {
     knockouts.push({
       id: 'missing_core_skills',
       penalty: KNOCKOUT_PENALTIES.missing_core_skills,
-      message: `You have ${rq.matched.length} of the ${required.length} must-have skills. Recruiters usually filter on these first.`,
+      message: `You have ${reqChecks.filter(has).length} of the ${required.length} must-have skills. Recruiters usually filter on these first.`,
     });
   }
   const caps: number[] = [];
   const min = minYears;
-  if (min !== null && hasExperienceGap(candidate.yearsExperience, min)) {
-    const yours = Math.round(Math.max(0, candidate.yearsExperience) * 10) / 10;
-    if (min >= SEVERE_GAP_MIN_YEARS && candidate.yearsExperience < SEVERE_GAP_SHARE * min) caps.push(SEVERE_GAP_CAP);
+  if (min !== null && hasExperienceGap(relevant, min)) {
+    const yours = Math.round(relevant * 10) / 10;
+    const all = Math.round(total * 10) / 10;
+    const shows = all - yours >= 0.5 ? `about ${yours} years of relevant experience (${all} in all)` : `about ${yours}`;
+    if (min >= SEVERE_GAP_MIN_YEARS && relevant < SEVERE_GAP_SHARE * min) caps.push(SEVERE_GAP_CAP);
     knockouts.push({
       id: 'experience_gap',
-      penalty: experienceGapPenalty(candidate.yearsExperience, min),
+      penalty: experienceGapPenalty(relevant, min),
       message:
         job.experience_min != null
-          ? `This job asks for at least ${min} years of experience; your résumé shows about ${yours}.`
-          : `This is ${seniority?.label} role, which usually needs about ${min}+ years of experience; your résumé shows about ${yours}.`,
+          ? `This job asks for at least ${min} years of experience; your résumé shows ${shows}.`
+          : `This is ${seniority?.label} role, which usually needs about ${min}+ years of experience; your résumé shows ${shows}.`,
     });
   }
-  if (maxYears !== null && candidate.yearsExperience > maxYears + OVERQUALIFIED_YEARS) {
+  if (maxYears !== null && relevant > maxYears + OVERQUALIFIED_YEARS) {
     caps.push(OVERQUALIFIED_CAP);
     knockouts.push({
       id: 'overqualified',
       penalty: KNOCKOUT_PENALTIES.overqualified,
-      message: `This job is for up to ${maxYears} years of experience; with about ${Math.round(candidate.yearsExperience)}, recruiters may see you as overqualified.`,
+      message: `This job is for up to ${maxYears} years of experience; with about ${Math.round(relevant)} in this kind of work, recruiters may see you as overqualified.`,
+    });
+  }
+  if (lead !== null && lead < 0.5 && LEADS_ROLE_TITLE.test(title)) {
+    knockouts.push({
+      id: 'leadership_gap',
+      penalty: KNOCKOUT_PENALTIES.leadership_gap,
+      message: 'This role leads a team, and your résumé doesn’t show you leading or mentoring people yet. Add it if you have.',
     });
   }
   if (credentialMissing) {
@@ -480,6 +640,13 @@ export function computeJobFit(job: JobFitJob, candidate: CandidateFitInput): Job
       message: `This job asks for ${EDUCATION_NAMES[requiredEd]} or higher.`,
     });
   }
+  if (field !== null && field <= FIELD_OTHER_CREDIT) {
+    knockouts.push({
+      id: 'field_mismatch',
+      penalty: KNOCKOUT_PENALTIES.field_mismatch,
+      message: `This job asks for a degree in ${fieldNames(askedFields)}, and yours is in a different field.`,
+    });
+  }
   if (lo.mismatch) {
     knockouts.push({
       id: 'location_mismatch',
@@ -488,20 +655,22 @@ export function computeJobFit(job: JobFitJob, candidate: CandidateFitInput): Job
     });
   }
 
-  const weighted = (Object.keys(JOB_FIT_WEIGHTS) as (keyof typeof JOB_FIT_WEIGHTS)[]).reduce(
-    (sum, k) => sum + JOB_FIT_WEIGHTS[k] * components[k],
-    0,
-  );
+  const weights = JOB_FIT_PROFILES[band];
+  const weighted = (Object.keys(weights) as JobFitComponent[]).reduce((sum, k) => sum + weights[k] * components[k], 0);
   const penalty = knockouts.reduce((s, k) => s + k.penalty, 0);
   const score = Math.round(Math.min(100, ...caps, Math.max(0, 100 * weighted - penalty)));
 
-  const matchedSkills = [...rq.matched, ...pf.matched];
+  const skills = [...reqChecks, ...prefChecks];
   return {
     score,
     components,
-    matchedSkills,
-    missingRequiredSkills: rq.missing,
-    missingPreferredSkills: pf.missing,
+    weights: { ...weights },
+    band,
+    matchedSkills: skills.filter(has).map((c) => c.name),
+    missingRequiredSkills: reqChecks.filter((c) => !has(c)).map((c) => c.name),
+    missingPreferredSkills: prefChecks.filter((c) => !has(c)).map((c) => c.name),
+    skills,
+    relevantYears: Math.round(relevant * 100) / 100,
     knockouts,
     formulaVersion: JOB_FIT_FORMULA_VERSION,
   };

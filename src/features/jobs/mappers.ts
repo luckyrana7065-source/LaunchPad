@@ -1,4 +1,15 @@
-import { EMPLOYMENT_TYPES, type JobFitComponent, type JobFitResult, type JobSummary, JOB_FIT_WEIGHTS, SALARY_PERIODS, WORK_MODES } from '@contracts/job';
+import {
+  EMPLOYMENT_TYPES,
+  JOB_FIT_BANDS,
+  type JobFitBand,
+  type JobFitComponent,
+  type JobFitResult,
+  type JobFitSkill,
+  type JobSummary,
+  JOB_FIT_WEIGHTS,
+  SALARY_PERIODS,
+  WORK_MODES,
+} from '@contracts/job';
 import { i18n } from '@/i18n';
 import { type JobListItem, TRACKER_STATUSES, type TrackerStatus, type UserJobDetail } from './types';
 
@@ -104,7 +115,45 @@ export function toJobSummary(v: unknown): JobSummary | null {
   };
 }
 
-const KNOCKOUT_IDS = ['experience_gap', 'education_below_minimum', 'location_mismatch', 'missing_core_skills', 'requirements_unclear', 'missing_credential', 'overqualified'] as const;
+const KNOCKOUT_IDS = [
+  'experience_gap',
+  'education_below_minimum',
+  'location_mismatch',
+  'missing_core_skills',
+  'requirements_unclear',
+  'missing_credential',
+  'overqualified',
+  'leadership_gap',
+  'field_mismatch',
+] as const;
+const EVIDENCE = ['work', 'project', 'certification', 'listed', 'related', 'missing'] as const;
+
+/** fit_breakdown.skills → JobFitSkill[], dropping anything malformed. */
+function parseFitSkills(v: unknown): JobFitSkill[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  return v.flatMap((x) => {
+    if (!isRow(x)) return [];
+    const name = str(x.name);
+    const evidence = EVIDENCE.find((e) => e === x.evidence);
+    if (!name || !evidence) return [];
+    const skill: JobFitSkill = { name, required: x.required === true, evidence, credit: clamp01(num(x.credit) ?? 0) };
+    const via = str(x.via);
+    if (via) skill.via = via;
+    const months = num(x.months);
+    if (months != null) skill.months = months;
+    const ago = num(x.lastUsedMonthsAgo);
+    if (ago != null) skill.lastUsedMonthsAgo = ago;
+    return [skill];
+  });
+}
+
+/** fit_breakdown.weights, only when every component has one. */
+function parseWeights(v: unknown): Record<JobFitComponent, number> | undefined {
+  if (!isRow(v)) return undefined;
+  const keys = Object.keys(JOB_FIT_WEIGHTS) as JobFitComponent[];
+  const out = Object.fromEntries(keys.map((k) => [k, num(v[k])]));
+  return keys.every((k) => out[k] != null) ? (out as Record<JobFitComponent, number>) : undefined;
+}
 
 /** user_jobs.fit_breakdown (jsonb) → JobFitResult, or null if it isn't one. */
 export function parseFit(v: unknown): JobFitResult | null {
@@ -121,15 +170,23 @@ export function parseFit(v: unknown): JobFitResult | null {
     if (!message) return [];
     return [{ id: k.id as (typeof KNOCKOUT_IDS)[number], penalty: num(k.penalty) ?? 0, message }];
   });
+  const weights = parseWeights(v.weights);
+  const skills = parseFitSkills(v.skills);
+  const band = JOB_FIT_BANDS.find((b): b is JobFitBand => b === v.band);
+  const relevantYears = num(v.relevantYears);
   return {
     score,
     components,
+    ...(weights ? { weights } : {}),
+    ...(band ? { band } : {}),
     matchedSkills: strings(v.matchedSkills),
     missingRequiredSkills: strings(v.missingRequiredSkills),
     missingPreferredSkills: strings(v.missingPreferredSkills),
+    ...(skills ? { skills } : {}),
+    ...(relevantYears != null ? { relevantYears } : {}),
     knockouts,
     // Scores saved before formula 2 carry no version.
-    formulaVersion: v.formulaVersion === 2 ? 2 : 1,
+    formulaVersion: v.formulaVersion === 3 ? 3 : v.formulaVersion === 2 ? 2 : 1,
   };
 }
 

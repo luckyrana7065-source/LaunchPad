@@ -134,7 +134,7 @@ export function yearsOfExperience(resume: ResumeContent, now: Date = new Date())
 
 /** Recruiters count an internship or traineeship as about half the experience of a job. */
 export const INTERNSHIP_WEIGHT = 0.5;
-const INTERNSHIP_TITLE = /\b(intern|internship|trainee|apprentice|apprenticeship)\b/i;
+export const INTERNSHIP_TITLE = /\b(intern|internship|trainee|apprentice|apprenticeship)\b/i;
 
 /** Months covered by a set of inclusive month ranges, overlaps counted once. */
 function mergedMonths(input: [number, number][]): number {

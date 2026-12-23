@@ -3,7 +3,7 @@ import { gapSkills, learnUrl, MAX_GAP_SKILLS } from './skill-gap';
 
 const fit = (required: string[], preferred: string[]): JobFitResult => ({
   score: 50,
-  components: { requiredSkills: 0, preferredSkills: 0, experience: 1, education: 1, keywords: 1, location: 1 },
+  components: { requiredSkills: 0, preferredSkills: 0, experience: 1, role: 1, education: 1, keywords: 1, location: 1 },
   matchedSkills: [],
   missingRequiredSkills: required,
   missingPreferredSkills: preferred,

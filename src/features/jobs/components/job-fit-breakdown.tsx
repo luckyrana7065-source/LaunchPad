@@ -6,7 +6,7 @@ import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, w
 import { Text } from '@/components/ui/text';
 import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { explainComponent, fitComponentLabel, FIT_COMPONENT_ORDER, weightPct } from '../fit-copy';
+import { explainComponent, fitComponentLabel, fitComponentOrder, weightPct } from '../fit-copy';
 import { fitColor } from './tones';
 
 function Bar({ value, delay, color, track }: { value: number; delay: number; color: string; track: string }) {
@@ -23,13 +23,13 @@ function Bar({ value, delay, color, track }: { value: number; delay: number; col
   );
 }
 
-/** The six Job Fit components with their weight, an animated bar and a plain-English why. */
+/** The Job Fit components with this job's weights, an animated bar and a plain-English why. */
 export function JobFitBreakdown({ fit, job }: { fit: JobFitResult; job: JobSummary }) {
   const { colors } = useTheme();
   const { t } = useTranslation('jobs');
   return (
     <View style={styles.wrap}>
-      {FIT_COMPONENT_ORDER.map((key, i) => {
+      {fitComponentOrder(fit).map((key, i) => {
         const value = Math.max(0, Math.min(1, fit.components[key] ?? 0));
         const pct = Math.round(value * 100);
         const label = fitComponentLabel(key);
@@ -40,7 +40,7 @@ export function JobFitBreakdown({ fit, job }: { fit: JobFitResult; job: JobSumma
             style={styles.row}
             accessible
             accessibilityRole="progressbar"
-            accessibilityLabel={t('fit.a11y', { label, weight: weightPct(key), pct, why })}
+            accessibilityLabel={t('fit.a11y', { label, weight: weightPct(key, fit), pct, why })}
             accessibilityValue={{ min: 0, max: 100, now: pct }}
           >
             <View style={styles.top}>
@@ -48,7 +48,7 @@ export function JobFitBreakdown({ fit, job }: { fit: JobFitResult; job: JobSumma
                 {label}
                 <Text variant="caption" muted>
                   {'  '}
-                  {t('fit.weight', { pct: weightPct(key) })}
+                  {t('fit.weight', { pct: weightPct(key, fit) })}
                 </Text>
               </Text>
               <Text variant="label" style={styles.pct} color={fitColor(pct, colors)}>
