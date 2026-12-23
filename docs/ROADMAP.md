@@ -126,7 +126,7 @@ Employers post jobs in LaunchPad. When a candidate applies, the employer sees th
 - `employer_access_log`: who viewed which application and when.
 - RLS: an employer member reads only applications to their own company's jobs, and only the items consented to. Every score is computed on the server and can't be changed by the candidate or the employer.
 
-**Revenue** (decision 8): free basic job posts; a promoted post with an AI shortlist at ₹1,999 per job; a campus-hiring pack at ₹49,999 per campus (yearly); and ₹25,000 per successful hire.
+**Revenue** (decision 8; all prices plus GST): free basic job posts; a promoted post with an AI shortlist at ₹1,999 per job, promoted for 30 days; a campus-hiring pack at ₹49,999 per campus (yearly); and a fee per successful hire of ₹25,000 (full-time) or ₹9,999 (intern).
 
 **Done when:** an employer can post a job, receive applications with exactly the consented results, and move candidates through statuses; withdrawal and deletion remove access; RLS tests prove one employer can't see another's applicants; a lawyer has reviewed the consent wording and employer terms.
 
@@ -139,4 +139,4 @@ Employers post jobs in LaunchPad. When a candidate applies, the employer sees th
 5. **Free-plan limits.** The current 3 job scans per day may be too generous for cost, or too tight to show value. Let's set them with data once analytics is live.
 6. ~~Phase 6: how interview results are shared~~ Resolved: a separate interview round for that job. It is fairer to compare and keeps practice private.
 7. ~~Phase 6: how long employers keep shared data~~ Resolved: 6 months after the job closes, to be confirmed by a lawyer.
-8. ~~Phase 6: employer prices~~ Resolved: promoted post ₹1,999 per job, campus pack ₹49,999 per campus (yearly), ₹25,000 per hire. Still to settle before the pilot: whether prices include GST, how long a promoted post stays promoted, and whether the hire fee applies to interns.
+8. ~~Phase 6: employer prices~~ Resolved: all prices plus GST. Promoted post ₹1,999 per job for 30 days, campus pack ₹49,999 per campus (yearly), ₹25,000 per full-time hire and ₹9,999 per intern hire.
