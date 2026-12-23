@@ -1,5 +1,5 @@
 // Runs the sprint-ai eval cases against the real model. It spends real API credit (about $0.60 for
-// all twelve cases), so it never runs in CI.
+// the lesson and task cases; the skill tests add a few cents each), so it never runs in CI.
 //
 //   cd supabase/functions
 //   ANTHROPIC_API_KEY=... deno run --allow-env --allow-net sprint-ai/evals/run-evals.ts [--only <id>] [--group <feature>] [--model <id>] [--verbose]
@@ -9,10 +9,10 @@
 import { claudeJson } from '../../_shared/claude.ts';
 import { type EvalRun, runCli } from '../../_shared/eval-cli.ts';
 import type { CheckResult } from '../../resume-ai/evals/checks.ts';
-import { LESSON_CALL, LESSON_SYSTEM, lessonContent, TASK_CALL, TASK_SYSTEM, taskContent } from '../prompts.ts';
-import { LessonOutputSchema, TaskOutputSchema } from '../schemas.ts';
+import { CHECK_CALL, CHECK_SYSTEM, checkContent, LESSON_CALL, LESSON_SYSTEM, lessonContent, TASK_CALL, TASK_SYSTEM, taskContent } from '../prompts.ts';
+import { CheckOutputSchema, LessonOutputSchema, TaskOutputSchema } from '../schemas.ts';
 import { SPRINT_EVAL_CASES, type SprintEvalCase } from './cases.ts';
-import { checkLesson, checkTask } from './checks.ts';
+import { checkLesson, checkSkillTest, checkTask } from './checks.ts';
 
 /** Runs one case. `system` swaps in a different system prompt for the case's feature. */
 export async function runSprintEvalCase(c: SprintEvalCase, system?: string): Promise<EvalRun> {
@@ -30,6 +30,10 @@ export async function runSprintEvalCase(c: SprintEvalCase, system?: string): Pro
       });
       output = out;
       results = checkLesson(c, out);
+    } else if (c.feature === 'skill_check') {
+      const out = await claudeJson({ system: system ?? CHECK_SYSTEM, content: checkContent(c.input), schema: CheckOutputSchema, ...CHECK_CALL, feature: 'skill_check' });
+      output = out;
+      results = checkSkillTest(c, out);
     } else {
       const out = await claudeJson({ system: system ?? TASK_SYSTEM, content: taskContent(c.input), schema: TaskOutputSchema, ...TASK_CALL, feature: 'sprint_task' });
       output = out;

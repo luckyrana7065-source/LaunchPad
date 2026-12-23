@@ -1,5 +1,6 @@
 // Data access sprint-ai needs, as an interface so the handler is tested with in-memory fakes.
 import type { AiFeature } from '../_shared/contracts/ai-api.ts';
+import type { SkillCheck } from '../_shared/contracts/skill-check.ts';
 import type { Lesson, SprintMinutes, SprintSkill, StreakState, TaskFeedback } from '../_shared/contracts/sprint.ts';
 
 export type SprintRow = {
@@ -22,6 +23,23 @@ export type SprintRow = {
 };
 
 export type CachedLesson = { id: string; variant: number; lesson: Lesson };
+export type CachedCheck = { id: string; variant: number; check: SkillCheck };
+
+/** A skill test taken (or started) by one person on one day. */
+export type CheckAttemptRow = {
+  id: string;
+  userId: string;
+  skillKey: string;
+  skillName: string;
+  day: string;
+  checkId: string | null;
+  /** Null when the question set was removed. */
+  check: SkillCheck | null;
+  answers: number[] | null;
+  score: number | null;
+  passed: boolean | null;
+  submitted: boolean;
+};
 
 export interface SprintStore {
   /** An approved skill, or null. */
@@ -44,6 +62,21 @@ export interface SprintStore {
   saveTask(sprintId: string, row: { answer: string; feedback: TaskFeedback; attempts: number; passed: boolean }): Promise<void>;
   /** Marks it done, counts the day for the streak and awards the badge if earned (one transaction). */
   completeSprint(sprintId: string, userId: string): Promise<{ streak: StreakState; badge: boolean; level: number }>;
+  /** Cached question sets for a skill, lowest variant first. */
+  findChecks(skillKey: string, promptVersion: string): Promise<CachedCheck[]>;
+  /** Saves a question set, or returns the one another request saved first for that variant. */
+  insertCheck(row: { skillKey: string; skillName: string; promptVersion: string; variant: number; check: SkillCheck }): Promise<CachedCheck>;
+  /** The person's test of this skill on that day, if any. */
+  findCheckAttempt(userId: string, skillKey: string, day: string): Promise<CheckAttemptRow | null>;
+  findCheckAttemptById(userId: string, attemptId: string): Promise<CheckAttemptRow | null>;
+  /** Question sets the person has answered for this skill, most recent first. */
+  answeredCheckIds(userId: string, skillKey: string): Promise<string[]>;
+  /** Starts today's test, or returns the one another request started first. */
+  insertCheckAttempt(row: { userId: string; skillKey: string; skillName: string; checkId: string; day: string }): Promise<CheckAttemptRow>;
+  /** Saves the score and, on a pass, adds the skill (one transaction). False if it was already submitted. */
+  finishCheck(attemptId: string, userId: string, row: { answers: number[]; score: number; passed: boolean }): Promise<boolean>;
+  /** Adds a skill to the person's list (already there: nothing changes). */
+  addSkill(userId: string, skillName: string): Promise<void>;
   consume(userId: string, feature: AiFeature): Promise<boolean>;
   refund(userId: string, feature: AiFeature): Promise<void>;
 }

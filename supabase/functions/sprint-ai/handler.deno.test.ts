@@ -118,6 +118,15 @@ function fakeStore(opts: { quota?: boolean; gap?: boolean; badge?: boolean } = {
       store.sprints.set(id, { ...s, status: 'completed' });
       return Promise.resolve({ streak, badge: opts.badge ?? false, level: s.level });
     },
+    // Skill tests have their own tests (check.deno.test.ts).
+    findChecks: () => Promise.resolve([]),
+    insertCheck: () => Promise.reject(new Error('unused')),
+    findCheckAttempt: () => Promise.resolve(null),
+    findCheckAttemptById: () => Promise.resolve(null),
+    answeredCheckIds: () => Promise.resolve([]),
+    insertCheckAttempt: () => Promise.reject(new Error('unused')),
+    finishCheck: () => Promise.resolve(false),
+    addSkill: () => Promise.resolve(),
     consume: (_u, f) => {
       store.consumed.push(f);
       return Promise.resolve(opts.quota ?? true);

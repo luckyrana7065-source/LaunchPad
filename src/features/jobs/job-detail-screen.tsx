@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
@@ -22,7 +22,7 @@ import { ConfirmSheet } from '@/features/resume/components/confirm-sheet';
 import { toFriendlyError } from '@/lib/errors';
 import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { addMySkill, forgetJobDetail, getMyJob, peekJobDetail, peekScanMeta, removeMyJob, rescoreJob, setTrackerStatus } from './api';
+import { forgetJobDetail, getMyJob, peekJobDetail, peekScanMeta, removeMyJob, rescoreJob, setTrackerStatus } from './api';
 import { CollapsibleText } from './components/collapsible-text';
 import { JobFitBreakdown } from './components/job-fit-breakdown';
 import { JobHeader } from './components/job-header';
@@ -36,6 +36,7 @@ import { friendlyJobError, JobError, readFunctionError } from './errors';
 import { fitVerdict } from './format';
 import { ApplicationCard, toReminderJob } from './components/application-card';
 import { clearJobReminders, syncJobReminders } from './reminders';
+import { onSkillVerified } from './skill-check';
 import { gapSkills, learnUrl } from './skill-gap';
 import type { TrackerStatus, UserJobDetail } from './types';
 import { scoreBand, track } from '@/lib/observability';
@@ -178,18 +179,15 @@ export function JobDetailScreen() {
     }
   }
 
-  async function haveSkill(name: string) {
-    setError(null);
-    try {
-      await addMySkill(name);
-    } catch (err) {
-      haptic.error();
-      setError(t('detail.gapAddFailed'));
-      throw err;
-    }
-    announce(t('detail.gapAdded', { skill: name }));
-    await recheck();
+  /** "I have this" opens a short test; a pass adds the skill and the fit is checked again. */
+  function haveSkill(name: string) {
+    router.push({ pathname: '/(app)/skill-check', params: { skill: name } });
   }
+  const recheckRef = useRef(recheck);
+  useEffect(() => {
+    recheckRef.current = recheck;
+  });
+  useEffect(() => onSkillVerified(() => void recheckRef.current()), []);
 
   function learnSkill(name: string) {
     WebBrowser.openBrowserAsync(learnUrl(name), { presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET }).catch(() =>

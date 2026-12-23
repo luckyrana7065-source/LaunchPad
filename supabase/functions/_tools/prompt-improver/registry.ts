@@ -3,7 +3,7 @@
 // new prompt is no worse.
 import type { AiFeature } from '../../_shared/contracts/ai-api.ts';
 import { FEEDBACK_SYSTEM, QUESTIONS_SYSTEM } from '../../interview-ai/prompts.ts';
-import { LESSON_SYSTEM, TASK_SYSTEM } from '../../sprint-ai/prompts.ts';
+import { CHECK_SYSTEM, LESSON_SYSTEM, TASK_SYSTEM } from '../../sprint-ai/prompts.ts';
 import { EXTRACTION_SYSTEM_PROMPT } from '../../job-from-screenshot/prompts.ts';
 import { SCREENSHOT_EVAL_CASES } from '../../job-from-screenshot/evals/cases.ts';
 import { runScreenshotEvalCase } from '../../job-from-screenshot/evals/run-evals.ts';
@@ -108,6 +108,13 @@ export const PROMPTS: Record<AiFeature, PromptEntry> = {
     constName: 'TASK_SYSTEM',
     live: TASK_SYSTEM,
     evals: sprintSuite('sprint_task'),
+  },
+  skill_check: {
+    feature: 'skill_check',
+    file: 'sprint-ai/prompts.ts',
+    constName: 'CHECK_SYSTEM',
+    live: CHECK_SYSTEM,
+    evals: sprintSuite('skill_check'),
   },
 };
 

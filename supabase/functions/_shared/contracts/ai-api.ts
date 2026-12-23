@@ -151,5 +151,6 @@ export const AI_FEATURES = [
   'interview_feedback',
   'sprint_lesson',
   'sprint_task',
+  'skill_check',
 ] as const;
 export type AiFeature = (typeof AI_FEATURES)[number];

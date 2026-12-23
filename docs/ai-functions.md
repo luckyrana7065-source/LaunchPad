@@ -125,6 +125,17 @@ Daily skill sprints (Phase 4). Four actions (`SprintRequest` in `_shared/contrac
   (`complete_sprint()`): marks the sprint done, counts the day for the streak, and awards the badge
   when a prove-level sprint has a quiz of 80+ and a passed task. The badge also adds the skill to the
   person's skills, so their job matches go up. No AI. Safe to repeat.
+- **`check_start`** `{ skill }`: the skill test behind "I have this" on a job's skill gap. 8
+  multiple-choice questions for the skill (same name rules as `add_skill`). Question sets are cached
+  per skill slug and prompt version and shared, like lessons; a retake gets a set the person hasn't
+  answered (up to 5 sets per skill, then the one answered longest ago). One try per skill per day in
+  India: today's unanswered test is picked up again; once answered it returns `passed` or `locked`
+  (with the score and the next day). A skill a quiz can't check (a licence, a vehicle, availability)
+  returns `not_testable`, and the app lets the person add it themselves. Metered as `skill_check`,
+  only when a new set is written.
+- **`check_submit`** `{ attemptId, answers }`: scored on the server, once. 6 of 8 (75%) passes, and
+  `finish_skill_check()` saves the score and adds the skill in one transaction. Returns each answer
+  with the right one and why. No AI. Sending it again returns the first result.
 
 **Streaks** count days in India with a finished sprint. One missed day a week (Monday to Sunday) is
 covered automatically; a second miss restarts the streak at 1, and the longest is kept. There is no
@@ -170,6 +181,7 @@ Per user per day, reset at midnight India time (`Asia/Kolkata`). Set in `public.
 | `interview_feedback` | `interview-ai` `feedback` (3 tries per question) | 30 | 200 |
 | `sprint_lesson` | `sprint-ai` `start`, only when the lesson isn't cached yet | 5 | 30 |
 | `sprint_task` | `sprint-ai` `task` (2 tries per sprint) | 10 | 60 |
+| `skill_check` | `sprint-ai` `check_start`, only when a new question set is written | 5 | 30 |
 
 Pro limits exist only to stop abuse and runaway scripts.
 
@@ -217,9 +229,11 @@ ANTHROPIC_API_KEY=<your-key> deno run --allow-env --allow-net resume-ai/evals/ru
 
 The same command runs the other suites: `interview-ai/evals/run-evals.ts` (7 cases: questions for a
 job, for a career goal and with an injected job post; feedback on a strong, a vague, an injected and
-a Hinglish answer, about $0.40) and `sprint-ai/evals/run-evals.ts` (12 cases: lessons at each level
+a Hinglish answer, about $0.40) and `sprint-ai/evals/run-evals.ts` (18 cases: lessons at each level
 and length, an injected skill name and a "Prove it" retake that must ask new questions; task checks
-for right, wrong, typo-ridden, injected, empty and Hinglish answers, about $0.60) and
+for right, wrong, typo-ridden, injected, empty and Hinglish answers, about $0.60; skill tests for
+Excel, a niche skill, a soft skill, an SQL retake, a driving licence (not testable) and an injected
+skill name, `--group skill_check`) and
 `job-from-screenshot/evals/run-evals.ts` (6 cases, needs `--allow-read` for the images: a job board
 post with a suggested job under it, a Hinglish WhatsApp-style forward with replies, a deadline with no
 year and a stipend, one posting across two overlapping screenshots, a course advert that is not a job,
@@ -253,7 +267,7 @@ Prices per million tokens (checked 2026-12-23; `_shared/ai-cost.ts`):
 
 | Model | Input | Output | Used for |
 |---|---|---|---|
-| Claude Opus 5.5 | $4 | $20 | the weekly prompt improver only |
+| Claude Opus 5.5 | $4 | $20 | the weekly prompt improver; `skill_check` until its eval passes on a cheaper model |
 | Claude Sonnet 5.6 | $2 | $10 | `resume_rewrite`, `resume_tailor`, `interview_feedback`, `sprint_lesson` |
 | Claude Haiku 5.5 (prompts up to 100K tokens) | $0.10 | $0.50 | `resume_structure`, `resume_summary`, `job_screenshot`, `interview_questions`, `sprint_task` |
 

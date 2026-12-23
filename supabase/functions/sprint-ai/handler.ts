@@ -2,12 +2,15 @@
 // POST { action: "quiz", sprintId, answers }        → SprintQuizResponse (no AI)
 // POST { action: "task", sprintId, answer }         → SprintTaskResponse
 // POST { action: "finish", sprintId }               → SprintFinishResponse (no AI)
+// POST { action: "check_start", skill }             → SkillCheckStartResponse (AI only for a new question set)
+// POST { action: "check_submit", attemptId, answers } → SkillCheckSubmitResponse (no AI; a pass adds the skill)
 //
 // Auth, data and the model are injected so the flow is tested without Supabase or Anthropic.
 import { claudeJson, newAiMeta } from '../_shared/claude.ts';
 import type { AiFeature } from '../_shared/contracts/ai-api.ts';
 import { promptVersion } from '../_shared/contracts/ai-feedback.ts';
 import { wordCount } from '../_shared/contracts/interview.ts';
+import { nextDay, SKILL_CHECK, type SkillCheckStartResponse, type SkillCheckSubmitResponse, skillKey } from '../_shared/contracts/skill-check.ts';
 import {
   nextLevel,
   scoreQuiz,
@@ -24,10 +27,10 @@ import {
   toPublicLesson,
 } from '../_shared/contracts/sprint.ts';
 import { errorResponse, HttpError, json, preflight, readJsonBody } from '../_shared/http.ts';
-import { finalizeLesson, finalizeTaskFeedback } from './guards.ts';
-import { LESSON_CALL, LESSON_SYSTEM, lessonContent, TASK_CALL, TASK_SYSTEM, taskContent } from './prompts.ts';
-import { LessonOutputSchema, MAX_BODY_BYTES, TaskOutputSchema } from './schemas.ts';
-import type { CachedLesson, SprintRow, SprintStore } from './store.ts';
+import { finalizeCheck, finalizeLesson, finalizeTaskFeedback } from './guards.ts';
+import { CHECK_CALL, CHECK_SYSTEM, checkContent, LESSON_CALL, LESSON_SYSTEM, lessonContent, TASK_CALL, TASK_SYSTEM, taskContent } from './prompts.ts';
+import { CheckOutputSchema, LessonOutputSchema, MAX_BODY_BYTES, TaskOutputSchema } from './schemas.ts';
+import type { CachedCheck, CachedLesson, CheckAttemptRow, SprintRow, SprintStore } from './store.ts';
 
 export type SprintDeps = {
   authenticate: (req: Request) => Promise<string>;
@@ -39,6 +42,8 @@ export type SprintDeps = {
 
 /** Lessons are cached per prompt version: changing the prompt writes fresh lessons. */
 export const LESSON_VERSION = promptVersion(LESSON_SYSTEM);
+/** Skill test question sets, the same way. */
+export const CHECK_VERSION = promptVersion(CHECK_SYSTEM);
 
 const IST_OFFSET_MS = 330 * 60 * 1000;
 /** The calendar day in India, as YYYY-MM-DD. */
@@ -68,7 +73,9 @@ export function createSprintHandler(deps: SprintDeps): (req: Request) => Promise
       else if (body.action === 'task') {
         entry.words = wordCount(body.answer);
         res = json(await task(deps.store, userId, body));
-      } else res = json(await finish(deps.store, userId, body.sprintId));
+      } else if (body.action === 'finish') res = json(await finish(deps.store, userId, body.sprintId));
+      else if (body.action === 'check_start') res = json(await checkStart(deps.store, userId, body.skill, indiaDay(now()), entry));
+      else res = json(await checkSubmit(deps.store, userId, body));
     } catch (err) {
       res = errorResponse(err);
       if (err instanceof HttpError) entry.error = err.code;
@@ -158,9 +165,14 @@ export const MAX_PROVE_VARIANTS = 5;
  * a new version, unless there are already MAX_PROVE_VARIANTS, when the one answered longest ago is reused.
  */
 export function pickLesson(lessons: CachedLesson[], seen: string[]): CachedLesson | undefined {
-  const fresh = lessons.find((l) => !seen.includes(l.id));
-  if (fresh || lessons.length < MAX_PROVE_VARIANTS) return fresh;
-  return [...lessons].sort((a, b) => seen.indexOf(b.id) - seen.indexOf(a.id))[0];
+  return pickVariant(lessons, seen, MAX_PROVE_VARIANTS);
+}
+
+/** The first version not in `seen`; with `max` versions already, the one seen longest ago; else undefined (write one). */
+export function pickVariant<T extends { id: string }>(items: T[], seen: string[], max: number): T | undefined {
+  const fresh = items.find((l) => !seen.includes(l.id));
+  if (fresh || items.length < max) return fresh;
+  return [...items].sort((a, b) => seen.indexOf(b.id) - seen.indexOf(a.id))[0];
 }
 
 export function progressOf(sprint: SprintRow & { lesson: Lesson }): SprintProgress {
@@ -234,4 +246,99 @@ async function finish(store: SprintStore, userId: string, sprintId: string): Pro
   if (sprint.quizScore == null) throw new HttpError(409, 'bad_request');
   const done = await store.completeSprint(sprint.id, userId);
   return { streak: done.streak, badge: done.badge ? sprint.skill : null, level: done.level };
+}
+
+// ---------- Skill tests ----------
+
+/** Where today's test stands: picked up again, passed (the skill is re-added, in case that step failed), or locked. */
+async function existingAttempt(store: SprintStore, userId: string, attempt: CheckAttemptRow): Promise<SkillCheckStartResponse> {
+  const skill = attempt.skillName;
+  if (attempt.submitted) {
+    if (attempt.passed) {
+      await store.addSkill(userId, skill);
+      return { status: 'passed', skill };
+    }
+    return { status: 'locked', skill, score: attempt.score ?? 0, retryOn: nextDay(attempt.day) };
+  }
+  if (!attempt.check?.testable) throw new HttpError(409, 'bad_request');
+  return { status: 'ready', attemptId: attempt.id, skill, questions: attempt.check.questions.map(({ question, options }) => ({ question, options })), resumed: true };
+}
+
+async function checkStart(store: SprintStore, userId: string, skill: string, day: string, entry: Record<string, unknown>): Promise<SkillCheckStartResponse> {
+  const key = skillKey(skill);
+  const today = await store.findCheckAttempt(userId, key, day);
+  if (today) {
+    entry.cache = 'resumed';
+    return existingAttempt(store, userId, today);
+  }
+
+  const checks = await store.findChecks(key, CHECK_VERSION);
+  if (checks.some((c) => !c.check.testable)) {
+    entry.cache = 'hit';
+    return { status: 'not_testable', skill };
+  }
+  // A retake gets a question set the person hasn't answered.
+  const seen = await store.answeredCheckIds(userId, key);
+  let cached: CachedCheck | undefined = pickVariant(checks, seen, SKILL_CHECK.maxVariants);
+  entry.cache = cached ? 'hit' : 'miss';
+  if (seen.length) entry.retake = true;
+  if (!cached) {
+    const variant = checks.length ? Math.max(...checks.map((c) => c.variant)) + 1 : 0;
+    const usedQuestions = checks.flatMap((c) => c.check.questions.map((q) => q.question));
+    entry.variant = variant;
+    cached = await metered(store, userId, 'skill_check', async () => {
+      const meta = newAiMeta(CHECK_SYSTEM);
+      const out = await claudeJson({
+        system: CHECK_SYSTEM,
+        content: checkContent({ skill, usedQuestions }),
+        schema: CheckOutputSchema,
+        ...CHECK_CALL,
+        feature: 'skill_check',
+        userId,
+        callId: meta.callId,
+      });
+      return store.insertCheck({ skillKey: key, skillName: skill, promptVersion: CHECK_VERSION, variant, check: finalizeCheck(out) });
+    });
+  }
+  if (!cached.check.testable) return { status: 'not_testable', skill };
+
+  const attempt = await store.insertCheckAttempt({ userId, skillKey: key, skillName: skill, checkId: cached.id, day });
+  // Another request started today's test a moment earlier: carry on with that one.
+  if (attempt.submitted || attempt.checkId !== cached.id) return existingAttempt(store, userId, attempt);
+  return {
+    status: 'ready',
+    attemptId: attempt.id,
+    skill,
+    questions: cached.check.questions.map(({ question, options }) => ({ question, options })),
+    resumed: false,
+  };
+}
+
+function checkResult(attempt: CheckAttemptRow & { check: NonNullable<CheckAttemptRow['check']> }, answers: number[]): SkillCheckSubmitResponse {
+  const { score, correct } = scoreQuiz(attempt.check.questions, answers);
+  const passed = score >= SKILL_CHECK.passScore;
+  return {
+    score,
+    passed,
+    correct: correct.filter(Boolean).length,
+    total: attempt.check.questions.length,
+    retryOn: passed ? null : nextDay(attempt.day),
+    results: attempt.check.questions.map((q, i) => ({ correct: correct[i], answer: q.answer, why: q.why })),
+  };
+}
+
+/** Scored once: sending the answers again returns the first result. */
+async function checkSubmit(store: SprintStore, userId: string, body: { attemptId: string; answers: number[] }): Promise<SkillCheckSubmitResponse> {
+  const attempt = await store.findCheckAttemptById(userId, body.attemptId);
+  if (!attempt) throw new HttpError(404, 'bad_request');
+  if (!attempt.check?.testable) throw new HttpError(409, 'bad_request');
+  const withCheck = attempt as CheckAttemptRow & { check: NonNullable<CheckAttemptRow['check']> };
+  if (attempt.submitted) return checkResult(withCheck, attempt.answers ?? []);
+  if (body.answers.length !== attempt.check.questions.length) throw new HttpError(400, 'bad_request');
+  const result = checkResult(withCheck, body.answers);
+  const saved = await store.finishCheck(attempt.id, userId, { answers: body.answers, score: result.score, passed: result.passed });
+  if (saved) return result;
+  // A second tap got there first: its answers stand.
+  const first = await store.findCheckAttemptById(userId, body.attemptId);
+  return checkResult(withCheck, first?.answers ?? body.answers);
 }

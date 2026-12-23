@@ -23,6 +23,7 @@ const versions: Record<AiFeature, string> = {
   interview_feedback: '77777777',
   sprint_lesson: '88888888',
   sprint_task: '99999999',
+  skill_check: '99999990',
 };
 const weekly: WeeklyRow[] = [
   { week: '2026-12-07', feature: 'resume_rewrite', prompt_version: '22222222', answers: 80, failed_calls: 2, thumbs_up: 12, thumbs_down: 18, accepted: 20, rejected: 25 },

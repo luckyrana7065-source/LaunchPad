@@ -1,8 +1,9 @@
 // Checks on model output before it is saved or shown: lengths, counts, a valid answer key, and a
 // shuffle so the right option isn't always in the same place.
-import { type Lesson, SPRINT_LIMITS, SPRINT_SIZE, type SprintMinutes, type TaskFeedback } from '../_shared/contracts/sprint.ts';
+import { SKILL_CHECK, type SkillCheck } from '../_shared/contracts/skill-check.ts';
+import { type Lesson, type QuizQuestion, SPRINT_LIMITS, SPRINT_SIZE, type SprintMinutes, type TaskFeedback } from '../_shared/contracts/sprint.ts';
 import { HttpError } from '../_shared/http.ts';
-import type { LessonOutput, TaskOutput } from './schemas.ts';
+import type { CheckOutput, LessonOutput, TaskOutput } from './schemas.ts';
 
 const clip = (s: string, max: number) => {
   const t = s.trim().replace(/[ \t]+\n/g, '\n');
@@ -27,8 +28,21 @@ export function finalizeLesson(out: LessonOutput, minutes: SprintMinutes, random
     .filter((s) => s.heading && s.body)
     .slice(0, size.sections);
 
+  const quiz = finalizeQuiz(out.quiz, size.quiz, random);
+
+  const task = { prompt: clip(clean(out.task.prompt), SPRINT_LIMITS.taskPrompt), lookingFor: clip(clean(out.task.lookingFor), SPRINT_LIMITS.lookingFor) };
+  const title = clip(clean(out.title), SPRINT_LIMITS.title);
+  // A lesson missing a part, or with a quiz too short to judge, isn't worth caching: try again later.
+  if (!title || !sections.length || quiz.length < Math.max(size.quiz - 1, 2) || !task.prompt || !task.lookingFor) {
+    throw new HttpError(502, 'ai_unavailable');
+  }
+  return { title, intro: clip(clean(out.intro), SPRINT_LIMITS.intro), sections, quiz, task };
+}
+
+/** Valid questions only (4 distinct options, an answer in range, no repeats), at most `n`, options shuffled. */
+export function finalizeQuiz(questions: QuizQuestion[], n: number, random: () => number = Math.random): QuizQuestion[] {
   const seen = new Set<string>();
-  const quiz = out.quiz
+  return questions
     .filter((q) => {
       const opts = q.options.map(clean);
       const key = clean(q.question).toLowerCase();
@@ -44,7 +58,7 @@ export function finalizeLesson(out: LessonOutput, minutes: SprintMinutes, random
       if (ok) seen.add(key);
       return ok;
     })
-    .slice(0, size.quiz)
+    .slice(0, n)
     .map((q) => {
       const right = clip(clean(q.options[q.answer]), SPRINT_LIMITS.option);
       const options = shuffle(
@@ -53,14 +67,17 @@ export function finalizeLesson(out: LessonOutput, minutes: SprintMinutes, random
       );
       return { question: clip(clean(q.question), SPRINT_LIMITS.question), options, answer: options.indexOf(right), why: clip(clean(q.why), SPRINT_LIMITS.why) };
     });
+}
 
-  const task = { prompt: clip(clean(out.task.prompt), SPRINT_LIMITS.taskPrompt), lookingFor: clip(clean(out.task.lookingFor), SPRINT_LIMITS.lookingFor) };
-  const title = clip(clean(out.title), SPRINT_LIMITS.title);
-  // A lesson missing a part, or with a quiz too short to judge, isn't worth caching: try again later.
-  if (!title || !sections.length || quiz.length < Math.max(size.quiz - 1, 2) || !task.prompt || !task.lookingFor) {
-    throw new HttpError(502, 'ai_unavailable');
-  }
-  return { title, intro: clip(clean(out.intro), SPRINT_LIMITS.intro), sections, quiz, task };
+/**
+ * A skill test needs all its questions: with fewer, 75% would mean something else. A skill the model
+ * calls untestable keeps no questions.
+ */
+export function finalizeCheck(out: CheckOutput, random: () => number = Math.random): SkillCheck {
+  if (!out.testable) return { testable: false, questions: [] };
+  const questions = finalizeQuiz(out.questions, SKILL_CHECK.questions, random);
+  if (questions.length < SKILL_CHECK.questions) throw new HttpError(502, 'ai_unavailable');
+  return { testable: true, questions };
 }
 
 export function finalizeTaskFeedback(out: TaskOutput): TaskFeedback {

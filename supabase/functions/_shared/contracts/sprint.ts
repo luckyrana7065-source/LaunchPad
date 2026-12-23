@@ -2,6 +2,7 @@
 // sized to the 5, 10 or 20 minutes a person chose in onboarding. Shared by the sprint-ai
 // Edge Function and the app. The quiz answer key never leaves the server.
 import { z } from 'zod';
+import { cleanSkillName, SKILL_CHECK, SKILL_NAME_PATTERN, skillKey } from './skill-check.ts';
 
 export const SPRINT_MINUTES = [5, 10, 20] as const;
 export type SprintMinutes = (typeof SPRINT_MINUTES)[number];
@@ -105,6 +106,20 @@ export const SprintRequestSchema = z.discriminatedUnion('action', [
     answer: z.string().trim().min(1).max(SPRINT_LIMITS.taskAnswerMaxChars),
   }),
   z.object({ action: z.literal('finish'), sprintId: uuid }),
+  /** A skill test, for "I have this" on a job's skill gap (see skill-check.ts). */
+  z.object({
+    action: z.literal('check_start'),
+    skill: z
+      .string()
+      .transform(cleanSkillName)
+      .pipe(z.string().min(1).max(SKILL_CHECK.skillMaxChars).regex(SKILL_NAME_PATTERN))
+      .refine((s) => skillKey(s).length > 0),
+  }),
+  z.object({
+    action: z.literal('check_submit'),
+    attemptId: uuid,
+    answers: z.array(z.number().int().min(-1).max(3)).min(1).max(SKILL_CHECK.questions),
+  }),
 ]);
 export type SprintRequest = z.infer<typeof SprintRequestSchema>;
 

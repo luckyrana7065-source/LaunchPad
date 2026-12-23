@@ -64,7 +64,7 @@ Goal: résumé → match → tailor → apply → track feels effortless and tru
 
 ### 2.3 Job match, Job Fit and Tailor ✅ Done (2026-12-22; owner applies the migration and redeploys Edge Functions)
 - **Real one-tap tailoring.** ✅ Built: one AI call proposes a tailored summary and up to 6 bullets; the server drops any change that names a skill the résumé doesn't show. Saved as a per-job copy. Make a copy of the résumé for this job, then have AI rewrite the summary and the relevant bullets around the job's keywords. Show a before/after diff and accept per item. Never add skills the user doesn't have. The fit and ATS deltas show live ("75% → 84%").
-- A skill-gap card on Job Fit linking to learning (feeds Phase 4). ✅ Built: "I have this" adds the skill and re-checks fit; "Learn" opens free lessons.
+- A skill-gap card on Job Fit linking to learning (feeds Phase 4). ✅ Built: "I have this" opens a short skill test (8 questions, 6 right adds the skill and re-checks fit; one try a day, new questions next time); "Learn" opens free lessons.
 - Speed: fold career paths' 4 sequential requests into 1–2, and cache roles and skills. ✅ One parallel round trip; skill names come with the roles and are cached.
 - Move the job-rescore types into the shared contracts. Add an index on `user_jobs(user_id, created_at desc)`, and a foreign key from `role_skills` to `skills`. ✅
 

@@ -1,8 +1,9 @@
 // SprintStore on Supabase, with the service role. Every per-person query is scoped to the caller's id.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import type { SkillCheck } from '../_shared/contracts/skill-check.ts';
 import type { Lesson, SprintMinutes, StreakState, TaskFeedback } from '../_shared/contracts/sprint.ts';
 import { supabaseStore as jobStore } from '../job-from-screenshot/supabase-store.ts';
-import type { SprintRow, SprintStore } from './store.ts';
+import type { CheckAttemptRow, SprintRow, SprintStore } from './store.ts';
 
 type SprintDb = {
   id: string;
@@ -39,6 +40,37 @@ function toRow(d: SprintDb): SprintRow {
     taskFeedback: d.task_feedback,
     taskPassed: d.task_passed,
     lesson: one(d.skill_lessons)?.content ?? null,
+  };
+}
+
+type AttemptDb = {
+  id: string;
+  user_id: string;
+  skill_key: string;
+  skill_name: string;
+  day: string;
+  check_id: string | null;
+  answers: number[] | null;
+  score: number | null;
+  passed: boolean | null;
+  submitted_at: string | null;
+  skill_checks: { content: SkillCheck } | { content: SkillCheck }[] | null;
+};
+const ATTEMPT_SELECT = 'id, user_id, skill_key, skill_name, day, check_id, answers, score, passed, submitted_at, skill_checks(content)';
+
+function toAttempt(d: AttemptDb): CheckAttemptRow {
+  return {
+    id: d.id,
+    userId: d.user_id,
+    skillKey: d.skill_key,
+    skillName: d.skill_name,
+    day: d.day,
+    checkId: d.check_id,
+    check: one(d.skill_checks)?.content ?? null,
+    answers: d.answers,
+    score: d.score,
+    passed: d.passed,
+    submitted: d.submitted_at != null,
   };
 }
 
@@ -156,6 +188,83 @@ export function supabaseSprintStore(admin: SupabaseClient): SprintStore {
         .from('skill_sprints')
         .update({ task_answer: row.answer, task_feedback: row.feedback, task_attempts: row.attempts, task_passed: row.passed })
         .eq('id', sprintId);
+      if (error) throw error;
+    },
+
+    async findChecks(skillKey, promptVersion) {
+      const { data, error } = await admin
+        .from('skill_checks')
+        .select('id, variant, content')
+        .eq('skill_key', skillKey)
+        .eq('prompt_version', promptVersion)
+        .order('variant', { ascending: true });
+      if (error) throw error;
+      return (data ?? []).map((d) => ({ id: d.id as string, variant: d.variant as number, check: d.content as SkillCheck }));
+    },
+
+    async insertCheck(row) {
+      const { data, error } = await admin
+        .from('skill_checks')
+        .upsert(
+          { skill_key: row.skillKey, skill_name: row.skillName, prompt_version: row.promptVersion, variant: row.variant, content: row.check },
+          { onConflict: 'skill_key,prompt_version,variant', ignoreDuplicates: true },
+        )
+        .select('id, variant, content');
+      if (error) throw error;
+      if (data?.[0]) return { id: data[0].id, variant: data[0].variant, check: data[0].content as SkillCheck };
+      const existing = (await this.findChecks(row.skillKey, row.promptVersion)).find((c) => c.variant === row.variant);
+      if (!existing) throw new Error('check_insert_lost');
+      return existing;
+    },
+
+    async findCheckAttempt(userId, skillKey, day) {
+      const { data, error } = await admin.from('skill_check_attempts').select(ATTEMPT_SELECT).eq('user_id', userId).eq('skill_key', skillKey).eq('day', day).maybeSingle();
+      if (error) throw error;
+      return data ? toAttempt(data as unknown as AttemptDb) : null;
+    },
+
+    async findCheckAttemptById(userId, attemptId) {
+      const { data, error } = await admin.from('skill_check_attempts').select(ATTEMPT_SELECT).eq('id', attemptId).eq('user_id', userId).maybeSingle();
+      if (error) throw error;
+      return data ? toAttempt(data as unknown as AttemptDb) : null;
+    },
+
+    async answeredCheckIds(userId, skillKey) {
+      const { data, error } = await admin
+        .from('skill_check_attempts')
+        .select('check_id')
+        .eq('user_id', userId)
+        .eq('skill_key', skillKey)
+        .not('submitted_at', 'is', null)
+        .not('check_id', 'is', null)
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      return (data ?? []).map((r) => r.check_id as string);
+    },
+
+    async insertCheckAttempt(row) {
+      const { error } = await admin
+        .from('skill_check_attempts')
+        .upsert(
+          { user_id: row.userId, skill_key: row.skillKey, skill_name: row.skillName, check_id: row.checkId, day: row.day },
+          { onConflict: 'user_id,skill_key,day', ignoreDuplicates: true },
+        );
+      if (error) throw error;
+      // Read back: ours, or the one another request saved first today.
+      const saved = await this.findCheckAttempt(row.userId, row.skillKey, row.day);
+      if (!saved) throw new Error('check_attempt_insert_lost');
+      return saved;
+    },
+
+    async finishCheck(attemptId, userId, row) {
+      const { data, error } = await admin.rpc('finish_skill_check', { aid: attemptId, uid: userId, picked: row.answers, got: row.score, ok: row.passed });
+      if (error) throw error;
+      return data === true;
+    },
+
+    async addSkill(userId, skillName) {
+      const { error } = await admin.rpc('add_skill_for', { uid: userId, skill_name: skillName });
       if (error) throw error;
     },
 

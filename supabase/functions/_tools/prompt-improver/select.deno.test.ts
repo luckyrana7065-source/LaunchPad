@@ -12,6 +12,7 @@ const versions: Record<AiFeature, string> = {
   interview_feedback: 'ffff0002',
   sprint_lesson: 'ffff0003',
   sprint_task: 'ffff0004',
+  skill_check: 'ffff0005',
 };
 
 function row(feature: AiFeature, counts: Partial<Record<'up' | 'down' | 'acc' | 'rej', number>>, extra: Partial<WeeklyRow> = {}): WeeklyRow {

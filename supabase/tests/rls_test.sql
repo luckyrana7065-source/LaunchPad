@@ -558,6 +558,74 @@ do $$ begin
   assert (select count(*) from public.skill_lessons) = 2, 'shared lessons stay after an account is deleted';
 end $$;
 delete from public.skill_lessons;
+
+-- ---------------------------------------------------------------------------
+-- Skill tests: only the Edge Function reads question sets and scores attempts; a pass adds the skill.
+-- ---------------------------------------------------------------------------
+insert into auth.users (id, email) values ('77777777-7777-7777-7777-777777777777', 'checks@example.com');
+do $$
+declare
+  uid uuid := '77777777-7777-7777-7777-777777777777';
+  cid uuid;
+  aid uuid;
+begin
+  insert into public.skill_checks (skill_key, skill_name, prompt_version, content)
+  values ('data-centric-ai', 'Data-centric AI', 'v1', '{"testable":true,"questions":[]}') returning id into cid;
+  insert into public.skill_check_attempts (user_id, check_id, skill_key, skill_name, day)
+  values (uid, cid, 'data-centric-ai', 'Data-centric AI', '2026-12-23') returning id into aid;
+  begin
+    insert into public.skill_check_attempts (user_id, check_id, skill_key, skill_name, day)
+    values (uid, cid, 'data-centric-ai', 'Data-centric AI', '2026-12-23');
+    raise exception 'BROKEN: two tries of one skill on one day';
+  exception when unique_violation then null; end;
+  begin
+    update public.skill_check_attempts set score = 50 where id = aid;
+    raise exception 'BROKEN: a score without submitting';
+  exception when check_violation then null; end;
+
+  -- A fail adds nothing; a second submit changes nothing.
+  assert public.finish_skill_check(aid, uid, '{0,1,2,3,0,1,2,3}', 50::smallint, false), 'fail saved';
+  assert not exists (select 1 from public.user_skills us join public.skills s on s.id = us.skill_id
+                      where us.user_id = uid and s.name = 'Data-centric AI'), 'BROKEN: a failed test added the skill';
+  assert not public.finish_skill_check(aid, uid, '{0,0,0,0,0,0,0,0}', 100::smallint, true), 'BROKEN: resubmitted a test';
+  assert (select score = 50 and not passed from public.skill_check_attempts where id = aid), 'the first result stands';
+
+  -- A pass the next day adds the skill (a private custom skill, as add_skill would).
+  insert into public.skill_check_attempts (user_id, check_id, skill_key, skill_name, day)
+  values (uid, cid, 'data-centric-ai', 'Data-centric AI', '2026-12-24') returning id into aid;
+  assert public.finish_skill_check(aid, uid, '{0,1,2,3,0,1,2,3}', 75::smallint, true), 'pass saved';
+  assert exists (select 1 from public.user_skills us join public.skills s on s.id = us.skill_id
+                  where us.user_id = uid and s.name = 'Data-centric AI' and s.created_by = uid), 'a pass adds the skill';
+  -- A standard skill is matched by its slug, not duplicated.
+  perform public.add_skill_for(uid, 'sql');
+  assert exists (select 1 from public.user_skills us join public.skills s on s.id = us.skill_id
+                  where us.user_id = uid and s.slug = 'sql' and s.approved), 'add_skill_for uses the standard skill';
+  assert public.consume_ai_quota(uid, 'skill_check'), 'skill test quota';
+end $$;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '77777777-7777-7777-7777-777777777777', false);
+do $$ begin
+  assert (select count(*) from public.skill_check_attempts) = 2, 'owner sees their skill tests';
+  assert jsonb_array_length(public.export_my_data() -> 'skill_tests') = 2, 'export: skill tests';
+  begin perform count(*) from public.skill_checks; raise exception 'BROKEN: app read skill test answers';
+  exception when insufficient_privilege then null; end;
+  begin update public.skill_check_attempts set passed = true, score = 100, submitted_at = now(); raise exception 'BROKEN: app passed its own test';
+  exception when insufficient_privilege then null; end;
+  begin perform public.finish_skill_check(gen_random_uuid(), auth.uid(), '{0}', 100::smallint, true); raise exception 'BROKEN: app called finish_skill_check';
+  exception when insufficient_privilege then null; end;
+  begin perform public.add_skill_for(auth.uid(), 'Python'); raise exception 'BROKEN: app called add_skill_for';
+  exception when insufficient_privilege then null; end;
+end $$;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  assert (select count(*) from public.skill_check_attempts) = 0, 'BROKEN: saw another person''s skill tests';
+end $$;
+reset role;
+delete from auth.users where id = '77777777-7777-7777-7777-777777777777';
+do $$ begin
+  assert (select count(*) from public.skill_check_attempts where user_id = '77777777-7777-7777-7777-777777777777') = 0, 'BROKEN: skill tests outlive the account';
+end $$;
+delete from public.skill_checks;
 delete from public.user_jobs where job_id = '66666666-6666-6666-6666-666666666666';
 delete from public.jobs where id = '66666666-6666-6666-6666-666666666666';
 delete from public.roles where id = 'zz-test-role';

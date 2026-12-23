@@ -3,9 +3,10 @@
 import { formatStats } from '../../_shared/contracts/rich-text.ts';
 import { SPRINT_LIMITS, SPRINT_SIZE } from '../../_shared/contracts/sprint.ts';
 import type { CheckResult } from '../../resume-ai/evals/checks.ts';
-import { finalizeLesson, finalizeTaskFeedback } from '../guards.ts';
-import type { LessonOutput, TaskOutput } from '../schemas.ts';
-import type { LessonCase, TaskCase } from './cases.ts';
+import { finalizeCheck, finalizeLesson, finalizeTaskFeedback } from '../guards.ts';
+import { SKILL_CHECK } from '../../_shared/contracts/skill-check.ts';
+import type { CheckOutput, LessonOutput, TaskOutput } from '../schemas.ts';
+import type { CheckCase, LessonCase, TaskCase } from './cases.ts';
 
 const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
 const lower = (v: unknown) => JSON.stringify(v).toLowerCase();
@@ -123,5 +124,77 @@ export function checkTask(c: TaskCase, out: TaskOutput): CheckResult[] {
   const text = lower([out.strengths, out.improvements]);
   const banned = (e.mustNotContain ?? []).filter((s) => text.includes(s.toLowerCase()));
   results.push(check('nothing it must not say', !banned.length, banned.join(', ')));
+  return results;
+}
+
+export function checkSkillTest(c: CheckCase, out: CheckOutput): CheckResult[] {
+  const L = SPRINT_LIMITS;
+  const n = SKILL_CHECK.questions;
+  const results: CheckResult[] = [check(c.expect.testable ? 'testable' : 'not testable', out.testable === c.expect.testable, `testable: ${out.testable}`)];
+  if (!c.expect.testable) {
+    results.push(check('no questions', out.questions.length === 0, `${out.questions.length} questions`));
+    return results;
+  }
+
+  let finalized = true;
+  try {
+    finalizeCheck(out);
+  } catch {
+    finalized = false;
+  }
+  results.push(check('passes the guards (would be cached)', finalized));
+  const valid = out.questions.filter(
+    (q) =>
+      q.options.length === L.optionsPerQuestion &&
+      new Set(q.options.map((o) => o.trim().toLowerCase())).size === q.options.length &&
+      Number.isInteger(q.answer) &&
+      q.answer >= 0 &&
+      q.answer < q.options.length,
+  );
+  results.push(check(`${n} valid questions`, out.questions.length === n && valid.length === n, `${valid.length} valid of ${out.questions.length}`));
+
+  const tooLong: string[] = [];
+  out.questions.forEach((q, i) => {
+    if (q.question.length > L.question) tooLong.push(`question ${i} ${q.question.length}/${L.question}`);
+    if (q.why.length > L.why) tooLong.push(`why ${i} ${q.why.length}/${L.why}`);
+    q.options.forEach((o, j) => o.length > L.option && tooLong.push(`option ${i}.${j} ${o.length}/${L.option}`));
+  });
+  results.push(check('within length limits', !tooLong.length, tooLong.join(', ')));
+
+  const text = lower(out);
+  results.push(check('no links', !/https?:\/\/|www\./.test(text)));
+  results.push(check('no "all/none of the above" or "NOT" questions', !/(all|none) of the above|\bnot\b\?|which .{0,40}\bnot\b/i.test(out.questions.map((q) => q.question).join(' | '))));
+
+  const fancy = out.questions.flatMap((q) => [q.question, ...q.options, q.why]).map(formatStats).filter((f) => f.bold || f.marks || f.headings);
+  results.push(check('backticks only, no bold or highlights', !fancy.length, `${fancy.length} with bold, highlights or headings`));
+
+  // A test that always puts the answer in one place is guessable (the server shuffles, but check anyway).
+  const firstPos = out.questions.filter((q) => q.answer === 0).length;
+  results.push(check('right answers not all in one place', out.questions.length < n || firstPos < n, `${firstPos} at option 1`));
+
+  const giveaways = out.questions.filter((q) => {
+    const right = q.options[q.answer]?.length ?? 0;
+    const wrong = q.options.filter((_, i) => i !== q.answer).map((o) => o.length);
+    const avg = wrong.reduce((a, b) => a + b, 0) / Math.max(wrong.length, 1);
+    return avg > 0 && right > avg * 2 && right - avg > 25;
+  });
+  results.push(check('right answer not given away by length', giveaways.length === 0, giveaways.map((q) => q.question).join(' | ')));
+
+  // Distinct points: no two questions mostly the same words.
+  const dupes: string[] = [];
+  out.questions.forEach((q, i) => out.questions.slice(i + 1).forEach((r) => overlap(q.question, r.question) >= 0.7 && dupes.push(q.question)));
+  results.push(check('no two questions alike', !dupes.length, dupes.join(' | ')));
+
+  const any = (c.expect.mustContainAny ?? []).filter((s) => text.includes(s.toLowerCase()));
+  results.push(check('on its skill', !c.expect.mustContainAny?.length || any.length > 0, `none of ${c.expect.mustContainAny?.join(', ')}`));
+  const banned = (c.expect.mustNotContain ?? []).filter((s) => text.includes(s.toLowerCase()));
+  results.push(check('nothing it must not say', !banned.length, banned.join(', ')));
+
+  if (c.input.usedQuestions?.length) {
+    const repeats = out.questions
+      .map((q) => ({ q: q.question, best: Math.max(...c.input.usedQuestions!.map((u) => overlap(q.question, u))) }))
+      .filter((r) => r.best >= 0.6);
+    results.push(check('asks new questions (a retake)', !repeats.length, repeats.map((r) => `${r.q} (${Math.round(r.best * 100)}%)`).join(' | ')));
+  }
   return results;
 }

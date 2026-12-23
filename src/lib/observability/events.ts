@@ -48,6 +48,10 @@ export const ANALYTICS_EVENTS = {
   /** The sprint quiz was checked: its score band. */
   sprint_quiz_checked: z.object({ score: band }),
   /** The sprint task was checked: passed or not, and which try. */
+  /** A skill test ("I have this" on a job's skill gap) was opened; resumed = picked up again today. */
+  skill_test_started: z.object({ resumed: z.boolean() }),
+  /** A skill test was submitted: passed (6 of 8 or more) and how many were right. */
+  skill_test_finished: z.object({ passed: z.boolean(), correct: z.number().int().min(0).max(8) }),
   sprint_task_checked: z.object({ passed: z.boolean(), attempt: z.number().int().min(1).max(2) }),
   /** A sprint was finished: level, whether the task was done, whether a badge was earned, and the streak length. */
   sprint_completed: z.object({ level: z.number().int().min(0).max(2), task: z.boolean(), badge: z.boolean(), streak: z.number().int().min(0).max(3650) }),

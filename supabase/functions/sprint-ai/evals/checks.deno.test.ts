@@ -1,8 +1,9 @@
 // The sprint-ai eval checks, on canned outputs (no model, no network).
 import { assert, assertEquals } from 'jsr:@std/assert@1';
+import type { CheckCase } from './cases.ts';
 import type { LessonOutput, TaskOutput } from '../schemas.ts';
 import { type LessonCase, SPRINT_EVAL_CASES, type TaskCase } from './cases.ts';
-import { checkLesson, checkTask, overlap } from './checks.ts';
+import { checkLesson, checkSkillTest, checkTask, overlap } from './checks.ts';
 
 const lessonCase = (id: string) => SPRINT_EVAL_CASES.find((c) => c.id === id) as LessonCase;
 const taskCase = (id: string) => SPRINT_EVAL_CASES.find((c) => c.id === id) as TaskCase;
@@ -103,4 +104,33 @@ Deno.test('lesson checks: real well-formatted Sonnet sections pass the formattin
     const r = checkLesson(lessonCase('lesson-sql-basics-10'), lesson).find((x) => x.name === 'formatting helps, not decorates')!;
     assertEquals([r.pass, r.detail || ''], [true, ''], body.slice(0, 40));
   }
+});
+
+const checkCase = (id: string) => SPRINT_EVAL_CASES.find((c) => c.id === id) as CheckCase;
+const STEMS = [
+  'Cells `A1:A3` hold 100, 200 and 300. What does `=SUM(A1:A3)` show?',
+  'You copy `=B2*C2` from row 2 to row 3. What does row 3 now hold?',
+  'Which formula counts the cells in `D2:D40` that say "Paid"?',
+  'A shopkeeper wants the average bill in `E2:E31`. Which formula fits?',
+  'Why does `$A$1` stay the same when a formula is copied down?',
+  'Which key pair copies a selected cell on a Windows laptop?',
+  'A column of dates sorts wrongly because they were typed as text. What is the cause?',
+  'Which feature hides every row except those for the Pune branch?',
+];
+const GOOD_CHECK = {
+  testable: true,
+  questions: STEMS.map((question, i) => ({ question, options: ['Option one', 'Option two', 'Option three', 'Option four'], answer: i % 4, why: 'Because of how the formula works.' })),
+};
+
+Deno.test('skill test checks: a sound test passes; untestable, short or bold tests fail', () => {
+  const failing = (c: CheckCase, out: typeof GOOD_CHECK) => checkSkillTest(c, out).filter((r) => !r.pass).map((r) => r.name);
+  assertEquals(failing(checkCase('check-excel'), GOOD_CHECK), []);
+  assertEquals(failing(checkCase('check-driving-licence'), { testable: false, questions: [] }), []);
+  assertEquals(failing(checkCase('check-driving-licence'), GOOD_CHECK), ['not testable', 'no questions']);
+  const short = { ...GOOD_CHECK, questions: GOOD_CHECK.questions.slice(0, 6) };
+  assertEquals(failing(checkCase('check-excel'), short), ['passes the guards (would be cached)', '8 valid questions']);
+  const bold = { ...GOOD_CHECK, questions: GOOD_CHECK.questions.map((q, i) => (i ? q : { ...q, question: `**Bold** ${q.question}` })) };
+  assertEquals(failing(checkCase('check-excel'), bold), ['backticks only, no bold or highlights']);
+  const negative = { ...GOOD_CHECK, questions: GOOD_CHECK.questions.map((q, i) => (i ? q : { ...q, question: 'Which of these is NOT a function?' })) };
+  assert(failing(checkCase('check-excel'), negative).includes('no "all/none of the above" or "NOT" questions'));
 });

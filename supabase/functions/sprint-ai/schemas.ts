@@ -18,4 +18,10 @@ export const TaskOutputSchema = z.object({
   strengths: z.array(z.string()),
   improvements: z.array(z.string()),
 });
+export const CheckOutputSchema = z.object({
+  testable: z.boolean(),
+  questions: z.array(z.object({ question: z.string(), options: z.array(z.string()), answer: z.number().int(), why: z.string() })),
+});
+export type CheckOutput = z.infer<typeof CheckOutputSchema>;
+
 export type TaskOutput = z.infer<typeof TaskOutputSchema>;
