@@ -17,7 +17,7 @@ import { errorResponse, json, preflight, requireFreshUser } from '../_shared/htt
 const admin = adminClient();
 const OTP_SECRET = Deno.env.get('EMPLOYER_OTP_SECRET')!;
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')!;
-const FROM = Deno.env.get('EMAIL_FROM') ?? 'LaunchPad <verify@launchpad.app>';
+const FROM = Deno.env.get('EMAIL_FROM') ?? 'NaukriSwitch <verify@naukriswitch.com>';
 
 Deno.serve(async (req) => {
   try {
@@ -77,8 +77,8 @@ async function send(userId: string, body: Record<string, unknown>) {
     body: JSON.stringify({
       from: FROM,
       to: check.email,
-      subject: `Your LaunchPad verification code: ${code}`,
-      text: `Your code to verify ${companyName} on LaunchPad is ${code}. It expires in ${OTP_TTL_MINUTES} minutes. If you didn't request this, ignore this email.`,
+      subject: `Your NaukriSwitch verification code: ${code}`,
+      text: `Your code to verify ${companyName} on NaukriSwitch is ${code}. It expires in ${OTP_TTL_MINUTES} minutes. If you didn't request this, ignore this email.`,
     }),
   });
   if (!res.ok) throw new Error(`email_send_failed_${res.status}`);

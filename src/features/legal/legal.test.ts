@@ -29,5 +29,5 @@ it('says 18+ everywhere, never 16', () => {
 });
 
 it('names the export file by date', () => {
-  expect(exportFileName(new Date('2026-12-23T10:00:00Z'))).toBe('launchpad-my-data-2026-12-23.json');
+  expect(exportFileName(new Date('2026-12-23T10:00:00Z'))).toBe('naukriswitch-my-data-2026-12-23.json');
 });

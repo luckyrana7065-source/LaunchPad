@@ -187,7 +187,7 @@ const jobs = {
     notesKept: 'We couldn’t save your notes yet. They’re kept on this phone, and we’ll try again.',
     notesCount: '{{count}}/{{max}}',
     edit: 'Change',
-    remindersOff: 'Reminders are off. Turn on notifications for LaunchPad in your phone’s settings to get them.',
+    remindersOff: 'Reminders are off. Turn on notifications for NaukriSwitch in your phone’s settings to get them.',
     openSettings: 'Open settings',
     remindersWeb: 'Reminders work in the phone app.',
     remindersOn: 'We’ll remind you on this phone.',

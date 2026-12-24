@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "LaunchPad",
+    "name": "NaukriSwitch",
     "slug": "launchpad",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -51,7 +51,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "LaunchPad reads the job posting screenshots you choose, to match them against your résumé.",
+          "photosPermission": "NaukriSwitch reads the job posting screenshots you choose, to match them against your résumé.",
           "cameraPermission": false,
           "microphonePermission": false
         }

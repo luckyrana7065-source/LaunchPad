@@ -13,9 +13,9 @@ const legal = {
   },
   consent: {
     title: 'Before we start',
-    intro: 'LaunchPad needs some of your details to coach you. Here’s the short version:',
+    intro: 'NaukriSwitch needs some of your details to coach you. Here’s the short version:',
     points: [
-      'We use your profile, résumés and the jobs you scan only to run LaunchPad for you.',
+      'We use your profile, résumés and the jobs you scan only to run NaukriSwitch for you.',
       'AI features send the text you’re working on to our AI provider to get suggestions. It isn’t used to train their models.',
       'We never sell your data or show it to employers without asking you.',
       'You can download or delete everything at any time in Settings.',
@@ -30,9 +30,9 @@ const legal = {
   },
   export: {
     button: 'Download my data',
-    hint: 'A file with everything LaunchPad stores about you.',
+    hint: 'A file with everything NaukriSwitch stores about you.',
     done: 'Your data is ready.',
-    fileName: 'launchpad-my-data',
+    fileName: 'naukriswitch-my-data',
   },
   privacy: {
     title: 'Privacy notice',
@@ -40,7 +40,7 @@ const legal = {
       {
         heading: 'Who we are',
         paragraphs: [
-          'LaunchPad is run by {{company}}, {{address}} (“we”). Under India’s Digital Personal Data Protection Act, 2023, we are the Data Fiduciary for the personal data you give us.',
+          'NaukriSwitch is run by {{company}}, {{address}} (“we”). Under India’s Digital Personal Data Protection Act, 2023, we are the Data Fiduciary for the personal data you give us.',
           'Questions or complaints: our Grievance Officer, {{officer}}, at {{email}}.',
         ],
       },
@@ -60,7 +60,7 @@ const legal = {
       {
         heading: 'Why we use it',
         paragraphs: [
-          'To run LaunchPad for you: build and score résumés, match jobs, suggest career paths and track applications.',
+          'To run NaukriSwitch for you: build and score résumés, match jobs, suggest career paths and track applications.',
           'To verify your mobile number and keep accounts safe, including stopping misuse of free AI limits.',
           'To fix crashes and, unless you switch usage stats off, to learn which features help most.',
           'To make the AI better: your feedback shows us where suggestions go wrong, so we can improve the instructions we give the AI.',
@@ -103,7 +103,7 @@ const legal = {
       },
       {
         heading: 'Age',
-        paragraphs: ['LaunchPad is for people aged 18 or older. We don’t knowingly collect data from anyone younger.'],
+        paragraphs: ['NaukriSwitch is for people aged 18 or older. We don’t knowingly collect data from anyone younger.'],
       },
       {
         heading: 'Security',
@@ -124,40 +124,40 @@ const legal = {
       {
         heading: 'About these terms',
         paragraphs: [
-          'These terms are an agreement between you and {{company}}, {{address}}, which runs LaunchPad. By using LaunchPad you agree to them.',
+          'These terms are an agreement between you and {{company}}, {{address}}, which runs NaukriSwitch. By using NaukriSwitch you agree to them.',
         ],
       },
       {
-        heading: 'Who can use LaunchPad',
+        heading: 'Who can use NaukriSwitch',
         paragraphs: [
           'You must be 18 or older and use your own, accurate details. One account per person, with a mobile number you control.',
         ],
       },
       {
-        heading: 'What LaunchPad does',
+        heading: 'What NaukriSwitch does',
         paragraphs: [
-          'LaunchPad gives career guidance: résumé building, ATS scores, job matching and suggestions. It does not promise you a job, an interview or a salary.',
+          'NaukriSwitch gives career guidance: résumé building, ATS scores, job matching and suggestions. It does not promise you a job, an interview or a salary.',
           'ATS scores, fit scores and salary figures are estimates to help you decide. Employers use their own systems and judgement.',
         ],
       },
       {
         heading: 'Your content and AI suggestions',
         paragraphs: [
-          'You own your résumés and everything you write. You allow us to store and process it only to run LaunchPad for you.',
+          'You own your résumés and everything you write. You allow us to store and process it only to run NaukriSwitch for you.',
           'AI suggestions can be wrong. Check them before you use them, and only include things that are true about you. You are responsible for what you send to employers.',
         ],
       },
       {
         heading: 'Fair use',
         paragraphs: [
-          'Don’t create fake or misleading résumés, use someone else’s details, try to get around free limits, copy LaunchPad’s content in bulk, or interfere with the service.',
+          'Don’t create fake or misleading résumés, use someone else’s details, try to get around free limits, copy NaukriSwitch’s content in bulk, or interfere with the service.',
           'We may limit or close accounts that break these rules, and will tell you why where we can.',
         ],
       },
       {
         heading: 'Free and Pro plans',
         paragraphs: [
-          'LaunchPad is free with daily limits on AI features. When Pro is available, it costs ₹499 a month or ₹2,499 for 6 months, paid and renewed through the App Store or Google Play.',
+          'NaukriSwitch is free with daily limits on AI features. When Pro is available, it costs ₹499 a month or ₹2,499 for 6 months, paid and renewed through the App Store or Google Play.',
           'You can cancel any time in your store account; Pro then stays on until the end of the period you paid for. Refunds follow the store’s rules.',
         ],
       },
@@ -168,7 +168,7 @@ const legal = {
       {
         heading: 'Our responsibility',
         paragraphs: [
-          'We work hard to keep LaunchPad running and accurate, but we provide it “as is”. As far as the law allows, we are not responsible for decisions made by employers or for indirect losses.',
+          'We work hard to keep NaukriSwitch running and accurate, but we provide it “as is”. As far as the law allows, we are not responsible for decisions made by employers or for indirect losses.',
           'Nothing in these terms limits rights you have under Indian consumer law.',
         ],
       },
