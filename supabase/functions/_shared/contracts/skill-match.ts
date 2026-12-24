@@ -15,9 +15,12 @@
 //      "skills", "programming"…) and look up again: "Proficiency in MS Excel" →
 //      "ms excel" → Microsoft Excel.
 // A job skill also counts as present when it (or one of its aliases) appears as a
-// whole phrase in the résumé text, except for terms that are everyday words.
+// whole phrase in the résumé text, except for terms that are everyday words. A known
+// name typed as separate words counts too ("Java Script"), except where ordinary
+// wording only joins up into it by accident ("I am" is not IAM).
 import {
   CATALOG_ROWS,
+  EVERYDAY_PHRASES,
   EXTRA_ALIASES,
   EXTRA_ROWS,
   IMPLIED_SKILLS,
@@ -73,6 +76,9 @@ const KEY_TO_ENTRY = new Map<string, number>();
 const PHRASE_TO_ENTRY = new Map<string, number>();
 const UNSAFE = new Set(TEXT_UNSAFE_TERMS);
 const SHORT_SAFE = new Set(SHORT_TEXT_SAFE_TERMS);
+const EVERYDAY = new Set(EVERYDAY_PHRASES);
+const LONGEST_EVERYDAY = Math.max(...EVERYDAY_PHRASES.map((p) => p.split(' ').length));
+const EVERYDAY_WORDS = new Set(EVERYDAY_PHRASES.flatMap((p) => p.split(' ')));
 let longestPhrase = 1;
 
 /** Whether a normalized phrase can be trusted when found in free text. */
@@ -150,20 +156,46 @@ export function catalogSkillName(term: string): string | null {
   return idx === undefined ? null : ENTRIES[idx].name;
 }
 
+/** Whether the `n` words at `i` are part of everyday wording. A single word stays a skill: the "ML" in "a ML engineer". */
+function isEveryday(words: readonly string[], i: number, n: number): boolean {
+  if (n < 2) return false;
+  for (let m = n; m <= LONGEST_EVERYDAY; m++)
+    for (let start = Math.max(0, i + n - m); start <= i && start + m <= words.length; start++)
+      if (EVERYDAY.has(words.slice(start, start + m).join(' '))) return true;
+  return false;
+}
+
+/** The known name in the `n` words at `i`, also when it is one word typed as several ("java script" → JavaScript). */
+function entryAt(words: readonly string[], i: number, n: number): number | undefined {
+  const slice = words.slice(i, i + n);
+  const idx = PHRASE_TO_ENTRY.get(slice.join(' ')) ?? (n > 1 ? PHRASE_TO_ENTRY.get(slice.join('')) : undefined);
+  return idx !== undefined && !isEveryday(words, i, n) ? idx : undefined;
+}
+
 /** Normalized text with fast whole-phrase lookup. */
-export type TextIndex = { spaced: string; tokens: Set<string> };
+export type TextIndex = { words: string[]; spaced: string; tokens: Set<string>; joined?: Set<string> };
 
 export function indexText(text: string): TextIndex {
   const words = normalizeWords(text);
-  return { spaced: ` ${words.join(' ')} `, tokens: new Set(words) };
+  return { words, spaced: ` ${words.join(' ')} `, tokens: new Set(words) };
+}
+
+/** One-word names the text writes as two words ("Java Script", "Photo Shop"). Worked out once, when first needed. */
+function joinedNames(index: TextIndex): Set<string> {
+  index.joined ??= new Set(index.words.slice(1).flatMap((w, i) => (entryAt(index.words, i, 2) === undefined ? [] : [index.words[i] + w])));
+  return index.joined;
 }
 
 /** Whether `term` appears as a whole phrase in the indexed text (never for everyday-word terms). */
 export function textHasTerm(index: TextIndex, term: string): boolean {
   const words = normalizeWords(term);
   if (!textSafe(words)) return false;
-  if (index.spaced.includes(` ${words.join(' ')} `)) return true;
-  return words.length > 1 && index.tokens.has(words.join(''));
+  if (index.spaced.includes(` ${words.join(' ')} `)) {
+    if (words.length === 1 || !words.some((w) => EVERYDAY_WORDS.has(w))) return true;
+    // At least one place where it is the skill and not everyday wording.
+    if (index.words.some((_, i) => words.every((w, k) => index.words[i + k] === w) && !isEveryday(index.words, i, words.length))) return true;
+  }
+  return words.length > 1 ? index.tokens.has(words.join('')) : joinedNames(index).has(words[0]);
 }
 
 /** Every surface form worth looking for in text: the term itself plus its catalog name and aliases. */
@@ -239,9 +271,7 @@ export function scanCatalog(words: readonly string[]): { hits: CatalogHit[]; use
       let free = true;
       for (let k = i; k < i + n; k++) if (used[k]) free = false;
       if (!free) continue;
-      const slice = words.slice(i, i + n);
-      let idx = PHRASE_TO_ENTRY.get(slice.join(' '));
-      if (idx === undefined && n > 1) idx = PHRASE_TO_ENTRY.get(slice.join(''));
+      const idx = entryAt(words, i, n);
       if (idx === undefined) continue;
       for (let k = i; k < i + n; k++) used[k] = true;
       const prev = hits.get(idx);

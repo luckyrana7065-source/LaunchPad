@@ -637,6 +637,8 @@ export const EXTRA_ALIASES: Readonly<Record<string, readonly string[]>> = {
   'Data Visualization': ['visualisation', 'visualization'],
   'Exploratory Data Analysis': ['exploratory analysis'],
   'Customer Service': ['customer handling'],
+  'GST': ['gst return', 'gst returns', 'gst return filing', 'gst returns filing', 'gst compliance'],
+  'TDS': ['tds return', 'tds returns', 'tds filing', 'tds return filing'],
   'Communication': ['communication skill'],
   'Problem Solving': ['problem solver'],
   'Natural Language Processing': ['natural language processing nlp'],
@@ -702,6 +704,16 @@ export const TEXT_UNSAFE_TERMS: readonly string[] = [
   'transformer', 'eval', 'guardrail', 'prompting', 'rice', 'moscow', 'pr', 'startup', 'ats',
   // "AI tools and frameworks" is about AI, not about using ChatGPT at work.
   'appraisal', 'lean management', 'ai tool',
+];
+
+/**
+ * Everyday wording that only joins up into a skill's name by accident: "I am" is not IAM, "a Sr.
+ * Accountant" is not ASR and "solid work experience" is not SolidWorks. Written in matcher-normalized
+ * form. Found by splitting every one-word name into two common English words.
+ */
+export const EVERYDAY_PHRASES: readonly string[] = [
+  'i am', 'a ml', 'a sr', 'hr is', 'may a', 'red is', 'ed a', 'in design', 'post man', 'air flow',
+  'solid work experience', 'solid work ethic', 'solid work history', 'solid work record', 'solid work background', 'solid work knowledge',
 ];
 
 /** Short terms (one or two characters once normalized) that are safe in free text. */

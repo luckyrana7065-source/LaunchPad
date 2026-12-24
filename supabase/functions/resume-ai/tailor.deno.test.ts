@@ -37,6 +37,14 @@ Deno.test('unsupportedSkills flags tools the résumé never shows, not ones it d
   assertEquals(unsupportedSkills('Automated reports with Power BI', RESUME, JOB), ['Power BI']);
 });
 
+Deno.test("the job's word for work the résumé describes is kept; a tool it never names is not", () => {
+  const job = { requiredSkills: ['Data Cleaning', 'Tableau'], preferredSkills: [] };
+  assertEquals(unsupportedSkills('Handled data cleaning of survey responses in Excel', RESUME, job), []);
+  assertEquals(unsupportedSkills('Handled data cleaning in Tableau', RESUME, job), ['Tableau']);
+  const res = finalizeTailor(RESUME, job, out({ bullets: [{ ref: 'E1.2', improved: 'Handled data cleaning of survey responses in Excel', why: "The job's words." }] }));
+  assertEquals([res.changes.length, res.removed], [1, 0]);
+});
+
 Deno.test('finalizeTailor keeps faithful changes, drops invented skills and placeholders, uses résumé originals', () => {
   const res = finalizeTailor(RESUME, JOB, out({
     summary: { improved: 'IT student who builds SQL reports on customer churn for support teams.', why: 'Leads with SQL.' },

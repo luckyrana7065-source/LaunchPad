@@ -16,6 +16,7 @@ import type { ResumeContent } from '../_shared/contracts/resume.ts';
 import { resumeSkills, resumeToPlainText } from '../_shared/contracts/resume-text.ts';
 import { createSkillMatcher, findCatalogSkills } from '../_shared/contracts/skill-match.ts';
 import { HttpError } from '../_shared/http.ts';
+import { shownByWork } from '../_shared/plain-work.ts';
 import type { FeedbackOutput, QuestionsOutput } from './schemas.ts';
 
 const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim();
@@ -47,8 +48,9 @@ export function finalizeQuestions(out: QuestionsOutput, plan: QuestionCategory[]
 }
 
 /**
- * Technical skills a sample answer names that the person hasn't shown in their résumé or answer, and
- * that the question or the role doesn't name either ("…in this Digital Marketing Executive role" is fine).
+ * Technical skills a sample answer names that the person hasn't shown in their résumé or answer (by
+ * name, or by the work they describe), and that the question or the role doesn't name either ("…in
+ * this Digital Marketing Executive role" is fine).
  */
 export function unsupportedSampleSkills(
   sample: string,
@@ -57,7 +59,7 @@ export function unsupportedSampleSkills(
   const text = [ctx.resume ? resumeToPlainText(ctx.resume) : '', ctx.answer, ctx.question, ctx.roleTitle ?? ''].join('\n');
   const source = createSkillMatcher([...(ctx.resume ? resumeSkills(ctx.resume) : []), ...ctx.skillNames], text);
   return findCatalogSkills(sample)
-    .filter((h) => h.kind === 'T' && !source.has(h.name))
+    .filter((h) => h.kind === 'T' && !source.has(h.name) && !shownByWork(h.name, text))
     .map((h) => h.name);
 }
 

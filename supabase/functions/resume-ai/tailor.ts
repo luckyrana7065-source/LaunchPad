@@ -5,6 +5,7 @@ import { TAILOR_MAX_BULLETS, type TailorChange, type TailorResponse } from '../_
 import { LIMITS, type ResumeContent } from '../_shared/contracts/resume.ts';
 import { resumeSkills, resumeToPlainText } from '../_shared/contracts/resume-text.ts';
 import { createSkillMatcher, findCatalogSkills, uniqueSkills } from '../_shared/contracts/skill-match.ts';
+import { shownByWork } from '../_shared/plain-work.ts';
 import { cleanSummaryText } from './guards.ts';
 import { bulletRefList } from './prompts.ts';
 import type { TailorOutput } from './schemas.ts';
@@ -21,17 +22,19 @@ function isSoftSkill(term: string): boolean {
 }
 
 /**
- * Hard skills named in `text` that the résumé doesn't show anywhere (skills section or text):
- * technical skills from the catalog, plus the job's own must-have and nice-to-have skills.
+ * Hard skills named in `text` that the résumé doesn't show anywhere (skills section, text, or the
+ * work it describes: "Cleaned price data" shows data cleaning): technical skills from the catalog,
+ * plus the job's own must-have and nice-to-have skills.
  */
 export function unsupportedSkills(text: string, resume: ResumeContent, job: TailorJob): string[] {
-  const source = createSkillMatcher(resumeSkills(resume), resumeToPlainText(resume));
+  const plain = resumeToPlainText(resume);
+  const source = createSkillMatcher(resumeSkills(resume), plain);
   const said = createSkillMatcher([], text);
   const fromCatalog = findCatalogSkills(text)
     .filter((h) => h.kind === 'T')
     .map((h) => h.name);
   const fromJob = [...job.requiredSkills, ...job.preferredSkills].filter((s) => !isSoftSkill(s) && said.has(s));
-  return uniqueSkills([...fromCatalog, ...fromJob]).filter((s) => !source.has(s));
+  return uniqueSkills([...fromCatalog, ...fromJob]).filter((s) => !source.has(s) && !shownByWork(s, plain));
 }
 
 /** New "[X]%"-style placeholders: tailoring makes a copy to send, so it must not add blanks to fill. */

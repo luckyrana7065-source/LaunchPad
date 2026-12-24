@@ -279,6 +279,14 @@ Deno.test('unsupportedSampleSkills allows skills from the résumé, answer or qu
   assertEquals(unsupportedSampleSkills('I would bring this to the Digital Marketing Executive role.', ctx), ['Digital Marketing']);
 });
 
+Deno.test('unsupportedSampleSkills: everyday wording and work the person described are not new skills', () => {
+  const ctx = { resume: null, skillNames: [], answer: 'I cleaned two years of sales data and taught my team to do it.', question: 'Tell me about yourself.' };
+  // "I am" once read as IAM (Identity and Access Management), which threw away the whole sample answer.
+  assertEquals(unsupportedSampleSkills('I am ready for this role, and I am good with people.', ctx), []);
+  assertEquals(unsupportedSampleSkills('I enjoy data cleaning and teaching others.', ctx), []);
+  assertEquals(unsupportedSampleSkills('I enjoy unit testing.', ctx), ['Unit Testing']);
+});
+
 Deno.test('the fallback role is used when nothing names one', async () => {
   fakeClaude(() => ({ questions: QUESTIONS }));
   const store = fakeStore();

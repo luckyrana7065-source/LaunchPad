@@ -5,6 +5,7 @@ import {
   canonicalSkillKey,
   catalogSkillName,
   createSkillMatcher,
+  findCatalogSkills,
   normalizeWords,
   skillAlternatives,
   uniqueSkills,
@@ -38,6 +39,10 @@ describe('skill matching', () => {
     ['.NET', 'dotnet'],
     ['UI/UX', 'UI UX'],
     ['Tally ERP 9', 'Tally Prime'],
+    // Accounts jobs ask for the returns; résumés often say just "GST" or "TDS".
+    ['GST Returns', 'GST'],
+    ['GST return filing', 'GST'],
+    ['TDS Returns', 'TDS'],
   ])('%s matches %s', (a, b) => {
     expect(canonicalSkillKey(a)).toBe(canonicalSkillKey(b));
   });
@@ -84,6 +89,39 @@ describe('skill matching', () => {
 
   it('matches one-word spellings of multi-word skills in text', () => {
     expect(createSkillMatcher([], 'Tools: PowerBI, GoogleSheets').has('Power BI')).toBe(true);
+  });
+
+  it('reads a name typed as two words, both when finding skills and when matching them', () => {
+    const text = 'Made a quiz in Java Script, posters in Photo Shop and tables in My SQL';
+    const names = findCatalogSkills(text).map((h) => h.name);
+    expect(names).toEqual(expect.arrayContaining(['JavaScript', 'Adobe Photoshop', 'MySQL']));
+    const m = createSkillMatcher([], text);
+    for (const name of names) expect(m.has(name)).toBe(true);
+  });
+
+  it.each([
+    ['I am calm, and I am ready to work.', 'Identity and Access Management'],
+    ['We need a ML engineer.', 'Anti-Money Laundering'],
+    ['Looking for a Sr. Accountant.', 'Speech AI'],
+    ['Our HR is hiring now.', 'HRMS'],
+    ['2 years of experience in design.', 'Adobe InDesign'],
+    ['Solid work experience in accounts and a solid work ethic.', 'SolidWorks'],
+    ['Worked as a post man for 3 years.', 'Postman'],
+    ['Checked the air flow of AC units.', 'Apache Airflow'],
+  ])('never reads a skill into everyday words: %s', (text, skill) => {
+    expect(findCatalogSkills(text).map((h) => h.name)).not.toContain(skill);
+    expect(createSkillMatcher([], text).has(skill)).toBe(false);
+  });
+
+  it('still finds those skills when they are really named', () => {
+    for (const [text, skill] of [
+      ['IAM roles on AWS', 'Identity and Access Management'],
+      ['Poster design in Adobe In Design', 'Adobe InDesign'],
+      ['3D models in Solid Works', 'SolidWorks'],
+      ['We need a ML engineer', 'Machine Learning'],
+      ['Tested APIs in Postman', 'Postman'],
+    ])
+      expect(findCatalogSkills(text).map((h) => h.name)).toContain(skill);
   });
 
   it('de-duplicates by meaning, keeping the first spelling', () => {
