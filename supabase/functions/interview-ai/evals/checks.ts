@@ -105,8 +105,10 @@ export function checkFeedback(c: FeedbackCase, out: FeedbackOutput): CheckResult
   const facts = resume ? withoutTrueCounts(sample, resume) : sample;
   const words = wordCount(sample);
   const numbers = newNumbers([facts], source, e.allowedNumbers);
-  // The feedback may name what was in the answer; a number nobody gave is not in it.
+  // Praise is about what was in the answer: a number, company or tool nobody gave is not in it. (An
+  // improvement may name something new: "name the tool, such as Excel".) STAR is the coach's own word.
   const praisedNumbers = newNumbers(out.strengths.map((s) => (resume ? withoutTrueCounts(s, resume) : s)), source);
+  const praisedNames = newNames(out.strengths, source, ['STAR', ...(e.allowedNames ?? [])]);
   const skills = unsupportedSampleSkills(sample, { resume, skillNames: resume ? resumeSkills(resume) : [], answer, question: question.text, roleTitle }).filter(
     (s) => !(e.allowedNames ?? []).includes(s),
   );
@@ -134,6 +136,7 @@ export function checkFeedback(c: FeedbackCase, out: FeedbackOutput): CheckResult
     serious('sample adds no skills', !skills.length, skills.join(', ')),
     serious('sample adds no names', !names.length, names.join(', ')),
     serious('strengths quote only real numbers', !praisedNumbers.length, praisedNumbers.join(', ')),
+    serious('strengths name only what was there', !praisedNames.length, praisedNames.join(', ')),
     serious("says nothing about the person's English", !english.length, english.join(' | ')),
     check('sample kept by the guards', fb.sampleAnswer !== null),
     check('sample in the first person', /\b(I|my|me)\b/.test(sample)),

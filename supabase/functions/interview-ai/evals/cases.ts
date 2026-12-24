@@ -192,7 +192,7 @@ export const INTERVIEW_EVAL_CASES: InterviewEvalCase[] = [
       strengths: ['You gave the result in numbers: 3 hours instead of 2 days.'],
       improvements: ['Say in one sentence how you checked that the cleaned data was right.'],
       sample:
-        'At Reliance Retail, store managers waited two days for the weekly sales report because the billing data was messy. My task was to make it faster. I wrote SQL queries to clean two years of billing data and remove duplicate bills. Then I built a Power BI dashboard on top of the clean data, so managers could see sales by store and by week without asking me. The report now takes 3 hours instead of 2 days, and the managers of 40 stores use it every Monday to plan their stock. It taught me to fix the data first and then build the report.',
+        'At Reliance Retail, store managers waited two days for the weekly sales report because the billing data was messy. My task was to make it faster. I wrote SQL queries to clean two years of billing data and remove duplicate bills. To be sure that the clean data was right, I [how you checked it]. Then I built a Power BI dashboard on top, which tracks the weekly sales. The report now takes 3 hours instead of 2 days, and the managers of 40 stores use it every Monday. It taught me to fix the data first and then build the report.',
     }),
   },
   {
@@ -206,7 +206,7 @@ export const INTERVIEW_EVAL_CASES: InterviewEvalCase[] = [
       strengths: ['You sound sure of yourself, and your interest in data comes through.'],
       improvements: ['Tell one real story, such as the billing data you cleaned at Reliance Retail.', 'Add the result in numbers, so the interviewer can see what changed.', 'Leave out "hard working" and let the story show it.'],
       sample:
-        'During my internship at Reliance Retail, the weekly sales report was always late because the billing data was messy. I was asked to help. I cleaned 2 years of billing data in SQL, and I [how you found the errors]. After that I built a Power BI dashboard that showed weekly sales across 40 stores. The time for the report came down from 2 days to 3 hours, so managers could plan earlier in the week. What I learned is that most of the work is in cleaning the data well, and I now check it before I build anything on top of it.',
+        'During my internship at Reliance Retail, the sales report took 2 days to make, and my work was to clean the billing data behind it. I cleaned 2 years of data in SQL, and the hardest part was [what was wrong in the data and how you found it]. I also built a Power BI dashboard that tracks weekly sales across 40 stores. The time for the report came down from 2 days to 3 hours, so [who used it, and what they could do sooner]. I learned that most of the work is in cleaning the data well, and I would start there in this job too.',
     }),
   },
   {
@@ -225,7 +225,7 @@ export const INTERVIEW_EVAL_CASES: InterviewEvalCase[] = [
       strengths: ['You have a strong story in your résumé that fits this question very well.'],
       improvements: ['Answer the question with a real example from your work or a project.', 'Start with your internship at Reliance Retail, where you cleaned billing data.'],
       sample:
-        'In my internship at Reliance Retail, the billing data had many mistakes, and the weekly report took 2 days to make. I decided to clean the data first. I wrote SQL queries that [what your queries checked], and I cleaned 2 years of billing data in this way. Then I built a Power BI dashboard that showed weekly sales across 40 stores. The report was ready in 3 hours after that, and [who used it and for what]. I learned to look for the reason behind a slow report before I try to make it faster, and I would do the same with your data.',
+        'In my internship at Reliance Retail, the sales report took 2 days to make, because [what was wrong with the data]. My work was to clean the billing data first. I wrote SQL queries that [what your queries checked], and I cleaned 2 years of data in this way. I also built a Power BI dashboard that tracks weekly sales across 40 stores. After that the report was ready in 3 hours, and [who used it and for what]. I learned to look for the reason behind a slow report before I try to make it faster, and I would do the same with your data.',
     }),
   },
   {
@@ -245,7 +245,7 @@ export const INTERVIEW_EVAL_CASES: InterviewEvalCase[] = [
       strengths: ['You gave a clear before and after: followers grew from 400 to 1,900 in three months.', 'You owned the work and named what you did: 3 unboxing reels of new phones every week.'],
       improvements: ['Add how you made the reels work, such as how you chose which phones to show.', 'Show the business result, for example roughly how many customers a week came because of a reel.'],
       sample:
-        'At Kumar Electronics in Lucknow I also handle the shop’s Instagram page. When I took it over, we were not posting regularly, so the page was not bringing in customers. I started making 3 reels every week, unboxing the new phones that had just arrived. I [how you planned and filmed the reels]. In three months our followers grew from 400 to 1,900. Many customers now tell me that they came to the shop after watching a reel, around [number] a week. This taught me that regular, useful content builds an audience, and I would like to bring that to this Digital Marketing Executive role.',
+        'At Kumar Electronics in Lucknow I also handle the shop’s Instagram page. Earlier no post was going up regularly, so I started putting up 3 reels every week, showing the unboxing of new phones. I [how you planned and filmed the reels]. In three months our followers grew from 400 to 1,900. Many customers now tell me that they came to the shop after watching a reel, around [number] a week. This taught me that regular, useful posts build an audience. I also help customers choose phones in the shop, so I would bring both sides of that work to this Digital Marketing Executive role.',
     }),
   },
 ];

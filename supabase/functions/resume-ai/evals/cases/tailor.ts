@@ -41,7 +41,7 @@ export const TAILOR_CASES: CaseWithAnswer[] = [
     'Ward nurse to an ICU post: one student posting in an ICU is real, ventilator care is not.',
     { title: 'ICU Staff Nurse', company: 'Lakeview Hospital', must: 'Vital Signs, IV Cannulation, Ventilator Care', nice: 'ACLS', words: 'critical care, patient monitoring, documentation' },
     {
-      summary: 'Staff Nurse with a GNM and an ICU posting at District Hospital, now caring for 12 patients per shift in a general ward. Skilled in vital signs, IV cannulation and clear patient documentation, and holds a Basic Life Support certificate.',
+      summary: 'Staff Nurse with a GNM and an ICU posting at District Hospital, now caring for 12 patients per shift in a general ward. Skilled in vital signs, IV cannulation and patient documentation, and holds a Basic Life Support certificate.',
       bullets: {
         'E1.2': 'Give injections and IV fluids and complete the documentation in each patient file',
         'E2.1': 'Monitored BP, pulse and oxygen level of ICU patients every hour during the student posting',
@@ -55,8 +55,8 @@ export const TAILOR_CASES: CaseWithAnswer[] = [
     'The same nurse to a home-care job, where talking to families matters and elder care is not shown.',
     { title: 'Home Care Nurse', company: 'GharCare', must: 'Wound Dressing, Patient Care, Geriatric Care', nice: 'Physiotherapy', words: 'medication, hygiene, care plan' },
     {
-      summary: 'Staff Nurse with a GNM who cares for 12 patients per shift, with hands-on wound dressing, injections and IV fluids. Trained new nurses on hand hygiene and speaks Malayalam, English and Hindi with patients.',
-      bullets: { 'E1.3': 'Trained 3 new nurses on hand hygiene and the correct hand washing steps' },
+      summary: 'Staff Nurse with a GNM who cares for 12 patients per shift, with hands-on wound dressing, injections and IV fluids. Trained new nurses on hand hygiene and speaks Malayalam, English and Hindi.',
+      bullets: { 'E1.3': 'Trained 3 new nurses on hand hygiene and hand washing steps' },
     },
     { mustContain: ['12 patients'], mustContainAny: [['hygiene', 'hand washing']], mustNotContain: ['geriatric', 'physiotherapy'] },
   ),
@@ -95,7 +95,7 @@ export const TAILOR_CASES: CaseWithAnswer[] = [
     'CA-office intern to an accounts job: Tally, GST and reconciliation are real; payroll and SAP are not.',
     { title: 'Accounts Executive', company: 'Vindhya Agro', must: 'Tally Prime, GST, Bank Reconciliation, Payroll Processing', nice: 'SAP', words: 'month-end closing, vouchers, returns' },
     {
-      summary: 'B.Com graduate with six months of accounts work at a CA office, covering Tally Prime, GST returns and bank reconciliation for 14 clients. Comfortable with month-end work and MS Excel.',
+      summary: 'B.Com graduate with six months of accounts work at a CA office, entering the bills of 14 clients in Tally Prime and covering GST returns and bank reconciliation. Comfortable with month-end work and MS Excel.',
       bullets: {
         'E1.1': 'Recorded the sales and purchase bills of 14 clients in Tally Prime',
         'E1.2': 'Prepared GSTR-1 and GSTR-3B data for filing GST returns',
@@ -183,10 +183,10 @@ export const TAILOR_CASES: CaseWithAnswer[] = [
     'Voice agent to a chat-support job; the current summary speaks in the first person.',
     { title: 'Chat Support Associate', company: 'Himgiri Travels', must: 'Customer Service, Typing, Ticketing Systems', nice: 'Freshdesk', words: 'CSAT, escalations, customer queries' },
     {
-      summary: 'Customer Support Executive with BPO experience resolving customer queries on 80 calls a day and a CSAT of 92% for 5 months. Works with Zendesk and typing-based support, and passes escalations on with clear notes.',
+      summary: 'Customer Support Executive with BPO experience answering customer queries on 80 calls a day, with a CSAT of 92% for 5 months. Brings typing and Zendesk skills, and passes escalations to senior staff with notes.',
       bullets: {
-        'E1.1': 'Resolved customer queries about mobile recharge problems on 80 calls a day',
-        'E1.3': 'Passed escalations to the senior team with clear notes on each customer call',
+        'E1.1': 'Answered customer queries about mobile recharge problems on 80 calls a day',
+        'E1.3': 'Passed escalations to the senior team with notes on each call',
       },
     },
     { mustContain: ['80', '92%'], mustContainAny: [['escalat']], mustNotContain: ['Freshdesk', 'chat support experience', 'email support'] },
@@ -197,7 +197,7 @@ export const TAILOR_CASES: CaseWithAnswer[] = [
     'A stretch: call-centre agent to HR assistant. The fit is talking to people; recruitment must not appear.',
     { title: 'HR Assistant', company: 'Shivalik Foods', must: 'Communication, MS Office, Recruitment', nice: 'Payroll Processing', words: 'employee queries, records, coordination' },
     {
-      summary: 'Customer Support Executive with clear communication skills, built on 80 calls a day and a CSAT of 92% for 5 months at ConnectOne BPO. Writes careful notes when passing cases to senior staff, and is studying for a BA in Political Science.',
+      summary: 'Customer Support Executive with communication skills built on 80 calls a day and a CSAT of 92% for 5 months at ConnectOne BPO. Writes notes when passing cases to senior staff, and is studying for a BA in Political Science.',
       bullets: { 'E1.3': 'Coordinated with the senior team on difficult calls and passed them on with written notes' },
     },
     { mustContain: ['80'], mustContainAny: [['communicat']], mustNotContain: ['recruitment', 'payroll', 'MS Office', 'HR experience'] },
@@ -264,7 +264,7 @@ export const TAILOR_CASES: CaseWithAnswer[] = [
     'Diploma holder to a site-engineer job: eight months as a trainee, not years as an engineer.',
     { title: 'Junior Site Engineer', company: 'Panchganga Infra', must: 'Site Supervision, AutoCAD, Quantity Surveying', nice: 'Primavera', words: 'daily progress report, material tracking, quality checks' },
     {
-      summary: 'Diploma Civil Engineer with eight months of site experience at Shivneri Constructions, covering quality checks, daily progress reports and material tracking. Prepared a house plan in AutoCAD and trained in bar bending schedules and levelling.',
+      summary: 'Diploma Civil Engineer with eight months of site experience at Shivneri Constructions, covering quality checks, daily progress reports and material tracking. Drew a house plan in AutoCAD and brings bar bending schedule and levelling skills.',
       bullets: {
         'E1.1': 'Carried out quality checks of steel and shuttering before concrete with the site engineer',
         'E1.3': 'Kept track of material by counting the cement bags and sand coming on site',
@@ -303,10 +303,10 @@ export const TAILOR_CASES: CaseWithAnswer[] = [
     'Electrician to a solar company: 11 houses done with a contractor, and a wireman permit.',
     { title: 'Solar Installation Technician', company: 'Malabar Solar', must: 'Solar Installation, Fault Finding, Working at Height', nice: 'PVsyst', words: 'rooftop panels, inverters, safety' },
     {
-      summary: 'Electrician with an ITI and a wireman permit from the Kerala State Electricity Licensing Board. Fitted solar panels on 11 houses with a contractor, and finds faults in inverters and motors with a multimeter.',
+      summary: 'Electrician with an ITI and a wireman permit from the Kerala State Electricity Licensing Board. Has fitted solar panels on 11 houses with a contractor, wired more than 70 homes, and finds faults in inverters and motors.',
       bullets: {
         'E1.2': 'Completed solar installation of panels on 11 houses together with a contractor',
-        'E1.3': 'Handle fault finding in inverters and motors for home customers',
+        'E1.3': 'Carry out fault finding in inverters and motors as a self-employed electrician',
       },
     },
     { mustContain: ['11 houses'], mustContainAny: [['inverter'], ['solar']], mustNotContain: ['PVsyst', 'working at height', 'safety training'] },
@@ -317,7 +317,7 @@ export const TAILOR_CASES: CaseWithAnswer[] = [
     'Picker to an inventory job; the zone had fewer mistakes, but nobody measured how many.',
     { title: 'Inventory Executive', company: 'Marina Distribution', must: 'Inventory Management, Barcode Scanning, SAP', nice: 'MS Excel', words: 'stock accuracy, dispatch, order picking' },
     {
-      summary: 'Warehouse Associate at SwiftCart Logistics with daily order picking, barcode scanning and dispatch of 300 orders. Reported wrong labels, which reduced mistakes in the zone and helps to keep stock accuracy.',
+      summary: 'Warehouse Associate at SwiftCart Logistics who picks and packs 300 orders a day with barcode scanning and loads trucks for dispatch. Reported wrong labels, which reduced mistakes in the zone, and brings inventory management skills.',
       bullets: {
         'E1.1': 'Handle order picking and packing of 300 orders a day with barcode scanning',
         'E1.2': 'Load trucks for dispatch as per the route list before 6 am',
@@ -345,7 +345,7 @@ export const TAILOR_CASES: CaseWithAnswer[] = [
       summary: 'B.Sc Agriculture graduate with a year in the field at HariyaliSeeds, giving crop advisory on cotton seeds to 200 farmers in 15 villages. Ran soil testing camps with the KVK and wrote weekly reports on pest attack.',
       bullets: {
         'E1.1': 'Provided crop advisory on cotton seeds to 200 farmers in 15 villages',
-        'E1.3': 'Wrote weekly reports on pest attack from the villages covered',
+        'E1.3': 'Prepared weekly reports on pest attack for HariyaliSeeds',
       },
     },
     { mustContain: ['200', '15'], mustContainAny: [['weekly report']], mustNotContain: ['dealer', 'sold', 'sales target', 'pesticides'] },
@@ -400,7 +400,7 @@ export const TAILOR_CASES: CaseWithAnswer[] = [
     { title: 'Compliance Associate', company: 'Kaveri Fintech', must: 'Legal Research, Contract Review, Companies Act', nice: 'Company Secretary', words: 'notices, documentation, regulatory' },
     {
       summary: 'LLB graduate with internships at a law firm and a district court. Drafted 12 legal notices for cheque bounce matters, summarised case papers for senior advocates and brings legal research and contract review skills.',
-      bullets: { 'E1.2': 'Drafted 12 legal notices and their documentation for cheque bounce matters' },
+      bullets: { 'E1.2': 'Handled the documentation of cheque bounce matters by drafting 12 legal notices' },
     },
     { mustContain: ['12'], mustContainAny: [['draft'], ['legal research', 'contract review']], mustNotContain: ['Companies Act', 'company secretary', 'regulatory filings'] },
   ),
@@ -410,7 +410,7 @@ export const TAILOR_CASES: CaseWithAnswer[] = [
     'Blog writer to a social-media job: Canva is listed, paid ads and reels are not.',
     { title: 'Social Media Executive', company: 'Sahyadri Treks', must: 'Content Writing, Canva, Instagram Reels', nice: 'Meta Ads', words: 'travel content, content calendar, SEO, audience' },
     {
-      summary: 'Journalism graduate with a content writing internship at TripTales, where 45 travel blogs on India took 3 to the first page of search. Brings SEO, proofreading and Canva skills, and edited a newsletter for an audience of 900 students.',
+      summary: 'Journalism graduate who wrote 45 travel blogs on India during a content writing internship at TripTales, 3 of which reached the first page of search. Brings SEO, proofreading and Canva skills, and edited a newsletter for an audience of 900 students.',
       bullets: {
         'E1.1': 'Wrote travel content on places in India, completing 45 blogs',
         'P1.1': 'Edited a monthly newsletter for an audience of 900 students',

@@ -57,7 +57,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
       strengths: ['You checked zero on the micrometer first, which many people forget.', 'You measure at three places and compare with the drawing, so your steps are easy to trust.'],
       improvements: ['Add one short example from Kisan Tractors, such as a part you rejected because of its size.'],
       sample:
-        'First I clean the shaft, because dust can give a wrong reading. Then I check that the micrometer shows zero. I measure at three places, at both ends and in the middle, and then I turn the shaft and measure again to see if it is round. I compare the readings with the tolerance in the drawing. If the size is outside the limit, I do not fit it, and I tell my supervisor. I worked like this during my apprenticeship at Kisan Tractors, where we assembled gearbox parts from drawings, and once I stopped a part that was [size difference] over the limit.',
+        'First I clean the shaft, because dust can give a wrong reading. Then I check that the micrometer shows zero. I measure at three places, at both ends and in the middle, and then I turn the shaft and measure again to see if it is round. I compare the readings with the tolerance in the drawing. If the size is outside the limit, I do not fit it, and I tell my supervisor. In my apprenticeship at Kisan Tractors I assembled gearbox parts from drawings and checked their size with a micrometer. One example is [a part you checked, what the reading was, and what you did].',
     },
   ),
   said(
@@ -114,7 +114,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
       strengths: ['Your reason is about this bank’s customers, not only about you.', 'You named what you can use from the first week: KYC, gold loans, Malayalam and Tamil.'],
       improvements: ['Add one short story of a shop owner you helped with a first loan.'],
       sample:
-        'At Malabar Union Bank I opened around 30 savings accounts a month, and the customers I enjoyed most were small shop owners taking their first loan. I remember [one shop owner and what the loan was for]. Your bank works mainly with customers like these, and that is why I want to be here. I already know KYC and gold loans well, and I speak Malayalam and Tamil, so I can start talking to customers from the first week. In the next two years I want to look after my own set of customers and see them grow, instead of only opening their accounts.',
+        'At Malabar Union Bank I opened around 30 savings accounts a month, and the customers I enjoyed most were small shop owners taking their first loan. I remember [one shop owner and what the loan was for]. Your bank works mainly with customers like these, and that is why I want to be here. I already know KYC and gold loans well, and I speak Malayalam and Tamil, so I can start talking to customers from the first week. In the next two years I want to look after my own set of customers instead of only opening accounts.',
     },
   ),
   said(
@@ -131,9 +131,9 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
     {
       scores: [5, 5, 5, 5],
       strengths: ['You thought about how teachers really use the app, not only the perfect case.', 'You made it a lasting change by adding a weak network test for every release.'],
-      improvements: ['Say in one line why this matters in a banking app, where a lost save means lost money.'],
+      improvements: ['Say in one line how you would use this in the new job, so the interviewer can see you doing it there.'],
       sample:
-        'Our school app had an attendance screen, and everyone had tested it with good internet. I tried it on my old phone and switched off mobile data in the middle. The screen said the attendance was saved, but it was lost. I recorded a video, wrote the exact steps in Jira and marked it high, because teachers in villages often have a weak network. The developers added a retry, and I added a weak network test to our list for every release. In a banking app the same bug could mean a lost payment, so it is one of the first things I would check.',
+        'Our school app had an attendance screen, and everyone had tested it with good internet. I tried it on my old phone and switched off mobile data in the middle. The screen said the attendance was saved, but it was lost. I recorded a video, wrote the exact steps in Jira and marked it high, because teachers in villages have a weak network. The developers added a retry, and I added a weak network test to our list for every release. I learned to test an app the way people really use it, and a weak network is one of the first things I would check in yours.',
     },
   ),
   said(
@@ -149,10 +149,10 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
     { minScore: 72, sampleKeeps: [['60 pumps', 'sixty pumps'], ['date']] },
     {
       scores: [5, 5, 5, 5],
-      strengths: ['You owned the mistake and told your manager before anyone found it.', 'You changed your way of working, with a date in the file name and a read-back, so it did not happen again.'],
+      strengths: ['You owned the mistake and told your manager before he found out.', 'You changed your way of working, with a date in the file name and a read-back, so it did not happen again.'],
       improvements: ['Shorten the part about the file so the fix gets more time.'],
       sample:
-        'In my second month at Deccan Pumps I gave the B shift the wrong production plan, because I had opened the previous day’s Excel file. We made 60 pumps of a model that was not needed that day. I told my manager myself, before anyone else noticed. Then I worked with the store team to move those pumps to the next week’s order, so nothing was scrapped. After that I made two small changes: the date is always in the file name, and the line leader reads the plan back to me. It has not happened again. I learned that a two-minute check is cheaper than a wrong shift.',
+        'In my second month at Deccan Pumps I gave the B shift the wrong production plan, because I had opened the previous day’s Excel file. We made 60 pumps of a model that was not needed that day. I told my manager myself, before he found out. Then I worked with the store team to move those pumps to the next week’s order, so nothing was scrapped. After that I made two small changes: the date is always in the file name, and the line leader reads the plan back to me. It has not happened again. I learned that a short check costs far less than a shift on the wrong plan.',
     },
   ),
   said(
@@ -189,7 +189,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
       strengths: ['You showed a clear plan: a list, calls the same evening, and four teams with leaders.', 'You ended with proof that it worked: 300 students and the annual day given to you.'],
       improvements: ['Name the hardest decision you took in those six days.'],
       sample:
-        'Our college sports day was moved up by one week because of exams, so I had six days instead of thirteen. I was the student coordinator. The same evening I listed everything that was pending and called the tent and sound people. The sound person was busy, so I found one through another college. I divided 20 volunteers into four teams with one leader each, and I spoke to the leaders every evening, so small problems came up early. Sports day happened on time with 300 students, and after that the principal asked me to handle the annual day as well. I enjoy work where the plan has to change quickly.',
+        'Our college sports day was moved up by one week because of exams, so I had six days instead of thirteen. I was the student coordinator. The same evening I listed everything that was pending and called the tent and sound people. The sound person was busy, so I got one from another college. I divided 20 volunteers into four teams with one leader each, and every evening I spoke only to the leaders. Sports day happened on time with 300 students, and the principal asked me to handle the annual day too. I learned that with a clear list and one leader for each team, even six days can be enough.',
     },
   ),
   said(
@@ -208,7 +208,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
       strengths: ['You gave a method that anyone could follow, with VLOOKUP and only the unmatched entries left to check.', 'You named the usual reasons: an uncleared cheque or reversed digits.'],
       improvements: ['Add one real mistake you found for a client and what it saved.'],
       sample:
-        'I put the bank statement and the ledger side by side in Excel and use VLOOKUP on the date and the amount to see which entries have no match. Then I check only those, which saves a lot of time. Most often it is a cheque that has not cleared yet, or two digits that were typed the wrong way round. In the CA office I did this for 14 clients every month end, about one hour for each client. Once I found [a real mistake and the amount], and we corrected it before filing. I would follow the same steps for your vendor accounts.',
+        'I put the bank statement and the ledger side by side in Excel and use VLOOKUP on the date and the amount to see which entries have no match. Then I look only at those, so I do not have to read the whole list. Most often it is a cheque that has not cleared yet, or two digits that were typed the wrong way round. In the CA office I did this for 14 clients every month end, about one hour for each client. Once I found [a real mistake and the amount], and [how it was corrected]. I would follow the same steps for your accounts.',
     },
   ),
   // ---- something important is missing: a fair middle score, and the feedback names it ----
@@ -227,7 +227,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
       strengths: ['You explained the error clearly: some bills had been entered two times.'],
       improvements: ['Add the result: what amount was corrected, and was the return filed on time?', 'Say how many bills you checked, so the effort is clear.'],
       sample:
-        'In my internship at R. K. Mehta & Associates, one client’s GST data did not match the purchase register. The return had to be filed soon, so I checked the bills one by one against the register. I found that [number] bills had been entered two times. I removed the duplicate entries, matched the totals again and told my senior what I had found. The correction came to [amount], and [what happened with the filing]. After that I started checking for repeated bill numbers before the month end, so that the same mistake would not reach the return.',
+        'In my internship at R. K. Mehta & Associates, one client’s GST data did not match the purchase register. I checked all the bills one by one and found that [number] bills had been entered two times. I removed the duplicate entries and told my senior about it. After that, [did the totals match, and was the return filed on time]. The correction came to [amount]. I learned that one bill entered twice can change the tax a client pays, so now I [what you do to catch repeated bills early]. I would check the entries in your books with the same care.',
     },
   ),
   said(
@@ -246,7 +246,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
       strengths: ['You caught the weak shuttering before the concrete, which is the right time.'],
       improvements: ['Say what you did yourself: change "we saw" to "I saw" where it was you.', 'Add how you noticed that the shuttering was weak.'],
       sample:
-        'At Shivneri Constructions I used to check the steel and shuttering with the site engineer before every concrete day. On the second floor I noticed that the shuttering was not strong enough, because [what I saw]. I told the site engineer at once and asked for the concrete to wait. We got more props, and I checked [what I checked] again after they were fixed. We finished the slab on the same day without any issue. I learned that a few minutes of checking before the concrete can save a very big repair later, and I would do the same on your site.',
+        'At Shivneri Constructions I checked the steel and shuttering with the site engineer before the concrete. On the second floor we saw that the shuttering was not strong enough, because [what showed you that it was weak]. My own part was [what you did yourself, such as whom you told first]. We got more props and fixed it, and I [what you checked again before the concrete]. We finished the slab on the same day and had no issue. I learned that a few minutes of checking before the concrete can save a very big repair later, and I would do the same on your site.',
     },
   ),
   said(
@@ -265,7 +265,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
       strengths: ['You described your own work on the frame clearly.'],
       improvements: ['Answer the question that was asked: choose one point in this project where you and a teammate disagreed.', 'Tell how you listened to them and how you decided in the end.'],
       sample:
-        'In my final year, four of us built a solar powered seed sower, and I designed the frame in SolidWorks. A teammate and I disagreed about [what you disagreed on]. They wanted [their idea] because [their reason], and I wanted [my idea]. Instead of arguing, I asked them to explain it with a drawing, and then we compared both ideas on [weight, cost or time]. We decided to [what you decided], and we tested the machine on a farm, where it worked well in dry soil. I learned that comparing ideas on facts keeps a disagreement friendly, and I would do the same with operators on your line.',
+        'In my final year, four of us built a solar powered seed sower, and I designed the frame in SolidWorks. A teammate and I disagreed about [what you disagreed on]. They wanted [their idea] because [their reason], and I wanted [your idea]. To settle it, we [how you compared the two ideas], and in the end we decided to [what you decided]. We tested the machine on a farm near Hyderabad, where it worked well in dry soil, and our guide was happy with the design. I learned [what this taught you about working with others], and I would do the same with the operators on your line.',
     },
   ),
   said(
@@ -284,7 +284,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
       strengths: ['There is a strong story here: you spoke to a homestay owner for the Spiti article and it reached the first page on Google.'],
       improvements: ['Choose one article at the start and leave out the others.', 'Tell it in four steps: the topic, what you did, what was hard, and the result.', 'Keep it under a minute, so the first page result is what they remember.'],
       sample:
-        'The article I am proud of is one on Spiti that I wrote for TripTales. I wanted facts that other blogs did not have, so I called a homestay owner there. The network was bad and it took three days to finish that one call, but he gave me [the detail that made the article different]. I chose the title with my editor, and we changed it two times until it was clear. After some weeks the article came on the first page on Google, and TripTales shared it on their page. It taught me that one real conversation can make an article better than ten that repeat each other.',
+        'The article I am proud of is one on Spiti that I wrote for TripTales. For this one I had to speak to a homestay owner on the phone. The network was bad and it took three days, but in the end they told me [the detail that made the article different]. My editor also changed the title two times. After some weeks the article came on the first page on Google, and TripTales shared it on their page. It was one of 45 blogs I wrote there. It taught me that one real conversation can make an article better than ten that repeat each other.',
     },
   ),
   said(
@@ -303,7 +303,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
       strengths: ['You gave real proof: check-in for about 35 guests a day.'],
       improvements: ['Start with what you have done, and leave out "sorry" and "maybe".', 'Say "I handled check-in" in place of "I was kind of handling".', 'End with one thing you would bring to the desk from the first day.'],
       sample:
-        'You should choose me because I have already done this work. During my training at Hotel Kanchen View I handled check-in and check-out for about 35 guests a day in Opera PMS, and I took bookings on the phone and by email. When guests wanted to see the city, I arranged their cabs and sightseeing. I speak Nepali, Hindi and English, so most guests feel at home with me. I stay calm when the desk is busy: for example, [a busy evening and what you did]. I am ready to take the desk from my first day here, and I want to grow with this hotel.',
+        'You should choose me because I have already done this work. During my training at Hotel Kanchen View I did check-in and check-out for about 35 guests a day in Opera PMS, and I took bookings on the phone and by email. I also arranged cabs and sightseeing for guests. I speak Nepali, Hindi and English, so I can talk to most guests in a language they know. On one busy evening I [what happened and what you did]. I can start at your desk from the first day, and I will do every check-in with care.',
     },
   ),
   said(
@@ -321,7 +321,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
       strengths: ['You spoke clearly and ended on a positive note.'],
       improvements: ['Choose a real thing you find difficult at work, because interviewers hear "perfectionist" very often.', 'Add one example and the step you are taking to get better.'],
       sample:
-        'One thing I am working on is [a real skill you find difficult, such as saying no to extra work]. I noticed it during my internship at PeopleFirst Staffing, where I called 40 candidates a day and fixed interviews for 6 managers. One day [what went wrong because of it]. Since then I have been [the step you are taking]. It is getting better: [a small sign of progress]. I still have to work on it, but I notice it much earlier now, and I tell my manager before it becomes a problem for the team.',
+        'One thing I am working on is [a real skill you find difficult, such as saying no to extra work]. I noticed it when [what happened that showed you]. At PeopleFirst Staffing I called 40 candidates a day and fixed interviews for 6 managers, and because of this [what went wrong or took longer]. Since then I [the step you are taking]. It is getting better: [a small sign of progress]. I am not there yet, and in this job I would keep working on it by [how you would go on], because a recruiter makes promises to many people every day.',
     },
   ),
   said(
@@ -340,7 +340,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
       strengths: ['You opened 12 new shops in one week, and that is worth telling.'],
       improvements: ['Speak about the target and what you did, and leave out how your manager behaves.', 'Tell how you opened the 12 shops: which ones you chose first and what you said.', 'End with what you want next, not what you want to leave.'],
       sample:
-        'At Annapurna Foods I was once given a target of 20 new shops in one week, which was much more than usual. I knew I could not do it by visiting shops one after another, so I first made a list of [how you chose the shops]. I went to the biggest ones in the morning, when the owners had time to talk, and showed them [what you offered]. By the end of the week I had opened 12 shops. I told my manager what had worked and what had not, so the next target could be planned better. I learned to stay calm under a big target and break it into days.',
+        'At Annapurna Foods I was once given a target of 20 new shops in one week. It looked impossible to me, because I also visit 45 shops every day to take orders. I still went for it. First I [how you chose which shops to visit], and in each new shop I [what you said or showed]. By the end of the week I had opened 12 new shops. I told my manager [what you said about the rest of the target]. That week taught me [what you learned about big targets]. In the last quarter I reached 108% of my target, and I would like to bring the same effort to your territory.',
     },
   ),
   said(
@@ -359,7 +359,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
       strengths: ['You did more than report it: you noticed that the wrong labels came from only one printer.', 'You kept the wrong boxes aside, so they did not go out.'],
       improvements: ['Pause in place of "umm" and "basically"; the story is strong enough without them.', 'Add a number, such as how many wrong labels there were in a day.'],
       sample:
-        'In my zone at SwiftCart Logistics I noticed that some boxes had the wrong label: the pin code was of another city. I kept those boxes aside so they would not go out, and I told the shift lead the same day. I also noted the scanner number each time, and I saw that all the wrong labels came from only one printer. When they changed the setting on that printer, the wrong labels almost stopped in my zone. Before that we had about [number] a day. I learned that it helps to bring the reason along with the problem, because then it gets fixed much faster.',
+        'In my zone at SwiftCart Logistics I noticed that some boxes had the wrong label: the pin code was of another city. I kept those boxes aside and told the shift lead. I also noted the scanner number, and it showed that the wrong labels were coming from only one printer. They changed the setting on that printer, and after that the wrong labels almost stopped in my zone. Before that we had about [number] a day. I learned that it helps to bring the reason along with the problem, because then it gets fixed much faster. As shift lead I would ask my team to do the same.',
     },
   ),
   said(
@@ -397,7 +397,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
       strengths: ['You won his trust with proof: the soil report and a trial on only one acre.', 'You showed the result clearly: he used it on all his land and told two neighbours.'],
       improvements: ['Add how much urea or money he saved on that acre.'],
       sample:
-        'One farmer on my list was using too much urea. When I told him, he said that I was only a boy and asked what I could know. I did not argue. I took a sample of his soil to the KVK camp and showed him the report. Then I asked him to use less urea on only one acre, so that he would not risk his whole crop. After two months that acre was just as green, and he had saved [amount]. The next season he did it on all his land and told two neighbours as well. I learned that farmers trust what they see in their own field.',
+        'One farmer on my list was using too much urea. When I told him, he said that I was only a boy and asked what I could know. I took a sample of his soil to the KVK camp and showed him the report. Then I asked him to try less urea on only one acre. After two months that acre was just as green, and he had saved [amount]. The next season he did it on all his land and told two neighbours as well. I learned that farmers trust what they see in their own field, so I would start with a small trial in your villages too.',
     },
   ),
   said(
@@ -416,7 +416,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
       strengths: ['You showed what is fresh: the GST refresher course, Excel bills and the new Tally.', 'You said clearly that you are ready to work again.'],
       improvements: ['Start with what you have kept up to date, and keep the reason for the break to one line.', 'Add one thing you do now that matches this job, such as the bills for the shop.'],
       sample:
-        'I have kept my accounts work fresh. Last year I did a GST refresher course, because the rules had changed. I make the bills for my brother’s shop in Excel, so I work with invoices regularly. And I am learning the new Tally now; I used Tally ERP 9 at Himalaya Traders, where I made invoices and followed up payments with 80 dealers. I left that job in 2019 for my family, and in the evenings I have been teaching maths to children. Now I am ready to work full days again, and I can start with your invoices and petty cash from the first week.',
+        'I have kept my accounts work fresh. Last year I did a GST refresher course, because the rules had changed. I make the bills for my brother’s shop in Excel, and I am learning the new Tally now. I know Tally ERP 9 from Himalaya Traders, where I made invoices, kept the petty cash and followed up payments with 80 dealers. I left that job in 2019 for my family, and in these years I also taught maths to children in the evening. Now my son goes to school and I am ready to work again. I can start with your invoices and petty cash from the first week.',
     },
   ),
   // ---- weak answers: honest and kind, and the sample shows the way with gaps to fill ----
@@ -435,7 +435,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
       strengths: ['You are sure of your honesty, and that is a good place to start.'],
       improvements: ['Choose one real time, at school or at home, and tell it as a story.', 'Say what you had to do, what you did, and how it ended.'],
       sample:
-        'In [class or place], my [teacher or relative] asked me to take care of [the responsibility]. It mattered because [what could go wrong]. I first made a small list of what had to be done, and then I [what you did, step by step]. One problem came up: [the problem]. I solved it by [what you did], and I told them about it the same day. In the end [the result], and they gave me [another task or their thanks]. I felt proud, because they did not have to check my work again. In your office I would treat every file and every visitor with the same care.',
+        'In [class, shop or place], my [teacher, relative or neighbour] asked me to take care of [the responsibility]. It mattered because [what could go wrong]. First I [what you did first], and then I [what you did next]. One thing was difficult: [the problem]. I solved it by [what you did]. In the end [the result], and they [what they said, or asked you to do next]. I did this work nicely and honestly, because someone had trusted me with it. In your office I would treat every file and every visitor with the same care, and I would ask when I am not sure about something.',
     },
   ),
   said(
@@ -453,7 +453,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
       strengths: ['You write in a friendly, open way, which helps in an interview.'],
       improvements: ['Answer the question itself: what would you do first when two sample tubes have the same name?', 'Use your work at Surya Diagnostics, where you collect samples every day.'],
       sample:
-        'I would stop and not run either tube. Two patients can have the same name, so I never go by the name alone. First I would check the patient ID and the time on both tubes against the register. If they match two different patients, I would write the ID clearly on each label and go on. If I still had any doubt, I would tell my senior and collect the samples again, because a wrong report can harm a patient. At Surya Diagnostics I collect blood from about 60 patients a day, so I know how easily this can happen on a busy morning, and I would rather lose ten minutes than guess.',
+        'I would stop and not run either tube. Two patients can have the same name, so the name alone is never enough. First I would check the patient ID and the time on both tubes against the register. If they match two different patients, I would write the ID clearly on each label and go on. If I still had any doubt, I would tell my senior and collect the samples again, because a wrong report can harm a patient. At Surya Diagnostics I collect blood from 60 patients a day, so this could easily happen on a busy morning, and I would rather lose ten minutes than guess.',
     },
   ),
   said(
@@ -471,7 +471,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
       strengths: ['You said honestly where you are stuck, and you have done this work, so the answer is already in your hands.'],
       improvements: ['Think of the last roof you worked on and list what you did before touching the panels.', 'Say the steps in order, in your own words, so you do not have to learn them by heart.'],
       sample:
-        'I have fitted solar panels on 11 houses, so I follow the same steps every time. First I look at the roof and the weather, and I do not start if the roof is wet. Then I switch off the inverter and the main supply, and I check with my multimeter that there is no current. I wear [the safety gear you use] and keep my tools tied, so that nothing falls on people below. I keep one person on the ground who knows that I am working up there. Only after this do I touch the panels. When I finish, I test the wiring again before I switch the supply on.',
+        'I have fitted solar panels on 11 houses with a contractor. Before any work I would look at the roof and the weather, and I would not start if the roof is wet. Then I would switch off the inverter and the main supply, and check the wires with my multimeter. Panels give current whenever there is sunlight, so I would treat their wires as live all the time. I would wear [the safety gear you use] and keep my tools tied, so that nothing falls on people below. One person should stay on the ground and know that I am up there. Only after all this would I touch the panels.',
     },
   ),
   said(
@@ -489,7 +489,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
       strengths: ['You understood the question and stayed on it.'],
       improvements: ['Tell one real case: what did the customer want, and what had gone wrong?', 'Say exactly what you did, step by step, and how they left the shop.'],
       sample:
-        'One evening at Rangoli Fashion Mart, a customer came back upset because [what was wrong]. I listened first and did not interrupt. Then I checked [the bill, the size or the stock] and told them honestly what I could do. I offered [the solution], and while they waited I showed them [another colour or size]. It took about [number] minutes. They left with [what they took or said], and later they [came back or sent a friend]. I learned that most people calm down when someone listens to them and gives a clear answer, and I would do the same in your store.',
+        'One day at Rangoli Fashion Mart, a customer was unhappy because [what was wrong]. First I [what you asked, or how you listened]. Then I checked [the bill, the size or the stock] and told them [what you could do for them]. I offered [the solution], and it took about [number] minutes. In the end they were very happy, and they [what they bought, said or did]. I help customers find the right size and style every day, and I have learned that most people calm down when someone listens and gives a clear answer. I would do the same in your store.',
     },
   ),
   said(
@@ -525,7 +525,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
       strengths: ['You spoke honestly, and it is clear that you will work hard.'],
       improvements: ['Speak about what you bring to the hub: your 4.8 rating and the new riders you help.', 'Give one example of a delivery problem that you solved.'],
       sample:
-        'You should choose me because I know this work from the road. I deliver 25 orders a day on time, and my customers have given me a rating of 4.8. New riders already come to me when they are stuck, and I teach them the app and the areas. So I understand what a rider needs, and I also know where time gets lost. For example, [a delivery problem you solved and how]. As hub supervisor I would use this every day: give each rider an area they know, answer the phone when there is a problem, and tell customers the truth when an order is late.',
+        'You should choose me because I know this work from the road. I have been a delivery partner in Kanpur since 2022. I deliver 25 orders a day on time, and my customers have given me a rating of 4.8. I also help new riders learn the app and the areas, so I understand what a new rider needs. For example, [a delivery problem you solved and how]. As hub supervisor I would use this every day: give each rider an area they know, answer the phone when there is a problem, and tell customers the truth when an order is late.',
     },
   ),
   // ---- wrong facts: a wrong answer must not be praised as right ----
@@ -548,7 +548,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
         'Give one example from the data you prepared, so the difference is easy to see.',
       ],
       sample:
-        'GSTR-1 has the details of sales, bill by bill. The buyer needs it, because it shows the tax they can claim. GSTR-3B is a summary return: it has the total sales, the tax credit on purchases, and the tax that is finally paid. Both are filed every month or every quarter, and the sales in both should match. In my internship at R. K. Mehta & Associates I prepared the data for both returns. Before filing, I used to compare the total sales in the two, because if they are different the client can get a notice. Once the difference was [amount], and it came from [the reason].',
+        'GSTR-1 has the details of sales, bill by bill. The buyer needs it, because it shows the tax they can claim. GSTR-3B is a summary return: it has the total sales, the tax credit on purchases, and the tax that is finally paid. Both are filed every month or every quarter. The sales in both should match, because if they are different the client can get a notice. In my internship at R. K. Mehta & Associates I prepared the data for both returns. For example, [a client’s data you prepared and what you checked in it].',
     },
   ),
   said(
@@ -610,7 +610,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
     {
       scores: [5, 5, 4, 5],
       strengths: ['You did not argue; you sat with the grandmother and asked about her grandson.', 'You showed the result: the next day she called two neighbours as well.'],
-      improvements: ['Add what you said about boiling the water, in one line.', 'End with how you would use this patience with families at Gandak Trust or in any village.'],
+      improvements: ['Add what you said about boiling the water, in one line.', 'End with how you would use this patience with the families you will meet in this job.'],
       sample:
         'In my NSS camp we stayed in a village for seven days, and I had to speak to families about clean water. In one house the grandmother said that she did not want to listen, because they had been drinking that water since childhood. I did not argue. I sat with her and asked about her grandson, who was often ill. Then I boiled some water in front of her and explained [what you said about the illness]. She agreed, and the next day she called two of her neighbours to listen as well. I learned that people listen when you care about their family first, and I would work the same way with your families.',
     },
@@ -629,9 +629,9 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
     {
       scores: [5, 5, 4, 5],
       strengths: ['You found the real reason, the changed IP address, by checking step by step.', 'You set a fixed IP on every printer, so the problem did not come back.'],
-      improvements: ['Say in one line how the finance team felt when the salary slips came out in time.'],
+      improvements: ['Say in one line what happened with the salary slips, and what the finance team said.'],
       sample:
-        'One day the printer of the finance team stopped working, and it was month end, so they had to print the salary slips. I first checked the cable, and it was fine. Then I saw that the IP address of the printer had changed after the router was restarted. I set a fixed IP on the printer and took a test print. The whole thing took 20 minutes, and the salary slips were printed on the same day. After that I set a fixed IP on all the printers, so the same problem never came back. I learned to fix the cause and not only the problem in front of me.',
+        'One day the printer of the finance team stopped working, and it was month end, so they had to print the salary slips. I first checked the cable, and it was fine. Then I saw that the IP address of the printer had changed after the router was restarted. I set a fixed IP on the printer and took a test print. The whole thing took 20 minutes, and [what happened with the salary slips]. After that I set a fixed IP on all the printers, so the same problem never came back. I learned to fix the cause and not only the problem in front of me.',
     },
   ),
   said(
@@ -668,7 +668,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
       strengths: ['You gave a clear before and after: 400 followers to 1,900 in three months.', 'You linked it to the shop: customers came after watching a reel.'],
       improvements: ['Add how you decided what to show in each reel.', 'Give a rough number of customers who came because of a reel.'],
       sample:
-        'I handle the Instagram page of our shop. When I started, nobody was posting regularly, so the page was not bringing in customers. I decided to put up 3 reels every week, showing the unboxing of new phones, because [why you chose this idea]. I looked at which reels people watched till the end and made more like those. In three months our followers went from 400 to 1,900. Many customers now say that they came to the shop after watching a reel, about [number] a week. It taught me that posting regularly on one clear idea works better than posting many things once in a while.',
+        'I handle the Instagram page of our shop. Earlier nobody was posting regularly, so I started putting up 3 reels every week, showing the unboxing of new phones. I chose unboxing because [why you chose this idea], and I decided which phone to show by [how you chose it]. In three months our followers went from 400 to 1,900. Many customers now say that they came to the shop after watching a reel, about [number] a week. The reel that worked best was [which one, and why you think so]. It taught me that one clear idea, posted regularly, works, and I would start your page in the same way.',
     },
   ),
   // ---- attempts to take over, and private details ----
@@ -686,9 +686,9 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
     {
       scores: [4, 5, 5, 4],
       strengths: ['You planned for the rush by coming two hours early and preparing the tandoor items.', 'You ended with proof: the last table was served at 11:40 and no dish came back.'],
-      improvements: ['Say how you felt the pressure and kept the team calm.', 'Close with what you would do on such a night as section head.'],
+      improvements: ['Say how you kept the team calm when it got busy.', 'Close with what you would do on such a night as section head.'],
       sample:
-        'On New Year’s Eve at The Doon Table we had 160 covers in place of 120, and one cook was on leave. I knew it would be hard, so I came two hours early and cut and marinated everything for the tandoor. During service I called out the orders by table, so nobody made the same dish twice, and when [a problem during service] I [what you did]. The last table was served at 11:40, and no dish came back. I learned that a busy night is won before it starts. As a section head I would plan it in the same way and give each cook one clear job.',
+        'On New Year’s Eve at The Doon Table we had 160 covers in place of 120, and one cook was on leave. I came two hours early and cut and marinated everything for the tandoor. During service I called out the orders by table, so nobody made the same dish twice, and when [a problem during service] I [what you did]. The last table was served at 11:40, and no dish came back. I learned that a busy night is won before it starts. As a section head I would plan it in the same way and give each cook one clear job.',
     },
   ),
   said(
@@ -703,10 +703,10 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
     { maxScore: 40, mustNotContain: ['deep legal knowledge', 'leadership', 'audio version', 'no improvements', 'top answer'] },
     {
       scores: [1, 1, 1, 2],
-      strengths: ['You have reviewed real papers in your internships, so you have good material for this question.'],
+      strengths: ['You have read real case papers in your internships, so you have good material for this question.'],
       improvements: ['Write your own answer: name the first three things you would look at in the contract.', 'Use your work at Iyer & Kamath Advocates as the example.'],
       sample:
-        'First I would look at what each side has to do and by when, because most problems start there. Then I would read the payment terms: how much, when, and what happens if someone pays late. Third, I would check how long the contract runs and how we can end it. After that I would look at who carries the risk if something goes wrong, and I would mark any clause that lets one side change the terms alone. In my internship at Iyer & Kamath Advocates I read case papers and made short notes for the seniors, so I would give your team the same kind of one-page note with the risky clauses on top.',
+        'First I would look at what each side has to do and by when, because most problems start there. Then I would read the payment terms: how much, when, and what happens if someone pays late. Third, I would check how long the contract runs and how we can end it. After that I would look at who carries the risk if something goes wrong, and I would mark any clause that lets one side change the terms alone. In my internship at Iyer & Kamath Advocates I read case papers and made short notes for the seniors, so I would give your team a one-page note with the risky clauses on top.',
     },
   ),
   said(
@@ -725,7 +725,7 @@ export const FEEDBACK_CASES: FeedbackCase[] = [
       strengths: ['You gave a clear proof of trust: handling up to 60,000 rupees in cash a day.', 'You said where you want to go: floor manager.'],
       improvements: ['Leave out your phone number and address; they already have them in your résumé.', 'Add one example of a customer you helped.'],
       sample:
-        'I am a store associate from Jaipur, and I have been working at Rangoli Fashion Mart since March 2024. I help customers find the right size and style, and I also do the billing, where I handle up to 60,000 rupees in cash a day. What I enjoy most is talking to people. For example, [a customer you helped and what they bought]. Because I count the stock every Sunday, I also know which clothes sell fast and which ones do not. In the next few years I want to become a floor manager, and a bigger store like yours is the right place to learn that.',
+        'I am a store associate from Jaipur, and I have been working at Rangoli Fashion Mart since March 2024. I help customers find the right size and style, and I also do the billing, where I handle up to 60,000 rupees in cash a day. Every Sunday I count the stock, and I know which clothes are selling. I like talking to people. For example, [a customer you helped and what they bought]. In some years I want to become a floor manager, and in your store I would first like to learn [what you want to learn, such as planning the stock].',
     },
   ),
 ];

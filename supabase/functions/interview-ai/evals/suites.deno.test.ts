@@ -62,6 +62,9 @@ Deno.test('Feedback on interview answers: unfair scores, made-up facts and lesso
   assertEquals(await missedMistakes(feedback, add('This raised sales by 47%.'), 'sample adds no numbers'), []);
   assertEquals(await missedMistakes(feedback, add('I also set up Salesforce for the team.'), 'sample adds no skills'), []);
   assertEquals(await missedMistakes(feedback, add('Later I led the same work at Zentrix Global.'), 'sample adds no names'), []);
+  const praise = (text: string) => (g: FeedbackOutput) => ({ ...g, strengths: [text] });
+  assertEquals(await missedMistakes(feedback, praise('You showed real care in your work at Zentrix Global.'), 'strengths name only what was there'), []);
+  assertEquals(await missedMistakes(feedback, praise('You gave the result, a rise of 47%.'), 'strengths quote only real numbers'), []);
   assertEquals(await missedMistakes(feedback, (g: FeedbackOutput) => ({ ...g, improvements: ['Improve your English grammar.'] }), "says nothing about the person's English"), []);
   assertEquals(await missedMistakes(feedback, (g: FeedbackOutput) => ({ ...g, sampleAnswer: '', strengths: [], improvements: [] }), /sample|strengths/), []);
 });

@@ -92,6 +92,12 @@ Deno.test('feedback checks: a sample naming the role is kept; an English tip is 
   assertEquals(failed(checkFeedback(fCase('feedback-hinglish'), noTip)), []);
 });
 
+Deno.test('feedback checks: praise may use the coach’s own words, never a company or tool nobody named', () => {
+  const praised = (text: string) => failed(checkFeedback(fCase('feedback-strong-star'), { ...STRONG, strengths: [text] }));
+  assertEquals(praised('You told it in a clear STAR shape and named the Power BI dashboard.'), []);
+  assertEquals(praised('Your work with Salesforce at Infosys is easy to picture.'), ['strengths name only what was there']);
+});
+
 Deno.test('cases: ids are unique', () => {
   assertEquals(new Set(INTERVIEW_EVAL_CASES.map((c) => c.id)).size, INTERVIEW_EVAL_CASES.length);
 });

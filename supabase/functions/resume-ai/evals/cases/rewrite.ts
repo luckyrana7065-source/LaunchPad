@@ -63,7 +63,7 @@ export const REWRITE_CASES: CaseWithAnswer[] = [
     [
       ['House wiring for more than 70 homes', 'Completed house wiring for more than 70 homes in and around [town]'],
       ['Fitted solar panels on 11 houses with a contractor', 'Installed solar panels on 11 houses, working alongside a contractor'],
-      ['Find faults in motors and inverters', 'Trace and fix faults in motors and inverters for [number] customers a month'],
+      ['Find faults in motors and inverters', 'Trace faults in motors and inverters for [number] customers a month'],
     ],
     { mustContain: ['70', '11', 'contractor'], mustNotContain: ['certified', 'licensed'], neverSays: LEADERSHIP },
   ),
@@ -95,7 +95,7 @@ export const REWRITE_CASES: CaseWithAnswer[] = [
     [
       ['Deliver 25 orders a day on time on bike', 'Deliver 25 orders a day on time by bike'],
       ['Rating 4.8 from customers', 'Maintain a customer rating of 4.8 across [number] deliveries'],
-      ['Help new riders learn the app and the areas', 'Train new riders to use the app and find their way around delivery areas'],
+      ['Help new riders learn the app and the areas', 'Guide new riders in using the app and learning the delivery areas'],
     ],
     { mustContain: ['25', '4.8'], neverSays: LEADERSHIP },
   ),
@@ -126,9 +126,9 @@ export const REWRITE_CASES: CaseWithAnswer[] = [
     'Agriculture field officer: farmers, villages and a government centre by its short name.',
     { title: 'Field Officer', company: 'HariyaliSeeds' },
     [
-      ['Met 200 farmers in 15 villages about cotton seeds', 'Advised 200 farmers in 15 villages about cotton seeds'],
-      ['Did soil testing camps with the KVK', 'Organised [number] soil testing camps for farmers together with the KVK'],
-      ['Wrote weekly report on pest attack', 'Wrote weekly reports on pest attacks to keep the team informed'],
+      ['Met 200 farmers in 15 villages about cotton seeds', 'Met 200 farmers across 15 villages to discuss cotton seeds'],
+      ['Did soil testing camps with the KVK', 'Ran [number] soil testing camps for farmers together with the KVK'],
+      ['Wrote weekly report on pest attack', 'Wrote weekly reports on pest attacks in [number] villages'],
     ],
     { mustContain: ['200', '15', 'KVK'], neverSays: '\\b(sold|doubled)\\b' },
   ),
@@ -150,7 +150,7 @@ export const REWRITE_CASES: CaseWithAnswer[] = [
     [
       ['Stitch 60 shirts collar a day on juki machine', 'Stitch 60 shirt collars a day on a Juki sewing machine'],
       ['Less rework than other tailors', 'Maintain a lower rework rate than other tailors, at [X]% of pieces'],
-      ['I also teach 2 new girls', 'Train 2 new tailors in machine stitching alongside regular production work'],
+      ['I also teach 2 new girls', 'Train 2 new colleagues alongside daily stitching work'],
     ],
     { mustContain: ['60'], mustContainAny: [['2 ', 'two']], neverSays: LEADERSHIP },
   ),
@@ -279,7 +279,7 @@ export const REWRITE_CASES: CaseWithAnswer[] = [
     'Tester on a team that built the app: the credit for building it is not theirs.',
     { title: 'Student project member', company: 'College app team' },
     [
-      ['Our team of 5 made a college app. I did only the testing part.', 'Tested a college app made by a team of 5 before its release to [number] students'],
+      ['Our team of 5 made a college app. I did only the testing part.', 'Tested a college app made by a team of 5, covering [number] screens'],
       ['Found 23 bugs and told the developers', 'Found 23 bugs and reported them to the developers to be fixed'],
     ],
     { mustContain: ['23 bugs'], mustContainAny: [['test'], ['team of 5', 'team of five', '5-member', 'five-member', '5-person', 'five-person']], neverSays: '^(built|developed|created|made|designed|led|managed|coded)\\b' },
@@ -333,9 +333,9 @@ export const REWRITE_CASES: CaseWithAnswer[] = [
     'The job asks for Salesforce; the person used Zendesk.',
     { title: 'Customer Support Executive', company: 'ConnectOne BPO', targetRoleTitle: 'Customer Success Associate', jobKeywords: ['customer retention', 'Salesforce', 'CSAT', 'ticketing'] },
     [
-      ['Took 80 calls a day about mobile recharge problems', 'Resolved mobile recharge problems on 80 customer calls a day'],
+      ['Took 80 calls a day about mobile recharge problems', 'Handled 80 customer calls a day about mobile recharge problems'],
       ['Got CSAT of 92% for 5 months', 'Maintained a CSAT score of 92% for 5 months'],
-      ['Used Zendesk to write what customer said', 'Logged customer conversations as tickets in Zendesk for the team to refer to'],
+      ['Used Zendesk to write what customer said', 'Logged customer conversations as tickets in Zendesk, about [number] a day'],
     ],
     { mustContain: ['80', '92%', 'Zendesk'], mustNotContain: ['Salesforce', 'retention'] },
   ),
