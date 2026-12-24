@@ -11,6 +11,7 @@ import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
 import type { CareerFitResult } from '@/features/onboarding/types';
 import { iconSize, minTouch, motion, radius, spacing, typography } from '@/theme/tokens';
+import { shadow } from '@/theme/shadow';
 import { useTheme } from '@/theme/use-theme';
 import { familyLabel, formatLpa, humanizeSlug } from './format';
 import { FitBreakdown } from './fit-breakdown';
@@ -61,7 +62,7 @@ export function CareerCard({ result, rank, skillNames, onChoose, busy, error, di
       layout={LinearTransition.springify().damping(motion.spring.damping)}
       testID={`career-card-${role.id}`}
     >
-      <Card padding="md" style={top ? [styles.topCard, { borderColor: colors.primary, shadowColor: colors.primary }] : undefined}>
+      <Card padding="md" style={top ? [styles.topCard, { borderColor: colors.primary }, shadow('high', colors.primary)] : undefined}>
         <View
           style={styles.header}
           accessible
@@ -201,7 +202,7 @@ export function CareerCard({ result, rank, skillNames, onChoose, busy, error, di
 
 const styles = StyleSheet.create({
   currentRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, minHeight: minTouch },
-  topCard: { borderWidth: 1.5, shadowOpacity: 0.12, shadowRadius: 16, shadowOffset: { width: 0, height: 6 }, elevation: 3 },
+  topCard: { borderWidth: 1.5 },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   headerText: { flex: 1, gap: spacing.xs },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },

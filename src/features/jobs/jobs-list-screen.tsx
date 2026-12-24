@@ -20,6 +20,7 @@ import { toFriendlyError } from '@/lib/errors';
 import { useResource } from '@/lib/store/use-resource';
 import { track } from '@/lib/observability';
 import { iconSize, maxContentWidth, motion, radius, spacing } from '@/theme/tokens';
+import { shadow } from '@/theme/shadow';
 import { useTheme } from '@/theme/use-theme';
 import { myJobs, setTrackerStatus } from './api';
 import { Board } from './components/board';
@@ -49,7 +50,7 @@ function ScanFab() {
       }}
       accessibilityRole="button"
       accessibilityLabel={t('list.scan')}
-      style={[styles.fab, { backgroundColor: colors.primary, shadowColor: colors.primary }, style]}
+      style={[styles.fab, { backgroundColor: colors.primary }, shadow('button', colors.primary), style]}
       testID="jobs-fab"
     >
       <Ionicons name="scan" size={iconSize.md} color={colors.primaryText} />
@@ -267,10 +268,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.xl,
     height: 56,
     borderRadius: radius.pill,
-    shadowOpacity: 0.35,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 6,
   },
   skeleton: { gap: spacing.md },
   skelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1 },

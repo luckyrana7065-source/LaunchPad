@@ -1,6 +1,6 @@
 import { Text as RNText, StyleSheet, View, type StyleProp, type TextStyle } from 'react-native';
 import { type Block, parseBlocks, parseInline, type Span } from '@contracts/rich-text';
-import { emphasis, monoFontFamily, radius, spacing, typography, type TypographyVariant } from '@/theme/tokens';
+import { emphasis, fonts, radius, spacing, typography, type TypographyVariant } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { Text } from './text';
 
@@ -126,7 +126,7 @@ const styles = StyleSheet.create({
   number: { minWidth: spacing.lg + spacing.xs },
   flex: { flex: 1 },
   bold: { ...emphasis },
-  code: { fontFamily: monoFontFamily },
-  mono: { fontFamily: monoFontFamily },
+  code: { fontFamily: fonts.mono },
+  mono: { fontFamily: fonts.mono },
   codeBlock: { borderRadius: radius.sm, padding: spacing.md },
 });

@@ -2,11 +2,12 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState, type ComponentProps } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 import { announce } from '@/components/ui/announce';
 import { Button } from '@/components/ui/button';
 import { haptic } from '@/components/ui/haptics';
 import { IconButton } from '@/components/ui/icon-button';
+import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import type { ResumeRow } from '@contracts/resume';
@@ -201,7 +202,7 @@ export function ApplicationCard({ detail, onChange, onError }: Props) {
         />
         {notes.unsaved ? <Button title={t('application.notesSave')} variant="secondary" onPress={saveNotes} loading={notes.saving} testID="application-notes-save" /> : null}
       </View>
-      {busy ? <ActivityIndicator color={colors.primary} /> : null}
+      {busy ? <Spinner /> : null}
 
       <DateSheet
         visible={sheet === 'applied'}
@@ -236,7 +237,7 @@ export function ApplicationCard({ detail, onChange, onError }: Props) {
       />
       <Sheet visible={sheet === 'resume'} onClose={() => setSheet(null)} title={t('application.chooseSentTitle')} subtitle={t('application.chooseSentBody')}>
         {resumes === null ? (
-          <ActivityIndicator color={colors.primary} />
+          <Spinner />
         ) : resumes.length === 0 ? (
           <Text muted>{t('application.noResumes')}</Text>
         ) : (

@@ -33,7 +33,7 @@ import { sprintDraftKey } from '@/lib/drafts';
 import { plainText } from '@contracts/rich-text';
 import { useResource } from '@/lib/store/use-resource';
 import { scoreBand, track } from '@/lib/observability';
-import { iconSize, motion, radius, spacing } from '@/theme/tokens';
+import { fonts, iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { finishSprint, peekSprint, startSprint, submitQuiz, submitTask } from './api';
 import { LessonView } from './components/lesson-view';
@@ -587,7 +587,7 @@ const styles = StyleSheet.create({
   },
   answer: { minHeight: ANSWER_MIN_HEIGHT },
   /** A small aside, not an instruction: set apart in italics. */
-  aside: { fontStyle: 'italic' },
+  aside: { fontFamily: fonts.italic },
   verdict: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   points: { gap: spacing.sm },
   point: { flexDirection: 'row', gap: spacing.sm },

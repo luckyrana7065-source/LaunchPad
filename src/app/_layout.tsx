@@ -1,11 +1,12 @@
 // Loads the app text before any screen renders. Must stay first.
 import '@/i18n';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useSegments, type ErrorBoundaryProps } from 'expo-router';
+import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { signOut } from '@/auth/auth-actions';
@@ -13,7 +14,9 @@ import { AuthProvider, useAuth } from '@/auth/auth-provider';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
+import { Spinner } from '@/components/ui/spinner';
 import { reportError, startObservability, track } from '@/lib/observability';
+import { fontFiles } from '@/theme/fonts';
 import { useTheme } from '@/theme/use-theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -65,7 +68,9 @@ function RootNavigator() {
   const { t } = useTranslation();
   useScreenViews();
   const { dark, colors } = useTheme();
-  const ready = stage !== 'loading';
+  const [fontsLoaded, fontError] = useFonts(fontFiles);
+  // Without its font the app still works, in the phone's own.
+  const ready = stage !== 'loading' && (fontsLoaded || fontError !== null);
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
@@ -74,7 +79,7 @@ function RootNavigator() {
   if (!ready) {
     return (
       <View style={[styles.wait, { backgroundColor: colors.background }]} accessible accessibilityRole="progressbar" accessibilityLabel={t('states.loading')}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <Spinner size="xl" />
       </View>
     );
   }
@@ -85,7 +90,7 @@ function RootNavigator() {
     <ThemeProvider
       value={{ ...base, colors: { ...base.colors, background: colors.background, primary: colors.primary, card: colors.surface, text: colors.text, border: colors.border } }}>
       <StatusBar style="auto" />
-      <Stack screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
+      <Stack screenOptions={{ headerShown: false, animation: 'ios_from_right' }}>
         {/* Each group is only reachable at the right stage; the router redirects otherwise. */}
         <Stack.Protected guard={stage === 'signed_out'}>
           <Stack.Screen name="(auth)" />

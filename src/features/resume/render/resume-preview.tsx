@@ -1,6 +1,7 @@
 import type { ResumeContent, ResumeTemplate } from '@contracts/resume.ts';
 import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, Text, View, type TextStyle } from 'react-native';
+import { shadow } from '@/theme/shadow';
 import { buildDocModel, type DocEntry, type DocSection } from './model';
 
 /**
@@ -112,11 +113,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     borderRadius: 6,
     minHeight: 420,
-    shadowColor: '#000',
-    shadowOpacity: 0.12,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 4,
+    ...shadow('high'),
   },
   contact: { marginTop: 3, color: '#333333' },
   entry: { marginBottom: 6 },

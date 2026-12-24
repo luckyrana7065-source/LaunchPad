@@ -1,9 +1,10 @@
 import type { ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { haptic } from './haptics';
+import { Spinner } from './spinner';
 import { Text } from './text';
 
 /** 'danger' is for destructive actions (delete): red text on a soft red fill. */
@@ -55,7 +56,7 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
       style={[styles.base, { backgroundColor: bg, opacity: disabled ? 0.5 : 1 }, border ? { borderWidth: 1, borderColor: border } : null, animated]}
     >
       {loading ? (
-        <ActivityIndicator color={fg} />
+        <Spinner color={fg} />
       ) : (
         <View style={styles.row}>
           {icon ? (

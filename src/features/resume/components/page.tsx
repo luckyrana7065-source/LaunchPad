@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, type Href } from 'expo-router';
 import type { ReactNode } from 'react';
-import { useTranslation } from 'react-i18next';
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
+import { Pressable, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import Animated, { type AnimatedRef } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { KeyboardArea } from '@/components/ui/keyboard-area';
 import { usePageEdges } from '@/components/ui/page-edges';
 import { Text } from '@/components/ui/text';
+import { TitleBar } from '@/components/ui/title-bar';
 import { iconSize, maxContentWidth, minTouch, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
@@ -38,7 +39,7 @@ type Props = {
   subheader?: ReactNode;
 };
 
-/** Résumé builder page: own header bar, safe areas, keyboard avoidance, centred max width. */
+/** Résumé builder page: the title bar inside the page, safe areas, keyboard avoidance, centred max width. */
 export function Page({
   title,
   children,
@@ -59,7 +60,6 @@ export function Page({
 }: Props) {
   const { colors } = useTheme();
   const edges = usePageEdges();
-  const { t } = useTranslation('common');
   const back = () => {
     if (onBack) return onBack();
     if (router.canGoBack()) router.back();
@@ -67,22 +67,9 @@ export function Page({
   };
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={edges}>
-      <View style={styles.header}>
-        {root ? (
-          // Keeps the title centred.
-          <View style={styles.headerBtn} />
-        ) : (
-          <Pressable
-            onPress={back}
-            accessibilityRole="button"
-            accessibilityLabel={t('actions.back')}
-            style={({ pressed }) => [styles.headerBtn, { backgroundColor: pressed ? colors.surfaceAlt : 'transparent' }]}
-          >
-            <Ionicons name="chevron-back" size={iconSize.lg} color={colors.text} />
-          </Pressable>
-        )}
-        {onTitlePress ? (
-          <View style={styles.headerTitle} accessibilityRole="header">
+      <TitleBar
+        title={
+          onTitlePress ? (
             <Pressable
               onPress={onTitlePress}
               accessibilityRole="button"
@@ -99,19 +86,18 @@ export function Page({
                 <Ionicons name="pencil" size={iconSize.sm} color={colors.textMuted} selectable={false} />
               </View>
             </Pressable>
-          </View>
-        ) : (
-          <Text variant="button" center style={styles.headerTitle} numberOfLines={2} accessibilityRole="header">
-            {title}
-          </Text>
-        )}
-        <View style={styles.headerRight}>{right}</View>
-      </View>
+          ) : (
+            title
+          )
+        }
+        onBack={root ? undefined : back}
+        right={right}
+      />
       {subheader}
-      <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <KeyboardArea>
         <Animated.ScrollView
           ref={scrollRef}
-          contentContainerStyle={styles.scroll}
+          contentContainerStyle={[styles.scroll, subheader ? styles.underTabs : null]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="interactive"
           onScroll={onScroll}
@@ -122,7 +108,7 @@ export function Page({
           <View style={styles.content}>{children}</View>
         </Animated.ScrollView>
         {footer ? <View style={[styles.footer, { borderTopColor: colors.border, backgroundColor: colors.background }]}>{footer}</View> : null}
-      </KeyboardAvoidingView>
+      </KeyboardArea>
       {overlay}
     </SafeAreaView>
   );
@@ -130,9 +116,6 @@ export function Page({
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, minHeight: minTouch + spacing.sm, gap: spacing.xs },
-  headerBtn: { width: minTouch, height: minTouch, borderRadius: minTouch / 2, alignItems: 'center', justifyContent: 'center' },
-  headerTitle: { flex: 1 },
   titleBtn: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -145,8 +128,8 @@ const styles = StyleSheet.create({
     maxWidth: '100%',
   },
   titleText: { flexShrink: 1 },
-  headerRight: { minWidth: minTouch, alignItems: 'flex-end', justifyContent: 'center', paddingRight: spacing.sm },
-  scroll: { flexGrow: 1, padding: spacing.xl, paddingTop: spacing.md },
+  scroll: { flexGrow: 1, padding: spacing.xl },
+  underTabs: { paddingTop: spacing.md },
   content: { width: '100%', maxWidth: maxContentWidth + 120, alignSelf: 'center', gap: spacing.lg, flexGrow: 1 },
   footer: {
     width: '100%',

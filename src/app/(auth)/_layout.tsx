@@ -1,20 +1,12 @@
 import { Stack } from 'expo-router';
-import { useTheme } from '@/theme/use-theme';
+import { useStackOptions } from '@/components/ui/stack-options';
 
 export const unstable_settings = { initialRouteName: 'index' };
 
 export default function AuthLayout() {
-  const { colors } = useTheme();
+  const options = useStackOptions();
   return (
-    <Stack
-      screenOptions={{
-        headerShadowVisible: false,
-        headerTitle: '',
-        headerBackButtonDisplayMode: 'minimal',
-        headerStyle: { backgroundColor: colors.background },
-        headerTintColor: colors.text,
-      }}
-    >
+    <Stack screenOptions={{ ...options, headerTitle: '' }}>
       <Stack.Screen name="index" options={{ headerShown: false }} />
     </Stack>
   );

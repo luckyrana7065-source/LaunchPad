@@ -5,6 +5,7 @@ import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated'
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
 import { maxContentWidth, minTouch, motion, radius, spacing } from '@/theme/tokens';
+import { shadow } from '@/theme/shadow';
 import { useTheme } from '@/theme/use-theme';
 
 export type EditorTab = 'edit' | 'score' | 'preview';
@@ -31,7 +32,7 @@ export function EditorTabs({ value, onChange, score }: { value: EditorTab; onCha
         onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
         accessibilityRole="tablist"
       >
-        {width > 0 ? <Animated.View style={[styles.thumb, { backgroundColor: colors.surface }, thumb]} /> : null}
+        {width > 0 ? <Animated.View style={[styles.thumb, { backgroundColor: colors.surface }, shadow('low'), thumb]} /> : null}
         {TABS.map((id) => {
           const active = id === value;
           const label = id === 'score' && score !== null ? t('editor.tabs.scoreValue', { score }) : t(`editor.tabs.${id}`);
@@ -65,6 +66,6 @@ const styles = StyleSheet.create({
   outer: { paddingHorizontal: spacing.xl, paddingBottom: spacing.sm, width: '100%', maxWidth: maxContentWidth + 120 + spacing.xl * 2, alignSelf: 'center' },
   // A minimum, not a fixed height: labels wrap at large text sizes.
   track: { flexDirection: 'row', borderRadius: radius.md, padding: INSET, minHeight: minTouch + INSET * 2 },
-  thumb: { position: 'absolute', top: INSET, bottom: INSET, left: 0, borderRadius: radius.sm, shadowOpacity: 0.08, shadowRadius: spacing.xs, shadowOffset: { width: 0, height: 1 }, elevation: 1 },
+  thumb: { position: 'absolute', top: INSET, bottom: INSET, left: 0, borderRadius: radius.sm },
   tab: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: spacing.xs, minHeight: minTouch },
 });

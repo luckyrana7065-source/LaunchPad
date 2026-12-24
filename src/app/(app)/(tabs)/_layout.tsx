@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
-import { Tabs } from 'expo-router/js-tabs';
+import { Tabs, type BottomTabBarButtonProps } from 'expo-router/js-tabs';
+import { PlatformPressable } from 'expo-router/react-navigation';
 import type { ColorValue } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
+import { screenHeader } from '@/components/ui/title-bar';
 import { iconSize, spacing, tabBarHeight, tabMaxFontScale } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
@@ -38,6 +40,11 @@ function TabLabel({ color, children }: { color: ColorValue; children: string }) 
   );
 }
 
+/** Without Android's grey ripple: the icon fills in and the phone taps back, as on iOS. */
+function TabButton(props: BottomTabBarButtonProps) {
+  return <PlatformPressable {...props} android_ripple={{ color: 'transparent' }} />;
+}
+
 /** The places people move between: Home, Jobs, Résumés, Interview and Career. Everything else opens on top. */
 export default function TabsLayout() {
   const { colors } = useTheme();
@@ -50,21 +57,22 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarLabel: TabLabel,
+        tabBarButton: TabButton,
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
           height: tabBarHeight + insets.bottom,
           paddingTop: spacing.xs,
+          // Android's own grey shadow; the border line is enough on both.
+          elevation: 0,
         },
-        headerShadowVisible: false,
-        headerStyle: { backgroundColor: colors.background },
-        headerTintColor: colors.text,
+        header: screenHeader,
         sceneStyle: { backgroundColor: colors.background },
       }}
     >
       <Tabs.Screen name="index" options={{ title: t('tabs.home'), headerShown: false, tabBarIcon: icon('home'), tabBarButtonTestID: 'tab-home' }} />
       <Tabs.Screen name="jobs" options={{ title: t('tabs.jobs'), headerTitle: t('jobs:list.title'), tabBarIcon: icon('briefcase'), tabBarButtonTestID: 'tab-jobs' }} />
-      {/* The résumé list draws its own header bar, like the rest of the résumé screens. */}
+      {/* The résumé list draws the same title bar itself. */}
       <Tabs.Screen name="resume" options={{ title: t('tabs.resumes'), headerShown: false, tabBarIcon: icon('document-text'), tabBarButtonTestID: 'tab-resumes' }} />
       <Tabs.Screen name="interview" options={{ title: t('tabs.interview'), headerTitle: t('interview:hub.title'), tabBarIcon: icon('chatbubbles'), tabBarButtonTestID: 'tab-interview' }} />
       <Tabs.Screen name="career" options={{ title: t('tabs.career'), headerTitle: t('career:paths.screenTitle'), tabBarIcon: icon('compass'), tabBarButtonTestID: 'tab-career' }} />

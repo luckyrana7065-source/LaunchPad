@@ -4,7 +4,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { announce } from '@/components/ui/announce';
 import { Button } from '@/components/ui/button';
@@ -14,11 +14,12 @@ import { ErrorState } from '@/components/ui/error-state';
 import { haptic } from '@/components/ui/haptics';
 import { RichText } from '@/components/ui/rich-text';
 import { Screen } from '@/components/ui/screen';
+import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { QuizQuestions, QuizResults } from '@/features/sprints/components/quiz-view';
 import { SprintError, sprintErrorMessage } from '@/features/sprints/errors';
 import { track } from '@/lib/observability';
-import { iconSize, motion, spacing } from '@/theme/tokens';
+import { fonts, iconSize, motion, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { addUntestableSkill, startSkillCheck, submitSkillCheck } from './skill-check';
 import { learnUrl } from './skill-gap';
@@ -133,7 +134,7 @@ export function SkillCheckScreen() {
         {title}
         {rules}
         <View style={styles.loading} accessible accessibilityRole="progressbar" accessibilityLabel={t('check.loadingA11y')} testID="check-loading">
-          <ActivityIndicator color={colors.primary} />
+          <Spinner />
           <Text variant="label" center>
             {t('check.loading')}
           </Text>
@@ -303,6 +304,6 @@ export function SkillCheckScreen() {
 const styles = StyleSheet.create({
   resultTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   flex: { flex: 1 },
-  aside: { fontStyle: 'italic' },
+  aside: { fontFamily: fonts.italic },
   loading: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.xl },
 });

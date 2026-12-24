@@ -14,6 +14,7 @@ import Animated, {
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
 import { Text } from '@/components/ui/text';
 import { motion, radius, spacing } from '@/theme/tokens';
+import { shadow } from '@/theme/shadow';
 import { useTheme } from '@/theme/use-theme';
 import { decideSwipe, SWIPE_DISTANCE_RATIO } from './interest-deck-logic';
 import type { InterestCard, SwipeValue } from './types';
@@ -163,10 +164,9 @@ export function SwipeCard({ ref, card, position, width, reduceMotion, returningF
         {
           backgroundColor: colors.surface,
           borderColor: colors.border,
-          shadowColor: colors.text,
-          shadowOpacity: dark ? 0 : isTop ? 0.12 : 0.06,
           zIndex: 10 - position,
         },
+        dark ? null : shadow(isTop ? 'high' : 'low', colors.text),
         cardStyle,
       ]}
       pointerEvents={isTop ? 'auto' : 'none'}
@@ -240,9 +240,6 @@ const styles = StyleSheet.create({
     padding: spacing.xl,
     paddingTop: spacing.xxxl,
     gap: spacing.lg,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 4,
     transformOrigin: 'bottom',
     ...(Platform.OS === 'web' ? { cursor: 'grab' } : null),
   } as object,

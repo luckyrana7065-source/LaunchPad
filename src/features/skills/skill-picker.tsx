@@ -1,10 +1,11 @@
-import { useMemo, useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
-import { AccessibilityInfo, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, ZoomIn } from 'react-native-reanimated';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { haptic } from '@/components/ui/haptics';
+import type { InputRef } from '@/components/ui/input';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
@@ -41,7 +42,7 @@ export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillP
   const { colors } = useTheme();
   const { t } = useTranslation('onboarding');
   const catalog = useSkillCatalog();
-  const inputRef = useRef<ComponentRef<typeof TextInput>>(null);
+  const inputRef = useRef<InputRef>(null);
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
 

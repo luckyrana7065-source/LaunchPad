@@ -2,13 +2,14 @@ import { MAX_ROUGH_TEXT_CHARS } from '@contracts/ai-api.ts';
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut, useAnimatedStyle, withTiming } from 'react-native-reanimated';
 import { announce } from '@/components/ui/announce';
 import { haptic } from '@/components/ui/haptics';
+import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { draftWhen } from '@/lib/drafts';
-import { fontFamily, iconSize, maxFontScale, minTouch, motion, radius, spacing, typography } from '@/theme/tokens';
+import { iconSize, minTouch, motion, radius, spacing, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 export const MIN_ROUGH_CHARS = 20;
@@ -107,21 +108,18 @@ export function RoughNotesForm({ value, onChange, restoredAt, onClear }: Props) 
         ))}
       </ScrollView>
       <Animated.View style={[styles.box, { backgroundColor: colors.surface }, border]}>
-        <TextInput
+        <Input
           value={value}
           onChangeText={(t) => onChange(t.slice(0, MAX_ROUGH_TEXT_CHARS))}
           multiline
-          textAlignVertical="top"
           placeholder={t('rough.placeholder')}
-          placeholderTextColor={colors.textMuted}
-          maxFontSizeMultiplier={maxFontScale}
           maxLength={MAX_ROUGH_TEXT_CHARS}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           autoCapitalize="sentences"
           accessibilityLabel={t('rough.inputA11y')}
           accessibilityHint={t('rough.inputHint')}
-          style={[styles.input, { color: colors.text, fontFamily }]}
+          style={styles.input}
           testID="rough-notes-input"
         />
       </Animated.View>
@@ -146,7 +144,7 @@ const styles = StyleSheet.create({
   chips: { gap: spacing.sm, paddingVertical: spacing.xs },
   chip: { minHeight: CHIP_HEIGHT, justifyContent: 'center', paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.pill, borderWidth: 1 },
   box: { borderWidth: 1.5, borderRadius: radius.lg, padding: spacing.lg },
-  input: { minHeight: 260, fontSize: typography.body.fontSize, lineHeight: typography.body.lineHeight, outlineStyle: 'none' } as object,
+  input: { minHeight: 260, lineHeight: typography.body.lineHeight, outlineStyle: 'none' } as object,
   meta: { flexDirection: 'row', justifyContent: 'space-between', gap: spacing.md },
   flex: { flex: 1 },
   restored: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingLeft: spacing.md, paddingRight: spacing.xs, borderRadius: radius.md },

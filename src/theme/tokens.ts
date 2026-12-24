@@ -176,39 +176,46 @@ export const minTouch = 44;
 /** Icon sizes. */
 export const iconSize = { sm: 16, md: 20, lg: 24, xl: 32 } as const;
 
-export const fontFamily = Platform.select({
-  web: 'Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif',
-  default: undefined,
-});
+const FALLBACK = 'ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif';
+/** Web lists what to use until the file has loaded; phones take exactly one name. */
+const family = (name: string, fallback = FALLBACK) => (Platform.OS === 'web' ? `${name}, ${fallback}` : name);
+
+/**
+ * One font on every phone, instead of San Francisco on iOS and whatever the maker chose on Android, so
+ * lines are the same width and wrap at the same word. Each weight is its own file (fonts.ts): Android
+ * smears a regular file to fake bold, so never add `fontWeight` or `fontStyle` to these.
+ */
+export const fonts = {
+  regular: family('Inter_400Regular'),
+  italic: family('Inter_400Regular_Italic'),
+  semibold: family('Inter_600SemiBold'),
+  bold: family('Inter_700Bold'),
+  heavy: family('Inter_800ExtraBold'),
+  /** Formulas, code and keyboard keys inside text. */
+  mono: family('JetBrainsMono_400Regular', 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace'),
+} as const;
 
 /** Bold for a key word inside running text (RichText). */
-export const emphasis = { fontWeight: '700' } as const;
-
-/** Formulas, code and keyboard keys inside text. */
-export const monoFontFamily = Platform.select({
-  ios: 'Menlo',
-  android: 'monospace',
-  default: 'ui-monospace, SFMono-Regular, Menlo, Consolas, monospace',
-});
+export const emphasis = { fontFamily: fonts.bold } as const;
 
 export const typography = {
   /** Big numbers: scores and percentages in rings. */
-  metric: { fontSize: 40, lineHeight: 44, fontWeight: '800' },
-  display: { fontSize: 34, lineHeight: 40, fontWeight: '800' },
-  title: { fontSize: 26, lineHeight: 32, fontWeight: '700' },
+  metric: { fontSize: 40, lineHeight: 44, fontFamily: fonts.heavy },
+  display: { fontSize: 34, lineHeight: 40, fontFamily: fonts.heavy },
+  title: { fontSize: 26, lineHeight: 32, fontFamily: fonts.bold },
   /** Smaller numbers: badges and inline scores. */
-  metricSmall: { fontSize: 22, lineHeight: 28, fontWeight: '800' },
-  heading: { fontSize: 20, lineHeight: 28, fontWeight: '700' },
-  body: { fontSize: 16, lineHeight: 24, fontWeight: '400' },
+  metricSmall: { fontSize: 22, lineHeight: 28, fontFamily: fonts.heavy },
+  heading: { fontSize: 20, lineHeight: 28, fontFamily: fonts.bold },
+  body: { fontSize: 16, lineHeight: 24, fontFamily: fonts.regular },
   /** Button and tab labels. */
-  button: { fontSize: 16, lineHeight: 24, fontWeight: '600' },
-  bodySmall: { fontSize: 14, lineHeight: 20, fontWeight: '400' },
-  label: { fontSize: 14, lineHeight: 20, fontWeight: '600' },
-  caption: { fontSize: 13, lineHeight: 18, fontWeight: '400' },
+  button: { fontSize: 16, lineHeight: 24, fontFamily: fonts.semibold },
+  bodySmall: { fontSize: 14, lineHeight: 20, fontFamily: fonts.regular },
+  label: { fontSize: 14, lineHeight: 20, fontFamily: fonts.semibold },
+  caption: { fontSize: 13, lineHeight: 18, fontFamily: fonts.regular },
   /** Bottom tab names, under their icons. */
-  tab: { fontSize: 11, lineHeight: 14, fontWeight: '600' },
+  tab: { fontSize: 11, lineHeight: 14, fontFamily: fonts.semibold },
   /** Small capitals above a group: "MISSING (7)". */
-  overline: { fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 0.8, textTransform: 'uppercase' },
+  overline: { fontSize: 12, lineHeight: 16, fontFamily: fonts.bold, letterSpacing: 0.8, textTransform: 'uppercase' },
 } as const;
 
 export type TypographyVariant = keyof typeof typography;
@@ -226,6 +233,8 @@ export const motion = {
   stagger: 40,
   /** One cycle of a repeating animation. */
   loop: 1200,
+  /** One turn of a spinner. */
+  spin: 800,
   /** Count-up of a score or ring fill. */
   countUp: 700,
   /** The logo's story, played once. */
@@ -245,3 +254,6 @@ export const tabMaxFontScale = 1.3;
 
 /** Tab bar height above the home indicator: room for the icon and a name at the largest text size. */
 export const tabBarHeight = 60;
+
+/** Title bar height below the status bar. */
+export const titleBarHeight = 52;

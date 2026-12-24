@@ -22,6 +22,7 @@ import { friendlyJobError, type JobErrorCode, readFunctionError } from './errors
 import { type PickedImage, prepareImage } from './image-prep';
 import { checkJobText, isJobTextFull } from './job-text';
 import { addPicked, moveImage } from './tray-logic';
+import { useBlockBack } from '@/lib/navigation/use-block-back';
 import { track } from '@/lib/observability';
 
 type Picked = TrayImage & PickedImage;
@@ -113,6 +114,7 @@ export function ScanJobScreen() {
   }
 
   const reading = phase.kind === 'reading';
+  useBlockBack(reading);
   const error = phase.kind === 'error' ? friendlyJobError(phase.code, source) : null;
 
   const footer = reading ? (

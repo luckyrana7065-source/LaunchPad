@@ -1,10 +1,11 @@
-import { Children, useState, type ComponentRef, type ReactNode, type Ref } from 'react';
+import { Children, useState, type ReactNode, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Switch, TextInput, View, type TextInputProps } from 'react-native';
+import { StyleSheet, View, type TextInputProps } from 'react-native';
 import Animated, { FadeIn, useAnimatedStyle, withTiming } from 'react-native-reanimated';
-import { haptic } from '@/components/ui/haptics';
+import { Input, type InputRef } from '@/components/ui/input';
+import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
-import { fontFamily, maxFontScale, minTouch, motion, radius, spacing, typography } from '@/theme/tokens';
+import { minTouch, motion, radius, spacing, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { formatMonth, isValidDate, isYearOnly, parseMonthInput } from '../month';
 
@@ -17,7 +18,7 @@ type FieldProps = Omit<TextInputProps, 'value' | 'onChangeText'> & {
   /** Show "12/300" under the field. */
   counter?: boolean;
   right?: ReactNode;
-  inputRef?: Ref<ComponentRef<typeof TextInput>>;
+  inputRef?: Ref<InputRef>;
 };
 
 /** Compact labelled input for dense editor forms. */
@@ -32,15 +33,12 @@ export function Field({ label, value, onChangeText, error, hint, counter, right,
         {label}
       </Text>
       <Animated.View style={[styles.box, { backgroundColor: colors.background }, border]}>
-        <TextInput
+        <Input
           ref={inputRef}
           value={value}
           onChangeText={onChangeText}
           multiline={multiline}
           maxLength={maxLength}
-          textAlignVertical={multiline ? 'top' : 'center'}
-          placeholderTextColor={colors.textMuted}
-          maxFontSizeMultiplier={maxFontScale}
           accessibilityLabel={label}
           accessibilityHint={typeof hint === 'string' ? hint : undefined}
           onFocus={(e) => {
@@ -51,7 +49,7 @@ export function Field({ label, value, onChangeText, error, hint, counter, right,
             setFocused(false);
             onBlur?.(e);
           }}
-          style={[styles.input, multiline && styles.multiline, { color: colors.text, fontFamily }, style]}
+          style={[styles.input, multiline && styles.multiline, style]}
           {...rest}
         />
         {right}
@@ -153,21 +151,12 @@ export function MonthField({ label, value, onChange, disabled, disabledText, err
 
 /** "I currently work here" style switch. */
 export function ToggleRow({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
-  const { colors } = useTheme();
   return (
     <View style={styles.toggle}>
       <Text variant="label" style={styles.flex}>
         {label}
       </Text>
-      <Switch
-        value={value}
-        onValueChange={(v) => {
-          haptic.tap();
-          onChange(v);
-        }}
-        trackColor={{ true: colors.primary, false: colors.border }}
-        accessibilityLabel={label}
-      />
+      <Switch value={value} onValueChange={onChange} label={label} />
     </View>
   );
 }
@@ -183,7 +172,7 @@ export function Row({ children }: { children: ReactNode }) {
 const styles = StyleSheet.create({
   field: { gap: spacing.xs },
   box: { flexDirection: 'row', alignItems: 'center', borderWidth: 1.5, borderRadius: radius.md, paddingHorizontal: spacing.md, overflow: 'hidden' },
-  input: { flex: 1, minWidth: 0, minHeight: minTouch, fontSize: typography.body.fontSize, paddingVertical: spacing.sm, outlineStyle: 'none' } as object,
+  input: { flex: 1, minWidth: 0, minHeight: minTouch, paddingVertical: spacing.sm, outlineStyle: 'none' } as object,
   multiline: { minHeight: 96, lineHeight: typography.body.lineHeight },
   below: { flexDirection: 'row', gap: spacing.sm, alignItems: 'flex-start' },
   flex: { flex: 1 },

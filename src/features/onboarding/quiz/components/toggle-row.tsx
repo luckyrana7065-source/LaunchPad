@@ -1,5 +1,6 @@
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { haptic } from '@/components/ui/haptics';
+import { SwitchTrack } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
@@ -39,14 +40,7 @@ export function ToggleRow({ label, description, value, onChange, testID }: Props
           </Text>
         ) : null}
       </View>
-      <Switch
-        value={on}
-        onValueChange={toggle}
-        trackColor={{ true: colors.primary, false: colors.border }}
-        thumbColor={colors.surface}
-        accessibilityElementsHidden
-        importantForAccessibility="no-hide-descendants"
-      />
+      <SwitchTrack value={on} />
     </Pressable>
   );
 }

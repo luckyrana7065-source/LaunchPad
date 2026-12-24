@@ -1,8 +1,9 @@
 import { LIMITS, type ResumeContent } from '@contracts/resume.ts';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut, LinearTransition, useReducedMotion } from 'react-native-reanimated';
+import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { resumeExampleText } from '@/features/ai-feedback/examples';
 import { FeedbackBar } from '@/features/ai-feedback/feedback-bar';
@@ -81,7 +82,7 @@ export function SummarySection({ content }: { content: ResumeContent }) {
           >
             {s.status === 'loading' ? (
               <View style={styles.loading}>
-                <ActivityIndicator color={colors.primary} />
+                <Spinner />
                 <Text style={styles.flex}>{t('summary.loading')}</Text>
               </View>
             ) : (

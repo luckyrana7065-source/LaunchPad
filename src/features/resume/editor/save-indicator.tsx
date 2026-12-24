@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { announce } from '@/components/ui/announce';
+import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { iconSize, minTouch, motion, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
@@ -65,7 +66,7 @@ export function SaveIndicator({ status, onRetry }: { status: SaveStatus; onRetry
       accessibilityLiveRegion="polite"
       accessibilityLabel={saving ? t('editor.save.savingA11y') : t('editor.save.savedA11y')}
     >
-      {saving ? <ActivityIndicator size="small" color={colors.textMuted} /> : <Ionicons name="checkmark-circle" size={iconSize.sm} color={colors.success} />}
+      {saving ? <Spinner size="sm" color={colors.textMuted} /> : <Ionicons name="checkmark-circle" size={iconSize.sm} color={colors.success} />}
       <Text variant="label" color={saving ? colors.textMuted : colors.success}>
         {saving ? t('common:states.saving') : t('editor.save.saved')}
       </Text>

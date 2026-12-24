@@ -4,6 +4,7 @@ import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
 import { announce } from '@/components/ui/announce';
 import { Text } from '@/components/ui/text';
 import { motion, radius, spacing } from '@/theme/tokens';
+import { shadow } from '@/theme/shadow';
 import { useTheme } from '@/theme/use-theme';
 
 export type NoticeValue = { id: number; text: string };
@@ -32,7 +33,7 @@ export function Notice({ notice }: { notice: NoticeValue | null }) {
       key={notice.id}
       entering={FadeInUp.springify().damping(motion.spring.damping).stiffness(motion.spring.stiffness)}
       exiting={FadeOutUp.duration(motion.base)}
-      style={[styles.pill, { backgroundColor: colors.text }]}
+      style={[styles.pill, { backgroundColor: colors.text }, shadow('medium')]}
       accessibilityLiveRegion="polite"
       pointerEvents="none"
     >
@@ -53,9 +54,5 @@ const styles = StyleSheet.create({
     paddingVertical: spacing.md,
     borderRadius: radius.pill,
     zIndex: 10,
-    shadowOpacity: 0.15,
-    shadowRadius: spacing.md,
-    shadowOffset: { width: 0, height: spacing.xs },
-    elevation: 4,
   },
 });

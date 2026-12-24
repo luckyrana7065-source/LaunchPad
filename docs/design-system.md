@@ -30,6 +30,8 @@ Lint (`eslint.config.js`) and tests (`src/theme/*.test.ts`) enforce the rules be
 - `Text`: variants above; `muted`, `center`, `color`. Font scaling is capped at `maxFontScale` (1.6×), so layouts must still work at 1.6×: let text wrap, don't fix heights on text containers.
 - `Button` (primary / secondary / ghost), `IconButton` (44pt, label required), `Chip` (static or pressable, tones).
 - `Card` (outlined / soft / brand). Prefer it to hand-built `surface + border + radius` boxes.
+- **Same on iOS and Android.** Use the app's `Spinner`, `Switch`, `Input` / `TextField`, `KeyboardArea`, `ConfirmSheet` and `shadow()`, never React Native's own versions: each phone draws those differently. Lint enforces it. One font, Inter, ships with the app; each weight is its own file, so never set `fontWeight` or `fontStyle`.
+- `TitleBar`: back, centred title, one action. Every Stack gets it from `useStackOptions()`, the tabs from `screenHeader`; `Page` draws it itself.
 - `Screen`: safe area, keyboard, scroll, max width. Any page that draws its own `SafeAreaView` takes its edges from `usePageEdges()`: a title bar or tab bar already keeps clear of the notch and home indicator, and doing it twice leaves an empty strip.
 
 ### Every screen has four states

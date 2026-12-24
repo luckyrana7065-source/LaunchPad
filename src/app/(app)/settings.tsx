@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Alert, Platform, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { deleteAccount, signOut } from '@/auth/auth-actions';
 import { useAuth } from '@/auth/auth-provider';
 import { Button } from '@/components/ui/button';
@@ -16,6 +16,7 @@ import { formatPhoneForDisplay } from '@/lib/validation';
 import { downloadMyData } from '@/features/legal/api';
 import { LegalLinks } from '@/features/legal/legal-links';
 import { PrivacyChoices } from '@/features/legal/privacy-choices';
+import { ConfirmSheet } from '@/features/resume/components/confirm-sheet';
 import { iconSize, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
@@ -25,6 +26,7 @@ export default function Settings() {
   const { profile } = useAuth();
   const { t } = useTranslation(['settings', 'common']);
   const [error, setError] = useState<Failure | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
 
@@ -46,27 +48,16 @@ export default function Settings() {
   }
 
   async function doDelete() {
+    setConfirming(false);
     setDeleting(true);
     setError(null);
     try {
       await deleteAccount();
     } catch (e) {
       // Retrying asks again, so a delete is never repeated without a fresh confirmation.
-      fail(e, confirmDelete);
+      fail(e, () => setConfirming(true));
       setDeleting(false);
     }
-  }
-
-  function confirmDelete() {
-    const msg = t('delete.body');
-    if (Platform.OS === 'web') {
-      if (window.confirm(msg)) doDelete();
-      return;
-    }
-    Alert.alert(t('delete.title'), msg, [
-      { text: t('common:actions.cancel'), style: 'cancel' },
-      { text: t('delete.confirm'), style: 'destructive', onPress: doDelete },
-    ]);
   }
 
   return (
@@ -84,7 +75,16 @@ export default function Settings() {
       <PrivacyCard />
       <ErrorBanner message={error?.message ?? null} onRetry={error?.retry ?? undefined} />
       <Button title={t('signOut')} variant="secondary" onPress={doSignOut} loading={signingOut} disabled={deleting} />
-      <Button title={t('delete.button')} variant="danger" onPress={confirmDelete} loading={deleting} disabled={signingOut} />
+      <Button title={t('delete.button')} variant="danger" onPress={() => setConfirming(true)} loading={deleting} disabled={signingOut} />
+      <ConfirmSheet
+        visible={confirming}
+        title={t('delete.title')}
+        message={t('delete.body')}
+        confirmLabel={t('delete.confirm')}
+        destructive
+        onConfirm={doDelete}
+        onCancel={() => setConfirming(false)}
+      />
     </Screen>
   );
 }

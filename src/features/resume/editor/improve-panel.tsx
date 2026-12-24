@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
+import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { bulletsExample } from '@/features/ai-feedback/examples';
 import { FeedbackBar } from '@/features/ai-feedback/feedback-bar';
@@ -36,7 +37,7 @@ export function ImprovePanel({ state, onDecide, onAcceptAll, onClose, onRetry }:
         accessibilityState={{ busy: true }}
         accessibilityLiveRegion="polite"
       >
-        <ActivityIndicator color={colors.primary} />
+        <Spinner />
         <Text style={styles.flex}>{t('improve.loading')}</Text>
       </Animated.View>
     );

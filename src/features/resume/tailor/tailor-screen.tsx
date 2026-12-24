@@ -4,7 +4,7 @@ import type { ResumeContent } from '@contracts/resume.ts';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { announce } from '@/components/ui/announce';
 import { Button } from '@/components/ui/button';
@@ -15,6 +15,7 @@ import { ErrorBanner } from '@/components/ui/error-banner';
 import { ErrorState } from '@/components/ui/error-state';
 import { haptic } from '@/components/ui/haptics';
 import { Skeleton, SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
+import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { FeedbackBar } from '@/features/ai-feedback/feedback-bar';
 import { sendImplicitFeedback, type FeedbackTarget } from '@/features/ai-feedback/api';
@@ -284,7 +285,7 @@ export function TailorScreen() {
       {phase.kind === 'working' ? (
         <Card tone="soft" testID="tailor-working">
           <View style={styles.working}>
-            <ActivityIndicator color={colors.primary} />
+            <Spinner />
             <View style={styles.flex}>
               <Text variant="label" accessibilityLiveRegion="polite">
                 {t('tailor.working', { title: phase.ctx.detail.job.title })}

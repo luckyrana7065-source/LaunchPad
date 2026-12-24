@@ -1,9 +1,10 @@
 import { LIMITS } from '@contracts/resume.ts';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, TextInput, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
+import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
-import { fontFamily, maxFontScale, minTouch, motion, radius, spacing, typography } from '@/theme/tokens';
+import { minTouch, motion, radius, spacing, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { PillButton } from '../components/pill-button';
 import { findPlaceholders } from '../placeholders';
@@ -24,22 +25,19 @@ type Props = {
 
 /** One bullet's text. An ATS "Fill in" fix can focus it with the placeholder selected. */
 function BulletInput({ section, index, bullet, total, value }: { section: BulletSection; index: number; bullet: number; total: number; value: string }) {
-  const { colors } = useTheme();
   const { dispatch } = useEditor();
   const { t } = useTranslation('resume');
   const ref = useFocusTarget({ section, index, bullet });
   return (
-    <TextInput
+    <Input
       ref={ref}
       value={value}
       onChangeText={(v) => dispatch({ type: 'setBullet', section, index, bullet, value: v })}
       multiline
       maxLength={LIMITS.bullet}
       placeholder={bullet === 0 ? t('bullets.firstPlaceholder') : t('bullets.nextPlaceholder')}
-      placeholderTextColor={colors.textMuted}
-      maxFontSizeMultiplier={maxFontScale}
       accessibilityLabel={t('bullets.a11y', { n: bullet + 1, total })}
-      style={[styles.input, { color: colors.text, fontFamily }]}
+      style={styles.input}
     />
   );
 }
@@ -119,7 +117,6 @@ const styles = StyleSheet.create({
   input: {
     flex: 1,
     minHeight: minTouch,
-    fontSize: typography.body.fontSize,
     lineHeight: typography.body.lineHeight,
     paddingVertical: spacing.md,
     paddingHorizontal: spacing.sm,

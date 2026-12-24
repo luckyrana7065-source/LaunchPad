@@ -18,6 +18,7 @@ import Animated, {
 import { announce } from '@/components/ui/announce';
 import { Text } from '@/components/ui/text';
 import { motion, radius, spacing } from '@/theme/tokens';
+import { shadow } from '@/theme/shadow';
 import { useTheme } from '@/theme/use-theme';
 import { scanMessageAt } from './scan-progress-logic';
 
@@ -115,7 +116,7 @@ export function ScanProgress({ uris = [], text }: { uris?: string[]; text?: stri
               colors={['transparent', colors.primary, colors.accent, colors.primary, 'transparent']}
               start={{ x: 0, y: 0.5 }}
               end={{ x: 1, y: 0.5 }}
-              style={[styles.lineInner, { shadowColor: colors.primary }]}
+              style={[styles.lineInner, shadow('glow', colors.primary)]}
             />
           </Animated.View>
           <Corner color={colors.primaryText} style={styles.tl} />
@@ -150,7 +151,7 @@ const styles = StyleSheet.create({
   backCard: { opacity: 0.55 },
   glow: { position: 'absolute', left: 0, right: 0, top: 0 },
   line: { position: 'absolute', left: 0, right: 0, top: spacing.md, height: 28, justifyContent: 'center' },
-  lineInner: { height: 3, borderRadius: radius.pill, shadowOpacity: 0.9, shadowRadius: spacing.sm, shadowOffset: { width: 0, height: 0 } },
+  lineInner: { height: 3, borderRadius: radius.pill },
   corner: { position: 'absolute', width: 22, height: 22, borderWidth: 0 },
   tl: { top: spacing.md, left: spacing.md, borderTopWidth: 3, borderLeftWidth: 3, borderTopLeftRadius: 6 },
   tr: { top: spacing.md, right: spacing.md, borderTopWidth: 3, borderRightWidth: 3, borderTopRightRadius: 6 },

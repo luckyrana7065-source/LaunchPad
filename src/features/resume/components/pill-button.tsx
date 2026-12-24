@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
-import { ActivityIndicator, Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { haptic } from '@/components/ui/haptics';
+import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
@@ -82,7 +83,7 @@ export function PillButton({
       ]}
     >
       {loading ? (
-        <ActivityIndicator size="small" color={look.fg} />
+        <Spinner size="sm" color={look.fg} />
       ) : emoji ? (
         <Text variant="bodySmall" importantForAccessibility="no" accessibilityElementsHidden>
           {emoji}

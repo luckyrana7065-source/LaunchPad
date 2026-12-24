@@ -1,10 +1,9 @@
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, Switch, View } from 'react-native';
-import { haptic } from '@/components/ui/haptics';
+import { StyleSheet, View } from 'react-native';
+import { Switch } from '@/components/ui/switch';
 import { Text } from '@/components/ui/text';
 import { updatePrivacyPrefs, usePrivacyPrefs } from '@/lib/privacy/preferences';
 import { minTouch, spacing } from '@/theme/tokens';
-import { useTheme } from '@/theme/use-theme';
 
 /** The crash-report and usage-stats switches. Saved on the device and applied at once. */
 export function PrivacyChoices() {
@@ -31,7 +30,6 @@ export function PrivacyChoices() {
 }
 
 function Toggle(props: { label: string; body: string; value: boolean; onChange: (v: boolean) => void; testID: string }) {
-  const { colors, dark } = useTheme();
   return (
     <View style={styles.toggle}>
       <View style={styles.toggleText}>
@@ -40,19 +38,7 @@ function Toggle(props: { label: string; body: string; value: boolean; onChange: 
           {props.body}
         </Text>
       </View>
-      <Switch
-        value={props.value}
-        onValueChange={(v) => {
-          haptic.tap();
-          props.onChange(v);
-        }}
-        trackColor={{ false: colors.borderStrong, true: colors.primary }}
-        // A light thumb in both themes, so the off state stays visible on a dark track.
-        thumbColor={dark ? colors.text : colors.surface}
-        accessibilityLabel={props.label}
-        accessibilityHint={props.body}
-        testID={props.testID}
-      />
+      <Switch value={props.value} onValueChange={props.onChange} label={props.label} hint={props.body} testID={props.testID} />
     </View>
   );
 }
