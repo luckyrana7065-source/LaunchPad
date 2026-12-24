@@ -27,7 +27,7 @@ export type EvalExpect = {
   /** rewrite_bullets: bullets (0-based) that are not about work, so they must come back unchanged. */
   unchanged?: number[];
   /** rewrite_bullets: the bullets are already strong, so leaving one as it is counts as right. */
-  mayStay?: boolean;
+  mayStay?: boolean | number[];
   /** Numbers the model may add although they are not in the input (scales like 10 are always allowed). */
   allowedNumbers?: string[];
   /** Numbers of the original an answer may drop ("msg 2 suppliers" means "to suppliers"). */

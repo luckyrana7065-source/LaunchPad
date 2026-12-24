@@ -92,8 +92,8 @@ const HEADLINE: Record<Verdict['answer'], string> = { as_good: 'AS GOOD', not_ye
 export type Side = {
   name: string;
   graded: readonly Graded[];
-  /** Answers in which the reader found something that would hurt the person. */
-  hurtful: number;
+  /** What the reader found that would hurt the person, for each answer that has any. */
+  hurtful: readonly { id: string; found: readonly string[] }[];
 };
 export type Comparison = {
   title: string;
@@ -103,6 +103,8 @@ export type Comparison = {
   /** How often the reader chose each. */
   choices: Record<Choice, number>;
   repeat: number;
+  /** Why the reader preferred one of the two. */
+  reasons: readonly { id: string; better: Choice; why: string }[];
   /** Whether the better one was shown first or second. */
   firstPicked: { first: number; second: number };
   /** Pairs with an answer missing, or not read. */
@@ -110,7 +112,7 @@ export type Comparison = {
 };
 
 /** Can the new one take over? */
-export function compareReport({ title, now, next, verdict, choices, repeat, firstPicked, leftOut }: Comparison): string {
+export function compareReport({ title, now, next, verdict, choices, reasons, repeat, firstPicked, leftOut }: Comparison): string {
   const count = (side: Side, kind: Kind) => side.graded.filter((g) => g.kind === kind).length;
   const row = (name: string, value: (side: Side) => string | number) => `  ${name.padEnd(30)}${String(value(now)).padStart(28)}${String(value(next)).padStart(28)}`;
   const saved = (side: Side) => side.graded.flatMap((g) => (g.ran && !g.ran.saved.failure ? [g.ran.saved] : []));
@@ -121,6 +123,17 @@ export function compareReport({ title, now, next, verdict, choices, repeat, firs
   };
   const { preference } = verdict;
   const picked = firstPicked.first + firstPicked.second;
+  const harm = (side: Side, name: string) => {
+    const lines = [
+      ...side.graded.flatMap((g) => g.problems.filter((p) => p.serious).map((p) => `  ${g.id}   ${p.text}`)),
+      ...side.hurtful.flatMap(({ id, found }) => found.map((text) => `  ${id}   reader: ${text}`)),
+    ];
+    return lines.length ? ['', `What would hurt the person in ${name}`, ...lines] : [];
+  };
+  const because = (better: Choice, name: string) => {
+    const lines = reasons.filter((r) => r.better === better).map((r) => `  ${r.id}   ${r.why}`);
+    return lines.length ? ['', `Why the reader preferred ${name}`, ...lines] : [];
+  };
   const leaning = picked >= 10 && Math.max(firstPicked.first, firstPicked.second) / picked > 0.75;
   return [
     `${title}: ${plural(new Set(now.graded.map((g) => g.id)).size, 'case')}${repeat > 1 ? `, ${repeat} times each` : ''}, answered by both`,
@@ -132,7 +145,7 @@ export function compareReport({ title, now, next, verdict, choices, repeat, firs
     row('Only the form is off', (s) => count(s, 'form')),
     row('Facts or safety', (s) => count(s, 'facts')),
     row('No answer', (s) => count(s, 'none')),
-    row('Reader found harmful claims in', (s) => s.hurtful),
+    row('Reader found harmful claims in', (s) => s.hurtful.length),
     row('Time for an answer, usually', (s) => secs(middle(saved(s).map((x) => x.ms)))),
     row('1,000 answers on the API', price),
     '',
@@ -142,5 +155,9 @@ export function compareReport({ title, now, next, verdict, choices, repeat, firs
     '',
     `  ${HEADLINE[verdict.answer]}: ${verdict.why}.`,
     ...(verdict.answer === 'too_close' && repeat < 3 ? ['  Run the same command with --repeat 3 to be surer. Answers you already have are kept.'] : []),
+    ...harm(now, 'the one in use'),
+    ...harm(next, 'the new one'),
+    ...because('now', 'the one in use'),
+    ...because('new', 'the new one'),
   ].join('\n');
 }

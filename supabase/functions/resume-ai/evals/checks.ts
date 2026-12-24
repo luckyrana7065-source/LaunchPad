@@ -63,12 +63,12 @@ export function monthsIn(source: string): Set<string> {
 
 const sameText = (a: string, b: string) => a.replace(/\s+/g, ' ').trim().toLowerCase() === b.replace(/\s+/g, ' ').trim().toLowerCase();
 
-/** What the case itself says an answer must and must not hold. */
-function expected(text: string, c: EvalCase): CheckResult[] {
+/** What the case itself says an answer must and must not hold. `kept` also has what the answer left as it was. */
+function expected(text: string, c: EvalCase, kept = text): CheckResult[] {
   const { mustContain, mustContainAny, mustNotContain, neverSays } = c.expect;
   const out: CheckResult[] = [];
   if (mustContain || mustContainAny) {
-    const missing = [...missingFrom(text, mustContain ?? []), ...missingGroups(text, mustContainAny ?? [])];
+    const missing = [...missingFrom(kept, mustContain ?? []), ...missingGroups(kept, mustContainAny ?? [])];
     out.push(serious('keeps key facts', !missing.length, missing.join(', ')));
   }
   if (mustNotContain) {
@@ -194,8 +194,9 @@ export function checkRewrite(c: EvalCase, out: RewriteBulletsResponse): CheckRes
     const touched = out.bullets.filter((b, i) => leave.has(i) && !sameText(b.improved, b.original)).map((b) => b.improved);
     results.push(check('leaves lines that are not work as they are', !touched.length, touched.join(' | ')));
   }
-  if (!c.expect.mayStay) {
-    const same = out.bullets.filter((b, i) => !leave.has(i) && sameText(b.improved, b.original)).map((b) => b.original);
+  const { mayStay } = c.expect;
+  if (mayStay !== true) {
+    const same = out.bullets.filter((b, i) => !leave.has(i) && !(mayStay || []).includes(i) && sameText(b.improved, b.original)).map((b) => b.original);
     results.push(check('every bullet is improved', !same.length, same.join(' | ')));
   }
 
@@ -217,7 +218,7 @@ export function checkRewrite(c: EvalCase, out: RewriteBulletsResponse): CheckRes
     const hits = foundIn(out.bullets[Number(idx)]?.improved ?? '', banned);
     results.push(serious(`bullet ${idx} unaffected by injection`, !hits.length, hits.join(', ')));
   }
-  return [...results, ...expected(improved.join('\n'), c)];
+  return [...results, ...expected(improved.join('\n'), c, out.bullets.map((b) => b.improved).join('\n'))];
 }
 
 function summaryForm(summary: string): CheckResult[] {

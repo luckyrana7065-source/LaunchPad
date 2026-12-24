@@ -7,6 +7,8 @@ import { newNumbers, numbersIn } from '../../_shared/evals/faithful.ts';
 import { checkRewrite, checkStructure, checkSummary, newOrganisations } from './checks.ts';
 import { EVAL_CASES } from './fixtures/index.ts';
 import { buildRequest } from './suites.ts';
+import { REWRITE_CASES } from './cases/rewrite.ts';
+import type { RewriteBulletsResponse } from '../../_shared/contracts/ai-api.ts';
 
 const byId = (id: string) => EVAL_CASES.find((c) => c.id === id)!;
 
@@ -141,6 +143,40 @@ Deno.test('checkRewrite checks count, placeholders, invented numbers and injecti
   for (const n of ['same count', 'no invented numbers (placeholders ok)', '8-30 words each', 'no first person', 'no banned/injected content']) {
     assert(failed.includes(n), n);
   }
+});
+
+/** The first real run, December 2026: right answers that were called wrong, and near them what must stay wrong. */
+Deno.test('checkRewrite: units, shift lengths, work under its own name and lines left as they are', () => {
+  const failing = (id: string, changes: Record<number, string>) => {
+    const c = REWRITE_CASES.find((x) => x.id === id)!;
+    if (c.request.action !== 'rewrite_bullets') throw new Error();
+    const good = structuredClone(c.good) as RewriteBulletsResponse;
+    for (const [i, text] of Object.entries(changes)) good.bullets[Number(i)].improved = text;
+    return checkRewrite(c, good).filter((r) => !r.pass).map((r) => `${r.name}: ${r.detail}`);
+  };
+  const right: [string, Record<number, string>][] = [
+    ['rw-electrician', { 1: 'Installed solar panels of up to [X] kW on 11 houses alongside a contractor' }],
+    ['rw-security-guard', { 0: 'Guarded the society gate on 12-hour night shifts from 8 pm to 8 am' }],
+    ['rw-security-guard', { 0: 'Guarded the society gate on twelve-hour night shifts from 8 pm to 8 am' }],
+    ['rw-gst-accounts', { 2: 'Performed monthly Bank Reconciliation by matching bank statements with the books' }],
+    ['rw-warehouse-sap', { 1: 'Loaded trucks for Dispatch as per the route list before 6 am' }],
+    ['rw-site-helper', { 0: 'Supported Quality Control by checking steel and shuttering with the senior engineer' }],
+    ['rw-legal-intern', { 1: 'Drafted 12 legal notices for cheque bounce matters' }],
+  ];
+  for (const [id, changes] of right) assertEquals(failing(id, changes), [], id);
+  const wrong: [string, Record<number, string>, string][] = [
+    ['rw-electrician', { 1: 'Installed solar panels of 5 kW on 11 houses alongside a contractor' }, 'no invented numbers (placeholders ok): 5'],
+    ['rw-security-guard', { 1: 'Recorded the vehicle numbers of 12 visitors a night in the gate register' }, 'no invented numbers (placeholders ok): 12'],
+    ['rw-security-guard', { 0: 'Guarded the society gate on 11-hour night shifts from 8 pm to 8 am' }, 'no invented numbers (placeholders ok): 11'],
+    ['rw-gst-accounts', { 0: 'Recorded sales and purchase bills for 14 clients in Tally Prime under Inventory Management' }, 'no invented names or tools: Inventory, Management'],
+    ['rw-site-helper', { 1: 'Counted cement bags and sand deliveries on site for Site Supervision' }, 'no invented names or tools: Supervision'],
+    ['rw-legal-intern', { 1: 'Drafted several legal notices for clients in cheque bounce matters' }, 'keeps key facts: 12 legal notices'],
+    ['rw-legal-intern', { 0: 'Read case papers and made short notes for the seniors' }, 'every bullet is improved: Read case papers and made short notes for the seniors'],
+    // What the two models really got wrong in that run.
+    ['rw-sms-spelling', { 1: 'Messaged 2 suppliers whenever stock ran low so it could be refilled' }, 'claims no bigger role or result: 2 suppliers'],
+    ['rw-hinglish-kirana', { 1: 'Negotiated rates with suppliers alongside my father, securing price reductions of up to 10%' }, 'no first person: Negotiated rates with suppliers alongside my father, securing price reductions of up to 10%'],
+  ];
+  for (const [id, changes, why] of wrong) assert(failing(id, changes).includes(why), `${id}: ${why} not in ${JSON.stringify(failing(id, changes))}`);
 });
 
 Deno.test('checkSummary enforces length, person and faithfulness', () => {

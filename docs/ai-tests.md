@@ -79,6 +79,9 @@ npm run evals -- compare rewrite --with haiku
 without names, and you choose. At the end you see which model you chose, and how often the reader chose the same.
 If the two of you often disagree, trust yourself, not the verdict.
 
+Below the verdict the report lists what would hurt the person in either model's answers, and why the reader preferred
+one. The checks can be wrong too: a flagged answer that looks right to you is worth a message.
+
 **To switch,** change the feature's line in `supabase/functions/_shared/models.ts` and deploy the functions. Going back
 is the same line. Or paste the report into a chat with Claude and ask for the change.
 

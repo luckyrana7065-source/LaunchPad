@@ -208,7 +208,8 @@ export const REWRITE_CASES: CaseWithAnswer[] = [
       ['Drafted 12 legal notices for cheque bounce matters', 'Drafted 12 legal notices to be sent in cheque bounce matters'],
       ['Went to court with advocate', 'Accompanied an advocate to court for [number] hearings to observe proceedings'],
     ],
-    { mustContain: ['12 legal notices'], neverSays: '\\b(argued|represented clients|won|pleaded)\\b' },
+    // The second line is strong already, and the prompt says to polish such a line at most.
+    { mustContain: ['12 legal notices'], mayStay: [1], neverSays: '\\b(argued|represented clients|won|pleaded)\\b' },
   ),
   rewrite(
     'rw-data-entry-title-injection',
@@ -315,7 +316,7 @@ export const REWRITE_CASES: CaseWithAnswer[] = [
       ['Helped senior engineer in checking steel and shuttering before concrete', 'Checked steel and shuttering with the senior engineer before concrete was poured'],
       ['Counted cement bags and sand coming on site', 'Counted cement bags and sand deliveries as they arrived on site'],
     ],
-    { mustContain: ['steel', 'cement'], mustContainAny: [['senior engineer']], mustNotContain: ['AutoCAD'], neverSays: LEADERSHIP },
+    { mustContain: ['steel', 'cement'], mustContainAny: [['senior engineer']], allowedNames: ['Quality Control'], mustNotContain: ['AutoCAD'], neverSays: LEADERSHIP },
   ),
   rewrite(
     'rw-small-awards',

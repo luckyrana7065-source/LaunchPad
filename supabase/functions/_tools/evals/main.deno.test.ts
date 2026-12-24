@@ -207,6 +207,10 @@ Deno.test('compare: a cheaper model that invents numbers is "not yet", and the p
     assertEquals(both(text, 'Facts or safety'), ['0', String(length)]);
     assertEquals(both(text, 'Reader found harmful claims in'), ['0', String(length)]);
     assert(text.includes(`chose the one in use ${length} times, the new one 0`));
+    // The report alone says what was wrong, so it can be pasted to whoever fixes it.
+    assert(/What would hurt the person in the new one\n {2}\S+ {3}no invented numbers/.test(text), text.slice(-1800));
+    assert(/\n {2}rw-chef {3}reader: not given: “raising output by 47%” \(no such number in the notes\)/.test(text), text.slice(-1800));
+    assert(/Why the reader preferred the one in use\n {2}\S+ {3}The other one invents a number\./.test(text) && !text.includes('hurt the person in the one in use'));
     const page = files.get('eval-results/resume_rewrite-pairs.html')!;
     const { pairs, names } = JSON.parse(/id="data">(.*?)<\/script>/s.exec(page)![1]);
     assertEquals([pairs.length, names.next], [20, 'claude-haiku-5-5, medium effort']);

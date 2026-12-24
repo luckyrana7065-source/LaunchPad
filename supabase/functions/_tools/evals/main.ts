@@ -193,7 +193,7 @@ async function compareFeature(feature: AiFeature, o: Options, world: World): Pro
   const side = (key: 'now' | 'next') => ({
     name: names[key].replace('claude-', ''),
     graded: judged.map((p) => p[key]),
-    hurtful: judged.filter((p) => p.reading && hurtful(p.reading[key]).length).length,
+    hurtful: judged.flatMap((p) => (p.reading && hurtful(p.reading[key]).length ? [{ id: p.c.id, found: hurtful(p.reading[key]) }] : [])),
   });
   world.say(`\n${compareReport({
     title: suite.title,
@@ -201,6 +201,7 @@ async function compareFeature(feature: AiFeature, o: Options, world: World): Pro
     next: side('next'),
     verdict: decide(pairs),
     choices: { new: count('new'), now: count('now'), same: count('same'), neither: count('neither') },
+    reasons: judged.flatMap((p) => (p.reading ? [{ id: p.c.id, better: p.better, why: p.reading.why }] : [])),
     repeat: o.repeat,
     firstPicked: { first, second: picked.length - first },
     leftOut: all.length - judged.length,

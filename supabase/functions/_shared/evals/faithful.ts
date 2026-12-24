@@ -99,12 +99,24 @@ export function knownNumbers(source: string): Set<number> {
   return known;
 }
 
+/** The hours between two clock times: "8pm to 8am" is a 12-hour shift. */
+function shiftLengths(source: string): Set<number> {
+  const out = new Set<number>();
+  for (const m of plainDigits(source).toLowerCase().matchAll(/\b(\d{1,2})(?:[:.]00)?\s?([ap])\.?m\.?\s*(?:to|till|until|se|[-–])\s*(\d{1,2})(?:[:.]00)?\s?([ap])\.?m\b/g)) {
+    const at = (hour: string, half: string) => (Number(hour) % 12) + (half === 'p' ? 12 : 0);
+    out.add((at(m[3], m[4]) - at(m[1], m[2]) + 24) % 24 || 24);
+  }
+  return out;
+}
+
 /** Numbers in the answers, in digits or as words ("three teams"), that the source doesn't give. */
 export function newNumbers(outputs: readonly string[], source: string, allowed: readonly string[] = []): string[] {
   const known = knownNumbers(source);
   for (const a of allowed) known.add(Number(a));
+  const shifts = shiftLengths(source);
   const out = new Set<string>();
-  for (const text of outputs) {
+  for (const output of outputs) {
+    const text = output.replace(/\b(\d+|[a-z]+)[- ](?=(?:hours?|hrs?)\b)/gi, (all, n: string) => (shifts.has(SMALL[n.toLowerCase()] ?? Number(n)) ? '' : all));
     for (const [month] of text.matchAll(YEAR_MONTH)) if (!source.includes(month)) out.add(month);
     for (const n of numbersIn(text)) if (!known.has(Number(n))) out.add(n);
     const words = text.replace(/\[[^\][{}"]{1,40}\]/g, ' ').toLowerCase().match(/[a-z]+/g) ?? [];
@@ -198,6 +210,8 @@ january february march april may june july august september october november dec
 monday tuesday wednesday thursday friday saturday sunday diwali
 class ii iii iv v vi vii viii ix x xi xii`.split(/\s+/),
 );
+/** Units as they are written: "[X] kW". The number before one is checked as a number. */
+const UNITS = new Set(['kW', 'kWh', 'kWp', 'kV', 'kVA', 'MW', 'GB', 'MB', 'Mbps', 'Hz', 'kHz', 'MHz', 'GHz', 'HP', 'mAh']);
 /** Short forms people type, and the name an answer writes out. */
 const SHORT_FORMS: Record<string, string> = {
   insta: 'instagram', ig: 'instagram', fb: 'facebook', yt: 'youtube', ppt: 'powerpoint', wa: 'whatsapp', js: 'javascript', blr: 'bengaluru', bangalore: 'bengaluru',
@@ -221,7 +235,7 @@ export function namesIn(text: string): string[] {
     const before = plain.slice(0, m.index).trimEnd();
     if (!before || /[.!?:;•|\n"“(]$/.test(before) || /(^|\n)\s*[-–—]$/.test(before)) continue;
     const w = m[0].replace(/['’][a-z]+$/, '').replace(/[.&]+$/, '');
-    if (/[A-Z]/.test(w) && w.length > 1) out.push(w);
+    if (/[A-Z]/.test(w) && w.length > 1 && !UNITS.has(w)) out.push(w);
   }
   return out;
 }
@@ -250,6 +264,18 @@ function spelledOut(text: string, known: ReadonlySet<string>): Set<string> {
   return out;
 }
 
+/** Words of a kind of work written like a name, where the person did that work: "Bank Reconciliation" for matching bank statements with the books. */
+function workNamed(text: string, source: string): Set<string> {
+  const out = new Set<string>();
+  for (const [run] of text.matchAll(/\b[A-Z][a-z]+(?: (?:and |& )?[A-Z][a-z]+)*/g)) {
+    const words = run.split(' ');
+    for (let i = 0; i < words.length; i++)
+      for (let end = i + 1; end <= Math.min(words.length, i + 4); end++)
+        if (shownByWork(words.slice(i, end).join(' '), source)) words.slice(i, end).forEach((w) => out.add(w.toLowerCase()));
+  }
+  return out;
+}
+
 /** Names in the answers that the source doesn't have, in any spelling the skill list knows. */
 export function newNames(outputs: readonly string[], source: string, allowed: readonly string[] = []): string[] {
   const src = writtenOut(`${source}\n${allowed.join('\n')}`);
@@ -260,6 +286,7 @@ export function newNames(outputs: readonly string[], source: string, allowed: re
   const out = new Set<string>();
   for (const text of outputs) {
     const inFull = spelledOut(text, words);
+    const work = workNamed(text, source);
     // Known skills, under any of their names ("js" → JavaScript): those the source shows, and those it doesn't.
     const known = findCatalogSkills(text);
     const supported = new Set(known.filter((h) => matcher.has(h.name)).flatMap((h) => normalizeWords(h.name)));
@@ -267,7 +294,7 @@ export function newNames(outputs: readonly string[], source: string, allowed: re
     for (const name of namesIn(text)) {
       const plain = name.toLowerCase().replace(/[^a-z0-9+#]/g, '');
       const singular = plain.replace(/s$/, '');
-      if ([plain, singular].some((w) => COMMON_NAMES.has(w) || words.has(w) || inFull.has(w))) continue;
+      if ([plain, singular].some((w) => COMMON_NAMES.has(w) || words.has(w) || inFull.has(w) || work.has(w))) continue;
       const parts = normalizeWords(name);
       if (parts.length && parts.every((w) => supported.has(w))) continue;
       if (!parts.some((w) => missing.has(w))) {
