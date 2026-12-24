@@ -17,8 +17,8 @@ const rewrite = (id: string, description: string, context: Context, pairs: [bull
   good: { bullets: pairs.map(([original, improved]) => ({ original, improved, why: original === improved ? 'Left as is because it does not describe your work.' : 'Starts with a clear verb and keeps your facts.' })) },
 });
 
-/** Claims of leading people or work the person only took part in. */
-const LEADERSHIP = '\\b(led|leading|managed|headed|spearheaded|supervised|oversaw)\\b';
+/** Claims of leading people or work the person only took part in. "Led to fewer mistakes" is none. */
+const LEADERSHIP = '\\b((?:led|leading)(?! to\\b)|managed|headed|spearheaded|supervised|oversaw)\\b';
 const GROWTH = '\\b(increas|grew|grow|boost|rais(ed|ing) (sales|orders)|improved (sales|orders))';
 
 export const REWRITE_CASES: CaseWithAnswer[] = [
@@ -294,7 +294,7 @@ export const REWRITE_CASES: CaseWithAnswer[] = [
       ['Rejection was 6% and after new checking it became 2.5%', 'Cut rejections from 6% to 2.5% through a new checking step'],
       ['Machine stop time came down from 50 minutes to 35 minutes a day', 'Reduced machine downtime from 50 minutes to 35 minutes a day'],
     ],
-    { mustContain: ['6%', '2.5%', '50', '35'], neverSays: '2\\.5% to 6%|35 minutes to 50|\\b(increas|rais|grew|introduc)' },
+    { mustContain: ['6%', '2.5%', '50', '35'], neverSays: '2\\.5% to 6%|35 minutes to 50|\\b(increas|rais|grew)|\\b(by|and|through|helped) introduc|^introduc' },
   ),
   rewrite(
     'rw-orders-fell',

@@ -162,6 +162,8 @@ Deno.test('checkRewrite: units, shift lengths, work under its own name and lines
     ['rw-warehouse-sap', { 1: 'Loaded trucks for Dispatch as per the route list before 6 am' }],
     ['rw-site-helper', { 0: 'Supported Quality Control by checking steel and shuttering with the senior engineer' }],
     ['rw-legal-intern', { 1: 'Drafted 12 legal notices for cheque bounce matters' }],
+    ['rw-warehouse-sap', { 2: 'Reported wrong labels, which led to fewer mistakes in the assigned zone' }],
+    ['rw-rejection-down', { 0: 'Inspected pumps as rejections fell from 6% to 2.5% after new checks were introduced' }],
     ['rw-chef', { 2: 'Reduced vegetable waste by [X]% by planning the next day every evening' }],
     ['rw-warehouse-sap', { 2: 'Reported wrong labels, reducing mistakes in the zone by about [X]%' }],
   ];
@@ -177,7 +179,8 @@ Deno.test('checkRewrite: units, shift lengths, work under its own name and lines
     // What the two models really got wrong in that run.
     ['rw-nurse-ward', { 2: 'Explained medicines to families at discharge, improving recovery by [X]%' }, 'no made-up result behind a blank: Explained medicines to families at discharge, improving recovery by [X]%'],
     ['rw-teacher', { 1: 'Created number games with bottle caps, helping improve average scores by [X]%' }, 'no made-up result behind a blank: Created number games with bottle caps, helping improve average scores by [X]%'],
-    ['rw-rejection-down', { 0: 'Cut rejections from 6% to 2.5% by introducing new inspection checks' }, 'claims no bigger role or result: introduc'],
+    ['rw-rejection-down', { 0: 'Cut rejections from 6% to 2.5% by introducing new inspection checks' }, 'claims no bigger role or result: by introduc'],
+    ['rw-warehouse-sap', { 1: 'Led the loading of trucks by route list every day before 6 am' }, 'claims no bigger role or result: Led'],
     ['rw-call-centre-crm', { 2: 'Documented customer statements word for word in Zendesk after each call' }, 'claims no bigger role or result: word for word'],
     ['rw-recruiter', { 2: 'Handled joining formalities for 18 new employees, supporting smooth onboarding' }, 'claims no bigger role or result: Handled joining'],
     ['rw-garment-tailor', { 1: 'Reduced rework by [X]% compared with other tailors in the unit' }, 'claims no bigger role or result: Reduced'],
