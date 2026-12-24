@@ -54,3 +54,8 @@ export async function jobFingerprint(job: Pick<NormalizedJob, 'company_name' | '
 export function ownFingerprint(userId: string, posting: string): Promise<string> {
   return sha256Hex(`${OWN_FINGERPRINT_VERSION}|${userId}|${posting}`);
 }
+
+/** A row saved under the old key, which other people may be linked to: it must never be changed. */
+export async function isSharedRow(job: NormalizedJob, fingerprint: unknown): Promise<boolean> {
+  return fingerprint != null && fingerprint === (await jobFingerprint(job));
+}

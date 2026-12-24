@@ -79,11 +79,18 @@ characters), and returns the job plus a fit score against the user's résumé
 (`JobFromScreenshotRequest` / `JobFromScreenshotResponse` in the contract). Both ways are metered as
 `job_screenshot` and follow the same data-handling rules below. Pasted text uses
 `EXTRACTION_TEXT_SYSTEM_PROMPT` (the screenshot rules plus a note) and is wrapped as untrusted data.
-The evals cover screenshots only so far.
+The evals run every case twice, from its screenshots and as the same posting pasted (`<id>-text`).
+
+The model reads one posting a little differently each time, so code checks what it read against the
+posting's own text (`ground.ts`): the years asked for the whole job win over the years for one skill,
+and skills the requirements name but the reading missed are added. Nothing is removed. `job-rescore`
+does the same check, without changing the job.
 
 A saved posting belongs to the person who added it: `ownFingerprint` includes their user id. Adding it
-again updates that row (`withEarlierDetails` keeps what the second capture doesn't show) and returns
-`duplicate: true`. Rows from before this, shared by fingerprint, are reused only for people already
+again updates that row and returns `duplicate: true`, also when the second capture shows the company,
+title or city differently (`samePosting`: the same text, and nothing shown on both that disagrees).
+`mergeReadings` makes one job of the two: the reading that shows more of the post decides its skills
+and years, the other fills the gaps, so the score is the same whichever came first. Rows from before this, shared by fingerprint, are reused only for people already
 linked to them, and are never changed.
 
 ### `interview-ai`

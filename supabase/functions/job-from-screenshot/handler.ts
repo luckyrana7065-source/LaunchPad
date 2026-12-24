@@ -15,8 +15,10 @@ import { errorResponse, HttpError, json, preflight, readJsonBody } from '../_sha
 import { loadCandidate, scoreAndLink } from './candidate.ts';
 import { jobFingerprint, ownFingerprint } from './fingerprint.ts';
 import { checkImages, MAX_BODY_BYTES, type UploadedImage } from './images.ts';
-import { normalizeJob, withEarlierDetails } from './normalize.ts';
+import { groundJob } from './ground.ts';
+import { type NormalizedJob, normalizeJob } from './normalize.ts';
 import { EXTRACTION_SYSTEM_PROMPT, EXTRACTION_TEXT_SYSTEM_PROMPT, extractionInstruction, extractionTextInstruction } from './prompts.ts';
+import { mergeReadings, samePosting } from './same-posting.ts';
 import type { JobInsert, Store } from './store.ts';
 
 export const FEATURE: AiFeature = 'job_screenshot';
@@ -121,22 +123,31 @@ export function createHandler(deps: HandlerDeps): (req: Request) => Promise<Resp
   async function saveJob(userId: string, extracted: ExtractedJob, at: Date, entry: LogEntry): Promise<{ job: JobSummary; duplicate: boolean }> {
     if (!extracted.isJobPosting) throw new HttpError(422, 'not_a_job_posting');
 
-    const normalized = normalizeJob(extracted, at);
+    const normalized = groundJob(normalizeJob(extracted, at));
     entry.required_skills = normalized.required_skills.length;
     entry.preferred_skills = normalized.preferred_skills.length;
     entry.description_chars = normalized.description_text?.length ?? 0;
     const posting = await jobFingerprint(normalized);
     const fingerprint = posting ? await ownFingerprint(userId, posting) : null;
 
-    /** Added before by this person: the same job (with its notes and dates), saying what the posting says now. */
-    const refresh = async (own: JobSummary) => ({ job: await deps.store.refreshOwnJob(userId, own.id, withEarlierDetails(normalized, own)), duplicate: true });
-
-    if (posting && fingerprint) {
-      const own = await deps.store.findOwnJob(userId, fingerprint);
-      if (own) return refresh(own);
+    const own = fingerprint ? await deps.store.findOwnJob(userId, fingerprint) : null;
+    if (!own && posting) {
       // Rows from before jobs were private to one person may have other people on them: never changed.
       const linked = await deps.store.findLinkedJobByFingerprint(userId, posting);
-      if (linked) return { job: linked, duplicate: true };
+      if (linked) return { job: groundJob(linked), duplicate: true };
+    }
+    // Added before by this person: by its key, or from a reading that showed the company, title or
+    // city differently. It stays one job (with its notes and dates), made from every reading of it.
+    const readings = (await deps.store.listOwnJobs(userId)).map(groundJob).filter((j) => j.id === own?.id || samePosting(normalized, j));
+    const known = own ? [own, ...readings.filter((j) => j.id !== own.id)] : readings;
+    // Saved twice before and one removed from their list: the one still on it is updated, the other stays gone.
+    const onList = known.length > 1 ? await Promise.all(known.map((j) => deps.store.findLinkedJob(userId, j.id))) : [];
+    const target = onList.find((j) => j !== null) ?? known[0];
+    if (target) {
+      entry.matched_loosely = target.id !== own?.id;
+      // Oldest first, so a posting saved twice before this ends up saying the same thing on both.
+      const before = (readings.length > 0 ? readings : [target]).reduceRight<NormalizedJob>((merged, next) => mergeReadings(next, merged), readings.at(-1) ?? target);
+      return { job: await deps.store.refreshOwnJob(userId, target.id, mergeReadings(normalized, before)), duplicate: true };
     }
 
     const row: JobInsert = {

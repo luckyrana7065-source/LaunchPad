@@ -5,7 +5,7 @@ import { ExtractedJobSchema } from '../../_shared/contracts/job.ts';
 import { decodedLength, headBytes, magicMatches } from '../images.ts';
 import { SCREENSHOT_EVAL_CASES } from './cases.ts';
 import { checkScreenshot, occurrences } from './checks.ts';
-import { loadImage } from './run-evals.ts';
+import { loadImage, postingText } from './run-evals.ts';
 
 const byId = (id: string) => SCREENSHOT_EVAL_CASES.find((c) => c.id === id)!;
 const blank: ExtractedJob = {
@@ -117,4 +117,12 @@ Deno.test('overlapping screenshots: a line copied twice is caught', () => {
   const twice = `${g.descriptionText}\n- Follow up on leads by phone and WhatsApp within 24 hours`;
   assertEquals(failed('two-screens-sales', { ...g, descriptionText: twice }), ['overlapping lines once']);
   assertEquals(occurrences('• Cold   calling and\nobjection handling', 'cold calling and objection handling'), 1);
+});
+
+Deno.test('every posting can also be read as pasted text, with the lines its screenshots show', async () => {
+  for (const c of SCREENSHOT_EVAL_CASES) {
+    const text = await postingText(c);
+    assert(text.length >= 80 && !/[<>]|&\w+;/.test(text), c.id);
+    for (const line of c.expect.descriptionMustContain ?? []) assert(occurrences(text, line) > 0, `${c.id}: ${line}`);
+  }
 });

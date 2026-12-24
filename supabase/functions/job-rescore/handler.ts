@@ -5,6 +5,7 @@
 import { JobRescoreRequestSchema, type JobRescoreResponse } from '../_shared/contracts/job.ts';
 import { errorResponse, HttpError, json, preflight, readJsonBody } from '../_shared/http.ts';
 import { loadCandidate, scoreAndLink } from '../job-from-screenshot/candidate.ts';
+import { groundJob } from '../job-from-screenshot/ground.ts';
 import type { LogEntry } from '../job-from-screenshot/handler.ts';
 import type { CandidateStore, JobStore } from '../job-from-screenshot/store.ts';
 
@@ -42,7 +43,7 @@ export function createRescoreHandler(deps: RescoreDeps): (req: Request) => Promi
       ]);
       if (!job) throw new HttpError(404, 'bad_request');
 
-      const fit = await scoreAndLink(deps.store, userId, job, candidate);
+      const fit = await scoreAndLink(deps.store, userId, groundJob(job), candidate);
       entry.fit = fit ? fit.score : null;
       const result: JobRescoreResponse = { fit };
       response = json(result);

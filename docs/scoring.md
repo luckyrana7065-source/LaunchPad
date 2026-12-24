@@ -335,6 +335,10 @@ Calculated from the Experience section (projects and education don’t count):
 
 `_shared/contracts/fit-evidence.test.ts` tests each version 3 rule on its own, changing one thing at a time: work beats a list, recent beats old, projects for entry vs mid posts, Tableau for Power BI, a title-named skill, relevant years and the “(7.1 in all)” message, title matching, the weights per level, leadership, field of study, industry, and the fairness rules above.
 
+## The same post, pasted or scanned
+
+The formula always gives one answer for one job, but the job itself is read by AI. So that two readings of a post don't give two scores, code checks the years and skills against the post's own text, and readings of the same post are kept as one job. See `job-from-screenshot` in `docs/ai-functions.md`.
+
 ## Changing the scoring
 
 - Keep ATS weights summing to 100 and each Job Fit weight set summing to 1 (tests enforce both).

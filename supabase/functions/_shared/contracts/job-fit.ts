@@ -347,6 +347,13 @@ function placeIds(location: string): Set<string> {
   return ids;
 }
 
+/** Whether two location texts name the same city or metro; null when either names no place. */
+export function samePlace(a: string | null | undefined, b: string | null | undefined): boolean | null {
+  const [x, y] = [placeIds(a ?? ''), placeIds(b ?? '')];
+  if (x.size === 0 || y.size === 0) return null;
+  return [...x].some((id) => y.has(id));
+}
+
 const REMOTE_TEXT = /\b(remote|work from home|wfh|anywhere)\b/i;
 const ANYWHERE_IN_INDIA = /\b(pan india|anywhere in india|all india)\b/i;
 

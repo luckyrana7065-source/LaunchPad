@@ -26,6 +26,8 @@ export type ResumeFitRow = { id: string; content: unknown };
 export interface JobStore {
   /** The person's own (non-employer) job with this fingerprint from ownFingerprint, if any. */
   findOwnJob(userId: string, fingerprint: string): Promise<JobSummary | null>;
+  /** The person's own jobs, newest first, without those other people may be linked to. */
+  listOwnJobs(userId: string): Promise<JobSummary[]>;
   /** A job shared under the old fingerprint, only if this person is already linked to it. */
   findLinkedJobByFingerprint(userId: string, fingerprint: string): Promise<JobSummary | null>;
   /** Updates what the person's own job says, after they added the posting again. */

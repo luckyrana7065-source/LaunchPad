@@ -3,6 +3,7 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import type { JobSummary } from '../_shared/contracts/job.ts';
 import { fitScoreColumn } from './candidate.ts';
+import { isSharedRow } from './fingerprint.ts';
 import { JOB_SUMMARY_COLUMNS, type Store } from './store.ts';
 
 const UNIQUE_VIOLATION = '23505';
@@ -24,6 +25,9 @@ export function toJobSummary(row: Record<string, unknown>): JobSummary {
   };
 }
 
+/** How many of a person's latest jobs a new posting is compared with. */
+const OWN_JOBS_COMPARED = 60;
+
 export function supabaseStore(admin: SupabaseClient): Store {
   return {
     async findOwnJob(userId, fingerprint) {
@@ -36,6 +40,23 @@ export function supabaseStore(admin: SupabaseClient): Store {
         .maybeSingle();
       if (error) throw error;
       return data ? toJobSummary(data) : null;
+    },
+
+    async listOwnJobs(userId) {
+      const { data, error } = await admin
+        .from('jobs')
+        .select(`${JOB_SUMMARY_COLUMNS}, fingerprint`)
+        .eq('submitted_by', userId)
+        .neq('source', 'employer_posted')
+        .order('created_at', { ascending: false })
+        .limit(OWN_JOBS_COMPARED);
+      if (error) throw error;
+      const own = await Promise.all((data ?? []).map(async (row) => {
+        const { fingerprint, ...rest } = row as Record<string, unknown>;
+        const job = toJobSummary(rest);
+        return (await isSharedRow(job, fingerprint)) ? null : job;
+      }));
+      return own.filter((j) => j !== null);
     },
 
     async findLinkedJobByFingerprint(userId, fingerprint) {

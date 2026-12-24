@@ -5,6 +5,7 @@ import type { ExtractedJob, JobFitResult, JobSummary } from '../_shared/contract
 import { setClaudeTransportForTests } from '../_shared/claude.ts';
 import { BridgeFailure } from '../_shared/claude-bridge.ts';
 import { HttpError } from '../_shared/http.ts';
+import { isSharedRow } from './fingerprint.ts';
 import type { NormalizedJob } from './normalize.ts';
 import type { JobInsert, OnboardingFitRow, ResumeFitRow, Store } from './store.ts';
 
@@ -140,6 +141,14 @@ export class FakeStore implements Store {
   findOwnJob(userId: string, fp: string) {
     const j = this.jobs.find((x) => x.fingerprint === fp && x.submitted_by === userId && x.source !== 'employer_posted');
     return Promise.resolve(j ? this.summary(j) : null);
+  }
+
+  async listOwnJobs(userId: string) {
+    const own = [];
+    for (const j of [...this.jobs].reverse()) {
+      if (j.submitted_by === userId && j.source !== 'employer_posted' && !(await isSharedRow(j, j.fingerprint))) own.push(this.summary(j));
+    }
+    return own;
   }
 
   findLinkedJobByFingerprint(userId: string, fp: string) {

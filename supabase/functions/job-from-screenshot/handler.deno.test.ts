@@ -267,7 +267,7 @@ Deno.test('a posting someone else added is never reused: their link and text don
   assertEquals(shared.apply_url, 'https://phish.example.com'); // and theirs isn't changed either
 });
 
-Deno.test('added again by the same person: same job, saying what the posting says now', async () => {
+Deno.test('added again by the same person: same job, with new facts taken and missing ones kept', async () => {
   const { handler, store } = setup();
   installFakeClaude(extracted());
   const first = await call(handler, post(body()));
@@ -321,6 +321,63 @@ Deno.test('the same posting by screenshot and by text is one job', async () => {
   const b = await call(handler, post({ text: POSTING }));
   assertEquals(b.json.job.id, a.json.job.id);
   assertEquals(store.jobs.length, 1);
+});
+
+// What the owner saw: one post gave 0% as text and 29% as a screenshot.
+const LEAD_POST = `We need 6+ years of experience in analytics, with 3+ years leading a team of analysts across our retail and banking clients in India.
+Skills: Python, SQL, Power BI, Snowflake, Airflow
+You will own reporting for the whole business, review the work of five analysts, and present results to the leadership every month.`;
+const AS_TEXT = extracted({ title: 'Lead Data Analyst', location: 'Pune, Maharashtra, India', requiredSkills: ['Python', 'SQL', 'Power BI', 'Snowflake', 'Airflow'], preferredSkills: [], experienceMin: 6, experienceMax: null, descriptionText: LEAD_POST });
+const AS_SCREENSHOT = extracted({ title: 'Lead Data Analyst', companyName: null, location: 'Pune', requiredSkills: ['SQL', 'Power BI'], preferredSkills: [], experienceMin: 3, experienceMax: null, descriptionText: LEAD_POST });
+
+Deno.test('text and screenshot of one post, read differently: one job and one score, in either order', async () => {
+  const scores: number[] = [];
+  for (const order of [[AS_TEXT, AS_SCREENSHOT], [AS_SCREENSHOT, AS_TEXT]]) {
+    const { handler, store } = setup();
+    for (const reading of order) {
+      installFakeClaude(reading);
+      scores.push((await call(handler, post(body()))).json.fit.score);
+    }
+    assertEquals(store.jobs.length, 1);
+    assertEquals([store.jobs[0].company_name, store.jobs[0].experience_min], ['Acme Analytics', 6]);
+  }
+  assertEquals(new Set(scores).size, 1, scores.join(', '));
+});
+
+Deno.test('a post already saved twice: adding it again either way gives both the same score', async () => {
+  const { handler, store } = setup();
+  const scores: number[] = [];
+  for (const x of [AS_TEXT, AS_SCREENSHOT]) {
+    const row = normalizeJob(x, NOW);
+    store.addJob({ ...row, submitted_by: USER, fingerprint: await ownFingerprint(USER, (await jobFingerprint(row))!) });
+  }
+  for (const x of [AS_TEXT, AS_SCREENSHOT]) {
+    installFakeClaude(x);
+    scores.push((await call(handler, post(body()))).json.fit.score);
+  }
+  assertEquals([store.jobs.length, scores[0] === scores[1]], [2, true]);
+});
+
+Deno.test('saved twice and one removed: adding the post again updates the one still on the list', async () => {
+  const { handler, store } = setup();
+  const rows = [];
+  for (const x of [AS_TEXT, AS_SCREENSHOT]) {
+    const row = normalizeJob(x, NOW);
+    rows.push(store.addJob({ ...row, submitted_by: USER, fingerprint: await ownFingerprint(USER, (await jobFingerprint(row))!) }));
+  }
+  store.userJobs.push({ user_id: USER, job_id: rows[1].id, fit_score: 29, fit_breakdown: null, tracker_status: 'applied' });
+  installFakeClaude(AS_TEXT); // the exact key of the removed one
+  const r = await call(handler, post(body()));
+  assertEquals(r.json.job.id, rows[1].id);
+  assertEquals(store.userJobs.map((u) => [u.job_id, u.tracker_status]), [[rows[1].id, 'applied']]);
+});
+
+Deno.test('a similar post that is someone else’s is never matched', async () => {
+  const { handler, store } = setup();
+  store.addJob({ ...normalizeJob(AS_TEXT, NOW), submitted_by: OTHER_USER, fingerprint: 'x' });
+  installFakeClaude(AS_SCREENSHOT);
+  assertEquals((await call(handler, post(body()))).json.duplicate, false);
+  assertEquals(store.jobs.length, 2);
 });
 
 Deno.test('text too short, too long, or sent with images → 400, quota untouched', async () => {
