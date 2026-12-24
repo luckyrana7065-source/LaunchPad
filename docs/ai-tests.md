@@ -85,6 +85,22 @@ one. The checks can be wrong too: a flagged answer that looks right to you is wo
 **To switch,** change the feature's line in `supabase/functions/_shared/models.ts` and deploy the functions. Going back
 is the same line. Or paste the report into a chat with Claude and ask for the change.
 
+### Trying new instructions
+
+New instructions are tried before the app gets them. They wait in `supabase/functions/_tools/evals/drafts.ts`, and
+`--draft` gives them to the new side only:
+
+```bash
+npm run evals -- compare rewrite --draft
+```
+
+```bash
+npm run evals -- compare rewrite --draft --with haiku
+```
+
+The first says whether the same model does better with them, the second whether a cheaper model with them can replace
+what the app has now. Only then do they move into the feature's `prompts.ts`.
+
 ### In which order
 
 Three features make 93–95% of what the AI would cost, so they come first:

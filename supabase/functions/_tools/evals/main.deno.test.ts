@@ -1,12 +1,14 @@
 // Whole runs, from the command to the report and the pages, against a stand-in for the bridge that
 // speaks the bridge's own language over HTTP. It answers with the test sets' reference answers, or
 // spoils them the way a test asks.
-import { assert, assertEquals, assertRejects } from 'jsr:@std/assert@1';
+import { assert, assertEquals, assertRejects, assertThrows } from 'jsr:@std/assert@1';
 import type { AiFeature } from '../../_shared/contracts/ai-api.ts';
 import { requestOf } from '../../_shared/evals/offline.ts';
 import type { SuiteCase } from '../../_shared/evals/suite.ts';
 import { FEATURE_MODELS } from '../../_shared/models.ts';
 import { parseArgs, UsageError } from './args.ts';
+import { REWRITE_SYSTEM } from '../../resume-ai/prompts.ts';
+import { changed, DRAFTS } from './drafts.ts';
 import { READER_MODEL } from './judge.ts';
 import { evals, localBridge, throughBridge, type World } from './main.ts';
 import { SUITES } from './suites.ts';
@@ -25,7 +27,12 @@ type Script = {
 const wordsOf = (a: Pick<Asked, 'system' | 'content'>) => JSON.stringify([a.system, a.content]);
 /** Every case by the words it sends, so the stand-in knows what it is asked. */
 const known = new Map<string, SuiteCase>();
-for (const s of Object.values(SUITES)) for (const c of s.cases) known.set(wordsOf(await requestOf(c)), c);
+for (const s of Object.values(SUITES)) for (const c of s.cases) {
+  const request = await requestOf(c);
+  known.set(wordsOf(request), c);
+  const draft = DRAFTS[s.feature];
+  if (draft) known.set(wordsOf({ ...request, system: draft }), c);
+}
 
 type Computer = {
   /** Types a command and gives back what it printed. */
@@ -224,6 +231,28 @@ Deno.test('compare: a cheaper model that invents numbers is "not yet", and the p
     assertEquals(calls.length, before);
     assert(again.text.includes('NOT YET'));
   });
+});
+
+Deno.test('compare --draft: only the new side gets the new instructions, and saved answers to the live ones are kept', async () => {
+  await withBridge({}, async ({ run, calls }) => {
+    const { length } = SUITES.resume_rewrite.cases;
+    const draft = DRAFTS.resume_rewrite!;
+    await run('rewrite');
+    assert(calls.every((c) => c.system === REWRITE_SYSTEM));
+    calls.length = 0;
+    const { text } = await run('compare rewrite --draft');
+    assertEquals([calls.length, new Set(calls.map((c) => `${c.model} ${c.system === draft}`))], [length, new Set(['claude-sonnet-5-6 true'])]);
+    assert(text.includes('and claude-sonnet-5-6, medium effort, new instructions') && text.includes('(with new instructions)'), text.slice(-1800));
+    calls.length = 0;
+    await run('compare rewrite --draft --with haiku');
+    assertEquals([calls.length, new Set(calls.map((c) => `${c.model} ${c.system === draft}`))], [length, new Set(['claude-haiku-5-5 true'])]);
+  });
+});
+
+Deno.test('a draft that no longer fits the live instructions is refused', () => {
+  assertEquals(changed('one two', [['two', 'three $&']]), 'one three $&');
+  assertThrows(() => changed('one two', [['four', 'five']]), Error, 'no longer fits');
+  assertThrows(() => changed('two two', [['two', 'five']]), Error, 'no longer fits');
 });
 
 /** The same summary, told apart by its last word. Every check in code passes it. */

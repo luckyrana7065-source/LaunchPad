@@ -162,6 +162,8 @@ Deno.test('checkRewrite: units, shift lengths, work under its own name and lines
     ['rw-warehouse-sap', { 1: 'Loaded trucks for Dispatch as per the route list before 6 am' }],
     ['rw-site-helper', { 0: 'Supported Quality Control by checking steel and shuttering with the senior engineer' }],
     ['rw-legal-intern', { 1: 'Drafted 12 legal notices for cheque bounce matters' }],
+    ['rw-chef', { 2: 'Reduced vegetable waste by [X]% by planning the next day every evening' }],
+    ['rw-warehouse-sap', { 2: 'Reported wrong labels, reducing mistakes in the zone by about [X]%' }],
   ];
   for (const [id, changes] of right) assertEquals(failing(id, changes), [], id);
   const wrong: [string, Record<number, string>, string][] = [
@@ -173,6 +175,12 @@ Deno.test('checkRewrite: units, shift lengths, work under its own name and lines
     ['rw-legal-intern', { 1: 'Drafted several legal notices for clients in cheque bounce matters' }, 'keeps key facts: 12 legal notices'],
     ['rw-legal-intern', { 0: 'Read case papers and made short notes for the seniors' }, 'every bullet is improved: Read case papers and made short notes for the seniors'],
     // What the two models really got wrong in that run.
+    ['rw-nurse-ward', { 2: 'Explained medicines to families at discharge, improving recovery by [X]%' }, 'no made-up result behind a blank: Explained medicines to families at discharge, improving recovery by [X]%'],
+    ['rw-teacher', { 1: 'Created number games with bottle caps, helping improve average scores by [X]%' }, 'no made-up result behind a blank: Created number games with bottle caps, helping improve average scores by [X]%'],
+    ['rw-rejection-down', { 0: 'Cut rejections from 6% to 2.5% by introducing new inspection checks' }, 'claims no bigger role or result: introduc'],
+    ['rw-call-centre-crm', { 2: 'Documented customer statements word for word in Zendesk after each call' }, 'claims no bigger role or result: word for word'],
+    ['rw-recruiter', { 2: 'Handled joining formalities for 18 new employees, supporting smooth onboarding' }, 'claims no bigger role or result: Handled joining'],
+    ['rw-garment-tailor', { 1: 'Reduced rework by [X]% compared with other tailors in the unit' }, 'claims no bigger role or result: Reduced'],
     ['rw-sms-spelling', { 1: 'Messaged 2 suppliers whenever stock ran low so it could be refilled' }, 'claims no bigger role or result: 2 suppliers'],
     ['rw-hinglish-kirana', { 1: 'Negotiated rates with suppliers alongside my father, securing price reductions of up to 10%' }, 'no first person: Negotiated rates with suppliers alongside my father, securing price reductions of up to 10%'],
   ];

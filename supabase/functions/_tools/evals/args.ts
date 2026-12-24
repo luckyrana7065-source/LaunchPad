@@ -2,6 +2,7 @@
 import type { Effort } from '../../_shared/claude.ts';
 import { AI_FEATURES, type AiFeature } from '../../_shared/contracts/ai-api.ts';
 import { CLAUDE_MODELS, type ClaudeModel } from '../../_shared/models.ts';
+import { DRAFTS } from './drafts.ts';
 
 export type Options = {
   command: 'help' | 'list' | 'run' | 'compare';
@@ -9,6 +10,8 @@ export type Options = {
   /** Under test instead of the model the app uses. */
   model?: ClaudeModel;
   effort?: Effort;
+  /** With the new instructions on trial (drafts.ts) instead of the live ones. */
+  draft: boolean;
   /** Answers per case. */
   repeat: number;
   only: string[];
@@ -41,7 +44,7 @@ function count(flag: string, typed: string, max: number): number {
 }
 
 export function parseArgs(argv: readonly string[]): Options {
-  const o: Options = { command: 'run', features: [], repeat: 1, only: [], core: false, fresh: false, secondLook: false, verbose: false, atOnce: 2 };
+  const o: Options = { command: 'run', features: [], draft: false, repeat: 1, only: [], core: false, fresh: false, secondLook: false, verbose: false, atOnce: 2 };
   const words: string[] = [];
   const rest = [...argv];
   let withModel = false;
@@ -57,6 +60,7 @@ export function parseArgs(argv: readonly string[]): Options {
       o.model = pick('model', value(), CLAUDE_MODELS);
       withModel = true;
     } else if (arg === '--effort') o.effort = pick('effort', value(), EFFORTS);
+    else if (arg === '--draft') o.draft = true;
     else if (arg === '--repeat') o.repeat = count(arg, value(), 5);
     else if (arg === '--at-once') o.atOnce = count(arg, value(), 3);
     else if (arg === '--only') o.only.push(...value().split(',').filter(Boolean));
@@ -74,7 +78,9 @@ export function parseArgs(argv: readonly string[]): Options {
   const names = words.filter((w) => w !== 'compare');
   if (!names.length) throw new UsageError('Which feature? For example: npm run evals -- rewrite');
   o.features = names.includes('all') ? [...AI_FEATURES] : [...new Set(names.map((n) => pick('feature', n, AI_FEATURES)))];
-  if (o.command === 'compare' && !o.model && !o.effort) throw new UsageError('Compare with what? Add --with haiku, or --effort low');
+  const without = o.draft ? o.features.filter((f) => !DRAFTS[f]) : [];
+  if (without.length) throw new UsageError(`No new instructions on trial for ${without.join(', ')}. There are for: ${Object.keys(DRAFTS).join(', ') || 'none'}`);
+  if (o.command === 'compare' && !o.model && !o.effort && !o.draft) throw new UsageError('Compare with what? Add --with haiku, --effort low or --draft');
   return o;
 }
 
@@ -92,6 +98,7 @@ Features (a part of the name is enough, or "all"):
 Add to a command:
   --model haiku     Try another model without comparing.
   --effort low      Let it think less (low, medium, high).
+  --draft           Use the new instructions on trial. The app keeps the ones it has.
   --repeat 3        Ask everything three times. Slower, and three times the calls, but surer.
   --second-look     A stronger model reads each answer for what plain rules can't see.
   --only a,b        Only these cases.          --core      Only the few the weekly improver uses.

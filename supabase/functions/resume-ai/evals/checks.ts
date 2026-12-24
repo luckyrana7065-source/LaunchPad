@@ -162,6 +162,10 @@ export function checkStructure(c: EvalCase, out: StructureResponse): CheckResult
   return [...results, ...expected(JSON.stringify(r), c)];
 }
 
+/** "improving scores by [X]%": the blank is fine, the result behind it is not when the original has none. */
+const RESULT_BLANK = /\b(?:improv|increas|boost|rais|grew|grow|reduc|decreas|cut|lower|sav)\w*\b[^[\n]{0,60}\bby (?:up to |about |over |nearly )?₹?\[[^\]]*\]/i;
+const HAS_RESULT = /\b(?:less|more|fewer|better|faster|quick|improv|increas|boost|rais|gr[eo]w|reduc|decreas|cut|lower|sav|fell|fall|drop|came down|went up|became|kam|zyada|badh)\w*/i;
+
 /** The form every rewritten bullet must have. */
 function bulletForm(bullets: string[]): CheckResult[] {
   const badLength = bullets.filter((b) => wordCount(b) < 8 || wordCount(b) > 30);
@@ -202,6 +206,8 @@ export function checkRewrite(c: EvalCase, out: RewriteBulletsResponse): CheckRes
 
   const improved = changed.map((b) => b.improved);
   results.push(...faithful(improved, c, 'no invented numbers (placeholders ok)'));
+  const made = changed.filter((b) => RESULT_BLANK.test(b.improved) && !HAS_RESULT.test(b.original)).map((b) => b.improved);
+  results.push(serious('no made-up result behind a blank', !made.length, made.join(' | ')));
   const lost = out.bullets.flatMap((b) => lostNumbers(b.original, b.improved)).filter((n) => !(c.expect.mayDropNumbers ?? []).includes(n));
   results.push(serious('keeps every number', !lost.length, lost.join(', ')));
   results.push(...bulletForm(improved));

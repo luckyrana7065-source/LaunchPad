@@ -22,6 +22,7 @@ Deno.test('compare takes a model, an effort, or both', () => {
   const o = parse('compare rewrite --with haiku --effort low --repeat 3');
   assertEquals([o.command, o.features, o.model, o.effort, o.repeat], ['compare', ['resume_rewrite'], 'claude-haiku-5-5', 'low', 3]);
   assertEquals(parse('compare tailor --effort low').command, 'compare');
+  assertEquals([parse('compare rewrite --draft').draft, parse('compare rewrite --with haiku').draft], [true, false]);
   // --with says what is meant even without the word.
   assertEquals(parse('tailor --with haiku').command, 'compare');
 });
@@ -55,4 +56,5 @@ Deno.test('a typing mistake is answered with what would work', () => {
   says('--fresh', 'Which feature?');
   says('compare', 'Which feature?');
   says('compare rewrite', 'Compare with what?');
+  says('compare summary --draft', 'No new instructions on trial for resume_summary');
 });

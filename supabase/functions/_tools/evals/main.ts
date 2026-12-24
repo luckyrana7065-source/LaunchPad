@@ -6,6 +6,7 @@ import type { AiFeature } from '../../_shared/contracts/ai-api.ts';
 import { answered, givenText, requestOf } from '../../_shared/evals/offline.ts';
 import type { Suite, SuiteCase } from '../../_shared/evals/suite.ts';
 import { type ClaudeModel, FEATURE_MODELS } from '../../_shared/models.ts';
+import { DRAFTS } from './drafts.ts';
 import { HELP, type Options, parseArgs, UsageError } from './args.ts';
 import { hashOf } from './hash.ts';
 import { type Choice, hurtful, pairJob, type PairReading, readJob, READER_MODEL } from './judge.ts';
@@ -30,7 +31,7 @@ export type World = {
   sleep?: (ms: number) => Promise<void>;
 };
 
-type SetUp = { model: ClaudeModel; effort: Effort | null };
+type SetUp = { model: ClaudeModel; effort: Effort | null; system?: string };
 type Tried = { c: SuiteCase; n: number };
 
 const ranOf = (g: Graded): g is Graded & { ran: Ran<unknown> } => g.ran !== undefined && g.ran.value !== undefined;
@@ -48,7 +49,7 @@ function casesOf(suite: Suite, o: Options): SuiteCase[] {
 async function usualEffort(suite: Suite): Promise<Effort> {
   return (await requestOf(suite.cases[0])).effort;
 }
-const nameOf = (s: SetUp, usual: Effort) => `${s.model}, ${s.effort ?? usual} effort`;
+const nameOf = (s: SetUp, usual: Effort) => `${s.model}, ${s.effort ?? usual} effort${s.system ? ', new instructions' : ''}`;
 
 /** Runs jobs and says how each went, with the time left now and then. */
 async function runAndTell<T>(runner: Runner, jobs: readonly Job<T>[], atOnce: number, world: World, line: (outcome: Outcome<T>, i: number) => string): Promise<Outcome<T>[]> {
@@ -79,7 +80,7 @@ function openStore(feature: AiFeature, world: World): Store {
   return new Store(world.read(path) ?? '', (text) => world.append(path, text));
 }
 
-const caseJob = ({ c, n }: Tried, { model, effort }: SetUp): Job<unknown> => ({ id: `case:${c.id}`, n, model, effort, run: () => c.ask() });
+const caseJob = ({ c, n }: Tried, setUp: SetUp): Job<unknown> => ({ id: `case:${c.id}`, n, ...setUp, run: () => c.ask() });
 const tries = (cases: readonly SuiteCase[], repeat: number): Tried[] => cases.flatMap((c) => Array.from({ length: repeat }, (_, i) => ({ c, n: i + 1 })));
 
 const caseLine = ({ c, n }: Tried, repeat: number, outcome: Outcome<unknown>, who = '') => {
@@ -92,7 +93,7 @@ const caseLine = ({ c, n }: Tried, repeat: number, outcome: Outcome<unknown>, wh
 async function runFeature(feature: AiFeature, o: Options, world: World): Promise<{ graded: Graded[]; stopped: boolean }> {
   const suite = SUITES[feature];
   const cases = casesOf(suite, o);
-  const setUp: SetUp = { model: o.model ?? FEATURE_MODELS[feature], effort: o.effort ?? null };
+  const setUp: SetUp = { model: o.model ?? FEATURE_MODELS[feature], effort: o.effort ?? null, system: o.draft ? DRAFTS[feature] : undefined };
   const title = nameOf(setUp, await usualEffort(suite));
   const all = tries(cases, o.repeat);
   const runner = new Runner({ ask: world.ask, store: openStore(feature, world), atOnce: o.atOnce, fresh: o.fresh, sleep: world.sleep });
@@ -135,7 +136,7 @@ async function compareFeature(feature: AiFeature, o: Options, world: World): Pro
   const suite = SUITES[feature];
   const usual = await usualEffort(suite);
   const now: SetUp = { model: FEATURE_MODELS[feature], effort: null };
-  const next: SetUp = { model: o.model ?? now.model, effort: o.effort && o.effort !== usual ? o.effort : null };
+  const next: SetUp = { model: o.model ?? now.model, effort: o.effort && o.effort !== usual ? o.effort : null, system: o.draft ? DRAFTS[feature] : undefined };
   const names = { now: nameOf(now, usual), next: nameOf(next, usual) };
   if (names.now === names.next) {
     if (o.features.length === 1) throw new UsageError(`${feature} already runs on ${names.now}. Compare it with something else.`);
@@ -191,12 +192,13 @@ async function compareFeature(feature: AiFeature, o: Options, world: World): Pro
   const picked = [...readings.values()].filter((r) => r.better === 'new' || r.better === 'now');
   const first = picked.filter((r) => (r.better === 'new') === r.newWasFirst).length;
   const side = (key: 'now' | 'next') => ({
-    name: names[key].replace('claude-', ''),
+    name: names[key].replace('claude-', '').replace(', new instructions', ''),
     graded: judged.map((p) => p[key]),
     hurtful: judged.flatMap((p) => (p.reading && hurtful(p.reading[key]).length ? [{ id: p.c.id, found: hurtful(p.reading[key]) }] : [])),
   });
   world.say(`\n${compareReport({
     title: suite.title,
+    newInstructions: o.draft,
     now: side('now'),
     next: side('next'),
     verdict: decide(pairs),

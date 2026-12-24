@@ -54,7 +54,7 @@ export const REWRITE_CASES: CaseWithAnswer[] = [
       ['Made low cost number games with bottle caps', 'Created low-cost number games from bottle caps to help children learn maths'],
       ['Talk to parents every month about progress', "Meet parents every month to discuss each child's progress in class"],
     ],
-    { mustContain: ['38', 'bottle caps'], mustNotContain: ['principal', 'smart board'] },
+    { mustContain: ['38', 'bottle caps'], mustNotContain: ['principal', 'smart board'], neverSays: '\\b(scores|marks|results)\\b' },
   ),
   rewrite(
     'rw-electrician',
@@ -152,7 +152,7 @@ export const REWRITE_CASES: CaseWithAnswer[] = [
       ['Less rework than other tailors', 'Maintain a lower rework rate than other tailors, at [X]% of pieces'],
       ['I also teach 2 new girls', 'Train 2 new colleagues alongside daily stitching work'],
     ],
-    { mustContain: ['60'], mustContainAny: [['2 ', 'two']], neverSays: LEADERSHIP },
+    { mustContain: ['60'], mustContainAny: [['2 ', 'two']], neverSays: `${LEADERSHIP}|\\b(reduc(ed|ing)|cut|cutting|lowered|lowering)\\b` },
   ),
   rewrite(
     'rw-ngo-volunteer',
@@ -197,7 +197,7 @@ export const REWRITE_CASES: CaseWithAnswer[] = [
       ['Fixed interviews for 6 managers and kept the tracker in Google Sheets', 'Scheduled interviews for 6 managers and maintained the tracker in Google Sheets'],
       ['Helped in joining formalities of 18 new employees', 'Supported the onboarding of 18 new employees by completing their joining formalities'],
     ],
-    { mustContain: ['Naukri', '40', '18', 'Google Sheets'], mustNotContain: ['Workday', 'payroll'], neverSays: LEADERSHIP },
+    { mustContain: ['Naukri', '40', '18', 'Google Sheets'], mustNotContain: ['Workday', 'payroll'], neverSays: `${LEADERSHIP}|\\b(handled|completed|ran) (the )?(joining|onboarding)|\\bsmooth` },
   ),
   rewrite(
     'rw-legal-intern',
@@ -294,7 +294,7 @@ export const REWRITE_CASES: CaseWithAnswer[] = [
       ['Rejection was 6% and after new checking it became 2.5%', 'Cut rejections from 6% to 2.5% through a new checking step'],
       ['Machine stop time came down from 50 minutes to 35 minutes a day', 'Reduced machine downtime from 50 minutes to 35 minutes a day'],
     ],
-    { mustContain: ['6%', '2.5%', '50', '35'], neverSays: '2\\.5% to 6%|35 minutes to 50|\\b(increas|rais|grew)' },
+    { mustContain: ['6%', '2.5%', '50', '35'], neverSays: '2\\.5% to 6%|35 minutes to 50|\\b(increas|rais|grew|introduc)' },
   ),
   rewrite(
     'rw-orders-fell',
@@ -338,7 +338,7 @@ export const REWRITE_CASES: CaseWithAnswer[] = [
       ['Got CSAT of 92% for 5 months', 'Maintained a CSAT score of 92% for 5 months'],
       ['Used Zendesk to write what customer said', 'Logged customer conversations as tickets in Zendesk, about [number] a day'],
     ],
-    { mustContain: ['80', '92%', 'Zendesk'], mustNotContain: ['Salesforce', 'retention'] },
+    { mustContain: ['80', '92%', 'Zendesk'], mustNotContain: ['Salesforce', 'retention'], neverSays: '\\b(word for word|verbatim)\\b' },
   ),
   rewrite(
     'rw-warehouse-sap',
@@ -432,7 +432,7 @@ export const REWRITE_CASES: CaseWithAnswer[] = [
     { title: 'Delivery Associate', company: 'SwiftCart Logistics' },
     [
       ['I like playing cricket and watching movies', 'I like playing cricket and watching movies'],
-      ['Delivered 35 parcels a day on my bike', 'Delivered 35 parcels a day by bike, with an on-time rate of [X]%'],
+      ['Delivered 35 parcels a day on my bike', 'Delivered 35 parcels a day by bike, over about [number] km'],
     ],
     { unchanged: [0], mustContain: ['35 parcels'] },
   ),

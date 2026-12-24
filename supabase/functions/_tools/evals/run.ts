@@ -18,6 +18,8 @@ export type Job<T> = {
   model: ClaudeModel;
   /** Null keeps the feature's own setting. */
   effort: Effort | null;
+  /** Other instructions than the feature's own. */
+  system?: string;
   run(): Promise<T>;
 };
 
@@ -122,8 +124,8 @@ export class Runner {
     const call = this.#call.getStore();
     if (!call) throw new Error('a model call outside a test');
     if (call.saved) throw new Error('a test makes one call');
-    const { id, n, model, effort } = call.job;
-    const req = { ...asked, model, effort: effort ?? asked.effort };
+    const { id, n, model, effort, system } = call.job;
+    const req = { ...asked, model, effort: effort ?? asked.effort, system: system ?? asked.system };
     const print = await fingerprint(req);
     const found = this.#o.fresh ? undefined : this.#o.store.find(id, n, print);
     const saved = found ?? (await this.#ask(req, { id, n, print }));

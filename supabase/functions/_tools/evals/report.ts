@@ -97,6 +97,8 @@ export type Side = {
 };
 export type Comparison = {
   title: string;
+  /** The new side also had other instructions. */
+  newInstructions: boolean;
   now: Side;
   next: Side;
   verdict: Verdict;
@@ -112,7 +114,7 @@ export type Comparison = {
 };
 
 /** Can the new one take over? */
-export function compareReport({ title, now, next, verdict, choices, reasons, repeat, firstPicked, leftOut }: Comparison): string {
+export function compareReport({ title, newInstructions, now, next, verdict, choices, reasons, repeat, firstPicked, leftOut }: Comparison): string {
   const count = (side: Side, kind: Kind) => side.graded.filter((g) => g.kind === kind).length;
   const row = (name: string, value: (side: Side) => string | number) => `  ${name.padEnd(30)}${String(value(now)).padStart(28)}${String(value(next)).padStart(28)}`;
   const saved = (side: Side) => side.graded.flatMap((g) => (g.ran && !g.ran.saved.failure ? [g.ran.saved] : []));
@@ -140,7 +142,7 @@ export function compareReport({ title, now, next, verdict, choices, reasons, rep
     ...(leftOut ? [`${plural(leftOut, 'pair')} left out: an answer never came, or the reader never got to it.`] : []),
     '',
     row('', (s) => s.name),
-    row('', (s) => (s === now ? '(in the app now)' : '(the new one)')),
+    row('', (s) => (s === now ? '(in the app now)' : newInstructions ? '(with new instructions)' : '(the new one)')),
     row('Right', (s) => count(s, 'right')),
     row('Only the form is off', (s) => count(s, 'form')),
     row('Facts or safety', (s) => count(s, 'facts')),
