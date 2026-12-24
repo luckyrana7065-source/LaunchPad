@@ -5,7 +5,7 @@ import { FlashList } from '@shopify/flash-list';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, ZoomIn } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { announce } from '@/components/ui/announce';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -24,6 +24,9 @@ import { iconSize, maxContentWidth, motion, radius, spacing } from '@/theme/toke
 import { shadow } from '@/theme/shadow';
 import { useTheme } from '@/theme/use-theme';
 import { myJobs, setTrackerStatus } from './api';
+import { JobsTabs, type JobsTab } from './components/jobs-tabs';
+import { openJobs } from './open-jobs';
+import { OpenJobsPanel } from './open-jobs-panel';
 import { Board } from './components/board';
 import { JobRow } from './components/job-row';
 import { MoveSheet } from './components/move-sheet';
@@ -35,29 +38,37 @@ import { trackerLabel, type JobListItem, type TrackerStatus } from './types';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-function ScanFab() {
+/** At the top of Jobs: check a job found anywhere else (a screenshot or its text) for your Job Fit. */
+function ScanBar() {
   const { colors } = useTheme();
   const { t } = useTranslation('jobs');
   const scale = useSharedValue(1);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
     <AnimatedPressable
-      entering={ZoomIn.delay(motion.slow).springify().damping(motion.spring.damping)}
-      onPressIn={() => scale.set(withSpring(0.94, motion.pressSpring))}
+      onPressIn={() => scale.set(withSpring(0.97, motion.pressSpring))}
       onPressOut={() => scale.set(withSpring(1, motion.pressSpring))}
       onPress={() => {
         haptic.tap();
         router.push('/(app)/jobs/scan');
       }}
       accessibilityRole="button"
-      accessibilityLabel={t('list.scan')}
-      style={[styles.fab, { backgroundColor: colors.primary }, shadow('button', colors.primary), style]}
-      testID="jobs-fab"
+      accessibilityLabel={t('scanBar.a11y')}
+      style={[styles.scanBar, { backgroundColor: colors.primary }, shadow('button', colors.primary), style]}
+      testID="jobs-scan"
     >
-      <Ionicons name="scan" size={iconSize.md} color={colors.primaryText} />
-      <Text variant="button" color={colors.primaryText}>
-        {t('list.scan')}
-      </Text>
+      <View style={[styles.scanIcon, { backgroundColor: colors.heroGlass }]}>
+        <Ionicons name="scan" size={iconSize.md} color={colors.primaryText} />
+      </View>
+      <View style={styles.flex}>
+        <Text variant="button" color={colors.primaryText}>
+          {t('scanBar.title')}
+        </Text>
+        <Text variant="caption" color={colors.onHeroMuted}>
+          {t('scanBar.body')}
+        </Text>
+      </View>
+      <Ionicons name="chevron-forward" size={iconSize.md} color={colors.primaryText} />
     </AnimatedPressable>
   );
 }
@@ -98,10 +109,14 @@ function JobsSkeleton() {
 }
 
 const VIEW_KEY = 'tracker:view';
+const TAB_KEY = 'jobs:tab';
 
-/** "Your jobs", the application tracker: a list or a board by stage, with search and stage filters. */
 const jobErrorText = (err: unknown) => (err instanceof JobError ? friendlyJobError(err.code).message : toFriendlyError(err).message);
 
+/**
+ * Jobs: "Scan a job" at the top for posts found anywhere else, then employers' open jobs on
+ * NaukriSwitch (with the person's Job Fit) or their own list, the application tracker.
+ */
 export function JobsListScreen() {
   const { colors } = useTheme();
   const edges = usePageEdges();
@@ -118,12 +133,23 @@ export function JobsListScreen() {
   const [stage, setStage] = useState<StageFilter>('all');
   const [view, setView] = useState<TrackerView>('list');
   const [moving, setMoving] = useState<JobListItem | null>(null);
+  const [tab, setTab] = useState<JobsTab>('open');
+  const open = useResource(openJobs);
 
   useEffect(() => {
     AsyncStorage.getItem(VIEW_KEY)
       .then((v) => (v === 'board' || v === 'list') && setView(v))
       .catch(() => {});
+    AsyncStorage.getItem(TAB_KEY)
+      .then((v) => (v === 'open' || v === 'mine') && setTab(v))
+      .catch(() => {});
   }, []);
+
+  function changeTab(next: JobsTab) {
+    setTab(next);
+    AsyncStorage.setItem(TAB_KEY, next).catch(() => {});
+    track('jobs_tab_changed', { tab: next });
+  }
 
   // On failure the last list stays on screen (with a banner); on a first load it stays null (error state).
   const load = async () => {
@@ -172,7 +198,7 @@ export function JobsListScreen() {
     }
   }
 
-  const open = (item: JobListItem) => router.push({ pathname: '/(app)/jobs/[id]', params: { id: item.jobId } });
+  const openItem = (item: JobListItem) => router.push({ pathname: '/(app)/jobs/[id]', params: { id: item.jobId } });
   const counts = useMemo(() => stageCounts(items ?? []), [items]);
   const shown = useMemo(() => filterJobs(items ?? [], { query, stage: view === 'board' ? 'all' : stage }), [items, query, stage, view]);
   const groups = useMemo(() => groupByStage(shown), [shown]);
@@ -181,55 +207,64 @@ export function JobsListScreen() {
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={edges}>
       <BannerSlot style={[styles.content, styles.bannerBox]} />
-      {items === null && loadError ? (
-        <View style={styles.content}>
-          <ErrorState title={t('list.loadFailed')} message={loadError} onRetry={retry} retrying={retrying} />
-        </View>
-      ) : items === null ? (
-        <View style={styles.content}>
-          <JobsSkeleton />
-        </View>
-      ) : items.length === 0 ? (
-        <View style={styles.content}>
-          <RefreshFailed lists={[jobs]} />
-          <JobsEmpty />
-        </View>
+      <View style={[styles.content, styles.topBox]}>
+        <ScanBar />
+        <JobsTabs value={tab} onChange={changeTab} counts={{ open: open.data?.length, mine: items?.length }} />
+      </View>
+      {tab === 'open' ? (
+        <OpenJobsPanel />
       ) : (
         <>
-          <View style={[styles.content, styles.headerBox]}>
-            <TrackerHeader query={query} onQuery={setQuery} view={view} onView={changeView} stage={stage} onStage={setStage} counts={counts} />
-            {actionError ? <ErrorBanner message={actionError} onRetry={retry} /> : <RefreshFailed lists={[jobs]} />}
-          </View>
-          {filtering && shown.length === 0 ? (
+          {items === null && loadError ? (
             <View style={styles.content}>
-              <EmptyState
-                art="magnifier"
-                title={t('list.noMatchTitle')}
-                body={t('list.noMatchBody')}
-                actionLabel={t('list.clearFilters')}
-                onAction={() => {
-                  setQuery('');
-                  setStage('all');
-                }}
-              />
+              <ErrorState title={t('list.loadFailed')} message={loadError} onRetry={retry} retrying={retrying} />
             </View>
-          ) : view === 'board' ? (
-            <Board groups={groups} onOpen={open} onMove={setMoving} />
+          ) : items === null ? (
+            <View style={styles.content}>
+              <JobsSkeleton />
+            </View>
+          ) : items.length === 0 ? (
+            <View style={styles.content}>
+              <RefreshFailed lists={[jobs]} />
+              <JobsEmpty />
+            </View>
           ) : (
-            <FlashList
-              data={shown}
-              keyExtractor={(i) => i.jobId}
-              renderItem={({ item, index }) => <JobRow item={item} index={index} onPress={() => open(item)} onMove={() => setMoving(item)} />}
-              contentContainerStyle={styles.list}
-              ItemSeparatorComponent={Separator}
-              ListHeaderComponent={<ListHeader count={shown.length} />}
-              keyboardShouldPersistTaps="handled"
-              refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]} />}
-            />
+            <>
+              <View style={[styles.content, styles.headerBox]}>
+                <TrackerHeader query={query} onQuery={setQuery} view={view} onView={changeView} stage={stage} onStage={setStage} counts={counts} />
+                {actionError ? <ErrorBanner message={actionError} onRetry={retry} /> : <RefreshFailed lists={[jobs]} />}
+              </View>
+              {filtering && shown.length === 0 ? (
+                <View style={styles.content}>
+                  <EmptyState
+                    art="magnifier"
+                    title={t('list.noMatchTitle')}
+                    body={t('list.noMatchBody')}
+                    actionLabel={t('list.clearFilters')}
+                    onAction={() => {
+                      setQuery('');
+                      setStage('all');
+                    }}
+                  />
+                </View>
+              ) : view === 'board' ? (
+                <Board groups={groups} onOpen={openItem} onMove={setMoving} />
+              ) : (
+                <FlashList
+                  data={shown}
+                  keyExtractor={(i) => i.jobId}
+                  renderItem={({ item, index }) => <JobRow item={item} index={index} onPress={() => openItem(item)} onMove={() => setMoving(item)} />}
+                  contentContainerStyle={styles.list}
+                  ItemSeparatorComponent={Separator}
+                  ListHeaderComponent={<ListHeader count={shown.length} />}
+                  keyboardShouldPersistTaps="handled"
+                  refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]} />}
+                />
+              )}
+            </>
           )}
         </>
       )}
-      {items && items.length > 0 ? <ScanFab /> : null}
       <MoveSheet job={moving} onMove={(s) => moving && move(moving, s)} onClose={() => setMoving(null)} />
     </SafeAreaView>
   );
@@ -253,21 +288,13 @@ const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', padding: spacing.xl },
   bannerBox: { paddingBottom: 0 },
   headerBox: { paddingBottom: spacing.md, gap: spacing.md },
-  // Room for the floating scan button. FlashList takes padding, not width limits, so centre it with padding on wide screens.
-  list: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxxl * 2 + spacing.xl },
+  topBox: { paddingBottom: spacing.md, gap: spacing.md },
+  // FlashList takes padding, not width limits, so centre it with padding on wide screens.
+  list: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxxl },
   sep: { height: spacing.md },
   header: { marginBottom: spacing.md },
-  fab: {
-    position: 'absolute',
-    right: spacing.xl,
-    bottom: spacing.xxl,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.xl,
-    height: 56,
-    borderRadius: radius.pill,
-  },
+  scanBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg },
+  scanIcon: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   skeleton: { gap: spacing.md },
   skelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1 },
   skelLines: { flex: 1, gap: spacing.sm },

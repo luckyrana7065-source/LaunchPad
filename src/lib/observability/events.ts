@@ -37,6 +37,14 @@ export const ANALYTICS_EVENTS = {
   application_date_set: z.object({ kind: z.enum(['followup', 'interview', 'applied']), reminders: z.enum(['on', 'off', 'unsupported']) }),
   /** The tracker was viewed as a list or a board. */
   tracker_view_changed: z.object({ view: z.enum(['list', 'board']) }),
+  /** The Jobs page was switched between employers' open jobs and the person's own list. */
+  jobs_tab_changed: z.object({ tab: z.enum(['open', 'mine']) }),
+  /** Apply was tapped on an open job (an employer's own page opened). */
+  open_job_apply: z.object({}),
+  /** The person said they applied to an open job (it went on their list as Applied). */
+  open_job_applied: z.object({}),
+  /** An open job was saved to the person's list without applying. */
+  open_job_saved: z.object({}),
   /** A mock interview round was started: its length and whether it was for a saved job. */
   interview_started: z.object({ length: z.union([z.literal(3), z.literal(5)]), forJob: z.boolean() }),
   /** Feedback on one answer: its score band and which try it was. */

@@ -35,7 +35,7 @@ const LIST_COLUMNS =
 /** Everything on the application except the frozen résumé content (loaded only to view it). */
 const DETAIL_COLUMNS = 'fit_breakdown, tracker_status, applied_at, next_followup_at, interview_dates, notes, applied_resume_id, applied_resume_title';
 
-const JOB_COLUMNS =
+export const JOB_COLUMNS =
   'id, title, company_name, location, work_mode, employment_type, required_skills, preferred_skills, experience_min, experience_max, education, salary_min, salary_max, salary_currency, salary_period, description_text, apply_url, deadline, created_at';
 
 /** Reading screenshots takes 10-30 s; allow for a slow network on top. */

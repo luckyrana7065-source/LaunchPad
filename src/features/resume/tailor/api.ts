@@ -24,7 +24,7 @@ export type TailorContext = {
   onboarding: OnboardingFitRow | null;
 };
 
-async function loadOnboardingFit(): Promise<OnboardingFitRow | null> {
+export async function loadOnboardingFit(): Promise<OnboardingFitRow | null> {
   const uid = await requireUserId();
   return runQuery<OnboardingFitRow | null>(() =>
     supabase.from('onboarding_profiles').select('education_level, experience_level, preferred_city, open_to_relocate, remote_preferred').eq('user_id', uid).maybeSingle(),
