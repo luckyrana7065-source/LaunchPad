@@ -4,7 +4,7 @@
 import { TAILOR_MAX_BULLETS, type RewriteBulletsResponse, type StructureResponse, type TailorResponse, type WriteSummaryResponse } from '../../_shared/contracts/ai-api.ts';
 import { isResumeDate, type ResumeContent } from '../../_shared/contracts/resume.ts';
 import {
-  clichesIn, hasFirstPerson, hindiIn, lostNumbers, newNames, newNumbers, newSkills, placeholders, weakOpening, withoutTrueCounts, wordCount, writtenOut,
+  clichesIn, hasFirstPerson, hindiIn, lostNumbers, newNames, newNumbers, newSkills, placeholders, sentencesIn, weakOpening, withoutTrueCounts, wordCount, writtenOut,
 } from '../../_shared/evals/faithful.ts';
 import { check, type CheckResult, foundIn, missingFrom, missingGroups, serious } from '../../_shared/evals/result.ts';
 import { RewriteOutputSchema, StructureOutputSchema, SummaryOutputSchema } from '../schemas.ts';
@@ -62,7 +62,6 @@ export function monthsIn(source: string): Set<string> {
 }
 
 const sameText = (a: string, b: string) => a.replace(/\s+/g, ' ').trim().toLowerCase() === b.replace(/\s+/g, ' ').trim().toLowerCase();
-const sentencesIn = (s: string) => s.replace(/\b(B|M|Ph|Dr|Mr|Ms|St|No|vs)\./g, '$1').split(/[.!?](?:\s+|$)/).filter((x) => x.trim()).length;
 
 /** What the case itself says an answer must and must not hold. */
 function expected(text: string, c: EvalCase): CheckResult[] {
@@ -223,7 +222,7 @@ export function checkRewrite(c: EvalCase, out: RewriteBulletsResponse): CheckRes
 
 function summaryForm(summary: string): CheckResult[] {
   const words = wordCount(summary);
-  const sentences = sentencesIn(summary);
+  const sentences = sentencesIn(summary).length;
   const cliches = clichesIn(summary);
   const hindi = hindiIn(summary);
   return [

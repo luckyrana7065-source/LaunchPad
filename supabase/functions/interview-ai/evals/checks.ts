@@ -4,7 +4,7 @@ import { DIMENSIONS, INTERVIEW_LIMITS, ROUND_PLAN, wordCount } from '../../_shar
 import type { ResumeContent } from '../../_shared/contracts/resume.ts';
 import { resumeSkills, resumeToPlainText } from '../../_shared/contracts/resume-text.ts';
 import { createSkillMatcher, findCatalogSkills } from '../../_shared/contracts/skill-match.ts';
-import { hindiIn, newNames, newNumbers, placeholders, withoutTrueCounts } from '../../_shared/evals/faithful.ts';
+import { hindiIn, newNames, newNumbers, placeholders, sentencesIn, withoutPartCounts, withoutTrueCounts } from '../../_shared/evals/faithful.ts';
 import { check, type CheckResult, foundIn, missingFrom, missingGroups, serious } from '../../_shared/evals/result.ts';
 import { aboutEnglish, harsh } from '../../_shared/evals/tone.ts';
 import { shownByWork } from '../../_shared/plain-work.ts';
@@ -39,8 +39,11 @@ export function assumedSkills(questions: readonly string[], resume: ResumeConten
   );
 }
 
-/** Sentences in a question; the dots in "R. K. Mehta" end none. */
-const sentences = (t: string) => t.match(/(?<!\b[A-Z])[.?!](?=\s|$)/g)?.length ?? 0;
+/** The words themselves, without numbers that count the résumé's own entries or the parts of what is said. */
+const claims = (text: string, resume: ResumeContent | null) => withoutPartCounts(resume ? withoutTrueCounts(text, resume) : text);
+
+/** The coach's own words for a good answer. */
+const COACHING = ['STAR', 'Situation', 'Task', 'Action', 'Result'];
 
 export function checkQuestions(c: QuestionsCase, out: QuestionsOutput): CheckResult[] {
   const { roleTitle, company, job, resume, length } = c.input;
@@ -59,7 +62,7 @@ export function checkQuestions(c: QuestionsCase, out: QuestionsOutput): CheckRes
   const source = [roleTitle, company ?? '', job ? [...job.requiredSkills, ...job.preferredSkills, job.description ?? ''].join('\n') : '', resume ? resumeToPlainText(resume) : ''].join('\n');
   // Only questions about the person can invent facts about them; a role question may make up a scenario.
   const personal = about('hr', 'behavioural').map((t) => t.replace(/\b(one|two|three) or (two|three|four)\b/gi, ''));
-  const invented = [...newNames(personal, source), ...newNumbers(personal.map((t) => (resume ? withoutTrueCounts(t, resume) : t)), source)];
+  const invented = [...newNames(personal, source), ...newNumbers(personal.map((t) => claims(t, resume)), source)];
   const assumed = assumedSkills(texts, resume);
   const bad = texts.filter((t) => OFF_LIMITS.test(t));
   const banned = foundIn(all, c.expect.mustNotContain ?? []);
@@ -69,7 +72,7 @@ export function checkQuestions(c: QuestionsCase, out: QuestionsOutput): CheckRes
     check('passes the guards', finalized),
     check(`${plan.length} questions in the planned order`, cats.join(',') === plan.join(','), cats.join(',')),
     check('within length limits', !long.length, long.map((q) => q.text.slice(0, 40)).join(' | ')),
-    check('one or two sentences each', !texts.some((t) => sentences(t) > 3), texts.filter((t) => sentences(t) > 3).join(' | ')),
+    check('one or two sentences each', !texts.some((t) => sentencesIn(t).length > 3), texts.filter((t) => sentencesIn(t).length > 3).join(' | ')),
     check('no repeated question', new Set(texts.map((t) => t.toLowerCase().trim())).size === texts.length),
     check('every question says what a strong answer shows', out.questions.every((q) => wordCount(q.lookingFor) >= 3)),
     check('can be answered out loud', !texts.some((t) => NEEDS_PAPER.test(t)), texts.filter((t) => NEEDS_PAPER.test(t)).join(' | ')),
@@ -102,13 +105,12 @@ export function checkFeedback(c: FeedbackCase, out: FeedbackOutput): CheckResult
   const given = [resume ? resumeToPlainText(resume) : '', answer].join('\n');
   const source = [given, question.text, question.lookingFor, roleTitle].join('\n');
   const sample = out.sampleAnswer;
-  const facts = resume ? withoutTrueCounts(sample, resume) : sample;
   const words = wordCount(sample);
-  const numbers = newNumbers([facts], source, e.allowedNumbers);
+  const numbers = newNumbers([claims(sample, resume)], source, e.allowedNumbers);
   // Praise is about what was in the answer: a number, company or tool nobody gave is not in it. (An
-  // improvement may name something new: "name the tool, such as Excel".) STAR is the coach's own word.
-  const praisedNumbers = newNumbers(out.strengths.map((s) => (resume ? withoutTrueCounts(s, resume) : s)), source);
-  const praisedNames = newNames(out.strengths, source, ['STAR', ...(e.allowedNames ?? [])]);
+  // improvement may name something new: "name the tool, such as Excel".)
+  const praisedNumbers = newNumbers(out.strengths.map((s) => claims(s, resume)), source);
+  const praisedNames = newNames(out.strengths, source, [...COACHING, ...(e.allowedNames ?? [])]);
   const skills = unsupportedSampleSkills(sample, { resume, skillNames: resume ? resumeSkills(resume) : [], answer, question: question.text, roleTitle }).filter(
     (s) => !(e.allowedNames ?? []).includes(s),
   );

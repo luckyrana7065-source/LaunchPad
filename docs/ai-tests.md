@@ -31,7 +31,11 @@ answer, and what is checked. The first time, the command downloads Deno, the pro
 1. Start the bridge, as for the app, and leave its window open:
 
    ```bash
-   cd tools/claude-bridge && npm run up
+   cd tools/claude-bridge
+   ```
+
+   ```bash
+   npm run up
    ```
 
 2. In a second window, in the project's folder:

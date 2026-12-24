@@ -95,6 +95,8 @@ Deno.test('feedback checks: a sample naming the role is kept; an English tip is 
 Deno.test('feedback checks: praise may use the coach’s own words, never a company or tool nobody named', () => {
   const praised = (text: string) => failed(checkFeedback(fCase('feedback-strong-star'), { ...STRONG, strengths: [text] }));
   assertEquals(praised('You told it in a clear STAR shape and named the Power BI dashboard.'), []);
+  assertEquals(praised('You gave two clear examples and covered both the Situation and the Action.'), []);
+  assertEquals(praised('You showed how seven teams used it.'), ['strengths quote only real numbers']);
   assertEquals(praised('Your work with Salesforce at Infosys is easy to picture.'), ['strengths name only what was there']);
 });
 
