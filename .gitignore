@@ -53,3 +53,6 @@ example
 # Supabase CLI local state
 supabase/.temp/
 supabase/.branches/
+
+# Answers of the AI test runs, on the owner's computer only (docs/ai-tests.md)
+eval-results/

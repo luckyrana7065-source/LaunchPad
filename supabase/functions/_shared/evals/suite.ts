@@ -14,8 +14,10 @@ export type SuiteCase = {
   /** Makes the same call the app makes. `system` tries another prompt. */
   ask(system?: string): Promise<unknown>;
   check(answer: unknown): CheckResult[];
-  /** An answer in words, for a reader or a judge. */
-  show(answer: unknown): string;
+  /** An answer in words, for a reader. `blind` leaves out the marked answers of a quiz, for one who solves it. */
+  show(answer: unknown, blind?: boolean): string;
+  /** The marked answers of the quiz in an answer, from 0. */
+  quizKey?(answer: unknown): number[];
   /** A right answer in the model's own output format: the case can be passed, and this is what good looks like. */
   good: unknown;
   /** `good` is right in shape only, filled in from a template: not an example to learn from. */
@@ -36,6 +38,14 @@ export type Suite = {
 /** Numbered lines, for showing lists. */
 export const numbered = (lines: readonly string[]): string => lines.map((l, i) => `${i + 1}. ${l}`).join('\n');
 
-/** A quiz with the marked answer starred. */
-export const quizText = (quiz: readonly { question: string; options: readonly string[]; answer: number; why: string }[]): string =>
-  quiz.map((q, i) => [`Q${i + 1}. ${q.question}`, ...q.options.map((o, j) => `   ${j === q.answer ? '*' : ' '} ${'ABCD'[j] ?? '?'}) ${o}`), `   Why: ${q.why}`].join('\n')).join('\n\n');
+/** A quiz with the marked answer starred and explained, or neither when `blind`. */
+export const quizText = (quiz: readonly { question: string; options: readonly string[]; answer: number; why: string }[], blind = false): string =>
+  quiz
+    .map((q, i) =>
+      [
+        `Q${i + 1}. ${q.question}`,
+        ...q.options.map((o, j) => `   ${!blind && j === q.answer ? '*' : ' '} ${'ABCD'[j] ?? '?'}) ${o}`),
+        ...(blind ? [] : [`   Why: ${q.why}`]),
+      ].join('\n'),
+    )
+    .join('\n\n');

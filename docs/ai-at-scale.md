@@ -10,8 +10,9 @@ do are at the end. Prices were checked on 24 December 2026; $1 = ₹92.7.
 - With 1,000,000 people, of whom 700,000 use the AI and 70,000 pay for Pro: **₹68–147 lakh a month** the
   way it is set up today, a quarter to two thirds of what Pro brings in.
 - The same features with the savings below: **₹11–25 lakh a month**, 5–11% of what Pro brings in.
-- Accuracy is protected by one rule that is already in the code: a feature moves to a cheaper model only
-  after its tests pass. The tests are still too few for that. Adding more is free and comes first.
+- Accuracy is protected by one rule: a feature moves to a cheaper model only after its tests show that the
+  model is as good. Those tests now exist: 400 cases and one command that compares two models
+  ([ai-tests.md](ai-tests.md)). Running them is free and comes first.
 
 ## What it would cost
 
@@ -91,14 +92,13 @@ Pro goes on.
 
 ## Keeping the answers accurate
 
-- **More tests first.** Today a feature is judged on 1 case (tailoring, summary), 2 (rewriting), 3
-  (questions) or 4 (feedback). Passing one case says little. Each needs 30–50 real-life ones: Indian résumés,
-  Hinglish notes, jobs outside IT, freshers with little to show.
-- **Compare side by side.** Both models answer the same cases; a third, stronger model says which is better
-  without knowing which is which, and the owner reads twenty pairs.
+- **Enough tests.** Done: 34–50 cases a feature, where there were 1 to 8. Indian résumés, Hinglish notes, jobs
+  outside IT, freshers with little to show ([ai-tests.md](ai-tests.md)).
+- **Compare side by side.** Built, not run yet: both models answer the same cases; a third, stronger model says
+  which is better without knowing which is which, and the owner reads twenty pairs.
 - **Check every answer in code,** as tailoring, feedback, résumé reading and job posts already do. One gap:
-  for rewriting we only check the number of bullets. It needs the check for invented numbers and names
-  before Haiku goes first.
+  for rewriting the app only checks the number of bullets. The tests have the check for invented numbers,
+  tools and names; the app needs it too before Haiku goes first.
 - **Start small.** 5% of the people, then 25%, then everyone, watching 👍/👎 per version
   (`ai_quality_weekly`). Going back is one line in `_shared/models.ts`.
 - **This costs next to nothing.** Run through the bridge it is the owner's own use of the owner's own plan. With
@@ -147,8 +147,8 @@ With set-up C everything together is about **₹15–28 lakh a month**, against 
 
 ## In what order
 
-1. **Now, free:** 30–50 test cases for each feature, the missing check for rewriting, then Haiku and lower
-   effort tried on the five Sonnet features through the bridge.
+1. **Now, free:** the test cases (done), then Haiku and lower effort tried on the five Sonnet features through
+   the bridge ([the commands](ai-tests.md#in-which-order)), and the check for rewriting in the app itself.
 2. **Before the first outside users** (decision 1): the API connection with caching, costs per call, the
    monthly limits and the daily budget. The app itself doesn't change.
 3. **First 1,000 people:** replace the guesses in the first table with real use from `ai_cost_daily`.

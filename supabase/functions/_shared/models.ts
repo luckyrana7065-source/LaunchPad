@@ -2,9 +2,8 @@
 // Pure (no Deno imports) so it is tested from both Deno and Jest. Calls run through the Claude
 // bridge on the owner's subscription (docs/claude-bridge.md).
 //
-// Rule (ROADMAP decision 2): a feature moves to a cheaper model only after its eval suite
-// passes on that model (`--model <id>` on the eval runner tries one without changing this
-// table).
+// Rule (ROADMAP decision 2): a feature moves to a cheaper model only after its test set shows that
+// model is as good: `npm run evals -- compare <feature> --with <model>` (docs/ai-tests.md).
 import type { AiFeature } from './contracts/ai-api.ts';
 
 /** The models a feature may be set to. */

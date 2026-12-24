@@ -27,7 +27,7 @@ export class BridgeFailure extends Error {
 }
 
 /** Lessons and job scans can take over a minute on the bridge too. */
-const BRIDGE_TIMEOUT_MS = 120_000;
+export const BRIDGE_TIMEOUT_MS = 120_000;
 
 let configOverride: BridgeConfig | null | undefined;
 /** For tests: force the bridge on (a config) or off (null); undefined goes back to the secrets. */

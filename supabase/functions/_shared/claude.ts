@@ -1,7 +1,7 @@
 // Every AI call of the Edge Functions goes through here, and from here to the owner's Claude
 // bridge (claude-bridge.ts, tools/claude-bridge): the Claude Agent SDK on the owner's computer,
 // signed in with their Claude subscription. There is no API key and no direct API client.
-// - The model comes from models.ts, per feature (an eval run can override it).
+// - The model comes from models.ts, per feature.
 // - claudeJson: the answer must match a zod schema; the bridge asks for that JSON Schema and the
 //   answer is checked again here.
 // - claudeStream: plain text, streamed as it is written (the résumé summary).
@@ -60,18 +60,6 @@ let breaker: Breaker = createBreaker();
 export function setClaudeTransportForTests(fake: ClaudeTransport | null) {
   transport = fake ?? bridgeTransport;
   breaker = createBreaker();
-}
-
-let modelOverride: ClaudeModel | null = null;
-
-/** For eval runs (`--model <id>`): every call uses this model instead of FEATURE_MODELS. */
-export function setModelOverride(model: ClaudeModel | null) {
-  modelOverride = model;
-}
-
-/** The model a call for this feature goes to: models.ts, unless an eval run overrides it. */
-export function resolveModel(feature: string): ClaudeModel {
-  return modelOverride ?? modelFor(feature);
 }
 
 export type ClaudeJsonOptions<S extends z.ZodType> = {
@@ -147,7 +135,7 @@ function failed(err: unknown, feature: string, record: RecordFn): never {
 }
 
 export async function claudeJson<S extends z.ZodType>(opts: ClaudeJsonOptions<S>): Promise<z.infer<S>> {
-  const model = resolveModel(opts.feature);
+  const model = modelFor(opts.feature);
   breaker.check();
   const record = callRecorder(opts, model);
   let answer;
@@ -192,7 +180,7 @@ export class AiCallCancelled extends Error {
  * stream fails the call after some text may have been sent, so the caller must drop what was streamed.
  */
 export async function claudeStream(opts: ClaudeStreamOptions): Promise<string> {
-  const model = resolveModel(opts.feature);
+  const model = modelFor(opts.feature);
   const record = callRecorder(opts, model);
   if (opts.signal?.aborted) throw new AiCallCancelled();
   breaker.check();

@@ -40,6 +40,8 @@ npm run typecheck && npx eslint . && npm test
 npm run test:db   # needs a local PostgreSQL; runs migrations + security tests
 ```
 
+How good the AI's answers are, and whether a cheaper model can do the same work: [docs/ai-tests.md](docs/ai-tests.md).
+
 How the app holds up with a million people, and what to set before a launch: [docs/scaling.md](docs/scaling.md). What the AI needs and costs then: [docs/ai-at-scale.md](docs/ai-at-scale.md).
 
 ## Supabase setup

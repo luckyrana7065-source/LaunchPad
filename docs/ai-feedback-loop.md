@@ -102,20 +102,25 @@ What it does, in order:
    counting only the **current** prompt version of each feature (`select.ts`).
 3. Picks the feature to improve. A feature needs at least 30 ratings (👍, 👎, used and dismissed
    together). Its score is the lower of the 👍 rate and the used rate (a rate with no data is
-   ignored). The lowest score wins; if it is 85% or more, nothing happens. Features without evals
-   are skipped and the log says so: today that is `job_screenshot`.
+   ignored). The lowest score wins; if it is 85% or more, nothing happens. A feature without test cases
+   would be skipped and the log would say so; today all ten have them.
 4. Asks the AI for a revised prompt (`draft.ts`), giving it the current prompt, the reason counts and
    up to 8 shared examples, with emails, phone numbers and links removed and each cut to 1,500 characters.
 5. Throws the draft away (`validate.ts`) if it drops a `${...}` placeholder or an XML-style tag such as
    `<resume_notes>`, changes or removes any line containing "never" or "do not", grows by more than
    50%, or quotes a shared example.
-6. Runs the feature's evals (`resume-ai/evals`, `interview-ai/evals` or `sprint-ai/evals`, as listed in
-   `registry.ts`) on the old and the new prompt (`evaluate.ts`). A new lesson prompt also changes the
-   lesson cache key, so lessons are written afresh as people start sprints. The new
-   prompt must pass every case the old one passes, and at least as many in total.
+6. Runs the feature's core cases (1 to 8 of its [test set](ai-tests.md), 44 over all features) on the old
+   and the new prompt (`evaluate.ts`). The new prompt must pass every case the old one passes, and at
+   least as many in total. If the AI can't be reached, nothing is compared and the run fails: a case
+   that never ran says nothing about a prompt. A new lesson prompt also changes the lesson cache key, so
+   lessons are written afresh as people start sprints.
 7. Only then writes the new prompt into its source file (`apply.ts`) and the pull request body
    (`report.ts`): numbers, reasons, eval results side by side and the prompt diff. The body never
    contains shared examples, user ids or call ids; the tool refuses to write one that does.
+
+**Before you merge,** run the feature's whole set on the new prompt, on your computer:
+`npm run evals -- <feature>` on the pull request's branch ([ai-tests.md](ai-tests.md)). The improver never
+sees those other cases, so they show whether the new prompt is better or only fits its own few.
 
 If any step finds nothing to do, it prints why and exits without changing anything. The pull request
 is titled "Improve <feature> AI instructions (weekly)" on a `prompt-improver/<date>` branch.
@@ -149,5 +154,5 @@ deno run --allow-env --allow-net --allow-read --allow-write _tools/prompt-improv
 writes the report. Without it the new prompt is written into the source file, ready to commit. To try
 it from GitHub, run the workflow with "Dry run" ticked: the report appears in the run summary.
 
-A run that gets as far as the evals costs one draft plus running that feature's evals twice, about
-$1-2 at most; this counts towards the ₹1,000 a month eval budget.
+A run that gets as far as the tests makes one draft and asks that feature's core cases twice: 3 to 17 AI
+calls on the Claude plan, no bill.

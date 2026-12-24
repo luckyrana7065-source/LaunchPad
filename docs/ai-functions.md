@@ -79,7 +79,8 @@ characters), and returns the job plus a fit score against the user's résumé
 (`JobFromScreenshotRequest` / `JobFromScreenshotResponse` in the contract). Both ways are metered as
 `job_screenshot` and follow the same data-handling rules below. Pasted text uses
 `EXTRACTION_TEXT_SYSTEM_PROMPT` (the screenshot rules plus a note) and is wrapped as untrusted data.
-The evals run every case twice, from its screenshots and as the same posting pasted (`<id>-text`).
+Its [test set](ai-tests.md) has seven posts as screenshots and the same seven pasted (`<id>-text`), which must
+be read alike, and 36 more as people paste them.
 
 The model reads one posting a little differently each time, so the posting's own text decides what it
 asks for (`ground.ts`; rules in `docs/scoring.md`, "The same post, pasted or scanned"). The model's
@@ -113,8 +114,7 @@ Mock interviews (Phase 3). One function, three actions (`InterviewRequest` in
   work on next, strongest and weakest answer), worked out in code with no AI call. Safe to repeat.
 
 Weekly limit: 3 rounds for free accounts, 30 for Pro, counted over the last 7 days and enforced by
-a database trigger. Feedback is returned whole (not streamed yet). Evals: `interview-ai/evals/`
-(see "Evals" below).
+a database trigger. Feedback is returned whole (not streamed yet).
 
 ### `sprint-ai`
 
@@ -247,55 +247,36 @@ cd supabase/functions
 deno test --allow-env --allow-read=. --allow-net=127.0.0.1 --permit-no-files $(find . -name '*.deno.test.ts')   # offline, fake model and database
 ```
 
-To evaluate prompt quality against the real model, start the Claude bridge on your computer
-(claude-bridge.md, steps 1 to 3; no tunnel needed) and point the evals at it. They use your
-subscription and refuse to start without the bridge:
+These tests also prove the 400 cases the real model is tried on: every case's right answer goes through the
+real prompt code, output schema and guards and passes its checks, and spoilt answers are caught.
+
+To try the real model, or compare two, on your own Claude plan: [ai-tests.md](ai-tests.md). Do that after
+any change to a prompt, before and after, with the feature's name:
 
 ```bash
-cd supabase/functions
-CLAUDE_BRIDGE_URL=http://127.0.0.1:8787 CLAUDE_BRIDGE_SECRET=<secret> deno run --allow-env --allow-net resume-ai/evals/run-evals.ts [--only <case-id>] [--verbose]
+npm run evals -- rewrite
 ```
 
-The dollar amounts below were measured on the API before the bridge; on the subscription the
-cases cost nothing per call, and each prints the tokens it used.
-
-The same command runs the other suites: `interview-ai/evals/run-evals.ts` (7 cases: questions for a
-job, for a career goal and with an injected job post; feedback on a strong, a vague, an injected and
-a Hinglish answer, about $0.40) and `sprint-ai/evals/run-evals.ts` (18 cases: lessons at each level
-and length, an injected skill name and a "Prove it" retake that must ask new questions; task checks
-for right, wrong, typo-ridden, injected, empty and Hinglish answers, about $0.60; skill tests for
-Excel, a niche skill, a soft skill, an SQL retake, a driving licence (not testable) and an injected
-skill name, `--group skill_check`) and
-`job-from-screenshot/evals/run-evals.ts` (7 cases, needs `--allow-read` for the images: a job board
-post with a suggested job under it, a Hinglish WhatsApp-style forward with replies, a deadline with no
-year and a stipend, one posting across two overlapping screenshots, a course advert that is not a job,
-a posting with injected text, an agency post with no salary and comments, and a lead post that shows no skills list; about $0.15 on Opus).
-The screenshots are rendered from HTML in `job-from-screenshot/evals/screenshots/src` (a generic phone
-UI and made-up companies). Their checks are tested offline with canned outputs
-(`evals/checks.deno.test.ts`). The weekly prompt improver uses all four suites.
-
-For résumés, it runs the ten cases in `resume-ai/evals/fixtures/` (B.Tech fresher, B.Com part-timer, Hinglish
-notes, prompt injection, career switcher, sparse notes, a generated PDF, bullet rewrites and a
-summary) and checks that output is schema-valid, adds no numbers or organisations that weren't
-in the input, ignores injected instructions, and keeps to the length and style rules. Run it
-after any prompt change.
+The job screenshots are drawn from HTML in `job-from-screenshot/evals/screenshots/src` (a generic phone
+UI and made-up companies).
 
 ## Which model each feature uses
 
 The model is set per feature in `supabase/functions/_shared/models.ts` (`FEATURE_MODELS`); calls that
-are not app features (the weekly prompt improver) use `DEFAULT_MODEL`. A feature moves to a cheaper
-model only after its eval suite passes on that model. To try one without changing the table, run
-the suite with `--model`, for example:
+are not app features (the weekly prompt improver, the reader in the tests) use `DEFAULT_MODEL`. A feature
+moves to a cheaper model only after its test set shows that the model is as good:
 
-```
-deno run --allow-env --allow-net resume-ai/evals/run-evals.ts --group structure --model claude-haiku-5-5
+```bash
+npm run evals -- compare rewrite --with haiku
 ```
 
-Every eval case prints its tokens, and the run prints the total, so two models can be compared on
-the same cases. A refusal is an ordinary `ai_unavailable` error.
+How to read the result, and in which order to try the features: [ai-tests.md](ai-tests.md). How much a
+feature thinks is its `effort`, next to its prompt (`CALL_SETTINGS` in `resume-ai/schemas.ts`, `*_CALL` in the
+other functions); `--effort low` tries another one. A refusal is an ordinary `ai_unavailable` error.
 
 The tables below are history: API prices and costs from before every call moved to the Claude
-subscription (2026-12-23). They still show which models are heavier.
+subscription (2026-12-23). They still show which models are heavier. "Eval 2/2" means the few cases there
+were then; the sets are far bigger now, and no feature has been tried on its new set yet.
 
 API prices per million tokens (checked 2026-12-23):
 

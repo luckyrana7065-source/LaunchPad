@@ -22,24 +22,29 @@ const lessonCase = (c: LessonCase): SuiteCase => ({
   ...about(c),
   ask: (system) => claudeJson({ system: system ?? LESSON_SYSTEM, content: lessonContent(c.input), schema: LessonOutputSchema, ...LESSON_CALL, feature: 'sprint_lesson' }),
   check: (out) => checkLesson(c, out as LessonOutput),
-  show: (out) => {
+  show: (out, blind) => {
     const l = out as LessonOutput;
     return [
       `${l.title}\n${l.intro}`,
       ...l.sections.map((s) => `## ${s.heading}\n${s.body}`),
-      `## Quiz (* marks the answer)\n${quizText(l.quiz)}`,
+      `## Quiz${blind ? '' : ' (* marks the answer)'}\n${quizText(l.quiz, blind)}`,
       `## Task\n${l.task.prompt}\nA good answer: ${l.task.lookingFor}`,
     ].join('\n\n');
   },
+  quizKey: (out) => (out as LessonOutput).quiz.map((q) => q.answer),
 });
 
 const testCase = (c: CheckCase): SuiteCase => ({
   ...about(c),
   ask: (system) => claudeJson({ system: system ?? CHECK_SYSTEM, content: checkContent(c.input), schema: CheckOutputSchema, ...CHECK_CALL, feature: 'skill_check' }),
   check: (out) => checkSkillTest(c, out as CheckOutput),
-  show: (out) => {
+  show: (out, blind) => {
     const t = out as CheckOutput;
-    return t.testable ? quizText(t.questions) : 'Not something a quiz can check.';
+    return t.testable ? quizText(t.questions, blind) : 'Not something a quiz can check.';
+  },
+  quizKey: (out) => {
+    const t = out as CheckOutput;
+    return t.testable ? t.questions.map((q) => q.answer) : [];
   },
 });
 

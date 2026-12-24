@@ -3,7 +3,7 @@
 import { assertEquals, assertRejects } from 'jsr:@std/assert@1';
 import { z } from 'zod';
 import { type AiCallRecord, setAiCallRecorder } from './ai-calls.ts';
-import { claudeJson, type ClaudeRequest, newAiMeta, resolveModel, setClaudeTransportForTests, setModelOverride } from './claude.ts';
+import { claudeJson, type ClaudeRequest, newAiMeta, setClaudeTransportForTests } from './claude.ts';
 import { BridgeFailure, type BridgeUsage, setBridgeConfigForTests } from './claude-bridge.ts';
 import { promptVersion } from './contracts/ai-feedback.ts';
 import { HttpError } from './http.ts';
@@ -64,16 +64,6 @@ Deno.test('each call goes to its feature\'s model, with the schema as JSON Schem
   } finally {
     reset();
   }
-});
-
-Deno.test('an eval run can send every feature to one model', () => {
-  try {
-    setModelOverride('claude-sonnet-5-6');
-    assertEquals([resolveModel('resume_structure'), resolveModel('interview_feedback')], ['claude-sonnet-5-6', 'claude-sonnet-5-6']);
-  } finally {
-    setModelOverride(null);
-  }
-  assertEquals(resolveModel('resume_structure'), 'claude-haiku-5-5');
 });
 
 Deno.test('a successful call is recorded with tokens, no cost (a subscription) and the user', async () => {

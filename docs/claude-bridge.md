@@ -40,8 +40,9 @@ App ─▶ Supabase Edge Function ─▶ tunnel (https) ─▶ bridge on your co
   Claude Code. When you hit a limit, AI features show "AI unavailable" until it resets.
 - At most 3 calls run at once (`BRIDGE_MAX_CONCURRENT`); the rest wait their turn.
 - There is no per-call `max_tokens` cap. The output schema and the Edge Function's checks still apply.
-- The evals run through the bridge too (start it, then see `docs/ai-functions.md`, Test). The weekly
-  prompt improver on GitHub runs its own bridge; see [GitHub Actions](#github-actions).
+- The [AI tests](ai-tests.md) run through the bridge too: start it, then `npm run evals` in a second window.
+  They take two of its three places, so the app keeps one. The weekly prompt improver on GitHub runs its own
+  bridge; see [GitHub Actions](#github-actions).
 
 ## Set it up
 
@@ -188,8 +189,8 @@ on. Without the token the workflow skips itself with a notice.
    The run shows the notice "AI calls use your Claude subscription", and its last step lists one
    line per AI call.
 
-Each run makes one draft and two eval runs,
-which count toward your subscription's usage limits. The token lasts about a year; when it ends,
+Each run makes at most 17 AI calls (one draft, and the feature's few core cases with the old and the new
+prompt), which count toward your subscription's usage limits. The token lasts about a year; when it ends,
 the run fails at its first AI call, and you make a new one with step 1.
 
 The other workflows (CI and deploy) make no AI calls and need no change.
