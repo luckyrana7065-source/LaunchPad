@@ -13,6 +13,7 @@ import { parseMeta } from '@/features/ai-feedback/api';
 import { clearSprintDraft } from '@/lib/drafts';
 import { invokeFunction } from '@/lib/functions';
 import { runQuery } from '@/lib/query';
+import { AI_LIMIT_MS, aiTimeLeft } from '@/lib/request';
 import { createResource, factChanged } from '@/lib/store/resource';
 import { keepOnPhone } from '@/lib/store/saved';
 import { screenPart } from '@/lib/store/screen';
@@ -21,15 +22,12 @@ import { SprintError, toSprintError } from './errors';
 import { indiaDay, streakToday } from './plan';
 import { BadgeSchema, SkillGapSchema, SprintHistoryItemSchema, StreakSchema, type Badge, type SprintHistoryItem } from './types';
 
-/** Writing a lesson or judging a task takes 5-30 s; allow for a slow network on top. */
-const AI_TIMEOUT_MS = 90_000;
-
-async function call<T>(body: Record<string, unknown>): Promise<T> {
+async function call<T>(body: Record<string, unknown>, timeout = AI_LIMIT_MS): Promise<T> {
   try {
     assertConfigured();
     const { data, error } = await invokeFunction<T>('sprint-ai', {
       body,
-      timeout: AI_TIMEOUT_MS,
+      timeout,
     });
     if (error) throw error;
     if (!data) throw new SprintError('internal_error');
@@ -71,12 +69,9 @@ export function prepareSprint(opts: { skillId?: string; minutes: SprintMinutes }
 
 export async function startSprint(opts: { skillId?: string; minutes: SprintMinutes }): Promise<SprintStartResponse> {
   // A lesson already being written: wait for it rather than paying for (and waiting on) a second copy.
+  const since = Date.now();
   await preparing.get(prepKey(opts.skillId, opts.minutes));
-  const data = await call<SprintStartResponse>({
-    action: 'start',
-    minutes: opts.minutes,
-    ...(opts.skillId ? { skillId: opts.skillId } : {}),
-  });
+  const data = await call<SprintStartResponse>({ action: 'start', minutes: opts.minutes, ...(opts.skillId ? { skillId: opts.skillId } : {}) }, aiTimeLeft(since));
   open.set(data.sprintId, data);
   // Shows as today's open sprint on Home and in the hub.
   if (!data.resumed) {

@@ -22,6 +22,45 @@ const draftSchema = z.object({
 
 export type Draft = Pick<QuizState, 'step' | 'seed' | 'answers'>;
 
+/** Longest the quiz stays closed while it asks whether answers are saved. */
+export const OPEN_WAIT_MS = 5_000;
+
+/**
+ * Decides what the quiz screen shows. Answers already saved on the server win over any draft: whoever
+ * finished the quiz and closed the app before picking a path goes on to career paths, not through 14
+ * questions again. Asking takes the network, so a draft on this phone opens at once, and without one
+ * the quiz opens after a few seconds; "already saved" still counts when it comes later.
+ */
+export function openQuiz(opts: {
+  draft: Promise<Draft | null>;
+  hasSavedAnswers: Promise<boolean>;
+  onOpen: (draft: Draft | null) => void;
+  onSaved: () => void;
+}): () => void {
+  let state: 'closed' | 'open' | 'done' = 'closed';
+  const draft = opts.draft.catch(() => null);
+  const open = (kept: Draft | null) => {
+    if (state !== 'closed') return;
+    state = 'open';
+    opts.onOpen(kept);
+  };
+  const timer = setTimeout(() => void draft.then(open), OPEN_WAIT_MS);
+  void draft.then((kept) => kept && open(kept));
+  void opts.hasSavedAnswers
+    .catch(() => false)
+    .then(async (saved) => {
+      clearTimeout(timer);
+      if (!saved) return open(await draft);
+      if (state === 'done') return;
+      state = 'done';
+      opts.onSaved();
+    });
+  return () => {
+    state = 'done';
+    clearTimeout(timer);
+  };
+}
+
 export function serializeDraft(state: Draft, now = Date.now()): string {
   return JSON.stringify({ version: DRAFT_VERSION, savedAt: now, step: state.step, seed: state.seed, answers: state.answers });
 }

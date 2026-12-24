@@ -79,7 +79,7 @@ function Steps({ step }: { step: Step }) {
 function SessionSkeleton() {
   const { t } = useTranslation('sprints');
   return (
-    <Skeleton label={t('hub.starting')} testID="sprint-loading">
+    <Skeleton label={t('hub.starting')} slow={t('hub.slowStart')} testID="sprint-loading">
       <SkeletonBlock height={spacing.sm} />
       <SkeletonBlock width="60%" height={spacing.xl} />
       <SkeletonText lines={4} lineHeight={spacing.xl} />

@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { PROVE_LEVEL, SPRINT_MINUTES, type SprintMinutes } from '@contracts/sprint';
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -46,6 +46,7 @@ export function SprintHubScreen() {
   const { t } = useTranslation(['sprints', 'common']);
   // From Home's card or an interview debrief: the skill it suggested.
   const params = useLocalSearchParams<{ skillId?: string }>();
+  const navigation = useNavigation();
   const streak = useResource(myStreak);
   const gaps = useResource(mySkillGaps);
   const badges = useResource(myBadges);
@@ -138,6 +139,8 @@ export function SprintHubScreen() {
         resumed: data.resumed,
         suggested: !!suggestion && data.skill.id === suggestion.skillId,
       });
+      // Someone who has moved on isn't pulled back: it waits here as today's sprint.
+      if (!navigation.isFocused()) return;
       router.push({
         pathname: '/(app)/sprint/[id]',
         params: {

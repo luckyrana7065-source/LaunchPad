@@ -4,6 +4,7 @@ import { parseMeta } from '@/features/ai-feedback/api';
 import { clearInterviewDrafts } from '@/lib/drafts';
 import { invokeFunction } from '@/lib/functions';
 import { runQuery } from '@/lib/query';
+import { AI_LIMIT_MS } from '@/lib/request';
 import { createResource } from '@/lib/store/resource';
 import { keepOnPhone } from '@/lib/store/saved';
 import { screenPart } from '@/lib/store/screen';
@@ -11,13 +12,10 @@ import { assertConfigured, supabase } from '@/lib/supabase';
 import { InterviewError, toInterviewError } from './errors';
 import { SessionSummarySchema, type SavedAnswer, type SessionDetail, type SessionSummary } from './types';
 
-/** Writing questions or judging an answer takes 5-20 s; allow for a slow network on top. */
-const AI_TIMEOUT_MS = 90_000;
-
 async function call<T>(body: Record<string, unknown>): Promise<T> {
   try {
     assertConfigured();
-    const { data, error } = await invokeFunction<T>('interview-ai', { body, timeout: AI_TIMEOUT_MS });
+    const { data, error } = await invokeFunction<T>('interview-ai', { body, timeout: AI_LIMIT_MS });
     if (error) throw error;
     if (!data) throw new InterviewError('internal_error');
     return data;

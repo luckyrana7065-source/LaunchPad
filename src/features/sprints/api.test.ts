@@ -114,6 +114,24 @@ describe('prepareSprint', () => {
     expect(peekOpenSprint('sql', 10)).toBeNull();
   });
 
+  it('waits once, not twice, when the lesson takes too long: what is left of the limit, and enough to fetch one that is ready', async () => {
+    jest.useFakeTimers();
+    let finishPrep: (v: unknown) => void = () => {};
+    mockInvoke.mockImplementationOnce(() => new Promise((r) => (finishPrep = r))).mockResolvedValue({ data: started, error: null });
+    const waited = async (ms: number) => {
+      prepareSprint({ skillId: 'sql', minutes: 20 });
+      const start = startSprint({ skillId: 'sql', minutes: 20 });
+      await jest.advanceTimersByTimeAsync(ms);
+      finishPrep({ data: null, error: new Error('timeout') });
+      await start;
+      return mockInvoke.mock.lastCall?.[1].timeout;
+    };
+    expect(await waited(50_000)).toBe(40_000);
+    mockInvoke.mockImplementationOnce(() => new Promise((r) => (finishPrep = r)));
+    expect(await waited(89_000)).toBe(20_000);
+    jest.useRealTimers();
+  });
+
   it('a failed prepare is quiet, and the next visit tries again', async () => {
     mockInvoke.mockResolvedValueOnce({ data: null, error: new Error('offline') });
     prepareSprint({ skillId: 'sql', minutes: 5 });

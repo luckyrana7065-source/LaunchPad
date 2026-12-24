@@ -14,6 +14,7 @@ import {
 import { LIMITS, type ResumeContent } from '@contracts/resume.ts';
 import { i18n } from '@/i18n';
 import { isNetworkError } from '@/lib/errors';
+import { AI_LIMIT_MS } from '@/lib/request';
 import { parseMeta } from '@/features/ai-feedback/api';
 import { assertConfigured } from '@/lib/supabase';
 import { fetchFunction, invokeFunction, type StreamedResponse } from '@/lib/functions';
@@ -90,15 +91,12 @@ export async function toAiError(error: unknown): Promise<AiError> {
   return new AiError('internal_error');
 }
 
-/** Long enough for a slow model on a full résumé PDF, short enough not to hang forever. */
-const TIMEOUT_MS = 90_000;
-
 async function invoke<T>(body: ResumeAiRequest): Promise<T> {
   assertConfigured();
   if (!ResumeAiRequestSchema.safeParse(body).success) throw new AiError('bad_request');
   let result: { data: unknown; error: unknown };
   try {
-    result = await invokeFunction('resume-ai', { body, timeout: TIMEOUT_MS });
+    result = await invokeFunction('resume-ai', { body, timeout: AI_LIMIT_MS });
   } catch (err) {
     throw await toAiError(err);
   }
@@ -177,7 +175,7 @@ export class AiCancelled extends Error {
 
 /** What writeSummaryStream calls; tests pass fakes. */
 export type SummaryStreamDeps = { fetchFunction: typeof fetchFunction; writeSummary: typeof writeSummary; timeoutMs: number };
-const STREAM_DEPS: SummaryStreamDeps = { fetchFunction, writeSummary, timeoutMs: TIMEOUT_MS };
+const STREAM_DEPS: SummaryStreamDeps = { fetchFunction, writeSummary, timeoutMs: AI_LIMIT_MS };
 
 /**
  * "Write it for me" with the summary appearing as it is written. Calls onDelta with the whole

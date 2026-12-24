@@ -10,6 +10,11 @@ import { type AnalyticsEvent, type AnalyticsProps, validateEvent } from './event
  */
 const KEY = process.env.EXPO_PUBLIC_POSTHOG_KEY ?? '';
 const HOST = 'https://eu.i.posthog.com';
+/**
+ * Part of the phones that send events, 0 to 1: all of them unless this says less. PostHog charges
+ * per event, and with very many people a tenth of them shows the same picture.
+ */
+const SHARE = Number(process.env.EXPO_PUBLIC_ANALYTICS_SHARE || 1);
 
 let client: PostHog | null = null;
 let enabled = false;
@@ -18,10 +23,18 @@ export function analyticsConfigured(): boolean {
   return KEY.length > 0 && Platform.OS !== 'web';
 }
 
+/** Whether the phone with this anonymous id is part of the share. Always the same answer, so its events are all there or not at all and funnels stay whole. */
+export function inShare(id: string, share: number): boolean {
+  let hash = 0x811c9dc5; // FNV-1a
+  for (let i = 0; i < id.length; i++) hash = Math.imul(hash ^ id.charCodeAt(i), 0x01000193);
+  return !((hash >>> 0) / 2 ** 32 >= share);
+}
+
 export function setAnalytics(on: boolean): void {
   if (!analyticsConfigured()) return;
   if (on && !enabled) {
     client ??= new PostHog(KEY, {
+      before_send: (event) => (inShare(client?.getDistinctId() ?? '', SHARE) ? event : null),
       host: HOST,
       personProfiles: 'never',
       disableGeoip: true,

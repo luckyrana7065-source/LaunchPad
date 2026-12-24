@@ -1,8 +1,10 @@
+import type { TailorResponse } from '@contracts/ai-api.ts';
 import type { OnboardingFitRow } from '@contracts/candidate.ts';
 import type { ResumeContent, ResumeRow } from '@contracts/resume.ts';
 import { getMyJob, peekJobDetail, rescoreJob } from '@/features/jobs/api';
 import type { UserJobDetail } from '@/features/jobs/types';
 import { clearDraftsForResume } from '@/lib/drafts';
+import { keepAnswers } from '@/lib/kept-answers';
 import { runQuery } from '@/lib/query';
 import { requireUserId } from '@/lib/session';
 import { assertConfigured, supabase } from '@/lib/supabase';
@@ -55,6 +57,11 @@ export async function loadTailorContext(jobId: string): Promise<Omit<TailorConte
   const canSave = copy !== null || (source !== null && roomForCopy);
   return { detail, source, copy, canSave, skillNames: skills.map((s) => s.name), onboarding };
 }
+
+/** The AI's suggestions until they are saved, so leaving the screen and coming back shows the same ones at once. */
+export const tailorings = keepAnswers<TailorResponse>();
+/** The same job and the same version of the résumé. */
+export const tailorKey = ({ source, detail }: Pick<TailorContext, 'source' | 'detail'>) => [detail.job.id, source.id, source.updated_at].join(' ');
 
 /**
  * Saves the tailored content as this job's copy (a new résumé, or the existing copy updated),

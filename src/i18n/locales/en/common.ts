@@ -20,6 +20,7 @@ const common = {
     offline: 'You’re offline. We’ll retry when you’re back.',
     notRefreshed: 'Couldn’t refresh. You’re seeing what’s saved on this phone.',
     trying: 'Trying…',
+    slow: 'This is taking longer than usual. Check your internet connection, or give it a few more seconds.',
   },
   errorState: {
     title: 'That didn’t load',
@@ -32,6 +33,7 @@ const common = {
   crash: {
     title: 'Something went wrong',
     body: 'Sorry about that. Your data is safe. Tap below to try again.',
+    goHome: 'Go to Home',
   },
   logoLabel: 'LaunchPad logo',
   aiFeedback: {

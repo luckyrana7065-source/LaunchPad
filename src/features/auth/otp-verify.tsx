@@ -11,7 +11,7 @@ import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { sendLinkPhoneOtp, sendPhoneOtp, verifyLinkPhoneOtp, verifyPhoneOtp } from '@/auth/auth-actions';
 import { useAuth } from '@/auth/auth-provider';
-import { toFriendlyError } from '@/lib/errors';
+import { isTemporary, toFriendlyError } from '@/lib/errors';
 import { formatPhoneForDisplay } from '@/lib/validation';
 import { formatCountdown, secondsUntilResend } from '@/lib/otp-cooldown';
 import { minTouch, motion, spacing } from '@/theme/tokens';
@@ -27,6 +27,7 @@ export function OtpVerify({ mode, phone }: { mode: 'signin' | 'link'; phone: str
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [resending, setResending] = useState(false);
   const [wrongTries, setWrongTries] = useState(0);
   const [shakeKey, setShakeKey] = useState(0);
   const [wait, setWait] = useState(() => secondsUntilResend(getSendLog(phone)));
@@ -66,21 +67,23 @@ export function OtpVerify({ mode, phone }: { mode: 'signin' | 'link'; phone: str
       setVerified(true);
     } catch (e) {
       haptic.error();
+      setLoading(false);
+      // The code was never checked: it stays, to be sent again, and isn't a wrong try.
+      if (isTemporary(e)) return setError(toFriendlyError(e).message);
       setShakeKey((k) => k + 1);
       setCode('');
       const tries = wrongTries + 1;
       setWrongTries(tries);
-      setError(tries >= MAX_WRONG_TRIES ? t('otp.tooManyWrong') : toFriendlyError(e).message);
-      setLoading(false);
-      return;
+      return setError(tries >= MAX_WRONG_TRIES ? t('otp.tooManyWrong') : toFriendlyError(e).message);
     }
     // Outside the try above: a failed reload is a network problem, not a wrong code.
     await reloadAfterVerify();
   }
 
   async function resend() {
-    if (wait > 0) return;
+    if (wait > 0 || resending) return;
     setError(null);
+    setResending(true);
     try {
       await (mode === 'signin' ? sendPhoneOtp : sendLinkPhoneOtp)(phone);
       recordSend(phone);
@@ -91,6 +94,8 @@ export function OtpVerify({ mode, phone }: { mode: 'signin' | 'link'; phone: str
     } catch (e) {
       haptic.error();
       setError(toFriendlyError(e).message);
+    } finally {
+      setResending(false);
     }
   }
 
@@ -116,15 +121,16 @@ export function OtpVerify({ mode, phone }: { mode: 'signin' | 'link'; phone: str
           setCode(v);
           if (v.length === 6) verify(v); // auto-submit when complete (SMS autofill)
         }}
-        error={!!error}
+        // Red only for a code that was wrong, until they type the next one.
+        error={!!error && wrongTries > 0 && !code}
         shakeKey={shakeKey}
       />
       <View style={styles.resend}>
         {wait > 0 ? (
           <Text muted>{t('otp.resendIn', { time: formatCountdown(wait) })}</Text>
         ) : (
-          <Pressable onPress={resend} accessibilityRole="button" hitSlop={LINK_SLOP}>
-            <Text variant="label" color={colors.primary}>{t('otp.resend')}</Text>
+          <Pressable onPress={resend} disabled={resending} accessibilityRole="button" accessibilityState={{ disabled: resending, busy: resending }} hitSlop={LINK_SLOP} testID="otp-resend">
+            <Text variant="label" color={resending ? colors.textMuted : colors.primary}>{t(resending ? 'otp.resending' : 'otp.resend')}</Text>
           </Pressable>
         )}
       </View>

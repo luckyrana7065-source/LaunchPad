@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import { deserializeDraft, draftKey, serializeDraft } from './draft';
+import { deserializeDraft, draftKey, openQuiz, serializeDraft } from './draft';
 import { initialQuizState, quizReducer } from './reducer';
 import type { SavedQuiz } from '../api';
 import { newSeed } from './shuffle';
@@ -8,7 +8,7 @@ import { newSeed } from './shuffle';
 const SAVE_DEBOUNCE_MS = 300;
 
 /**
- * loading: reading the draft and asking the server whether answers are saved.
+ * loading: reading the draft, and asking the server for a few seconds whether answers are saved.
  * quiz: show the quiz (fresh or restored).
  * saved: the quiz was already submitted; the caller should move on to career paths.
  * error: a retake couldn't load the saved answers (retry with reload).
@@ -18,11 +18,7 @@ export type QuizDraftPhase = 'loading' | 'quiz' | 'saved' | 'error';
 /**
  * Quiz state in a reducer, mirrored to AsyncStorage per user so closing the
  * app resumes where they left off. Storage failures never block the quiz.
- *
- * Answers already saved on the server win over any local draft: a user who
- * finished the quiz and closed the app before picking a path resumes on
- * career paths instead of answering 14 questions again. Nothing is written
- * until that check is done, so a blank draft can never shadow saved answers.
+ * What it opens with, and when, is openQuiz in draft.ts.
  */
 export function useQuizDraft(
   userId: string | undefined,
@@ -55,24 +51,21 @@ export function useQuizDraft(
 
   useEffect(() => {
     if (!userId || loadRetake) return;
-    let active = true;
-    Promise.all([AsyncStorage.getItem(draftKey(userId)).catch(() => null), hasSavedAnswers().catch(() => false)])
-      .then(([raw, saved]) => {
-        if (!active) return;
-        if (saved) {
-          finished.current = true;
-          AsyncStorage.removeItem(draftKey(userId)).catch(() => {});
-          setPhase('saved');
-          return;
-        }
-        const draft = deserializeDraft(raw);
+    return openQuiz({
+      draft: AsyncStorage.getItem(draftKey(userId)).then((raw) => deserializeDraft(raw)),
+      hasSavedAnswers: hasSavedAnswers(),
+      onOpen: (draft) => {
         if (draft) dispatch({ type: 'restore', state: draft });
         setPhase('quiz');
-      })
-      .catch(() => active && setPhase('quiz'));
-    return () => {
-      active = false;
-    };
+      },
+      onSaved: () => {
+        // Just submitted here: the quiz itself moves on.
+        if (finished.current) return;
+        finished.current = true;
+        AsyncStorage.removeItem(draftKey(userId)).catch(() => {});
+        setPhase('saved');
+      },
+    });
   }, [userId, hasSavedAnswers, loadRetake]);
 
   useEffect(() => {

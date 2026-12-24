@@ -15,6 +15,14 @@ const DAY_MS = 24 * 60 * 60_000;
 type Copy = { columns: string; version: string | null; at: number; rows: unknown[] };
 type Versions = Record<string, string | undefined>;
 
+const catalogs: { key: string; list: Resource<unknown[]> }[] = [];
+
+/** Drops them from memory and the phone, to be downloaded again. */
+export async function forgetCatalogs(): Promise<void> {
+  catalogs.forEach(({ list }) => list.clear());
+  await AsyncStorage.multiRemove(catalogs.map(({ key }) => key)).catch(() => {});
+}
+
 export function createCatalog<T>(name: 'roles' | 'skills', opts: { columns: string; fetch: () => Promise<unknown[]>; parse: (rows: unknown[]) => T[] }): Resource<T[]> {
   const key = PREFIX + name;
 
@@ -62,6 +70,7 @@ export function createCatalog<T>(name: 'roles' | 'skills', opts: { columns: stri
     if (items.length > 0) list.update(() => items);
   }
 
+  catalogs.push({ key, list: list as Resource<unknown[]> });
   return list;
 }
 

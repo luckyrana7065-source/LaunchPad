@@ -11,6 +11,9 @@ export function resetRetryBudget() {
   tokens = TOKENS;
 }
 
+/** No new try once this long has passed: with the request's own limit (request.ts), people hear about it within 20 s. */
+const KEEP_TRYING_MS = 15_000;
+
 /** The longest wait before try number `i + 1`; the actual one is anywhere below it, so phones that failed together don't come back together. */
 const maxDelay = (baseMs: number, i: number) => baseMs * 2 ** i;
 
@@ -19,6 +22,7 @@ const maxDelay = (baseMs: number, i: number) => baseMs * 2 ** i;
  * Wrong requests, and signing in, fail at once. Only for reads, and for changes that are safe to send twice.
  */
 export async function withRetry<T>(fn: () => Promise<T>, attempts = 3, baseMs = 400): Promise<T> {
+  const started = Date.now();
   for (let i = 0; ; i++) {
     try {
       const result = await fn();
@@ -28,7 +32,7 @@ export async function withRetry<T>(fn: () => Promise<T>, attempts = 3, baseMs = 
       const busy = ((err as { status?: number } | null)?.status ?? 0) >= 500;
       if (busy) tokens = Math.max(0, tokens - 1);
       const again = busy ? tokens > TOKENS / 2 : isNetworkError(err);
-      if (!again || i >= attempts - 1) throw err;
+      if (!again || i >= attempts - 1 || Date.now() - started > KEEP_TRYING_MS) throw err;
       await new Promise((r) => setTimeout(r, Math.random() * maxDelay(baseMs, i)));
     }
   }

@@ -23,11 +23,11 @@ export function authStage(opts: {
   loading: boolean;
   hasSession: boolean;
   profile: Profile | null;
-  /** The profile couldn't be loaded; without one the app shows a retry screen, not a blank one. */
+  /** The profile couldn't be loaded, or not yet; without one the app shows a retry screen, not a blank one. */
   profileError?: boolean;
   policyVersion: string;
 }): AuthStage {
-  if (opts.loading) return 'loading';
+  if (opts.loading) return opts.profileError ? 'load_failed' : 'loading';
   if (!opts.hasSession) return 'signed_out';
   if (!opts.profile) return opts.profileError ? 'load_failed' : 'loading';
   if (opts.profile.policy_version !== opts.policyVersion) return 'needs_consent';

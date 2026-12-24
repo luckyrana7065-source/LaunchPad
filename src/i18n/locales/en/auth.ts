@@ -39,6 +39,7 @@ const auth = {
     tooManyWrong: 'Too many wrong codes. Request a new code to try again.',
     resendIn: 'Resend code in {{time}}',
     resend: 'Resend code',
+    resending: 'Sending a new code…',
   },
   email: {
     titleSignin: 'Welcome back',

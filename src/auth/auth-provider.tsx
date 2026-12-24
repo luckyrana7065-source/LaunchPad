@@ -6,6 +6,7 @@ import { runQuery } from '@/lib/query';
 import { readSaved, setSavedOwner } from '@/lib/store/saved';
 import { isSupabaseConfigured, readStoredSession, supabase } from '@/lib/supabase';
 import { POLICY_VERSION } from '@/features/legal/version';
+import { guardLaunch } from '@/features/recovery/recovery';
 import { devTrace } from '@/lib/dev-trace';
 import { forgetPerson } from './auth-actions';
 import { createAuthStore } from './auth-store';
@@ -48,7 +49,7 @@ function createStore() {
     readStoredSession,
     fetchProfile,
     cache: { read: readProfileCache, write: writeProfileCache, clear: clearProfileCache },
-    readSaved,
+    readSaved: (userId) => guardLaunch().then(() => readSaved(userId)),
     onForget: forgetPerson,
   });
   store.subscribe(() => setSavedOwner(store.snapshot().session?.user.id ?? null));

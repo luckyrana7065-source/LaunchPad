@@ -31,14 +31,16 @@ export function ImprovePanel({ state, onDecide, onAcceptAll, onClose, onRetry }:
       <Animated.View
         entering={FadeInDown.duration(motion.base)}
         exiting={FadeOut.duration(motion.fast)}
-        style={[styles.panel, tint, styles.loading]}
-        accessible
-        accessibilityRole="progressbar"
-        accessibilityState={{ busy: true }}
-        accessibilityLiveRegion="polite"
+        style={[styles.panel, tint]}
+        testID="improve-loading"
       >
-        <Spinner />
-        <Text style={styles.flex}>{t('improve.loading')}</Text>
+        <View style={styles.loading} accessible accessibilityRole="progressbar" accessibilityState={{ busy: true }} accessibilityLiveRegion="polite">
+          <Spinner />
+          <Text style={styles.flex}>{t('improve.loading')}</Text>
+        </View>
+        <View style={styles.actions}>
+          <PillButton label={t('summary.stop')} icon="stop-circle-outline" tone="ghost" size="sm" onPress={onClose} testID="improve-stop" />
+        </View>
       </Animated.View>
     );
   }

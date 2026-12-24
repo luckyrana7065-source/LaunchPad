@@ -45,6 +45,12 @@ export function timeoutError(): Error {
   return Object.assign(new Error('Network request timed out'), { name: 'TimeoutError' });
 }
 
+/** Nothing wrong with what was sent: there was no connection, or the server was busy or down. Sending the same again can work. */
+export function isTemporary(err: unknown): boolean {
+  const status = (err as { status?: number } | null)?.status ?? 0;
+  return isNetworkError(err) || status === 429 || status >= 500;
+}
+
 export function isNetworkError(err: unknown): boolean {
   const e = err as { name?: string; message?: string } | null;
   return (

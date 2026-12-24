@@ -1,4 +1,4 @@
-import { toFriendlyError } from './errors';
+import { isTemporary, toFriendlyError } from './errors';
 import { withRetry } from './retry';
 
 describe('toFriendlyError', () => {
@@ -13,6 +13,15 @@ describe('toFriendlyError', () => {
   it('detects offline errors', () => {
     expect(toFriendlyError(new TypeError('Network request failed')).retryable).toBe(true);
   });
+});
+
+it('tells a connection or server problem from a wrong code', () => {
+  expect(isTemporary(new TypeError('Network request failed'))).toBe(true);
+  expect(isTemporary({ name: 'AuthRetryableFetchError', status: 0 })).toBe(true);
+  expect(isTemporary({ status: 503 })).toBe(true);
+  expect(isTemporary({ status: 429, code: 'over_request_rate_limit' })).toBe(true);
+  expect(isTemporary({ status: 403, code: 'otp_expired', message: 'Token has expired or is invalid' })).toBe(false);
+  expect(isTemporary(null)).toBe(false);
 });
 
 describe('withRetry', () => {

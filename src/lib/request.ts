@@ -38,6 +38,20 @@ export function limitedFetch(base: typeof fetch, limitOf = requestLimitMs): type
   };
 }
 
+/** Fails as a network error when the answer takes longer than `ms`. What was asked for isn't stopped. */
+export async function inTime<T>(answer: Promise<T>, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(timeoutError()), ms);
+  });
+  return Promise.race([answer, late]).finally(() => clearTimeout(timer));
+}
+
+/** One AI answer: most take 5-30 s, a lesson written for the first time up to a minute, and the network can be slow on top. */
+export const AI_LIMIT_MS = 90_000;
+/** What is left of that for someone who has already been waiting since `since`: always enough to fetch what has been written. */
+export const aiTimeLeft = (since: number) => Math.max(AI_LIMIT_MS - (Date.now() - since), 20_000);
+
 const abortedError = () => Object.assign(new Error('Aborted'), { name: 'AbortError' });
 const NO_BODY = new Set([204, 205, 304]);
 

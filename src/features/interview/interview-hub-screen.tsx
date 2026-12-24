@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { InterviewLength, QuestionCategory } from '@contracts/interview';
 import { LinearGradient } from 'expo-linear-gradient';
-import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
@@ -46,6 +46,7 @@ export function InterviewHubScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation(['interview', 'common']);
   const params = useLocalSearchParams<{ jobId?: string }>();
+  const navigation = useNavigation();
   const goal = useResource(myGoal);
   const saved = useResource(myJobs);
   const history = useResource(mySessions);
@@ -75,7 +76,8 @@ export function InterviewHubScreen() {
       const session = await startInterview({ jobId, length });
       haptic.success();
       track('interview_started', { length, forJob: !!jobId });
-      router.push({ pathname: '/(app)/interview/[id]', params: { id: session.id } });
+      // Someone who has moved on isn't pulled back: the round waits at the top of the list here.
+      if (navigation.isFocused()) router.push({ pathname: '/(app)/interview/[id]', params: { id: session.id } });
     } catch (e) {
       haptic.error();
       setError(interviewErrorMessage(e, 'start'));

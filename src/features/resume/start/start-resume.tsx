@@ -1,3 +1,4 @@
+import type { StructureResponse } from '@contracts/ai-api.ts';
 import type { ResumeContent } from '@contracts/resume.ts';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -9,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
+import { keepAnswers } from '@/lib/kept-answers';
 import { useResource } from '@/lib/store/use-resource';
 import { motion, spacing } from '@/theme/tokens';
 import type { AiMeta } from '@contracts/ai-feedback';
@@ -29,6 +31,9 @@ import { MIN_ROUGH_CHARS, RoughNotesForm } from './rough-notes-form';
 import { StartOptionCard } from './start-option-card';
 import { useNotesDraft } from './use-notes-draft';
 import { track } from '@/lib/observability';
+
+/** What the AI read from a PDF or notes, until its résumé is saved: a failed save doesn't make it read them again. */
+const readings = keepAnswers<StructureResponse>();
 
 type Source = 'profile' | 'pdf' | 'rough';
 type Step = 'choose' | 'rough' | 'working' | 'ready';
@@ -145,20 +150,24 @@ export function StartResume() {
 
   const startFromPdf = async () => {
     clearError();
-    let picked;
     try {
-      picked = await pickResumePdf();
+      const picked = await pickResumePdf();
+      if (picked) await readPdf(picked.base64);
     } catch (err) {
-      return fail('choose', err, startFromPdf);
+      fail('choose', err, startFromPdf);
     }
-    if (!picked) return;
+  };
+
+  const readPdf = async (base64: string) => {
+    clearError();
     setSource('pdf');
     setStep('working');
     try {
-      const res = await structureResume({ kind: 'pdf', base64: picked.base64 }, goal?.title ?? undefined);
+      const res = await readings.get(base64, () => structureResume({ kind: 'pdf', base64 }, goal?.title ?? undefined));
       await save('pdf', res.resume, res.warnings, goal?.roleId ?? null, { meta: res.meta });
+      readings.used(base64);
     } catch (err) {
-      fail('choose', err, startFromPdf);
+      fail('choose', err, () => readPdf(base64));
     }
   };
 
@@ -172,8 +181,10 @@ export function StartResume() {
     setSource('rough');
     setStep('working');
     try {
-      const res = await structureResume({ kind: 'rough', text: notes.trim() }, goal?.title ?? undefined);
-      await save('rough', res.resume, res.warnings, goal?.roleId ?? null, { meta: res.meta, notes: notes.trim() });
+      const text = notes.trim();
+      const res = await readings.get(text, () => structureResume({ kind: 'rough', text }, goal?.title ?? undefined));
+      await save('rough', res.resume, res.warnings, goal?.roleId ?? null, { meta: res.meta, notes: text });
+      readings.used(text);
       await notesDraft.finish();
     } catch (err) {
       fail('rough', err, startFromNotes);

@@ -9,6 +9,7 @@ import { assertConfigured, supabase } from '@/lib/supabase';
 import { clearAllReminders } from '@/features/jobs/reminders';
 import { draftKey as quizDraftKey } from '@/features/onboarding/quiz/draft';
 import { invokeFunction } from '@/lib/functions';
+import { forgetAnswers } from '@/lib/kept-answers';
 import { throwIfError, withRetry } from '@/lib/retry';
 import { removeSaved } from '@/lib/store/saved';
 import { runningBanners } from '@/features/banners/api';
@@ -157,11 +158,13 @@ export async function signOut() {
   await clearAllReminders();
 }
 
+const DELETE_TIMEOUT_MS = 30_000;
+
 export async function deleteAccount() {
   assertConfigured();
   const { data } = await supabase.auth.getSession();
   const userId = data.session?.user.id;
-  const { error } = await invokeFunction('delete-account', { body: { confirm: 'DELETE' } });
+  const { error } = await invokeFunction('delete-account', { body: { confirm: 'DELETE' }, timeout: DELETE_TIMEOUT_MS });
   if (error) fail(error);
   // The account is gone: delete everything of theirs kept on this phone too.
   if (userId) {
@@ -180,11 +183,12 @@ export async function deleteAccount() {
 const lists = [myJobs, myResumes, myGoal, myFitInput, myStreak, mySkillGaps, myBadges, mySprints, mySessions, myRoundsLeft, runningBanners];
 
 /** Nothing of theirs may show for whoever signs in next, or stay behind on the phone. */
-async function forgetLists() {
+export async function forgetLists() {
   lists.forEach((list) => list.clear());
   clearJobCache();
   clearSprintCaches();
   clearInterviewCaches();
+  forgetAnswers();
   await removeSaved();
 }
 

@@ -37,6 +37,18 @@ export function setCrashReports(enabled: boolean): void {
   }
 }
 
+type ErrorUtils = { setGlobalHandler: (handler: (error: unknown, isFatal?: boolean) => void) => void };
+
+/**
+ * An error outside drawing (in a tap, a timer) makes the phone close a release build. This carries
+ * on instead, as a web page does: that one tap did nothing, everything else still works. Errors
+ * while drawing don't come here: they show a crash screen. Sentry, started after this, reports both.
+ */
+export function carryOnAfterErrors(): void {
+  if (__DEV__) return; // keep the red box
+  (globalThis as { ErrorUtils?: ErrorUtils }).ErrorUtils?.setGlobalHandler(() => {});
+}
+
 /** Reports an error that was caught and shown to the person as a friendly message. */
 export function reportError(error: unknown, where: string): void {
   if (!running) return;

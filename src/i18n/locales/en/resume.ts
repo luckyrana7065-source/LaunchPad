@@ -96,6 +96,7 @@ const resume = {
   aiWorking: {
     a11y: '{{title}}. {{step}}',
     wait: 'This usually takes 10–30 seconds. Please keep the app open.',
+    slow: 'Still working on it. This one is taking longer than usual.',
   },
   placeholder: {
     a11y: 'placeholder {{text}}, fill this in',

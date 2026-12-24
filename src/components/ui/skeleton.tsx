@@ -4,6 +4,7 @@ import { StyleSheet, View, type DimensionValue } from 'react-native';
 import Animated, { cancelAnimation, Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withRepeat, withTiming } from 'react-native-reanimated';
 import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
+import { SlowHint } from './slow-hint';
 
 /** One grey placeholder block. Put several inside <Skeleton> so they pulse together. */
 export function SkeletonBlock({ width = '100%', height = 16, round }: { width?: DimensionValue; height?: number; round?: boolean }) {
@@ -25,8 +26,9 @@ export function SkeletonText({ lines = 3, lineHeight = 14 }: { lines?: number; l
 /**
  * Loading placeholder shaped like the content it replaces. Pulses gently; stays still
  * when the user has asked for reduced motion. Screen readers hear one "Loading" label.
+ * After a while it says that this takes longer than usual (`slow`: why, when there is a reason).
  */
-export function Skeleton({ children, label, testID }: { children: ReactNode; label?: string; testID?: string }) {
+export function Skeleton({ children, label, slow, testID }: { children: ReactNode; label?: string; slow?: string; testID?: string }) {
   const { t } = useTranslation('common');
   const reduceMotion = useReducedMotion();
   const opacity = useSharedValue(1);
@@ -41,16 +43,19 @@ export function Skeleton({ children, label, testID }: { children: ReactNode; lab
   }, [opacity, reduceMotion]);
   const pulse = useAnimatedStyle(() => ({ opacity: opacity.value }));
   return (
-    <Animated.View
-      testID={testID}
-      style={[styles.wrap, pulse]}
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={label ?? t('states.loading')}
-      accessibilityState={{ busy: true }}
-    >
-      {children}
-    </Animated.View>
+    <View style={styles.wrap}>
+      <Animated.View
+        testID={testID}
+        style={[styles.wrap, pulse]}
+        accessible
+        accessibilityRole="progressbar"
+        accessibilityLabel={label ?? t('states.loading')}
+        accessibilityState={{ busy: true }}
+      >
+        {children}
+      </Animated.View>
+      <SlowHint text={slow} />
+    </View>
   );
 }
 

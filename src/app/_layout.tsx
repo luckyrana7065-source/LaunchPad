@@ -1,12 +1,12 @@
 // Loads the app text before any screen renders. Must stay first.
 import '@/i18n';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useSegments, type ErrorBoundaryProps } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useSegments } from 'expo-router';
 import { useFonts } from 'expo-font';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { AppState, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { signOut } from '@/auth/auth-actions';
@@ -14,24 +14,38 @@ import { AuthProvider, useAuth } from '@/auth/auth-provider';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
+import { SlowHint } from '@/components/ui/slow-hint';
 import { Spinner } from '@/components/ui/spinner';
-import { reportError, startObservability, track } from '@/lib/observability';
+import { ScreenCrash } from '@/features/recovery/crash-screens';
+import { launchWorked } from '@/features/recovery/recovery';
+import { startObservability, track } from '@/lib/observability';
 import { fontFiles } from '@/theme/fonts';
+import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
-/** Catches any render crash and shows a friendly retry screen instead of a white screen. */
-export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
-  const { t } = useTranslation();
-  useEffect(() => reportError(error, 'render'), [error]);
-  return (
-    <Screen>
-      <View style={styles.center}>
-        <ErrorState title={t('crash.title')} message={t('crash.body')} onRetry={retry} />
-      </View>
-    </Screen>
-  );
+/** A crash while drawing the app itself. */
+export { AppCrash as ErrorBoundary } from '@/features/recovery/crash-screens';
+/** A crash in any one screen: only that screen shows it. */
+export const unstable_settings = { screenErrorBoundary: ScreenCrash };
+
+/** An app that has been open this long works. */
+const WORKED_MS = 5_000;
+
+/** Tells the launch guard that this launch didn't crash. */
+function useLaunchWorked(open: boolean) {
+  useEffect(() => {
+    if (!open) return;
+    const timer = setTimeout(launchWorked, WORKED_MS);
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state !== 'active') launchWorked();
+    });
+    return () => {
+      clearTimeout(timer);
+      sub.remove();
+    };
+  }, [open]);
 }
 
 /** Route pattern of the current screen, e.g. "/(app)/resume/[id]": no real ids or params. */
@@ -74,12 +88,16 @@ function RootNavigator() {
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);
+  useLaunchWorked(ready);
 
   // The splash screen covers this at launch; after signing in it shows while the account loads.
   if (!ready) {
     return (
-      <View style={[styles.wait, { backgroundColor: colors.background }]} accessible accessibilityRole="progressbar" accessibilityLabel={t('states.loading')}>
-        <Spinner size="xl" />
+      <View style={[styles.wait, { backgroundColor: colors.background }]}>
+        <View accessible accessibilityRole="progressbar" accessibilityLabel={t('states.loading')}>
+          <Spinner size="xl" />
+        </View>
+        <SlowHint />
       </View>
     );
   }
@@ -130,6 +148,6 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  wait: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  wait: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.xl, padding: spacing.xl },
   center: { flexGrow: 1, justifyContent: 'center' },
 });

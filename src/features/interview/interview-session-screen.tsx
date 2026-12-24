@@ -65,7 +65,8 @@ export function InterviewSessionScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation(['interview', 'common']);
   const [session, setSession] = useState<SessionDetail | null>(() => (id ? peekSession(id) : null));
-  const [loadError, setLoadError] = useState<string | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
+  const [loading, setLoading] = useState(false);
   const [index, setIndex] = useState(() => (session ? resumeIndex(session.questions.length, session.answers) : 0));
   const [retrying, setRetrying] = useState(false);
   const [text, setText] = useState('');
@@ -81,13 +82,18 @@ export function InterviewSessionScreen() {
     if (!id) return;
     getSession(id)
       .then((s) => {
-        if (!s) return setLoadError(t('session.loadFailed'));
-        setLoadError(null);
+        setLoadFailed(!s);
+        if (!s) return;
         setSession(s);
         setIndex(resumeIndex(s.questions.length, s.answers));
       })
-      .catch(() => setLoadError(t('session.loadFailed')));
-  }, [id, t]);
+      .catch(() => setLoadFailed(true))
+      .finally(() => setLoading(false));
+  }, [id]);
+  const loadAgain = () => {
+    setLoading(true);
+    load();
+  };
 
   useEffect(() => {
     // A round just started is already in memory; anything else comes from the database.
@@ -124,11 +130,11 @@ export function InterviewSessionScreen() {
     return () => clearTimeout(timer);
   }, [text, session, index, showingFeedback]);
 
-  if (!id || (loadError && !session)) {
+  if (!id || (loadFailed && !session)) {
     return (
       <Screen>
         <Stack.Screen options={{ title: t('hub.title') }} />
-        <ErrorState title={t('session.loadFailed')} message={t('errors.generic')} onRetry={load} />
+        <ErrorState title={t('session.loadFailed')} message={t('errors.generic')} onRetry={loadAgain} retrying={loading} />
       </Screen>
     );
   }

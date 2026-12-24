@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { isNetworkError, toFriendlyError } from './errors';
-import { dataOf, isMissingFunction, runQuery } from './query';
+import { runQuery } from './query';
 import { limitedFetch, requestLimitMs } from './request';
 import { resetRetryBudget, withRetry } from './retry';
 
@@ -98,6 +98,16 @@ describe('through supabase-js, as the app uses it', () => {
     expect(sent).toBe(3);
   });
 
+  it('a network that swallows everything: a second try, and an answer within 21 seconds', async () => {
+    jest.useFakeTimers();
+    let sent = 0;
+    const db = client((input, init) => (sent++, never(input, init)));
+    const failed = runQuery(() => db.from('jobs').select('id')).catch((e: unknown) => e);
+    await jest.advanceTimersByTimeAsync(21_000);
+    expect(isNetworkError(await failed)).toBe(true);
+    expect(sent).toBe(2);
+  });
+
   it('a busy server (503, 504) is asked again, and the data arrives', async () => {
     const answers = [new Response('upstream timed out', { status: 504 }), new Response('{"message":"starting"}', { status: 503 }), Response.json([{ id: 'a' }])];
     const db = client(asFetch(async () => answers.shift()!));
@@ -109,13 +119,6 @@ describe('through supabase-js, as the app uses it', () => {
     const db = client(asFetch(async () => (sent++, Response.json({ code: '42703', message: 'column does not exist', hint: null, details: null }, { status: 400 }))));
     await expect(runQuery(() => db.from('jobs').select('nope'))).rejects.toMatchObject({ code: '42703', status: 400 });
     expect(sent).toBe(1);
-  });
-
-  it('knows a function the database does not have yet', () => {
-    expect(isMissingFunction({ code: 'PGRST202' })).toBe(true);
-    expect(isMissingFunction(new Error('x'))).toBe(false);
-    expect(isMissingFunction(undefined)).toBe(false);
-    expect(dataOf({ data: 1, error: null })).toBe(1);
   });
 });
 

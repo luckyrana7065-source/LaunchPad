@@ -23,4 +23,8 @@ describe('authStage', () => {
     expect(authStage({ loading: false, hasSession: true, profile: null, profileError: true, policyVersion: 'v2' })).toBe('load_failed');
     expect(authStage({ loading: false, hasSession: true, profile: null, policyVersion: 'v2' })).toBe('loading');
   });
+  it('shows it as well while launch takes too long', () => {
+    expect(authStage({ loading: true, hasSession: false, profile: null, profileError: true, policyVersion: 'v2' })).toBe('load_failed');
+    expect(authStage({ loading: true, hasSession: false, profile: null, policyVersion: 'v2' })).toBe('loading');
+  });
 });

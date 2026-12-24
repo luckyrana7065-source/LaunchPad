@@ -12,17 +12,15 @@ import {
 } from '@contracts/skill-check';
 import { toSprintError } from '@/features/sprints/errors';
 import { invokeFunction } from '@/lib/functions';
+import { AI_LIMIT_MS, aiTimeLeft } from '@/lib/request';
 import { factChanged } from '@/lib/store/resource';
 import { assertConfigured } from '@/lib/supabase';
 import { addMySkill } from './api';
 
-/** Writing a new test takes 10-30 s; allow for a slow network on top. */
-const TIMEOUT_MS = 90_000;
-
-async function call<T>(body: Record<string, unknown>): Promise<T> {
+async function call<T>(body: Record<string, unknown>, timeout = AI_LIMIT_MS): Promise<T> {
   try {
     assertConfigured();
-    const { data, error } = await invokeFunction<T>('sprint-ai', { body, timeout: TIMEOUT_MS });
+    const { data, error } = await invokeFunction<T>('sprint-ai', { body, timeout });
     if (error) throw error;
     if (!data) throw new Error('empty response');
     return data;
@@ -80,8 +78,9 @@ export function resetSkillCheckPrep(): void {
 
 export async function startSkillCheck(skill: string): Promise<SkillCheckStartResponse> {
   // Already being written in the background: wait for it rather than writing a second copy.
+  const since = Date.now();
   await preparing.get(skillKey(skill))?.catch(() => {});
-  const res = await call<SkillCheckStartResponse>({ action: 'check_start', skill });
+  const res = await call<SkillCheckStartResponse>({ action: 'check_start', skill }, aiTimeLeft(since));
   if (res.status === 'passed') added(res.skill);
   return res;
 }

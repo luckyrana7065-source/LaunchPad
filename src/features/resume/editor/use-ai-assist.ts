@@ -4,6 +4,8 @@ import { announce } from '@/components/ui/announce';
 import { haptic } from '@/components/ui/haptics';
 import { i18n } from '@/i18n';
 import { sendImplicitFeedback, type FeedbackTarget } from '@/features/ai-feedback/api';
+import { keepAnswers } from '@/lib/kept-answers';
+import type { RewriteBulletsResponse } from '@contracts/ai-api.ts';
 import { AiCancelled, aiErrorMessage, rewriteBullets, writeSummaryStream } from '../ai-client';
 import { compactContent } from '../content';
 import type { BulletSection, EditorAction } from './reducer';
@@ -43,6 +45,9 @@ export function matchSuggestions(
     .filter((s): s is Suggestion => s !== null && s.improved.trim() !== '' && s.improved.trim() !== s.original.trim());
 }
 
+/** Stopped before it was shown: the same bullets again get the same answer, not another of today's tries. */
+const rewrites = keepAnswers<RewriteBulletsResponse>();
+
 type Opts = { dispatch: Dispatch<EditorAction>; roleTitle: string | null; keywords: string[] };
 
 /** State and actions for "✨ Improve" (bullets) and "✨ Write it for me" (summary). */
@@ -50,18 +55,24 @@ export function useAiAssist({ dispatch, roleTitle, keywords }: Opts) {
   const [improve, setImprove] = useState<ImproveState | null>(null);
   const [summary, setSummary] = useState<SummaryState>({ status: 'idle' });
 
+  // The latest request. One stopped, or replaced by another, must not put its answer on screen later.
+  const improveRun = useRef(0);
+
   const startImprove = async (section: BulletSection, index: number, item: { title: string; company?: string; bullets: string[] }) => {
+    const run = ++improveRun.current;
     const sent = item.bullets.map((text, bullet) => ({ bullet, text: text.trim() })).filter((b) => b.text.length >= MIN_BULLET_CHARS);
     if (sent.length === 0) {
       setImprove({ section, index, status: 'error', error: i18n.t('resume:improve.noBullets') });
       return;
     }
     setImprove({ section, index, status: 'loading' });
+    const bullets = sent.map((s) => s.text);
+    const about = { title: item.title || (section === 'projects' ? 'Project' : 'Role'), company: item.company, targetRoleTitle: roleTitle ?? undefined, jobKeywords: keywords };
+    const question = JSON.stringify([bullets, about]);
     try {
-      const res = await rewriteBullets(
-        sent.map((s) => s.text),
-        { title: item.title || (section === 'projects' ? 'Project' : 'Role'), company: item.company, targetRoleTitle: roleTitle ?? undefined, jobKeywords: keywords },
-      );
+      const res = await rewrites.get(question, () => rewriteBullets(bullets, about));
+      if (run !== improveRun.current) return;
+      rewrites.used(question);
       const suggestions = matchSuggestions(sent, res.bullets);
       const feedback: FeedbackTarget | undefined = res.meta ? { meta: res.meta, feature: 'resume_rewrite' } : undefined;
       haptic.success();
@@ -71,6 +82,7 @@ export function useAiAssist({ dispatch, roleTitle, keywords }: Opts) {
           : { section, index, status: 'error', error: i18n.t('resume:improve.alreadyStrong') },
       );
     } catch (err) {
+      if (run !== improveRun.current) return;
       haptic.error();
       setImprove({ section, index, status: 'error', error: aiErrorMessage(err) });
     }
@@ -171,8 +183,9 @@ export function useAiAssist({ dispatch, roleTitle, keywords }: Opts) {
     setSummary({ status: 'idle' });
   };
 
-  /** Closing with suggestions still open counts as passing on them. */
+  /** Stop while they are being written, or close. Closing with suggestions still open counts as passing on them. */
   const closeImprove = () => {
+    improveRun.current++;
     if (improve?.status === 'ready') {
       for (const s of improve.suggestions) if (s.decision === 'pending') sendImplicitFeedback(improve.feedback, 'rejected', s.bullet);
     }

@@ -15,6 +15,7 @@ import { ErrorBanner } from '@/components/ui/error-banner';
 import { ErrorState } from '@/components/ui/error-state';
 import { haptic } from '@/components/ui/haptics';
 import { Skeleton, SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
+import { SlowHint } from '@/components/ui/slow-hint';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { FeedbackBar } from '@/features/ai-feedback/feedback-bar';
@@ -29,7 +30,10 @@ import { jobAtsKeywords } from '../sources';
 import { applyTailorChanges, changeOwner } from './apply';
 import { wordDiff } from './diff';
 import { scoresFor, type FitContext } from './preview';
-import { loadTailorContext, saveTailoredResume, type TailorContext } from './api';
+import { loadTailorContext, saveTailoredResume, tailorings, tailorKey, type TailorContext } from './api';
+
+/** Longer than nearly every tailoring takes. */
+const SLOW_MS = 25_000;
 
 type Phase =
   | { kind: 'loading' }
@@ -162,13 +166,15 @@ export function TailorScreen() {
       setPhase({ kind: 'working', ctx });
       const job = ctx.detail.job;
       try {
-        const result = await tailorResume(ctx.source.content, {
-          title: job.title,
-          company: job.company_name,
-          requiredSkills: job.required_skills,
-          preferredSkills: job.preferred_skills,
-          keywords: extractJdKeywords(job.description_text),
-        });
+        const result = await tailorings.get(tailorKey(ctx), () =>
+          tailorResume(ctx.source.content, {
+            title: job.title,
+            company: job.company_name,
+            requiredSkills: job.required_skills,
+            preferredSkills: job.preferred_skills,
+            keywords: extractJdKeywords(job.description_text),
+          }),
+        );
         if (!active) return;
         setAccepted(new Set(result.changes.map((_, i) => i)));
         setPhase({ kind: 'ready', ctx, result });
@@ -225,6 +231,7 @@ export function TailorScreen() {
     try {
       const job = ready.ctx.detail.job;
       const id = await saveTailoredResume({ ctx: ready.ctx, job, content: tailored, atsScore: after.ats });
+      tailorings.used(tailorKey(ready.ctx));
       ready.result.changes.forEach((_, i) => sendImplicitFeedback(feedback, accepted.has(i) ? 'accepted' : 'rejected', i));
       track('resume_tailored', {
         offered: ready.result.changes.length,
@@ -295,6 +302,7 @@ export function TailorScreen() {
               </Text>
             </View>
           </View>
+          <SlowHint text={t('aiWorking.slow')} afterMs={SLOW_MS} />
         </Card>
       ) : null}
 

@@ -14,7 +14,7 @@
  *   loads are shared, one hung load would otherwise keep every screen on its placeholder.
  */
 import { devTrace } from '../dev-trace';
-import { timeoutError } from '../errors';
+import { inTime } from '../request';
 
 export type ResourceSnapshot<T> = {
   /** undefined until the first load succeeds. */
@@ -56,7 +56,7 @@ export function factChanged(...facts: Fact[]): void {
 
 /** Changes made on this phone show at once whatever this is; it only delays ones made elsewhere. */
 export const DEFAULT_STALE_MS = 5 * 60_000;
-/** Long enough for withRetry's three tries on a slow network. */
+/** Two tries on a dead network (request.ts), or three quick ones. */
 export const DEFAULT_TIMEOUT_MS = 20_000;
 
 export function createResource<T>(
@@ -89,11 +89,7 @@ export function createResource<T>(
     const t = Date.now();
     if (opts.name) devTrace(`load ${opts.name} start`);
     set({ loading: true });
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const limit = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(timeoutError()), timeoutMs);
-    });
-    const p = Promise.race([fetcher(), limit]).finally(() => clearTimeout(timer)).then(
+    const p = inTime(fetcher(), timeoutMs).then(
       (answer) => {
         if (opts.name) devTrace(`load ${opts.name} done in ${Date.now() - t} ms${gen !== generation ? ' (dropped: newer load)' : ''}`);
         if (gen !== generation) return answer;

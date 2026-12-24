@@ -15,7 +15,7 @@ export type AuthState = {
   loading: boolean;
   session: Session | null;
   profile: Profile | null;
-  /** The profile couldn't be loaded and there is none to show: a retry screen. */
+  /** The profile couldn't be loaded, or not in time, and there is none to show: a retry screen. */
   profileError: boolean;
 };
 
@@ -37,6 +37,9 @@ export type AuthDeps = {
   onForget: () => void;
 };
 
+/** Renewing the session and loading the profile can take a minute on a bad network: offer "Try again" sooner. */
+const LAUNCH_WAIT_MS = 10_000;
+
 export function createAuthStore(deps: AuthDeps) {
   let state: AuthState = { loading: true, session: null, profile: null, profileError: false };
   const listeners = new Set<() => void>();
@@ -46,9 +49,12 @@ export function createAuthStore(deps: AuthDeps) {
   let running: { userId: string; count: number } | null = null;
   // A sign-in or sign-out during launch is newer than what launch reads.
   let events = 0;
+  let launch: Promise<void> = Promise.resolve();
+  let late: ReturnType<typeof setTimeout> | undefined;
 
   const set = (next: Partial<AuthState>) => {
     state = { ...state, ...next };
+    if (!state.loading) clearTimeout(late);
     listeners.forEach((l) => l());
   };
   const isReady = (profile: Profile) => authStage({ loading: false, hasSession: true, profile, policyVersion: deps.policyVersion }) === 'ready';
@@ -63,7 +69,7 @@ export function createAuthStore(deps: AuthDeps) {
       const profile = await deps.fetchProfile(userId);
       if (!current() || n < applied) return;
       applied = n;
-      set({ profile, profileError: false });
+      set({ profile, profileError: false, loading: false });
       // Someone still setting up (or asked to agree again) is always checked with the server first.
       quiet(isReady(profile) ? deps.cache.write(profile) : deps.cache.clear());
     } catch (err) {
@@ -85,6 +91,26 @@ export function createAuthStore(deps: AuthDeps) {
     set({ session, profile, loading: false });
   }
 
+  /** Finds out who is signed in, and loads their profile. */
+  async function findPerson(): Promise<void> {
+    // Storage can fail (a locked or reset keychain): then the person signs in, never a stuck splash.
+    const found = await deps.getSession().catch(() => ({ session: null, offline: false }));
+    if (events > 0) return set({ loading: false });
+    let { session } = found;
+    if (!session && found.offline) session = await deps.readStoredSession().catch(() => null);
+    if (events > 0) return set({ loading: false });
+    if (!session) {
+      const had = state.session !== null;
+      set({ loading: false, session: null, profile: null, profileError: false });
+      quiet(deps.cache.clear());
+      if (had) deps.onForget();
+      return;
+    }
+    set({ session, ...(state.profile && state.profile.id !== session.user.id ? { profile: null } : {}) });
+    await load(session.user.id).catch(() => {});
+    if (state.loading) set({ loading: false });
+  }
+
   return {
     snapshot: () => state,
     subscribe(l: () => void) {
@@ -94,24 +120,11 @@ export function createAuthStore(deps: AuthDeps) {
       };
     },
 
-    async start(): Promise<void> {
+    start(): Promise<void> {
       quiet(openFromPhone());
-      // Storage can fail (a locked or reset keychain): then the person signs in, never a stuck splash.
-      const launch = await deps.getSession().catch(() => ({ session: null, offline: false }));
-      if (events > 0) return set({ loading: false });
-      let { session } = launch;
-      if (!session && launch.offline) session = await deps.readStoredSession().catch(() => null);
-      if (events > 0) return set({ loading: false });
-      if (!session) {
-        const had = state.session !== null;
-        set({ loading: false, session: null, profile: null, profileError: false });
-        quiet(deps.cache.clear());
-        if (had) deps.onForget();
-        return;
-      }
-      set({ session, ...(state.profile && state.profile.id !== session.user.id ? { profile: null } : {}) });
-      await load(session.user.id).catch(() => {});
-      if (state.loading) set({ loading: false });
+      late = setTimeout(() => set({ profileError: true }), LAUNCH_WAIT_MS);
+      launch = findPerson();
+      return launch;
     },
 
     /** From supabase-js. Must stay synchronous: calling it back from here can deadlock it. */
@@ -144,6 +157,8 @@ export function createAuthStore(deps: AuthDeps) {
     /** Loads the profile again. Rejects when it can't be loaded, so callers can show an error. */
     async refreshProfile(): Promise<void> {
       if (state.session) await load(state.session.user.id);
+      // Launch is still finding out who is signed in: there is nothing to ask again until it has.
+      else await launch;
     },
 
     /** Onboarding is saved: move on at once. A load already running may not know it yet. */

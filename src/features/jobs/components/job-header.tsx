@@ -9,8 +9,10 @@ import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { i18n } from '@/i18n';
 import { endOfDay } from '../dates';
+import type { JobListItem } from '../types';
 import { employmentLabel, formatDeadline, formatExperience, formatSalary, workModeLabel } from '../format';
 
+type JobTitle = Pick<JobSummary, 'title' | 'company_name' | 'location'>;
 type Fact = { icon: keyof typeof Ionicons.glyphMap; label: string; a11y: string };
 
 export function jobFacts(job: JobSummary, now: Date = new Date()): Fact[] {
@@ -32,14 +34,17 @@ export function jobFacts(job: JobSummary, now: Date = new Date()): Fact[] {
   return facts;
 }
 
-/** Title, company and location, then key facts (mode, type, salary, experience, deadline) as chips. */
-export function JobHeader({ job }: { job: JobSummary }) {
+/** What the list knows of a job: enough for the top of its page while the rest loads. */
+export const titleOf = (item: JobListItem): JobTitle => ({ title: item.title, company_name: item.company, location: item.location });
+
+/** Title, company and location, then key facts (mode, type, salary, experience, deadline) as chips. `still`: it was on screen already. */
+export function JobHeader({ job, still }: { job: JobSummary | JobTitle; still?: boolean }) {
   const { colors } = useTheme();
   const { t } = useTranslation('jobs');
   const where = [job.company_name, job.location].filter(Boolean).join(' · ');
-  const facts = jobFacts(job);
+  const facts = 'work_mode' in job ? jobFacts(job) : [];
   return (
-    <Animated.View entering={FadeInDown.duration(motion.slow)} style={styles.wrap}>
+    <Animated.View entering={still ? undefined : FadeInDown.duration(motion.slow)} style={styles.wrap}>
       <View style={[styles.logo, { backgroundColor: colors.primarySoft }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
         <Text variant="heading" color={colors.primary}>
           {(job.company_name ?? job.title).trim().charAt(0).toUpperCase() || '?'}

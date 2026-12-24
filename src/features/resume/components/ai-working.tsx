@@ -15,6 +15,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { announce } from '@/components/ui/announce';
+import { SlowHint } from '@/components/ui/slow-hint';
 import { Text } from '@/components/ui/text';
 import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
@@ -102,6 +103,7 @@ export function AiWorking({ title, steps, expectedMs = 25_000 }: Props) {
       <Text variant="caption" muted center>
         {t('aiWorking.wait')}
       </Text>
+      <SlowHint text={t('aiWorking.slow')} afterMs={expectedMs * 1.5} />
     </Animated.View>
   );
 }

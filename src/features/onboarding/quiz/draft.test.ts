@@ -1,5 +1,5 @@
 import { completeAnswers } from './fixtures';
-import { deserializeDraft, draftKey, DRAFT_MAX_AGE_MS, serializeDraft } from './draft';
+import { deserializeDraft, draftKey, DRAFT_MAX_AGE_MS, openQuiz, OPEN_WAIT_MS, serializeDraft, type Draft } from './draft';
 
 const NOW = 1_800_000_000_000;
 
@@ -48,5 +48,58 @@ describe('draft', () => {
   it('drops drafts that are too old or from the future', () => {
     expect(deserializeDraft(serializeDraft(draft, NOW - DRAFT_MAX_AGE_MS - 1), NOW)).toBeNull();
     expect(deserializeDraft(serializeDraft(draft, NOW + 3_600_000), NOW)).toBeNull();
+  });
+});
+
+describe('opening the quiz', () => {
+  beforeEach(() => jest.useFakeTimers());
+  afterEach(() => jest.useRealTimers());
+
+  const draft: Draft = { step: 6, seed: 1234, answers: completeAnswers() };
+  const never = new Promise<never>(() => {});
+  /** What the person saw, in order, after `ms`. */
+  const seen = async (opts: { draft?: Draft | null; saved: Promise<boolean> }, ms = 0) => {
+    const steps: unknown[] = [];
+    openQuiz({ draft: Promise.resolve(opts.draft ?? null), hasSavedAnswers: opts.saved, onOpen: (d) => steps.push(d ?? 'blank'), onSaved: () => steps.push('career paths') });
+    await jest.advanceTimersByTimeAsync(ms);
+    return steps;
+  };
+  const after = (ms: number, saved: boolean) => new Promise<boolean>((r) => setTimeout(() => r(saved), ms));
+
+  it('goes on to career paths when the answers are already saved', async () => {
+    expect(await seen({ saved: Promise.resolve(true) })).toEqual(['career paths']);
+  });
+
+  it('opens blank, or where they left off, when nothing is saved', async () => {
+    expect(await seen({ saved: Promise.resolve(false) })).toEqual(['blank']);
+    expect(await seen({ draft, saved: Promise.resolve(false) })).toEqual([draft]);
+  });
+
+  it('opens a draft at once, without waiting for the network', async () => {
+    expect(await seen({ draft, saved: never })).toEqual([draft]);
+  });
+
+  it('without a draft, waits a few seconds and no longer', async () => {
+    expect(await seen({ saved: never }, OPEN_WAIT_MS - 1)).toEqual([]);
+    expect(await seen({ saved: never }, OPEN_WAIT_MS)).toEqual(['blank']);
+  });
+
+  it('still moves on when the network answers late that they are saved', async () => {
+    expect(await seen({ saved: after(12_000, true) }, 12_000)).toEqual(['blank', 'career paths']);
+    expect(await seen({ saved: after(12_000, false) }, 12_000)).toEqual(['blank']);
+  });
+
+  it('opens when the check or the phone’s storage fails', async () => {
+    const steps: unknown[] = [];
+    openQuiz({ draft: Promise.reject(new Error('storage')), hasSavedAnswers: Promise.reject(new Error('offline')), onOpen: (d) => steps.push(d), onSaved: () => steps.push('saved') });
+    await jest.advanceTimersByTimeAsync(0);
+    expect(steps).toEqual([null]);
+  });
+
+  it('does nothing after the screen has gone', async () => {
+    const onOpen = jest.fn();
+    openQuiz({ draft: Promise.resolve(draft), hasSavedAnswers: Promise.resolve(true), onOpen, onSaved: onOpen })();
+    await jest.advanceTimersByTimeAsync(60_000);
+    expect(onOpen).not.toHaveBeenCalled();
   });
 });

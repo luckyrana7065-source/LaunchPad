@@ -25,9 +25,10 @@ const deferred = <T,>() => {
   });
   return { promise, resolve, reject };
 };
-const settle = async () => {
-  for (let i = 0; i < 3; i++) await new Promise((r) => setTimeout(r, 0));
-};
+// Launch keeps a timer running, and some of these never finish launching.
+beforeEach(() => jest.useFakeTimers());
+afterEach(() => jest.useRealTimers());
+const settle = () => jest.advanceTimersByTimeAsync(5);
 const offline = new Error('Network request failed');
 
 function setup(over: Partial<AuthDeps> = {}) {
@@ -124,6 +125,45 @@ describe('launch', () => {
     await settle();
     expect(show).not.toHaveBeenCalled();
     expect(store.snapshot().session?.user.id).toBe('ravi');
+  });
+
+  describe('on a network that never answers', () => {
+    it('offers "Try again" after ten seconds, and still opens by itself when the answer comes', async () => {
+      const slow = deferred<{ session: Session | null; offline: boolean }>();
+      const { store, stage } = setup({ getSession: () => slow.promise });
+      const start = store.start();
+      await jest.advanceTimersByTimeAsync(9_000);
+      expect(stage()).toBe('loading');
+      await jest.advanceTimersByTimeAsync(2_000);
+      expect(stage()).toBe('load_failed');
+      // Tapped while launch is still asking: it waits for that answer.
+      const retried = store.refreshProfile();
+      slow.resolve({ session: session('asha'), offline: false });
+      await Promise.all([start, retried]);
+      expect(stage()).toBe('ready');
+    });
+
+    it('"Try again" opens the app even when launch’s own request still hangs', async () => {
+      const fetchProfile = jest.fn(async (id: string) => profile(id)).mockImplementationOnce(() => new Promise(() => {}));
+      const { store, stage } = setup({ fetchProfile });
+      void store.start();
+      await jest.advanceTimersByTimeAsync(11_000);
+      expect(stage()).toBe('load_failed');
+      await store.refreshProfile();
+      expect(stage()).toBe('ready');
+    });
+
+    it('says nothing when the app is already open from the phone', async () => {
+      const { store, stage } = setup({
+        getSession: () => new Promise(() => {}),
+        readStoredSession: async () => session('asha'),
+        cache: { read: async () => profile('asha'), write: async () => {}, clear: async () => {} },
+      });
+      void store.start();
+      await jest.advanceTimersByTimeAsync(60_000);
+      expect(stage()).toBe('ready');
+      expect(store.snapshot().profileError).toBe(false);
+    });
   });
 
   it('offline with an expired token stays signed in and open', async () => {

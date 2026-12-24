@@ -22,10 +22,10 @@ import { ConfirmSheet } from '@/features/resume/components/confirm-sheet';
 import { toFriendlyError } from '@/lib/errors';
 import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { forgetJobDetail, getMyJob, peekJobDetail, peekScanMeta, removeMyJob, rescoreJob, setTrackerStatus } from './api';
+import { forgetJobDetail, getMyJob, myJobs, peekJobDetail, peekScanMeta, removeMyJob, rescoreJob, setTrackerStatus } from './api';
 import { CollapsibleText } from './components/collapsible-text';
 import { JobFitBreakdown } from './components/job-fit-breakdown';
-import { JobHeader } from './components/job-header';
+import { JobHeader, titleOf } from './components/job-header';
 import { KnockoutList } from './components/knockout-list';
 import { SectionCard } from './components/section-card';
 import { SkillChipGroup } from './components/skill-chip-group';
@@ -40,7 +40,7 @@ import { toReminderJob } from './reminder-plan';
 import { clearJobReminders, syncJobReminders } from './reminders';
 import { onSkillVerified, prepareSkillChecks } from './skill-check';
 import { gapSkills, learnUrl } from './skill-gap';
-import type { TrackerStatus, UserJobDetail } from './types';
+import type { JobListItem, TrackerStatus, UserJobDetail } from './types';
 import { scoreBand, track } from '@/lib/observability';
 
 type LoadState = 'loading' | 'ready' | 'missing' | 'error';
@@ -49,14 +49,18 @@ function messageFor(err: unknown): string {
   return err instanceof JobError ? friendlyJobError(err.code).message : toFriendlyError(err).message;
 }
 
-/** Placeholder shaped like the job: logo, title, company, fact chips, then the fit card. */
-function DetailSkeleton() {
+/** Placeholder shaped like the job: logo, title and company (real when the list has them), fact chips, then the fit card. */
+function DetailSkeleton({ listed }: { listed?: JobListItem }) {
   const { t } = useTranslation('jobs');
-  return (
+  const rest = (
     <Skeleton label={t('detail.loadingA11y')}>
-      <SkeletonBlock width={48} height={48} />
-      <SkeletonBlock width="80%" height={28} />
-      <SkeletonBlock width="55%" height={16} />
+      {listed ? null : (
+        <>
+          <SkeletonBlock width={48} height={48} />
+          <SkeletonBlock width="80%" height={28} />
+          <SkeletonBlock width="55%" height={16} />
+        </>
+      )}
       <View style={styles.skelChips}>
         <SkeletonBlock width={88} height={32} round />
         <SkeletonBlock width={112} height={32} round />
@@ -71,6 +75,14 @@ function DetailSkeleton() {
       </Card>
     </Skeleton>
   );
+  return listed ? (
+    <>
+      <JobHeader job={titleOf(listed)} />
+      {rest}
+    </>
+  ) : (
+    rest
+  );
 }
 
 /** One matched job: header, Job Fit ring and breakdown, skills, description and actions. */
@@ -84,6 +96,8 @@ export function JobDetailScreen() {
   const { t } = useTranslation('jobs');
 
   const [detail, setDetail] = useState<UserJobDetail | null>(() => peekJobDetail(id));
+  // Its row in the list the person tapped: the top of the page is there at once.
+  const [listed] = useState(() => (peekJobDetail(id) ? undefined : myJobs.snapshot().data?.find((j) => j.jobId === id)));
   const [load, setLoad] = useState<LoadState>(() => (peekJobDetail(id) ? 'ready' : 'loading'));
   const [error, setError] = useState<string | null>(null);
   const [rescoring, setRescoring] = useState(false);
@@ -224,7 +238,7 @@ export function JobDetailScreen() {
       <>
         <Stack.Screen options={{ title: '' }} />
         <Screen>
-          <DetailSkeleton />
+          <DetailSkeleton listed={listed} />
         </Screen>
       </>
     );
@@ -298,7 +312,7 @@ export function JobDetailScreen() {
           </Animated.View>
         ) : null}
 
-        <JobHeader job={job} />
+        <JobHeader job={job} still={!!listed} />
         {fresh ? (
           <FeedbackBar
             target={scanMeta ? { meta: scanMeta, feature: 'job_screenshot' } : undefined}

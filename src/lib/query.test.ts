@@ -20,6 +20,15 @@ describe('runQuery', () => {
     expect(request).toHaveBeenCalledTimes(2);
   });
 
+  it('gives up on one that hangs before it is even sent (the session being renewed)', async () => {
+    jest.useFakeTimers();
+    const asked = runQuery(() => new Promise<never>(() => {}));
+    const failed = expect(asked).rejects.toMatchObject({ name: 'TimeoutError' });
+    await jest.advanceTimersByTimeAsync(30_000);
+    await failed;
+    jest.useRealTimers();
+  });
+
   it('does not repeat a wrong request, and keeps what the server said about it', async () => {
     const request = jest.fn().mockResolvedValue(failure(400, '23514'));
     await expect(runQuery(request)).rejects.toMatchObject({ message: 'no', code: '23514', hint: 'try this', status: 400 });
