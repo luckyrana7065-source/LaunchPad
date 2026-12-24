@@ -2,9 +2,13 @@
 // come from what the person gave, also when they wrote them in words, in Hinglish or in short form.
 import type { ResumeContent } from '../contracts/resume.ts';
 import { createSkillMatcher, findCatalogSkills, normalizeWords } from '../contracts/skill-match.ts';
-import { shownByWork, stem, wordsOf } from '../plain-work.ts';
+import { stem, wordsOf } from '../done-to.ts';
+import { shownByWork } from '../plain-work.ts';
 
 export const wordCount = (s: string) => s.trim().split(/\s+/).filter(Boolean).length;
+/** Whole sentences. The dots in "B.E. in Commerce", "R. K. Mehta" and "St. Agnes" end none. */
+export const sentencesIn = (s: string): string[] =>
+  s.replace(/(?<![.\w])([A-Z]|Dr|Mr|Mrs|Ms|St|No|Pvt|vs)\.(?=\s)/g, '$1').split(/(?<=[.!?])\s+(?![a-z(])/).filter((x) => wordCount(x) > 2);
 export const placeholders = (s: string) => s.match(/\[[^\]]{1,40}\]/g) ?? [];
 export const hasFirstPerson = (s: string) => /\bI\b/.test(s) || /\b(me|my|mine|we|our)\b/i.test(s);
 
@@ -85,6 +89,11 @@ export function knownNumbers(source: string): Set<number> {
       if (before !== null) add(before * scale);
     }
   });
+  // "with 4 friends" is a team of 5, and so is "4 doston ke saath".
+  for (const m of text.toLowerCase().matchAll(/\bwith (?:my )?([a-z]+|\d+) (?:other |more )?(?:friends|classmates|teammates|others|colleagues|students|members)\b|\b([a-z]+|\d+) (?:doston|dosto|logon|logo) ke saath?\b/g)) {
+    const others = valueOf(m[1] ?? m[2]);
+    if (others !== null) add(others + 1);
+  }
   // "20k", "15K+": one token.
   for (const m of text.matchAll(/(\d+(?:\.\d+)?)\s?k\b/gi)) add(Number(m[1]) * 1000);
   return known;
@@ -173,6 +182,13 @@ export function withoutTrueCounts(text: string, resume: ResumeContent): string {
       (unit.toLowerCase() === 'month' ? months : years).has(value(n)) ? all.slice(n.length) : all);
 }
 
+/** Takes out counts of what is being said: "two clear examples", "for three reasons". They claim nothing about anyone's work. */
+export const withoutPartCounts = (text: string): string =>
+  text.replace(
+    /\b(?:two|three|four|five|[2-5])(?=(?: [a-z-]+){0,2} (?:things|reasons|points|examples|ways|steps|parts|sides|ideas|lessons|details|facts|actions|sentences|lines|questions|numbers|results)\b)/gi,
+    '',
+  );
+
 // ---- names --------------------------------------------------------------------
 
 /** Words an answer may write with a capital although the person didn't use them. */
@@ -187,10 +203,13 @@ const SHORT_FORMS: Record<string, string> = {
   insta: 'instagram', ig: 'instagram', fb: 'facebook', yt: 'youtube', ppt: 'powerpoint', wa: 'whatsapp', js: 'javascript', blr: 'bengaluru', bangalore: 'bengaluru',
   bombay: 'mumbai', gurgaon: 'gurugram', govt: 'government', uni: 'university', clg: 'college', dept: 'department', mgmt: 'management', gsheet: 'google sheets', gsheets: 'google sheets',
   univ: 'university', univercity: 'university', acad: 'autocad', gmeet: 'google meet', hr: 'human resources', physio: 'physiotherapy', gstr: 'gst return',
+  inter: 'intermediate', ca: 'chartered accountant accountancy', sem: 'semester', maths: 'mathematics', eng: 'english', gnm: 'general nursing midwifery', bp: 'blood pressure',
+  mysore: 'mysuru', mangalore: 'mangaluru', calicut: 'kozhikode', cochin: 'kochi', trivandrum: 'thiruvananthapuram', vizag: 'visakhapatnam', baroda: 'vadodara', calcutta: 'kolkata', madras: 'chennai', hyd: 'hyderabad',
   // Degrees and branches: "B.Com" is commerce, "diploma mechanical" is mechanical engineering.
-  btech: 'b.tech engineering', 'b.tech': 'engineering', be: 'b.e', 'b.e': 'engineering', engg: 'engineering', mechanical: 'engineering', mech: 'mechanical engineering', civil: 'engineering', electrical: 'engineering',
-  cse: 'computer science engineering', cs: 'computer science', ece: 'electronics communication engineering', bcom: 'b.com commerce', 'b.com': 'commerce', bsc: 'b.sc science', 'b.sc': 'science',
-  bba: 'business administration', mba: 'business administration', bca: 'computer applications', mca: 'computer applications', 'b.pharm': 'pharmacy', 'b.ed': 'education', 'll.b': 'law', llb: 'law', bhm: 'hotel management',
+  btech: 'b.tech bachelor technology engineering', 'b.tech': 'bachelor technology engineering', be: 'b.e', 'b.e': 'bachelor engineering', ba: 'bachelor arts', engg: 'engineering', mechanical: 'engineering', mech: 'mechanical engineering', civil: 'engineering', electrical: 'engineering',
+  cse: 'computer science engineering', cs: 'computer science', ece: 'electronics communication engineering', bcom: 'b.com bachelor commerce', 'b.com': 'bachelor commerce', bsc: 'b.sc bachelor science', 'b.sc': 'bachelor science',
+  bba: 'bachelor business administration', mba: 'master business administration', bca: 'bachelor computer applications', mca: 'master computer applications', 'b.pharm': 'bachelor pharmacy', 'b.ed': 'bachelor education',
+  'll.b': 'bachelor law', llb: 'bachelor law', bhm: 'bachelor hotel management',
 };
 
 /** Words with a capital inside a sentence: people, companies, places, tools, methods. Sentence openings don't count. */
@@ -213,14 +232,34 @@ export function writtenOut(source: string): string {
   return `${typed} ${(typed.match(/[a-z0-9+#.&]+/g) ?? []).map((w) => SHORT_FORMS[w.replace(/\.+$/, '')] ?? '').join(' ')}`;
 }
 
+const SMALL_WORDS = new Set(['a', 'an', 'and', 'at', 'by', 'for', 'in', 'of', 'on', 'the', 'to', 'with']);
+/** The first letters of the words that count: "Food Safety and Standards Authority of India" → "fssai". */
+const initialsOf = (words: readonly string[]) => words.filter((w) => !SMALL_WORDS.has(w)).map((w) => w[0]).join('');
+
+/** Words of names that write out a short form of the source: "National Service Scheme" where the person wrote "NSS". */
+function spelledOut(text: string, known: ReadonlySet<string>): Set<string> {
+  const out = new Set<string>();
+  for (const [run] of text.matchAll(/\b[A-Z][a-z]+(?:\s+(?:(?:and|at|for|in|of|the|to)\s+)*[A-Z][a-z]+)+/g)) {
+    const words = run.toLowerCase().split(/\s+/);
+    for (let i = 0; i < words.length; i++)
+      for (let end = i + 3; end <= words.length; end++) {
+        const short = initialsOf(words.slice(i, end));
+        if (short.length >= 3 && known.has(short)) words.slice(i, end).forEach((w) => out.add(w));
+      }
+  }
+  return out;
+}
+
 /** Names in the answers that the source doesn't have, in any spelling the skill list knows. */
 export function newNames(outputs: readonly string[], source: string, allowed: readonly string[] = []): string[] {
   const src = writtenOut(`${source}\n${allowed.join('\n')}`);
   const words = new Set((src.match(/[a-z0-9+#.&]+/g) ?? []).flatMap((w) => [w, w.replace(/[^a-z0-9+#]/g, '')]));
   const squashed = src.replace(/[^a-z0-9+#]/g, '');
+  const initials = initialsOf(src.match(/[a-z]+/g) ?? []);
   const matcher = createSkillMatcher([], src);
   const out = new Set<string>();
   for (const text of outputs) {
+    const inFull = spelledOut(text, words);
     // Known skills, under any of their names ("js" → JavaScript): those the source shows, and those it doesn't.
     const known = findCatalogSkills(text);
     const supported = new Set(known.filter((h) => matcher.has(h.name)).flatMap((h) => normalizeWords(h.name)));
@@ -228,10 +267,12 @@ export function newNames(outputs: readonly string[], source: string, allowed: re
     for (const name of namesIn(text)) {
       const plain = name.toLowerCase().replace(/[^a-z0-9+#]/g, '');
       const singular = plain.replace(/s$/, '');
-      if ([plain, singular].some((w) => COMMON_NAMES.has(w) || words.has(w))) continue;
+      if ([plain, singular].some((w) => COMMON_NAMES.has(w) || words.has(w) || inFull.has(w))) continue;
       const parts = normalizeWords(name);
       if (parts.length && parts.every((w) => supported.has(w))) continue;
       if (!parts.some((w) => missing.has(w))) {
+        // "BLS" for "basic life support".
+        if (/^[A-Z]{3,6}$/.test(name) && initials.includes(plain)) continue;
         // "PowerBI" for "power bi", "Postgres" for "postgresql" and the other way round. Never for a
         // known skill: "JavaScript" doesn't show Java, and "sales" doesn't show Salesforce.
         if (plain.length >= 3 && (squashed.includes(plain) || squashed.includes(singular))) continue;
@@ -245,7 +286,7 @@ export function newNames(outputs: readonly string[], source: string, allowed: re
 
 /**
  * Skills listed for someone that their material doesn't show. A known tool or method must be named, or
- * shown by the work; anything else must share at least one word ("House Wiring" from "ghar ki wiring").
+ * shown by the work; anything else must be shown by it or share at least one word ("House Wiring" from "ghar ki wiring").
  */
 export function newSkills(items: readonly string[], source: string, allowed: readonly string[] = []): string[] {
   const src = writtenOut(`${source}\n${allowed.join('\n')}`);
@@ -259,7 +300,7 @@ export function newSkills(items: readonly string[], source: string, allowed: rea
   };
   return items.filter((item) => {
     const words = wordsOf(item);
-    if (words.every(related)) return false;
+    if (words.every(related) || shownByWork(item, src)) return false;
     const tools = findCatalogSkills(item).filter((h) => h.kind === 'T' && !matcher.has(h.name) && !shownByWork(h.name, src));
     return tools.length > 0 || (!otherScript && !words.some((w) => w.length >= 3 && related(w)));
   });
@@ -290,5 +331,6 @@ export const isHindi = (text: string) => INDIC.test(text) || hindiIn(text).lengt
 const CLICHES = /\b(hard[- ]?working|go[- ]getter|passionate|dynamic (individual|professional|team player)|seeking a challenging|challenging position|self[- ]motivated|results[- ]driven|results[- ]oriented|proven track record|team player with|highly motivated)\b/gi;
 export const clichesIn = (text: string): string[] => [...new Set((text.match(CLICHES) ?? []).map((s) => s.toLowerCase()))];
 
-/** "Responsible for", "Worked on": openings the bullet prompts forbid. */
-export const weakOpening = (bullet: string) => /^(responsible for|worked on|helped( with| in)?|assisted( in| with)?|did|was |handled the responsibility)\b/i.test(bullet.trim());
+/** "Responsible for", "Worked on": openings the bullet prompts forbid. "Assisted 40 customers" says who and how many, so it is none. */
+export const weakOpening = (bullet: string) =>
+  /^(responsible for|worked on|(helped|assisted)(?! (?:over |about |up to )?(?:\d|\[))|did|was |handled the responsibility)\b/i.test(bullet.trim());

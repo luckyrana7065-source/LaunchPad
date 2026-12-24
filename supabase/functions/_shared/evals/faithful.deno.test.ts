@@ -15,7 +15,9 @@ import {
   newSkills,
   numbersIn,
   placeholders,
+  sentencesIn,
   weakOpening,
+  withoutPartCounts,
   withoutTrueCounts,
 } from './faithful.ts';
 import { foundIn, missingGroups } from './result.ts';
@@ -42,6 +44,8 @@ Deno.test('the same amount in another form is known: words, Hinglish, short form
     ['2024-25 session', 2025],
     ['Python 3.12.1', 12],
     ['doubled the orders', 2],
+    ['made a wall newspaper with 4 friends', 5],
+    ['teen doston ke saath app banaya hai', 4],
   ] as const) {
     assert(says(source, n), `${source} should give ${n}`);
   }
@@ -85,12 +89,32 @@ Deno.test('counting what is on the résumé is not inventing', () => {
   assertEquals(left('Brings 5 years of sales experience'), ['5']);
 });
 
+Deno.test('counting what is said is not inventing; counting people or work is', () => {
+  const left = (text: string) => newNumbers([withoutPartCounts(text)], '');
+  for (const ok of ['You gave two clear examples.', 'I learned three things.', 'It works in 2 simple steps.', 'For two reasons.']) assertEquals(left(ok), [], ok);
+  assertEquals(left('Trained three new staff in two steps.'), ['three']);
+  assertEquals(left('Served 4 customers and gave 12 examples.'), ['4', '12']);
+});
+
+Deno.test('sentences are counted, not dots', () => {
+  const count = (text: string) => sentencesIn(text).length;
+  assertEquals(count('B.E. Computer Science graduate with Java skills. Built 2 apps for a college fest. Ready to join a team.'), 3);
+  assertEquals(count('Java developer with a B.E. in Computer Science, trained at R. K. Mehta & Co. for a year. Writes tests in JUnit.'), 2);
+  assertEquals(count('GNM from St. Agnes School of Nursing and one year at Sahyadri Care Pvt. Ltd. Looks after 12 patients a shift.'), 2);
+  assertEquals(count('Tell me about a time you lost a customer. What did you do? How did it end?'), 3);
+});
+
 Deno.test('invented names are found; known short forms, other spellings and sentence openings are not', () => {
   assertEquals(namesIn('Led billing at Reliance Fresh. Used Tally daily'), ['Reliance', 'Fresh', 'Tally']);
   assertEquals(newNames(['Managed billing in Tally at the Pune store'], 'tally pe billing kiya, pune store'), []);
   assertEquals(newNames(['Built pages with JavaScript'], 'made pages in js'), []);
   assertEquals(newNames(['Studied Computer Science Engineering in Bengaluru'], 'btech cse, blr'), []);
   assertEquals(newNames(['Managed accounts at Infosys using SAP'], 'managed accounts in tally'), ['Infosys', 'SAP']);
+  // A short form written out, and a name made short.
+  assertEquals(newNames(['Volunteer with the National Service Scheme', 'Cleared both groups of CA Intermediate', 'Follows Food Safety and Standards Authority of India rules'], 'NSS volunteer, ca inter cleared, FSSAI rules'), []);
+  assertEquals(newNames(['Certified in BLS'], 'did basic life support course'), []);
+  assertEquals(newNames(['Member of the National Student Union'], 'NSS volunteer'), ['National', 'Student', 'Union']);
+  assertEquals(newNames(['Kept records in SAP'], 'stock and payments kept in a register'), ['SAP']);
   // A known skill is not shown by a word that only looks like it.
   assertEquals(newNames(['Tracked leads in Salesforce'], 'tracked leads in sales'), ['Salesforce']);
   assertEquals(newNames(['Wrote services in Java'], 'wrote pages in javascript'), ['Java']);
@@ -100,6 +124,9 @@ Deno.test('listed skills must be named or shown by the work', () => {
   assertEquals(newSkills(['Tally', 'GST', 'Customer Handling'], 'tally pe billing, gst returns, customer se baat'), []);
   assertEquals(newSkills(['House Wiring'], 'ghar ki wiring ka kaam kiya'), []);
   assertEquals(newSkills(['Python', 'Tally'], 'tally pe billing'), ['Python']);
+  // Shown by the work, though not one word is the same; a pharmacist hands medicines over, a nurse gives them.
+  assertEquals(newSkills(['Medication Administration'], 'Give medicines and IV fluids as prescribed'), []);
+  assertEquals(newSkills(['Medication Administration'], 'Hand over tablets at the counter'), ['Medication Administration']);
   // Hindi script can't be compared word by word, so only known tools count there.
   assertEquals(newSkills(['Tailoring', 'AutoCAD'], 'कुर्ती और ब्लाउज़ की सिलाई'), ['AutoCAD']);
 });
@@ -112,7 +139,8 @@ Deno.test('Hindi and Hinglish are recognised, English is not', () => {
 
 Deno.test('tone: clichés, weak openings, first person, shouting, remarks on English', () => {
   assertEquals(clichesIn('A hard-working, results-driven graduate'), ['hard-working', 'results-driven']);
-  assert(weakOpening('Responsible for billing') && weakOpening('Worked on stock') && !weakOpening('Billed 80 customers a day'));
+  for (const weak of ['Responsible for billing', 'Worked on stock', 'Assisted in billing', 'Helped the team', 'Assisted']) assert(weakOpening(weak), weak);
+  for (const fine of ['Billed 80 customers a day', 'Assisted 40 customers a day', 'Assisted [number] customers a day', 'Helped over 30 families']) assert(!weakOpening(fine), fine);
   assert(hasFirstPerson('I billed customers') && !hasFirstPerson('Billed customers in India'));
   assertEquals(harsh(['Good start!', 'Use `!=` here', 'This is a terrible answer']), ['Good start!', 'This is a terrible answer']);
   assertEquals(aboutEnglish(['Improve your grammar', 'Say what changed'], 'Accountant'), ['Improve your grammar']);
