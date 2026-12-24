@@ -1,5 +1,6 @@
 import { assert, assertEquals, assertThrows } from 'jsr:@std/assert@1';
 import { AI_FEATURES } from '../../_shared/contracts/ai-api.ts';
+import { DRAFTS } from './drafts.ts';
 import { HELP, parseArgs, UsageError } from './args.ts';
 
 const parse = (line: string) => parseArgs(line.split(' ').filter(Boolean));
@@ -22,6 +23,7 @@ Deno.test('compare takes a model, an effort, or both', () => {
   const o = parse('compare rewrite --with haiku --effort low --repeat 3');
   assertEquals([o.command, o.features, o.model, o.effort, o.repeat], ['compare', ['resume_rewrite'], 'claude-haiku-5-5', 'low', 3]);
   assertEquals(parse('compare tailor --effort low').command, 'compare');
+  DRAFTS.resume_rewrite = 'on trial';
   assertEquals([parse('compare rewrite --draft').draft, parse('compare rewrite --with haiku').draft], [true, false]);
   // --with says what is meant even without the word.
   assertEquals(parse('tailor --with haiku').command, 'compare');
