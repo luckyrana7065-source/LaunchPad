@@ -38,7 +38,8 @@ with facts as (
     ('20270102000001', 'skill_checks', to_regclass('public.skill_check_attempts') is not null),
     ('20270103000001', 'skill_check_quota', f.skill_check_quota >= 15),
     ('20270104000001', 'banners', to_regclass('public.banners') is not null),
-    ('20270105000001', 'scale', to_regprocedure('public.my_screen(text[])') is not null and to_regprocedure('public.run_upkeep(integer)') is not null)
+    ('20270105000001', 'scale', to_regprocedure('public.my_screen(text[])') is not null and to_regprocedure('public.run_upkeep(integer)') is not null),
+    ('20270106000001', 'employer_job_links', to_regclass('public.employer_job_links') is not null and to_regprocedure('public.save_public_job(uuid)') is not null)
   ) as v
 )
 select version, name, case when coalesce(found, false) then 'yes' else 'MISSING' end as applied from checks order by version;
