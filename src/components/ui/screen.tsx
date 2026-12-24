@@ -3,12 +3,14 @@ import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from 're
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { maxContentWidth, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
+import { usePageEdges } from './page-edges';
 
 /** Safe-area, keyboard-aware, scrollable page with a centered max width. */
 export function Screen({ children, footer }: { children: ReactNode; footer?: ReactNode }) {
   const { colors } = useTheme();
+  const edges = usePageEdges();
   return (
-    <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
+    <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={edges}>
       <KeyboardAvoidingView style={styles.flex} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <View style={styles.content}>{children}</View>

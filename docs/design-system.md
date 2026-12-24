@@ -30,7 +30,7 @@ Lint (`eslint.config.js`) and tests (`src/theme/*.test.ts`) enforce the rules be
 - `Text`: variants above; `muted`, `center`, `color`. Font scaling is capped at `maxFontScale` (1.6×), so layouts must still work at 1.6×: let text wrap, don't fix heights on text containers.
 - `Button` (primary / secondary / ghost), `IconButton` (44pt, label required), `Chip` (static or pressable, tones).
 - `Card` (outlined / soft / brand). Prefer it to hand-built `surface + border + radius` boxes.
-- `Screen`: safe area, keyboard, scroll, max width.
+- `Screen`: safe area, keyboard, scroll, max width. Any page that draws its own `SafeAreaView` takes its edges from `usePageEdges()`: a title bar or tab bar already keeps clear of the notch and home indicator, and doing it twice leaves an empty strip.
 
 ### Every screen has four states
 

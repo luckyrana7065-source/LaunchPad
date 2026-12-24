@@ -12,6 +12,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { ErrorState } from '@/components/ui/error-state';
 import { haptic } from '@/components/ui/haptics';
+import { usePageEdges } from '@/components/ui/page-edges';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { BannerSlot } from '@/features/banners/banner-slot';
@@ -102,6 +103,7 @@ const jobErrorText = (err: unknown) => (err instanceof JobError ? friendlyJobErr
 
 export function JobsListScreen() {
   const { colors } = useTheme();
+  const edges = usePageEdges();
   const { t } = useTranslation('jobs');
   // The shared list: shown at once when Home already loaded it, refreshed when shown and old.
   const jobs = useResource(myJobs);
@@ -177,7 +179,7 @@ export function JobsListScreen() {
   const filtering = query.trim() !== '' || (view === 'list' && stage !== 'all');
 
   return (
-    <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={['bottom']}>
+    <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={edges}>
       <BannerSlot style={[styles.content, styles.bannerBox]} />
       {items === null && error ? (
         <View style={styles.content}>

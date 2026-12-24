@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import Animated, { type AnimatedRef } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { usePageEdges } from '@/components/ui/page-edges';
 import { Text } from '@/components/ui/text';
 import { iconSize, maxContentWidth, minTouch, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
@@ -57,6 +58,7 @@ export function Page({
   titleA11yHint,
 }: Props) {
   const { colors } = useTheme();
+  const edges = usePageEdges();
   const { t } = useTranslation('common');
   const back = () => {
     if (onBack) return onBack();
@@ -64,7 +66,7 @@ export function Page({
     else router.replace(fallbackHref);
   };
   return (
-    <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
+    <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={edges}>
       <View style={styles.header}>
         {root ? (
           // Keeps the title centred.
