@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Platform, StyleSheet, View } from 'react-native';
 import { deleteAccount, signOut } from '@/auth/auth-actions';
 import { useAuth } from '@/auth/auth-provider';
+import { Brand } from '@/components/ui/brand';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ErrorBanner } from '@/components/ui/error-banner';
@@ -85,6 +86,9 @@ export default function Settings() {
       <ErrorBanner message={error?.message ?? null} onRetry={error?.retry ?? undefined} />
       <Button title={t('signOut')} variant="secondary" onPress={doSignOut} loading={signingOut} disabled={deleting} />
       <Button title={t('delete.button')} variant="danger" onPress={confirmDelete} loading={deleting} disabled={signingOut} />
+      <View style={styles.brand}>
+        <Brand still />
+      </View>
     </Screen>
   );
 }
@@ -182,6 +186,7 @@ function Row({ label, value, verified }: { label: string; value: string; verifie
 }
 
 const styles = StyleSheet.create({
+  brand: { alignItems: 'center', paddingVertical: spacing.md },
   download: { gap: spacing.sm },
   row: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
   value: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexShrink: 1 },

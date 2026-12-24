@@ -5,6 +5,7 @@ import { devTrace } from '@/lib/dev-trace';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Brand } from '@/components/ui/brand';
 import { useAuth } from '@/auth/auth-provider';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -119,8 +120,12 @@ export function HomeScreen() {
 
   return (
     <Screen>
-      <View style={styles.header}>
-        <View style={styles.flex}>
+      <View style={styles.top}>
+        <View style={styles.header}>
+          <Brand />
+          <IconButton icon="settings-outline" accessibilityLabel={t('home.settings')} onPress={() => router.push('/(app)/settings')} />
+        </View>
+        <View>
           <Text variant="title" accessibilityRole="header" accessibilityLabel={withoutEmoji(greeting)}>
             {greeting}
           </Text>
@@ -128,7 +133,6 @@ export function HomeScreen() {
             {t('home.subtitle')}
           </Text>
         </View>
-        <IconButton icon="settings-outline" accessibilityLabel={t('home.settings')} onPress={() => router.push('/(app)/settings')} />
       </View>
 
       {loading ? (
@@ -330,6 +334,7 @@ const BUBBLE = 48;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  top: { gap: spacing.md },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: spacing.md },
   section: { gap: spacing.md },
   sectionHead: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: minTouch },

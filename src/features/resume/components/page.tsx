@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import Animated, { type AnimatedRef } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Logo } from '@/components/ui/logo';
 import { Text } from '@/components/ui/text';
 import { iconSize, maxContentWidth, minTouch, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
@@ -67,8 +68,10 @@ export function Page({
     <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={['top', 'bottom']}>
       <View style={styles.header}>
         {root ? (
-          // Keeps the title centred.
-          <View style={styles.headerBtn} />
+          // The logo, as on the other tabs. As wide as the back button, so the title stays centred.
+          <View style={styles.rootMark} accessibilityElementsHidden importantForAccessibility="no-hide-descendants" aria-hidden>
+            <Logo size={iconSize.xl} still />
+          </View>
         ) : (
           <Pressable
             onPress={back}
@@ -130,6 +133,8 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, minHeight: minTouch + spacing.sm, gap: spacing.xs },
   headerBtn: { width: minTouch, height: minTouch, borderRadius: minTouch / 2, alignItems: 'center', justifyContent: 'center' },
+  // With the header's own padding, this puts the logo on the page's left edge.
+  rootMark: { width: minTouch, paddingLeft: spacing.lg },
   headerTitle: { flex: 1 },
   titleBtn: {
     flexDirection: 'row',

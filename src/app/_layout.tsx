@@ -5,13 +5,14 @@ import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { signOut } from '@/auth/auth-actions';
 import { AuthProvider, useAuth } from '@/auth/auth-provider';
 import { Button } from '@/components/ui/button';
 import { ErrorState } from '@/components/ui/error-state';
+import { Logo } from '@/components/ui/logo';
 import { Screen } from '@/components/ui/screen';
 import { reportError, startObservability, track } from '@/lib/observability';
 import { useTheme } from '@/theme/use-theme';
@@ -74,7 +75,7 @@ function RootNavigator() {
   if (!ready) {
     return (
       <View style={[styles.wait, { backgroundColor: colors.background }]} accessible accessibilityRole="progressbar" accessibilityLabel={t('states.loading')}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <Logo loop />
       </View>
     );
   }
