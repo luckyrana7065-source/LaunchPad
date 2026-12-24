@@ -101,6 +101,14 @@ describe('deleteAccount', () => {
     await expectNothingLeft();
   });
 
+  it('is not asked for while it isn’t clear whose copies to remove from the phone afterwards', async () => {
+    const busy = Object.assign(new Error('Sign-in server busy'), { name: 'AuthRetryableFetchError', status: 503 });
+    jest.spyOn(supabase.auth, 'getSession').mockResolvedValueOnce({ data: { session: null }, error: busy } as never);
+    mockInvoke.mockClear();
+    await expect(deleteAccount()).rejects.toBe(busy);
+    expect(mockInvoke).not.toHaveBeenCalled();
+  });
+
   it('keeps everything when the account could not be deleted', async () => {
     await usedApp();
     mockInvoke.mockResolvedValue({ data: null, error: new Error('Network request failed') });

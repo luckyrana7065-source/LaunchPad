@@ -15,6 +15,11 @@ describe('toFriendlyError', () => {
   });
 });
 
+it('supabase-js calls both "no connection" and "server down" AuthRetryableFetchError: each gets its own words', () => {
+  expect(toFriendlyError({ name: 'AuthRetryableFetchError', status: 0, message: '{}' }).message).toMatch(/offline/);
+  expect(toFriendlyError({ name: 'AuthRetryableFetchError', status: 503, message: '{}' }).message).toMatch(/servers/);
+});
+
 it('tells a connection or server problem from a wrong code', () => {
   expect(isTemporary(new TypeError('Network request failed'))).toBe(true);
   expect(isTemporary({ name: 'AuthRetryableFetchError', status: 0 })).toBe(true);

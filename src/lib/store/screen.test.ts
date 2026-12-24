@@ -64,6 +64,7 @@ it('one broken part doesn’t take the others down: each is then read by itself,
 it.each([
   ['the phone is offline', { error: { message: 'TypeError: Network request failed' }, status: 0 }],
   ['the server is in trouble', { error: { message: 'busy' }, status: 503 }],
+  ['the server gets too many requests', { error: { message: 'slow down' }, status: 429 }],
 ])('when %s it fails, without a burst of separate requests', async (_, reply) => {
   functionAnswers(() => reply);
   const direct = jest.fn();

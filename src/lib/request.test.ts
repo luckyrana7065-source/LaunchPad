@@ -38,6 +38,13 @@ describe('limitedFetch', () => {
     expect(isNetworkError(err)).toBe(true);
   });
 
+  it('also when the phone doesn’t obey "stop"', async () => {
+    jest.useFakeTimers();
+    const failed = limitedFetch(asFetch(() => new Promise(() => {})))(REST).catch((e: unknown) => e);
+    await jest.advanceTimersByTimeAsync(10_000);
+    expect(((await failed) as Error).name).toBe('TimeoutError');
+  });
+
   it('an answer that starts and then stops fails at the limit too', async () => {
     jest.useFakeTimers();
     const stalled = asFetch(async (_url, init) => {
@@ -75,7 +82,8 @@ describe('limitedFetch', () => {
   it('gives AI calls room for their own limit, and reads the least', () => {
     expect(requestLimitMs('https://x.supabase.co/functions/v1/resume-ai', 'POST')).toBeGreaterThan(120_000);
     expect(requestLimitMs(`${REST}?select=id`, 'GET')).toBeLessThan(requestLimitMs(REST, 'POST'));
-    expect(requestLimitMs('https://x.supabase.co/auth/v1/token', 'POST')).toBe(20_000);
+    expect(requestLimitMs('https://x.supabase.co/auth/v1/otp', 'POST')).toBe(20_000);
+    expect(requestLimitMs('https://x.supabase.co/auth/v1/token?grant_type=refresh_token', 'POST')).toBe(requestLimitMs(REST, 'GET'));
   });
 });
 

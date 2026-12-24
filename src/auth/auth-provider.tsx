@@ -1,7 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState } from 'react-native';
-import { isNetworkError } from '@/lib/errors';
+import { isTemporary } from '@/lib/errors';
 import { runQuery } from '@/lib/query';
 import { readSaved, setSavedOwner } from '@/lib/store/saved';
 import { isSupabaseConfigured, readStoredSession, supabase } from '@/lib/supabase';
@@ -44,7 +44,7 @@ function createStore() {
     policyVersion: POLICY_VERSION,
     getSession: async () => {
       const { data, error } = await supabase.auth.getSession();
-      return { session: data.session, offline: !data.session && !!error && isNetworkError(error) };
+      return { session: data.session, unsure: !data.session && !!error && isTemporary(error) };
     },
     readStoredSession,
     fetchProfile,

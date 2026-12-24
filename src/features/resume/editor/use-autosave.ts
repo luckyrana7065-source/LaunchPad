@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { isNetworkError } from '@/lib/errors';
+import { isTemporary } from '@/lib/errors';
 import { isKnownOffline, offlineRetryDelay, onMaybeOnline } from '@/lib/network';
 
-/** `offline`: the server couldn't be reached, but the change is kept on this phone and will be sent later. */
+/** `offline`: the server couldn't be reached or was busy, but the change is kept on this phone and will be sent later. */
 export type SaveStatus = 'saved' | 'pending' | 'saving' | 'offline' | 'error';
 
 export type AutosaveOptions<T, R> = {
@@ -31,7 +31,7 @@ const NOT_SAVED = Symbol('not-saved');
  * (e.g. reducer state or a useMemo). Saves at most one request at a time, always
  * the latest value, and flushes on unmount. Call `flush()` on blur or before export.
  *
- * With `writeLocal`, every change is kept on the phone first. When the server can't be reached
+ * With `writeLocal`, every change is kept on the phone first. When the server can't be reached or is busy
  * the status is `offline` ("Saved on this phone") and the save is retried by itself: when the
  * browser comes back online, when the app returns to the foreground, and on a timer.
  */
@@ -97,7 +97,7 @@ export function useAutosave<T, R = unknown>(value: T, save: (v: T) => Promise<R>
       if (newer) writeLocal(latest.current);
       return true;
     } catch (err) {
-      const offline = (isNetworkError(err) || isKnownOffline()) && localOk.current && !!optsRef.current.writeLocal;
+      const offline = (isTemporary(err) || isKnownOffline()) && localOk.current && !!optsRef.current.writeLocal;
       setFailure(offline ? 'offline' : 'error');
       if (offline && mounted.current) {
         retryTimer.current = setTimeout(() => {

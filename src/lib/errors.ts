@@ -52,9 +52,10 @@ export function isTemporary(err: unknown): boolean {
 }
 
 export function isNetworkError(err: unknown): boolean {
-  const e = err as { name?: string; message?: string } | null;
+  const e = err as { name?: string; message?: string; status?: number } | null;
   return (
-    e?.name === 'AuthRetryableFetchError' ||
+    // supabase-js's name for both "no connection" and "the auth server failed" (5xx).
+    (e?.name === 'AuthRetryableFetchError' && !((e.status ?? 0) >= 500)) ||
     /network request failed|fetch failed|failed to fetch|networkerror|load failed|timeout|timed out/i.test(e?.message ?? '')
   );
 }

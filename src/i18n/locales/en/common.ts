@@ -27,7 +27,7 @@ const common = {
   },
   launch: {
     title: 'Couldn’t load your account',
-    body: 'Check your internet connection and try again. Your data is safe.',
+    body: 'Your internet may be down, or our servers may be busy. Please try again in a moment. Your data is safe.',
     signOut: 'Sign out',
   },
   crash: {

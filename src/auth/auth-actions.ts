@@ -11,6 +11,7 @@ import { draftKey as quizDraftKey } from '@/features/onboarding/quiz/draft';
 import { invokeFunction } from '@/lib/functions';
 import { forgetAnswers } from '@/lib/kept-answers';
 import { throwIfError, withRetry } from '@/lib/retry';
+import { requireUserId } from '@/lib/session';
 import { removeSaved } from '@/lib/store/saved';
 import { runningBanners } from '@/features/banners/api';
 import { myFitInput, myGoal } from '@/features/career/api';
@@ -162,15 +163,12 @@ const DELETE_TIMEOUT_MS = 30_000;
 
 export async function deleteAccount() {
   assertConfigured();
-  const { data } = await supabase.auth.getSession();
-  const userId = data.session?.user.id;
+  const userId = await requireUserId();
   const { error } = await invokeFunction('delete-account', { body: { confirm: 'DELETE' }, timeout: DELETE_TIMEOUT_MS });
   if (error) fail(error);
   // The account is gone: delete everything of theirs kept on this phone too.
-  if (userId) {
-    await clearUserDrafts(userId);
-    await AsyncStorage.removeItem(quizDraftKey(userId)).catch(() => {});
-  }
+  await clearUserDrafts(userId);
+  await AsyncStorage.removeItem(quizDraftKey(userId)).catch(() => {});
   await clearAllReminders();
   await forgetLists();
   await supabase.auth.signOut({ scope: 'local' });

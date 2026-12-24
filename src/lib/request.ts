@@ -3,8 +3,9 @@ import { timeoutError } from './errors';
 /**
  * The one `fetch` every Supabase request goes through, so all of them behave the same on every phone:
  *
- * - A request that isn't answered in full within its limit fails. On iOS one that was cut off while
- *   the app was in the background can hang without an error, and a screen would wait for ever.
+ * - A request that isn't answered in full within its limit fails, also when the phone doesn't obey
+ *   "stop". On iOS one that was cut off while the app was in the background can hang without an
+ *   error, and a screen would wait for ever.
  * - One that never got through always fails as "Network request failed". Each platform words it
  *   differently ("fetch failed: Unable to resolve host…"), and the app has to tell "offline" from
  *   "something went wrong" to keep edits on the phone and to say the right thing.
@@ -22,11 +23,15 @@ export function limitedFetch(base: typeof fetch, limitOf = requestLimitMs): type
       stop();
     }, limitOf(url, init?.method ?? 'GET'));
     caller?.addEventListener('abort', stop);
-    try {
+    const stopped = new Promise<never>((_, reject) => ctl.signal.addEventListener('abort', () => reject(abortedError())));
+    const answer = async () => {
       const res = await base(input, { ...init, signal: ctl.signal });
       // Read here, inside the limit: the first bytes can arrive and the rest never.
       const body = await res.text();
       return new Response(NO_BODY.has(res.status) ? null : body, { status: res.status, statusText: res.statusText, headers: res.headers });
+    };
+    try {
+      return await Promise.race([answer(), stopped]);
     } catch (err) {
       if (late) throw timeoutError();
       if (caller?.aborted) throw abortedError();
@@ -64,5 +69,7 @@ const CHANGE_LIMIT_MS = 20_000;
 
 export function requestLimitMs(url: string, method: string): number {
   if (url.includes('/functions/v1/')) return FUNCTION_LIMIT_MS;
-  return url.includes('/rest/v1/') && (method === 'GET' || method === 'HEAD') ? READ_LIMIT_MS : CHANGE_LIMIT_MS;
+  // Renewing a session is safe to send twice: the server gives the same answer again.
+  const read = (url.includes('/rest/v1/') && (method === 'GET' || method === 'HEAD')) || url.includes('grant_type=refresh_token');
+  return read ? READ_LIMIT_MS : CHANGE_LIMIT_MS;
 }

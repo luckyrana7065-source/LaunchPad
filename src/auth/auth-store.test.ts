@@ -34,7 +34,7 @@ const offline = new Error('Network request failed');
 function setup(over: Partial<AuthDeps> = {}) {
   const deps = {
     policyVersion: POLICY,
-    getSession: jest.fn(async () => ({ session: session('asha') as Session | null, offline: false })),
+    getSession: jest.fn(async () => ({ session: session('asha') as Session | null, unsure: false })),
     readStoredSession: jest.fn(async () => null as Session | null),
     fetchProfile: jest.fn(async (id: string) => profile(id)),
     cache: { read: jest.fn(async () => null as Profile | null), write: jest.fn(async () => {}), clear: jest.fn(async () => {}) },
@@ -60,14 +60,14 @@ describe('launch', () => {
   });
 
   it('not signed in', async () => {
-    const { deps, store, stage } = setup({ getSession: async () => ({ session: null, offline: false }) });
+    const { deps, store, stage } = setup({ getSession: async () => ({ session: null, unsure: false }) });
     await store.start();
     expect(stage()).toBe('signed_out');
     expect(deps.cache.clear).toHaveBeenCalled();
   });
 
   it('opens at once from the phone, without waiting for the network', async () => {
-    const slow = deferred<{ session: Session | null; offline: boolean }>();
+    const slow = deferred<{ session: Session | null; unsure: boolean }>();
     const { store, stage } = setup({
       getSession: () => slow.promise,
       readStoredSession: async () => session('asha', 'expired'),
@@ -77,7 +77,7 @@ describe('launch', () => {
     await settle();
     expect(stage()).toBe('ready');
     expect(store.snapshot().profile?.full_name).toBe('Cached');
-    slow.resolve({ session: session('asha', 'fresh'), offline: false });
+    slow.resolve({ session: session('asha', 'fresh'), unsure: false });
     await start;
     expect(store.snapshot()).toMatchObject({ session: { access_token: 'fresh' }, profile: { full_name: 'Name asha' } });
   });
@@ -129,7 +129,7 @@ describe('launch', () => {
 
   describe('on a network that never answers', () => {
     it('offers "Try again" after ten seconds, and still opens by itself when the answer comes', async () => {
-      const slow = deferred<{ session: Session | null; offline: boolean }>();
+      const slow = deferred<{ session: Session | null; unsure: boolean }>();
       const { store, stage } = setup({ getSession: () => slow.promise });
       const start = store.start();
       await jest.advanceTimersByTimeAsync(9_000);
@@ -138,7 +138,7 @@ describe('launch', () => {
       expect(stage()).toBe('load_failed');
       // Tapped while launch is still asking: it waits for that answer.
       const retried = store.refreshProfile();
-      slow.resolve({ session: session('asha'), offline: false });
+      slow.resolve({ session: session('asha'), unsure: false });
       await Promise.all([start, retried]);
       expect(stage()).toBe('ready');
     });
@@ -168,7 +168,7 @@ describe('launch', () => {
 
   it('offline with an expired token stays signed in and open', async () => {
     const { deps, store, stage } = setup({
-      getSession: async () => ({ session: null, offline: true }),
+      getSession: async () => ({ session: null, unsure: true }),
       readStoredSession: async () => session('asha', 'expired'),
       fetchProfile: async () => Promise.reject(offline),
       cache: { read: async () => profile('asha'), write: jest.fn(async () => {}), clear: jest.fn(async () => {}) },
@@ -182,7 +182,7 @@ describe('launch', () => {
   it('offline with an expired token and no copy shows "try again", not sign-in; a renewed token then opens the app', async () => {
     let online = false;
     const { store, stage } = setup({
-      getSession: async () => ({ session: null, offline: true }),
+      getSession: async () => ({ session: null, unsure: true }),
       readStoredSession: async () => session('asha', 'expired'),
       fetchProfile: async (id) => (online ? profile(id) : Promise.reject(offline)),
     });
@@ -201,7 +201,7 @@ describe('launch', () => {
   });
 
   it('a session ended elsewhere closes the app that opened from the phone', async () => {
-    const slow = deferred<{ session: Session | null; offline: boolean }>();
+    const slow = deferred<{ session: Session | null; unsure: boolean }>();
     const { deps, store, stage } = setup({
       getSession: () => slow.promise,
       readStoredSession: async () => session('asha'),
@@ -210,7 +210,7 @@ describe('launch', () => {
     const start = store.start();
     await settle();
     expect(stage()).toBe('ready');
-    slow.resolve({ session: null, offline: false });
+    slow.resolve({ session: null, unsure: false });
     await start;
     expect(stage()).toBe('signed_out');
     expect(deps.onForget).toHaveBeenCalledTimes(1);
@@ -221,7 +221,7 @@ describe('launch', () => {
     ['onboarding not finished', { onboarding_completed_at: null }],
     ['no verified mobile', { phone_verified: false }],
   ])('a copy with %s is never used to open the app', async (_, over) => {
-    const slow = deferred<{ session: Session | null; offline: boolean }>();
+    const slow = deferred<{ session: Session | null; unsure: boolean }>();
     const { store, stage } = setup({
       getSession: () => slow.promise,
       readStoredSession: async () => session('asha'),
@@ -233,11 +233,11 @@ describe('launch', () => {
   });
 
   it('a sign-in that finishes during launch wins over what launch read', async () => {
-    const slow = deferred<{ session: Session | null; offline: boolean }>();
+    const slow = deferred<{ session: Session | null; unsure: boolean }>();
     const { store, stage } = setup({ getSession: () => slow.promise });
     const start = store.start();
     store.onAuthEvent('SIGNED_IN', session('ravi'));
-    slow.resolve({ session: null, offline: false });
+    slow.resolve({ session: null, unsure: false });
     await start;
     await settle();
     expect(stage()).toBe('ready');

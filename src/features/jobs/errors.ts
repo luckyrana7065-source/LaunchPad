@@ -17,9 +17,9 @@ const isAiCode = (v: unknown): v is AiErrorCode => typeof v === 'string' && (AI_
 function fromStatus(status: number): JobErrorCode {
   if (status === 401) return 'unauthorized';
   if (status === 413) return 'payload_too_large';
-  if (status === 429) return 'quota_exceeded';
   if (status === 404 || status === 400) return 'bad_request';
-  if (status === 502 || status === 503 || status === 504) return 'ai_unavailable';
+  // 429 without our own body is a gateway that is too busy, not one of our daily limits.
+  if (status === 429 || status === 502 || status === 503 || status === 504) return 'ai_unavailable';
   return 'internal_error';
 }
 

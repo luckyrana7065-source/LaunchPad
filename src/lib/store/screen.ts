@@ -1,4 +1,4 @@
-import { isNetworkError } from '../errors';
+import { isTemporary } from '../errors';
 import { isMissingFunction, runQuery } from '../query';
 import { assertConfigured, supabase } from '../supabase';
 
@@ -43,7 +43,7 @@ async function ask(parts: ScreenPart[]): Promise<Answer> {
     return await runQuery<Answer>(() => supabase.rpc('my_screen', { parts }, { get: true }));
   } catch (err) {
     // No connection, or a server in trouble: asking for each part as well would only make it worse.
-    if (isNetworkError(err) || ((err as { status?: number }).status ?? 0) >= 500) throw err;
+    if (isTemporary(err)) throw err;
     missing ||= isMissingFunction(err);
     return {};
   }

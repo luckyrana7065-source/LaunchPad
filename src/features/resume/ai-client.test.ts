@@ -61,7 +61,7 @@ describe('toAiError', () => {
   });
 
   it('falls back to the status when the body is missing or unknown', async () => {
-    expect((await toAiError(httpError(429, new Error('not json')))).code).toBe('quota_exceeded');
+    expect((await toAiError(httpError(429, new Error('not json')))).code).toBe('ai_unavailable'); // a gateway, not a daily limit
     expect((await toAiError(httpError(413, { error: 'weird' }))).code).toBe('payload_too_large');
     expect((await toAiError(httpError(401, null))).code).toBe('unauthorized');
     expect((await toAiError(httpError(503, null))).code).toBe('ai_unavailable');

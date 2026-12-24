@@ -52,9 +52,9 @@ export function isAiErrorCode(v: unknown): v is AiErrorCode {
 function codeFromStatus(status: number | undefined): AiClientErrorCode {
   if (status === 401 || status === 403) return 'unauthorized';
   if (status === 413) return 'payload_too_large';
-  if (status === 429) return 'quota_exceeded';
   if (status === 400 || status === 422) return 'bad_request';
-  if (status === 502 || status === 503 || status === 504) return 'ai_unavailable';
+  // 429 without our own body is a gateway that is too busy, not one of our daily limits.
+  if (status === 429 || status === 502 || status === 503 || status === 504) return 'ai_unavailable';
   return 'internal_error';
 }
 

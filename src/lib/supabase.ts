@@ -4,6 +4,7 @@ import { AppState, Platform } from 'react-native';
 import { tracedFetch } from './dev-trace';
 import { limitedFetch } from './request';
 import { secureSessionStorage } from './secure-session-storage';
+import { gentleRenewal } from './session-renewal';
 
 // The publishable key (formerly "anon key") is designed to be public: every
 // table is protected by Row Level Security, and privileged work runs in Edge
@@ -21,26 +22,32 @@ const isNative = Platform.OS === 'ios' || Platform.OS === 'android';
 
 /** Where supabase-js keeps the session: its own default name, so people already signed in stay so. */
 export const sessionStorageKey = (projectUrl: string) => `sb-${new URL(projectUrl).hostname.split('.')[0]}-auth-token`;
-const storageKey = sessionStorageKey(isSupabaseConfigured ? url : 'https://not-configured.invalid');
+const project = isSupabaseConfigured
+  ? { url: url.replace(/\/$/, ''), key: anonKey }
+  : { url: 'https://not-configured.invalid', key: 'not-configured-anon-key-placeholder' };
+const storageKey = sessionStorageKey(project.url);
 
-export const supabase: SupabaseClient = createClient(
-  isSupabaseConfigured ? url : 'https://not-configured.invalid',
-  isSupabaseConfigured ? anonKey : 'not-configured-anon-key-placeholder',
-  {
-    auth: {
-      storage: isNative ? secureSessionStorage : undefined, // web uses localStorage
-      storageKey,
-      autoRefreshToken: true,
-      persistSession: true,
-      detectSessionInUrl: Platform.OS === 'web',
-      flowType: 'pkce', // OAuth codes can't be intercepted and reused
-    },
-    // Tries again only in retry.ts: together with supabase-js's own retries, one read made while
-    // offline was sent 12 times, and the person waited 22 seconds to hear about it.
-    db: { retry: false },
-    global: { fetch: limitedFetch(tracedFetch((...args) => fetch(...args))) },
+const renewal = gentleRenewal({
+  ...project,
+  fetch: limitedFetch(tracedFetch((...args) => fetch(...args))),
+  isSignedIn: async () => (await readStoredSession()) !== null,
+});
+
+export const supabase: SupabaseClient = createClient(project.url, project.key, {
+  auth: {
+    storage: isNative ? secureSessionStorage : undefined, // web uses localStorage
+    storageKey,
+    autoRefreshToken: true,
+    persistSession: true,
+    detectSessionInUrl: Platform.OS === 'web',
+    flowType: 'pkce', // OAuth codes can't be intercepted and reused
   },
-);
+  // Tries again only in retry.ts: together with supabase-js's own retries, one read made while
+  // offline was sent 12 times, and the person waited 22 seconds to hear about it.
+  db: { retry: false },
+  global: { fetch: renewal.fetch },
+});
+renewal.attach(supabase);
 
 // Refresh tokens only while the app is in the foreground (Supabase guidance for RN).
 if (isNative) {

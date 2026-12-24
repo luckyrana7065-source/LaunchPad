@@ -1,5 +1,6 @@
 import { fetch as expoFetch } from 'expo/fetch';
-import { isNetworkError } from './errors';
+import { isTemporary } from './errors';
+import { requireSession } from './session';
 import { functionsBaseUrl, publishableKey, supabase } from './supabase';
 
 type Invoke = typeof supabase.functions.invoke;
@@ -11,18 +12,17 @@ function isUnauthorized(error: unknown): boolean {
 }
 
 /**
- * Called after an Edge Function said 401. Edge Functions check the session with the auth
- * server, while table reads only check the token's signature. So a token whose session was
- * ended elsewhere (signed out on another device, revoked) still loads screens but fails every
- * AI call. Refresh once: an expired token recovers silently (true, try again). If the refresh
- * fails the session is really gone, so sign out on this device and the router guard shows
- * sign-in, instead of leaving the user stuck on "session expired" with no way out (false).
+ * Called after an Edge Function said 401: the token has expired or, for deleting an account (which
+ * asks the auth server), its session was ended on another device. Refresh once: an expired token
+ * recovers silently (true, try again). If the server refuses, the session is really gone, so sign
+ * out on this device and the router guard shows sign-in, instead of leaving the person stuck on
+ * "session expired" with no way out (false).
  */
 async function recoverSession(): Promise<boolean> {
   const { error } = await supabase.auth.refreshSession();
   if (!error) return true;
-  // Offline: the session may be fine. Signing out would lose it for good over a dropped connection.
-  if (isNetworkError(error)) return false;
+  // Offline, or a busy server: the session may be fine. Signing out would lose it for good.
+  if (isTemporary(error)) return false;
   await supabase.auth.signOut({ scope: 'local' }).catch(() => {});
   return false;
 }
@@ -42,15 +42,15 @@ export type StreamedResponse = Awaited<ReturnType<typeof expoFetch>>;
  * body can be read while the function is still writing it (supabase.functions.invoke waits for
  * the whole body). Uses expo/fetch, which streams response bodies on Android, iOS and web, with
  * the same URL, headers and 401 recovery as invokeFunction. Never throws for an HTTP status;
- * throws whatever fetch throws (offline, aborted).
+ * throws whatever fetch throws (offline, aborted), and when the session can't be renewed right now.
  */
 export async function fetchFunction(name: string, body: unknown, opts: { signal?: AbortSignal } = {}): Promise<StreamedResponse> {
   const send = async () => {
-    const { data } = await supabase.auth.getSession();
+    const { access_token: token } = await requireSession();
     return expoFetch(`${functionsBaseUrl}/${name}`, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${data.session?.access_token ?? publishableKey}`,
+        Authorization: `Bearer ${token}`,
         apikey: publishableKey,
         'Content-Type': 'application/json',
         Accept: 'text/event-stream, application/json',

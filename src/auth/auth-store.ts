@@ -21,8 +21,8 @@ export type AuthState = {
 
 export type AuthDeps = {
   policyVersion: string;
-  /** The session from supabase-js. `offline`: it couldn't be renewed for want of a network. */
-  getSession: () => Promise<{ session: Session | null; offline: boolean }>;
+  /** The session from supabase-js. `unsure`: it couldn't be renewed right now (no network, a busy server), which doesn't mean signed out. */
+  getSession: () => Promise<{ session: Session | null; unsure: boolean }>;
   /** The session as stored on the phone, however old, without the network. */
   readStoredSession: () => Promise<Session | null>;
   fetchProfile: (userId: string) => Promise<Profile>;
@@ -94,10 +94,10 @@ export function createAuthStore(deps: AuthDeps) {
   /** Finds out who is signed in, and loads their profile. */
   async function findPerson(): Promise<void> {
     // Storage can fail (a locked or reset keychain): then the person signs in, never a stuck splash.
-    const found = await deps.getSession().catch(() => ({ session: null, offline: false }));
+    const found = await deps.getSession().catch(() => ({ session: null, unsure: false }));
     if (events > 0) return set({ loading: false });
     let { session } = found;
-    if (!session && found.offline) session = await deps.readStoredSession().catch(() => null);
+    if (!session && found.unsure) session = await deps.readStoredSession().catch(() => null);
     if (events > 0) return set({ loading: false });
     if (!session) {
       const had = state.session !== null;
@@ -129,7 +129,7 @@ export function createAuthStore(deps: AuthDeps) {
 
     /** From supabase-js. Must stay synchronous: calling it back from here can deadlock it. */
     onAuthEvent(event: string, next: Session | null): void {
-      // `start` covers the first session, and knows "offline" from "signed out" (this event doesn't).
+      // `start` covers the first session, and knows "can't tell now" from "signed out" (this event doesn't).
       if (event === 'INITIAL_SESSION') return;
       events++;
       const before = state.session?.user.id;

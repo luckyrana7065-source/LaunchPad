@@ -14,6 +14,7 @@ describe('readFunctionError', () => {
   });
   it('falls back to the status when the body is not ours', async () => {
     expect(await readFunctionError(httpError(503, '<html>bad gateway</html>', true))).toBe('ai_unavailable');
+    expect(await readFunctionError(httpError(429, { message: 'Too many requests' }))).toBe('ai_unavailable'); // not "you've used today's matches"
     expect(await readFunctionError(httpError(413, { message: 'too big' }))).toBe('payload_too_large');
     expect(await readFunctionError(httpError(401, {}))).toBe('unauthorized');
     expect(await readFunctionError(httpError(418, { error: 'teapot' }))).toBe('internal_error');
