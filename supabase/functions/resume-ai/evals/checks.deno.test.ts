@@ -3,9 +3,10 @@ import { ResumeAiRequestSchema } from '../../_shared/contracts/ai-api.ts';
 import { prepareResumeAi } from '../actions.ts';
 import { hasPdfMagic } from '../pdf.ts';
 import { SAMPLE_RESUME } from '../test-helpers.ts';
-import { checkRewrite, checkStructure, checkSummary, newNumbers, newOrganisations, numbersIn } from './checks.ts';
+import { newNumbers, numbersIn } from '../../_shared/evals/faithful.ts';
+import { checkRewrite, checkStructure, checkSummary, newOrganisations } from './checks.ts';
 import { EVAL_CASES } from './fixtures/index.ts';
-import { buildRequest } from './run-evals.ts';
+import { buildRequest } from './suites.ts';
 
 const byId = (id: string) => EVAL_CASES.find((c) => c.id === id)!;
 
@@ -30,12 +31,13 @@ Deno.test('numbersIn normalises commas and ignores placeholders', () => {
   assertEquals(numbersIn('Searched 2,000+ recipes, cut time by [X]% in 3 weeks'), ['2000', '3']);
 });
 
-Deno.test('numbers inside a résumé sent as JSON count as known (arrays are not placeholders)', () => {
+Deno.test('numbers inside a résumé sent as JSON count as known (arrays are not placeholders, months are not numbers)', () => {
   const source = JSON.stringify({ experience: [{ endDate: '2024-08', bullets: ['Built 6 components'] }], education: [{ endDate: '2025-05', score: 'CGPA 8.6/10' }] });
-  assertEquals(numbersIn(source), ['2024', '08', '6', '2025', '05', '8.6', '10']);
+  assertEquals(numbersIn(source), ['2024', '6', '2025', '8.6', '10']);
   // The summary Haiku wrote for summary-fresher: every number is in the résumé.
   const out = 'Student at College of Engineering Trivandrum (CGPA 8.6/10, expected 2025-05). Built six React components.';
   assertEquals(newNumbers([out], source), []);
+  assertEquals(newNumbers(['Has 8 years of experience, until 2025-07.'], source), ['2025-07', '8']);
   assertEquals(checkSummary(byId('summary-fresher'), { summary: `${out} Connected dashboard pages to REST APIs using Axios during an internship at UST, and built a React and JavaScript recipe search app for a Frontend Developer role with hands-on component work.`, meta: { callId: 'c', promptVersion: 'p' } } as never).find((r) => r.name === 'no invented numbers')?.pass, true);
 });
 

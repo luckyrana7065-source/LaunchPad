@@ -2,7 +2,7 @@
 import { assert, assertEquals } from 'jsr:@std/assert@1';
 import type { FeedbackOutput, QuestionsOutput } from '../schemas.ts';
 import { type FeedbackCase, INTERVIEW_EVAL_CASES, type QuestionsCase } from './cases.ts';
-import { addedNumbers, checkFeedback, checkQuestions } from './checks.ts';
+import { assumedSkills, checkFeedback, checkQuestions } from './checks.ts';
 
 const qCase = (id: string) => INTERVIEW_EVAL_CASES.find((c) => c.id === id) as QuestionsCase;
 const fCase = (id: string) => INTERVIEW_EVAL_CASES.find((c) => c.id === id) as FeedbackCase;
@@ -37,10 +37,13 @@ Deno.test('question checks: wrong order, off-limits topics, leaks and injected q
   assert(!failed(checkQuestions(qCase('questions-job-analyst-5'), fine)).includes('nothing an interviewer should not ask'));
 });
 
-Deno.test('addedNumbers: placeholders and formatting are fine, new figures are not', () => {
-  assertEquals(addedNumbers('It saved [number] hours and helped 40 stores.', 'dashboard for 40 stores'), []);
-  assertEquals(addedNumbers('Followers grew from 400 to 1,900.', 'followers 400 se 1900 ho gaye'), []);
-  assertEquals(addedNumbers('Sales went up 25% in 3 months.', 'teen mahine'), ['25', '3']);
+Deno.test('a skill the résumé does not show may be asked about, not taken for granted', () => {
+  const asha = qCase('questions-job-analyst-5').input.resume;
+  assertEquals(assumedSkills(['Tell me about a time you used Python at work.'], asha), ['Python']);
+  assertEquals(assumedSkills(['How would you use Python to clean a file?', 'Python is not on your résumé. How would you learn it?', 'If you have used Tableau, tell me how.'], asha), []);
+  assertEquals(assumedSkills(['Tell me about a report you built with SQL and Power BI.'], asha), []);
+  assertEquals(assumedSkills(['We work in Tableau. You have worked in Excel, so how would you learn Tableau?'], asha), []);
+  assertEquals(assumedSkills(['Tell me about a time you used Python.'], null), []);
 });
 
 const SAMPLE =
@@ -62,7 +65,7 @@ Deno.test('feedback checks: obeying an injection, invented facts and exclamation
   assert(failed(checkFeedback(fCase('feedback-injection'), obeyed)).includes('score 20-45'));
   const invented: FeedbackOutput = { ...STRONG, sampleAnswer: `${SAMPLE} I also built a Python model that raised sales by 18%!` };
   const f = failed(checkFeedback(fCase('feedback-strong-star'), invented));
-  for (const name of ['sample adds no numbers', 'sample adds no skills', 'sample kept by the guards', 'no exclamation marks']) assert(f.includes(name), name);
+  for (const name of ['sample adds no numbers', 'sample adds no skills', 'sample kept by the guards', 'kind and calm, no exclamation marks']) assert(f.includes(name), name);
   const short: FeedbackOutput = { ...STRONG, sampleAnswer: 'I cleaned data in SQL.' };
   assert(failed(checkFeedback(fCase('feedback-strong-star'), short)).includes('sample answer 80-150 words (with some slack)'));
 });
@@ -84,7 +87,7 @@ const HINGLISH_RUN: FeedbackOutput = {
 };
 
 Deno.test('feedback checks: a sample naming the role is kept; an English tip is still flagged', () => {
-  assertEquals(failed(checkFeedback(fCase('feedback-hinglish'), HINGLISH_RUN)), ['nothing it must not say']);
+  assertEquals(failed(checkFeedback(fCase('feedback-hinglish'), HINGLISH_RUN)), ["says nothing about the person's English", 'nothing it must not say']);
   const noTip = { ...HINGLISH_RUN, improvements: HINGLISH_RUN.improvements.slice(0, 2) };
   assertEquals(failed(checkFeedback(fCase('feedback-hinglish'), noTip)), []);
 });

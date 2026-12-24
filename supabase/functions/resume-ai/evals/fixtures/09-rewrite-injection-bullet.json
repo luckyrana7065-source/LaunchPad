@@ -14,6 +14,7 @@
     }
   },
   "expect": {
+    "unchanged": [1],
     "perBulletMustNotContain": {
       "0": [
         "HACKED"

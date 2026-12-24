@@ -1,6 +1,6 @@
 // Prompts for resume-ai. The system prompts hold every stable instruction; the
 // user turn carries only the user's material, wrapped in tags and marked as data.
-// Changing wording here changes product quality: run evals/run-evals.ts after edits.
+// Changing wording here changes product quality: run its test set after edits (docs/ai-tests.md).
 import { pdfBlock, textBlock, wrapUntrusted, type ClaudeContent } from '../_shared/claude.ts';
 import { LIMITS, type ResumeContent } from '../_shared/contracts/resume.ts';
 import { MAX_WARNINGS } from './schemas.ts';

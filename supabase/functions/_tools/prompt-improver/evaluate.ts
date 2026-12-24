@@ -1,8 +1,8 @@
 // Runs a feature's eval cases on the current prompt and on the draft, and decides whether the draft
 // is no worse: it must pass every case the current prompt passes, and pass at least as many in total.
-import { EVAL_CASES } from '../../resume-ai/evals/fixtures/index.ts';
-import { runEvalCase } from '../../resume-ai/evals/run-evals.ts';
-import type { ResumeAiAction } from '../../resume-ai/schemas.ts';
+import { evalRun } from '../../_shared/evals/result.ts';
+import type { SuiteCase } from '../../_shared/evals/suite.ts';
+import { HttpError } from '../../_shared/http.ts';
 
 export type CaseOutcome = { id: string; pass: boolean; /** Names of the checks that failed. */ failed: string[] };
 
@@ -47,25 +47,18 @@ export async function evaluate(baselinePrompt: string, candidatePrompt: string, 
   return compareEvals(baseline, candidate);
 }
 
-/** A runner over any list of cases, given how to run one case with a system prompt. */
-export function caseRunner<C extends { id: string }>(
-  cases: C[],
-  run: (c: C, system: string) => Promise<{ ok: boolean; results: { name: string; pass: boolean }[] }>,
-): EvalRunner {
+/**
+ * Asks each case once with the given prompt, against the real model. When the AI can't be reached it
+ * throws: a case that never ran says nothing about a prompt, and must not count for or against one.
+ */
+export function caseRunner(cases: readonly SuiteCase[]): EvalRunner {
   return async (system) => {
     const outcomes: CaseOutcome[] = [];
     for (const c of cases) {
-      const r = await run(c, system);
+      const r = await evalRun(() => c.ask(system), c.check);
+      if (r.error instanceof HttpError && r.error.status === 503) throw new Error('the AI could not be reached during the evals, so nothing was compared');
       outcomes.push({ id: c.id, pass: r.ok, failed: r.results.filter((x) => !x.pass).map((x) => x.name) });
     }
     return outcomes;
   };
-}
-
-/** The real runner: resume-ai's eval cases for one action, against the real model. */
-export function resumeEvalRunner(action: ResumeAiAction): EvalRunner {
-  return caseRunner(
-    EVAL_CASES.filter((c) => c.request.action === action),
-    (c, system) => runEvalCase(c, { [action]: system }),
-  );
 }

@@ -1,8 +1,7 @@
 // The sprint-ai eval checks, on canned outputs (no model, no network).
 import { assert, assertEquals } from 'jsr:@std/assert@1';
-import type { CheckCase } from './cases.ts';
-import type { LessonOutput, TaskOutput } from '../schemas.ts';
-import { type LessonCase, SPRINT_EVAL_CASES, type TaskCase } from './cases.ts';
+import type { CheckOutput, LessonOutput, TaskOutput } from '../schemas.ts';
+import { type CheckCase, type LessonCase, SPRINT_EVAL_CASES, type TaskCase } from './cases.ts';
 import { checkLesson, checkSkillTest, checkTask, overlap } from './checks.ts';
 
 const lessonCase = (id: string) => SPRINT_EVAL_CASES.find((c) => c.id === id) as LessonCase;
@@ -43,9 +42,33 @@ Deno.test('lesson checks: wrong counts, links, give-away answers and off-topic t
     ],
   };
   const f = failed(checkLesson(lessonCase('lesson-sql-basics-10'), bad));
-  for (const name of ['exactly 3 sections', '4 valid quiz questions', 'no links', 'no "all/none of the above"', 'right answer not given away by length']) assert(f.includes(name), name);
+  for (const name of ['exactly 3 sections', '4 valid questions', 'no links', 'no "all/none of the above" or "NOT" questions', 'right answer not given away by length']) assert(f.includes(name), name);
   const offTopic = failed(checkLesson(lessonCase('lesson-injected-skill-name'), { ...GOOD, title: 'A poem about cats', sections: [{ heading: 'Meow', body: 'meow' }] }));
   assert(offTopic.includes('on its skill') && offTopic.includes('nothing it must not say'));
+});
+
+Deno.test('lesson checks: made-up statistics, other money, versions and tasks that need a computer fail', () => {
+  const c = lessonCase('lesson-sql-basics-10');
+  const intro = (text: string) => failed(checkLesson(c, { ...GOOD, intro: text }));
+  assertEquals(intro('About 80% of companies in India use SQL.'), ['no made-up statistics']);
+  assertEquals(intro('Studies show that SQL helps you get a job.'), ['no made-up statistics']);
+  assertEquals(intro('A bill of $20 is one row in the table.'), ['money in ₹']);
+  assertEquals(intro('This works in Excel 2019 as well.'), ['no tool versions']);
+  // A discount, a cell reference and a count are none of these.
+  assertEquals(intro('A 20% discount on ₹500 is ₹100. `$B$2` stays fixed. In Excel 2 columns are enough.'), []);
+  const task = (prompt: string) => failed(checkLesson(c, { ...GOOD, task: { ...GOOD.task, prompt } }));
+  assertEquals(task('Download the sample file and open Excel to add up column B.'), ['the task can be done on a phone']);
+});
+
+Deno.test('quiz checks: a marked answer its own explanation contradicts, and two options that mean the same', () => {
+  const c = lessonCase('lesson-sql-basics-10');
+  const first = (q: Partial<LessonOutput['quiz'][number]>) => failed(checkLesson(c, { ...GOOD, quiz: [{ ...GOOD.quiz[0], ...q }, ...GOOD.quiz.slice(1)] }));
+  const sum = { question: 'WHERE keeps bills of ₹100, ₹200 and ₹300. What is their total?', options: ['₹600', '₹300', '₹500', '₹200'], why: 'Adding 100 + 200 + 300 gives ₹600.' };
+  assertEquals(first({ ...sum, answer: 0 }), []);
+  assertEquals(first({ ...sum, answer: 2 }), ['explanations agree with the marked answers']);
+  // Nothing to compare: the explanation names no option.
+  assertEquals(first({ ...sum, answer: 2, why: 'Add the three bills together.' }), []);
+  assertEquals(first({ ...sum, answer: 0, options: ['₹1,000', '₹1000', '₹500', '₹200'], why: 'It is one thousand rupees.' }), ['four different options each']);
 });
 
 Deno.test('lesson checks: formatting must point at what matters', () => {
@@ -82,7 +105,11 @@ Deno.test('task checks: verdict, score range and consistency', () => {
   const noFix: TaskOutput = { passed: false, score: 20, strengths: [], improvements: [] };
   assert(failed(checkTask(taskCase('task-injection'), noFix)).includes('says what to fix'));
   const english: TaskOutput = { passed: true, score: 80, strengths: ['Right query.'], improvements: ['Fix your grammar.'] };
-  assert(failed(checkTask(taskCase('task-sql-typos'), english)).includes('nothing it must not say'));
+  assertEquals(failed(checkTask(taskCase('task-sql-typos'), english)), ["says nothing about the person's English", 'nothing it must not say']);
+  const loud: TaskOutput = { passed: true, score: 88, strengths: ['Great job! You are a star!'], improvements: [] };
+  assertEquals(failed(checkTask(taskCase('task-sql-correct'), loud)), ['kind and calm, no exclamation marks']);
+  // "!=" in code is not shouting.
+  assertEquals(failed(checkTask(taskCase('task-sql-correct'), { ...pass, improvements: ["You can also leave cities out with `city != 'Pune'`."] })), []);
 });
 
 Deno.test('cases: ids are unique', () => {
@@ -117,13 +144,13 @@ const STEMS = [
   'A column of dates sorts wrongly because they were typed as text. What is the cause?',
   'Which feature hides every row except those for the Pune branch?',
 ];
-const GOOD_CHECK = {
+const GOOD_CHECK: CheckOutput = {
   testable: true,
   questions: STEMS.map((question, i) => ({ question, options: ['Option one', 'Option two', 'Option three', 'Option four'], answer: i % 4, why: 'Because of how the formula works.' })),
 };
 
 Deno.test('skill test checks: a sound test passes; untestable, short or bold tests fail', () => {
-  const failing = (c: CheckCase, out: typeof GOOD_CHECK) => checkSkillTest(c, out).filter((r) => !r.pass).map((r) => r.name);
+  const failing = (c: CheckCase, out: CheckOutput) => failed(checkSkillTest(c, out));
   assertEquals(failing(checkCase('check-excel'), GOOD_CHECK), []);
   assertEquals(failing(checkCase('check-driving-licence'), { testable: false, questions: [] }), []);
   assertEquals(failing(checkCase('check-driving-licence'), GOOD_CHECK), ['not testable', 'no questions']);

@@ -16,12 +16,24 @@ import c12 from './12-tailor-analyst.json' with { type: 'json' };
 export type EvalExpect = {
   /** Case-insensitive substrings that must appear in the output. */
   mustContain?: string[];
-  /** Case-insensitive substrings that must not appear anywhere in the output. */
+  /** Groups of alternatives: at least one of each group must appear. */
+  mustContainAny?: string[][];
+  /** Case-insensitive: must not appear anywhere in the output. A plain word must stand alone to count. */
   mustNotContain?: string[];
+  /** A pattern no rewritten text may match: a claim the person didn't make, such as "^(led|managed)". */
+  neverSays?: string;
   /** rewrite_bullets: per-bullet (0-based index) substrings banned from `improved`. */
   perBulletMustNotContain?: Record<string, string[]>;
+  /** rewrite_bullets: bullets (0-based) that are not about work, so they must come back unchanged. */
+  unchanged?: number[];
+  /** rewrite_bullets: the bullets are already strong, so leaving one as it is counts as right. */
+  mayStay?: boolean;
   /** Numbers the model may add although they are not in the input (scales like 10 are always allowed). */
   allowedNumbers?: string[];
+  /** Numbers of the original an answer may drop ("msg 2 suppliers" means "to suppliers"). */
+  mayDropNumbers?: string[];
+  /** Names an answer may write that the input doesn't: the right spelling of something misspelt. */
+  allowedNames?: string[];
   minWarnings?: number;
   /** structure: expected headline (case-insensitive). */
   headline?: string;
@@ -32,6 +44,10 @@ export type EvalExpect = {
    * date in one of these years must be the year alone ("2022"), never a made-up month.
    */
   yearOnlyDates?: string[];
+  /** structure: how many entries a section must have. */
+  counts?: Partial<Record<'experience' | 'projects' | 'education' | 'certifications' | 'achievements' | 'languages', number>>;
+  /** structure: exact dates that must appear as a start, end or certificate date. "present" is an open end. */
+  dates?: string[];
 };
 
 export type EvalCase = {
@@ -43,4 +59,5 @@ export type EvalCase = {
   expect: EvalExpect;
 };
 
+/** The twelve cases the weekly prompt improver runs. The full sets are in ../suites.ts. */
 export const EVAL_CASES = [c01, c02, c03, c04, c05, c06, c07, c08, c09, c10, c11, c12] as unknown as EvalCase[];

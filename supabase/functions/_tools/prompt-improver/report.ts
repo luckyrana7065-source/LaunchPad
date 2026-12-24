@@ -70,7 +70,7 @@ export function buildReport(r: ReportInput): string {
     '|---|---|---|',
     ...evals,
     '',
-    'The model is not deterministic: re-run `resume-ai/evals/run-evals.ts` locally if a result looks surprising.',
+    `The model does not answer the same way every time: run \`npm run evals -- ${s.feature}\` on this branch if a result looks surprising. It uses the whole test set, not only the cases above.`,
     '',
     '### Prompt diff',
     '',
