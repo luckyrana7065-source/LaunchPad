@@ -2,7 +2,9 @@
 -- The owner adds and edits rows in the Supabase dashboard (docs/banners.md); the app only reads
 -- the ones running now. Everyone sees the same banner: nothing about a person decides which one,
 -- because the privacy notice promises their data is not used for advertising.
-create table public.banners (
+--
+-- Safe to run again: a table made by hand keeps its banners and gets the access rules below.
+create table if not exists public.banners (
   id         uuid primary key default gen_random_uuid(),
   -- 'ad' is labelled "Ad" in the app, 'offer' (a coupon or deal) is labelled "Offer".
   kind       text not null check (kind in ('ad', 'offer')),
@@ -25,6 +27,7 @@ create table public.banners (
 );
 
 alter table public.banners enable row level security;
+drop policy if exists "read running banners" on public.banners;
 create policy "read running banners" on public.banners for select to authenticated
   using (active and starts_at <= now() and (ends_at is null or ends_at > now()));
 
