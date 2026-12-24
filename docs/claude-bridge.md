@@ -154,6 +154,8 @@ computer awake while they run.
 npm run up
 ```
 
+After a `git pull` that changed the bridge, stop it with Ctrl+C and start it again: it keeps running the old code until then.
+
 It shows `LaunchPad Claude bridge on …` and `Tunnel: https://…`. Ctrl+C stops both. Nothing needs
 changing in Supabase.
 

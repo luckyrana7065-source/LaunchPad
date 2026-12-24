@@ -46,6 +46,7 @@ test('the query has no tools, no settings, no MCP, no saved session, and never s
   assert.deepEqual(o.mcpServers, {});
   assert.equal(o.persistSession, false);
   assert.equal(o.verbatimPrompts, true);
+  assert.ok(o.title, 'without a title Claude Code asks a second model for one, every time');
   assert.equal(o.systemPrompt, 'You read job posts.');
   assert.equal(o.model, 'claude-haiku-5-5');
   assert.equal(o.effort, 'low');
@@ -66,6 +67,17 @@ test('json: the structured output, the model that answered and its tokens', asyn
   const first = await seen.prompt.next();
   assert.deepEqual(first.value, { type: 'user', message: { role: 'user', content: REQ.content }, parent_tool_use_id: null });
   assert.equal((await seen.prompt.next()).done, true, 'one message, then the input ends');
+});
+
+test('the model that answered is the one on the answer, not a helper that wrote more', async () => {
+  const said = (model, extra = {}) => ({ type: 'assistant', parent_tool_use_id: null, message: { model, content: [] }, ...extra });
+  const modelUsage = { 'claude-haiku-5-5': { inputTokens: 50, outputTokens: 120 }, 'claude-sonnet-5-6': { inputTokens: 50, outputTokens: 40 } };
+  const served = async (...messages) => (await runJson(fakeQuery([...messages, ok({ structured_output: {}, modelUsage })]).fn, REQ, ctx())).servedModel;
+  assert.equal(await served(said('claude-sonnet-5-6')), 'claude-sonnet-5-6');
+  assert.equal(await served(said('claude-sonnet-5-6'), said('claude-opus-5-5')), 'claude-opus-5-5', 'a real change of model still shows');
+  assert.equal(await served(said('claude-sonnet-5-6'), said('<synthetic>'), said('claude-haiku-5-5', { parent_tool_use_id: 'x' })), 'claude-sonnet-5-6');
+  const stream = await runStream(fakeQuery([said('claude-sonnet-5-6'), ok({ result: 'Hello', modelUsage })]).fn, REQ, ctx(), () => {});
+  assert.equal(stream.servedModel, 'claude-sonnet-5-6');
 });
 
 test('json: falls back to JSON in the final text', async () => {

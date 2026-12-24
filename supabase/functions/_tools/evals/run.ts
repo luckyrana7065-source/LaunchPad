@@ -144,7 +144,7 @@ export class Runner {
       this.asked++;
       try {
         const { output, servedModel, usage, costUsd } = await ask(req);
-        if (servedModel && !servedModel.startsWith(req.model)) throw new NotRun(this.#failed(`answered by ${servedModel} instead of ${req.model}, which the plan does when a model's own limit is reached`));
+        if (servedModel && !servedModel.startsWith(req.model)) throw new NotRun(this.#failed(`answered by ${servedModel} instead of ${req.model}: that model's own limit on the plan may be reached, or the bridge was not restarted after an update`));
         this.#inARow = 0;
         // Cached input is input too: what the model read.
         const tokensIn = usage.inputTokens + usage.cacheReadTokens + usage.cacheWriteTokens;

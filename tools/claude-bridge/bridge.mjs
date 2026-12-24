@@ -1,7 +1,8 @@
 // The Agent SDK side of LaunchPad's AI calls. server.mjs wraps these in HTTP; tests pass a fake query().
 //
 // Each request is one single-turn query with no tools, no settings files, no MCP servers, no skills and
-// no saved session: the model gets LaunchPad's own system prompt and content, nothing from this computer.
+// no saved session: the model gets LaunchPad's own system prompt and content. Claude Code adds a few lines
+// of its own (the date, the operating system, the name of an empty temporary folder), and no files.
 
 /** @typedef {{ model: string, system: string, content: unknown[], schema?: Record<string, unknown>, effort?: 'low' | 'medium' | 'high' }} BridgeRequest */
 /** @typedef {{ inputTokens: number, outputTokens: number, cacheReadTokens: number, cacheWriteTokens: number }} BridgeUsage */
@@ -73,6 +74,8 @@ export function queryOptions(req, ctx) {
     plugins: [],
     settingSources: [],
     persistSession: false,
+    // Without a title, Claude Code makes a second call for each request, to Haiku, just to name the session.
+    title: 'LaunchPad',
     // Résumé text goes to the model as written: no @file expansion or slash commands.
     verbatimPrompts: true,
     // Structured output takes a round trip, and more when an answer doesn't fit the schema and is
@@ -85,8 +88,11 @@ export function queryOptions(req, ctx) {
   };
 }
 
-/** Totals across models, and the model that answered (the one with the most output). */
-export function usageOf(result) {
+/**
+ * Totals across models, and the model that answered: the one that signed the answer. Claude Code may
+ * use a small model beside it, so only without a signature is it the one with the most output.
+ */
+export function usageOf(result, signedBy = null) {
   const entries = Object.entries(result?.modelUsage ?? {});
   /** @type {BridgeUsage} */
   const usage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 };
@@ -102,7 +108,7 @@ export function usageOf(result) {
       served = model;
     }
   }
-  return { usage, servedModel: served };
+  return { usage, servedModel: signedBy ?? served };
 }
 
 /** A JSON object from the final text, in case the answer came as text (```json fences allowed). */
@@ -135,20 +141,24 @@ function checkResult(result) {
   }
 }
 
+/** The result, and the model named on the last message of the answer. */
 async function finalResult(q, onEvent) {
   let result = null;
+  let signedBy = null;
   try {
     for await (const msg of q) {
       if (msg.type === 'result') {
         result = msg;
         break;
       }
+      // Claude Code signs its own error messages "<synthetic>".
+      if (msg.type === 'assistant' && !msg.parent_tool_use_id && MODEL.test(msg.message?.model ?? '')) signedBy = msg.message.model;
       onEvent?.(msg);
     }
   } finally {
     q.close?.();
   }
-  return result;
+  return { result, signedBy };
 }
 
 /**
@@ -157,11 +167,11 @@ async function finalResult(q, onEvent) {
  */
 export async function runJson(queryFn, req, ctx) {
   const q = queryFn({ prompt: oneMessage(req.content), options: queryOptions(req, ctx) });
-  const result = await finalResult(q);
+  const { result, signedBy } = await finalResult(q);
   checkResult(result);
   const output = result.structured_output ?? jsonFromText(result.result);
   if (output === undefined || output === null || typeof output !== 'object') throw new BridgeError('invalid_output', 'no_json');
-  return { output, ...usageOf(result), costUsd: result.total_cost_usd ?? 0, stopReason: result.stop_reason ?? null };
+  return { output, ...usageOf(result, signedBy), costUsd: result.total_cost_usd ?? 0, stopReason: result.stop_reason ?? null };
 }
 
 /**
@@ -171,7 +181,7 @@ export async function runJson(queryFn, req, ctx) {
 export async function runStream(queryFn, req, ctx, onText) {
   const q = queryFn({ prompt: oneMessage(req.content), options: queryOptions(req, { ...ctx, stream: true }) });
   let streamed = '';
-  const result = await finalResult(q, (msg) => {
+  const { result, signedBy } = await finalResult(q, (msg) => {
     if (msg.type !== 'stream_event' || msg.parent_tool_use_id) return;
     const e = msg.event;
     if (e?.type === 'content_block_delta' && e.delta?.type === 'text_delta' && e.delta.text) {
@@ -184,7 +194,7 @@ export async function runStream(queryFn, req, ctx, onText) {
   const text = streamed || (typeof result.result === 'string' ? result.result : '');
   if (!streamed && text) onText(text);
   if (!text.trim()) throw new BridgeError('invalid_output', 'empty');
-  return { text, ...usageOf(result), costUsd: result.total_cost_usd ?? 0, stopReason: result.stop_reason ?? null };
+  return { text, ...usageOf(result, signedBy), costUsd: result.total_cost_usd ?? 0, stopReason: result.stop_reason ?? null };
 }
 
 /** At most `limit` queries at once: each one runs its own Claude Code process. */
