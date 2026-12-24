@@ -1,6 +1,6 @@
 // Jest test (server project). The reference lets `deno check` type the globals too.
 /// <reference types="npm:@types/jest@30" />
-import { JOB_FIT_WEIGHTS, type CandidateFitInput } from './job.ts';
+import { JOB_FIT_FORMULA_VERSION, JOB_FIT_WEIGHTS, type CandidateFitInput } from './job.ts';
 import {
   computeJobFit,
   educationScore,
@@ -56,7 +56,7 @@ describe('computeJobFit', () => {
     expect(r.matchedSkills).toEqual(['SQL', 'Python', 'Power BI', 'MS Excel', 'Tableau', 'A/B testing']);
     expect(r.missingRequiredSkills).toEqual([]);
     expect(r.knockouts).toEqual([]);
-    expect(r.formulaVersion).toBe(4);
+    expect(r.formulaVersion).toBe(JOB_FIT_FORMULA_VERSION);
   });
 
   it('follows the documented formula exactly', () => {

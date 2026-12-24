@@ -1,6 +1,7 @@
 import {
   EMPLOYMENT_TYPES,
   JOB_FIT_BANDS,
+  JOB_FIT_FORMULA_VERSIONS,
   type JobFitBand,
   type JobFitComponent,
   type JobFitResult,
@@ -187,7 +188,7 @@ export function parseFit(v: unknown): JobFitResult | null {
     ...(relevantYears != null ? { relevantYears } : {}),
     knockouts,
     // Scores saved before formula 2 carry no version.
-    formulaVersion: v.formulaVersion === 4 || v.formulaVersion === 3 || v.formulaVersion === 2 ? v.formulaVersion : 1,
+    formulaVersion: JOB_FIT_FORMULA_VERSIONS.find((n) => n === v.formulaVersion) ?? 1,
   };
 }
 

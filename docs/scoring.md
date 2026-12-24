@@ -144,12 +144,13 @@ Job Fit = 100 × Σ (weight × component) − knockout penalties
 
 The result is clamped to 0–100 and rounded. Each component is between 0 and 1, and the app shows each one, with its weight for this job, as part of the “why”. Some deal-breakers also cap the score (see Knockouts). Scoring is deterministic code, never the AI: the same résumé and post always get the same number, and every point can be explained.
 
-This is formula version 4 (`JOB_FIT_FORMULA_VERSION`, saved in `fit_breakdown.formulaVersion`). The app quietly re-checks scores saved under an older version the first time the job list loads.
+This is formula version 5 (`JOB_FIT_FORMULA_VERSION`, saved in `fit_breakdown.formulaVersion`). The app quietly re-checks scores saved under an older version the first time the job list loads.
 
 - **Version 1** treated a post with no skills or years as a perfect match, so a post scanned without its requirements gave everyone 86–87%.
 - **Version 2** read the missing requirements from the post, screened professional qualifications and added the overqualified and severe-gap knockouts.
 - **Version 3** scores the way HR matching engines do (see “Where version 3 comes from”). It asks *where* a skill is shown and how recently, counts close substitutes, counts only *relevant* years, compares the job titles and level someone has held, checks leadership, field of study and industry, and changes the weights with the job’s level.
 - **Version 4** makes two readings of one post score alike: only the part of the post about the job is read, soft skills and phrases our catalog doesn’t know weigh half, and the missing-skills penalty grows with the gap (see “The same post, pasted or scanned”).
+- **Version 5** no longer reads ordinary words as skills: a post that said “in a short time” asked for Short-Form Video, and “excel in your role” for Microsoft Excel (see “Found in text” below).
 
 #### Weights by the job’s level
 
@@ -314,7 +315,7 @@ Used by both scores, so they always agree on what “has this skill” means.
 4. **Aliases:** a table built from the app’s skills catalog (every catalog skill and its aliases: JS/JavaScript, ML/Machine Learning, MS Excel/Excel/Microsoft Excel, React.js/React, Node/Node.js, k8s/Kubernetes, GCP/Google Cloud Platform…) plus common Indian spellings (“ms office suite”, “pbi”…).
 5. **Filler words:** if a term isn’t a known skill, words like “knowledge of”, “proficiency in”, “strong”, “skills”, “programming” are dropped and it is looked up again. “Proficiency in MS Excel” matches Excel.
 6. **Implied skills:** a short list where one skill clearly includes another, e.g. Advanced Excel, Pivot Tables, VBA or Power Query → Excel; PostgreSQL, MySQL, BigQuery → SQL; Pandas, NumPy, Django → Python; Next.js → React; MERN → MongoDB, Express, React, Node.
-7. **Found in text:** a skill also counts if it, or one of its aliases, appears as a whole phrase in the résumé text (“Java” does not match “JavaScript” or “Javanese”). Skills that are also everyday words (Go, R, C, Swift, Rust, Express, Rest, Spring, Notion, Slack, Word…) are never matched from free text; they only match when listed as skills. A name typed as two words counts (“Java Script”, “Photo Shop”), but not where everyday wording only joins up into one by accident: “I am” is not IAM, “solid work experience” is not SolidWorks (`EVERYDAY_PHRASES`).
+7. **Found in text:** a skill also counts if it, or one of its aliases, appears as a whole phrase in the résumé text (“Java” does not match “JavaScript” or “Javanese”). Skills that are also everyday words (Go, R, C, Swift, Rust, Express, Rest, Spring, Notion, Slack, Word…) are never matched from free text; they only match when listed as skills. A name typed as two words counts (“Java Script”, “Photo Shop”), but not where everyday wording only joins up into one by accident: “I am” is not IAM, “solid work experience” is not SolidWorks (`EVERYDAY_PHRASES`). A one-word name doesn’t count where it is used as an ordinary word: “tally the cash”, “eager to excel”, “bi-weekly”, “5th sem”, “an Android phone” (`EVERYDAY_USES`); elsewhere in the same text it still does. The same rules read the job’s post.
 8. **Choices in a job post:** “Power BI or Tableau” and “VLOOKUP/XLOOKUP” are met by any one option. A slash only splits when every side has 3+ characters, so “A/B Testing”, “CI/CD” and “UI/UX” stay whole. (“HTML/CSS” is read as a choice too: a little lenient, accepted.) The extractor is told to keep such choices as one skill.
 9. **Bracketed parts:** a listed skill like “MS Excel (Pivot Tables, VLOOKUP)” counts as each of its parts as well as the whole.
 
@@ -353,4 +354,4 @@ The formula always gives one answer for one job, but the job itself is read by A
 - Keep ATS weights summing to 100 and each Job Fit weight set summing to 1 (tests enforce both).
 - Never add an input from the “What is never read” list.
 - If you change a threshold, re-run `npx jest` and check the fixture scores above still meet their rules, then update this page.
-- Job Fit results carry `formulaVersion` (now 4). Bump it if a change would make stored scores misleading; the app re-checks older scores on its own.
+- Job Fit results carry `formulaVersion` (now 5). Bump it if a change would make stored scores misleading; the app re-checks older scores on its own.

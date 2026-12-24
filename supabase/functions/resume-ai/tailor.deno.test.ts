@@ -43,6 +43,7 @@ Deno.test("the job's word for work the résumé describes is kept; a tool it nev
   assertEquals(unsupportedSkills('Handled data cleaning in Tableau', RESUME, job), ['Tableau']);
   const res = finalizeTailor(RESUME, job, out({ bullets: [{ ref: 'E1.2', improved: 'Handled data cleaning of survey responses in Excel', why: "The job's words." }] }));
   assertEquals([res.changes.length, res.removed], [1, 0]);
+  assertEquals(unsupportedSkills('Wrote short notes on survey responses in Excel', RESUME, job), []);
 });
 
 Deno.test('finalizeTailor keeps faithful changes, drops invented skills and placeholders, uses résumé originals', () => {

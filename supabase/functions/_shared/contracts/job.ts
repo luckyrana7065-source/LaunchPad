@@ -95,12 +95,16 @@ export type JobFitResult = {
    *    industry and weights by job level.
    * 4: only the part of the post about the job is read, soft and unrecognised skills weigh half, and
    *    the missing-skills penalty grows with the gap: two readings of one post score alike.
+   * 5: ordinary words are no longer read as skills ("in a short time", "excel in your role").
    */
-  formulaVersion: 1 | 2 | 3 | 4;
+  formulaVersion: JobFitFormulaVersion;
 };
 
+export const JOB_FIT_FORMULA_VERSIONS = [1, 2, 3, 4, 5] as const;
+export type JobFitFormulaVersion = (typeof JOB_FIT_FORMULA_VERSIONS)[number];
+
 /** The current Job Fit formula. A saved score from an older one is re-checked when opened. */
-export const JOB_FIT_FORMULA_VERSION = 4;
+export const JOB_FIT_FORMULA_VERSION = 5;
 
 /** What the candidate side brings to a fit calculation. */
 export type CandidateFitInput = {

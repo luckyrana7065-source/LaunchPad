@@ -603,6 +603,13 @@ export const CATALOG_ROWS: readonly SkillAliasRow[] = [
   [T, 'Mergers and Acquisitions', 'm and a'],
 ];
 
+/** How testers use "regression": Regression Testing, not the statistics method. In matcher-normalized form. */
+const TESTERS_REGRESSION = [
+  'regression test', 'regression suite', 'regression check', 'regression cycle', 'regression bug', 'automated regression',
+  'smoke and regression', 'sanity and regression', 'functional and regression', 'smoke regression', 'sanity regression', 'functional regression',
+  'regression and smoke', 'regression and sanity', 'regression and functional',
+] as const;
+
 /** Skills that are common in job posts but are not (yet) catalog rows. */
 export const EXTRA_ROWS: readonly SkillAliasRow[] = [
   [T, 'Artificial Intelligence', 'ai', 'a i'],
@@ -614,6 +621,7 @@ export const EXTRA_ROWS: readonly SkillAliasRow[] = [
   [T, 'Cohort Analysis', 'cohort analytics'],
   [T, 'KYC', 'know your customer'],
   [T, 'Anti-Money Laundering', 'aml'],
+  [T, 'Regression Testing', ...TESTERS_REGRESSION],
 ];
 
 /** Extra aliases for existing catalog skills, keyed by canonical display name. */
@@ -647,6 +655,10 @@ export const EXTRA_ALIASES: Readonly<Record<string, readonly string[]>> = {
   'Python': ['python programming'],
   'SQL': ['sql queries', 'sql querying'],
   'Git': ['git github'],
+  // "Shorts", "Rails" and "Apex" alone are ordinary words in a text (TEXT_UNSAFE_TERMS); these are not.
+  'Short-Form Video': ['short videos', 'youtube shorts', 'instagram shorts', 'reels and shorts', 'shorts and reels'],
+  'Ruby on Rails': ['rails developer', 'rails app', 'rails application', 'rails api'],
+  'Salesforce Apex': ['apex class', 'apex trigger', 'apex code', 'apex programming', 'apex and visualforce'],
 };
 
 /**
@@ -704,6 +716,8 @@ export const TEXT_UNSAFE_TERMS: readonly string[] = [
   'transformer', 'eval', 'guardrail', 'prompting', 'rice', 'moscow', 'pr', 'startup', 'ats',
   // "AI tools and frameworks" is about AI, not about using ChatGPT at work.
   'appraisal', 'lean management', 'ai tool',
+  // "in a short time", "a shipping container", "the bed rail", "a torch", "Apex Hospital", "apply in the Google form".
+  'short', 'container', 'rail', 'torch', 'apex', 'google form',
 ];
 
 /**
@@ -714,6 +728,25 @@ export const TEXT_UNSAFE_TERMS: readonly string[] = [
 export const EVERYDAY_PHRASES: readonly string[] = [
   'i am', 'a ml', 'a sr', 'hr is', 'may a', 'red is', 'ed a', 'in design', 'post man', 'air flow',
   'solid work experience', 'solid work ethic', 'solid work history', 'solid work record', 'solid work background', 'solid work knowledge',
+];
+
+/**
+ * Uses in which a one-word name is an ordinary word: "tally the cash" is not Tally, "eager to excel" is
+ * not Excel, an "Android phone" is not app development and "5th sem" is a semester. Anywhere else the
+ * word is the skill. In matcher-normalized form; "#" stands for a number and "#th" for "5th".
+ */
+export const EVERYDAY_USES: readonly string[] = [
+  'to excel in', 'to excel at', 'i excel', 'we excel', 'you excel', 'they excel', 'who excel', 'that excel', 'will excel', 'can excel',
+  'desire to excel', 'drive to excel', 'passion to excel', 'zeal to excel', 'opportunity to excel', 'ability to excel', 'eager to excel', 'keen to excel',
+  'learn and excel', 'grow and excel', 'thrive and excel', 'excel in a fast', 'excel in a dynamic', 'excel in your',
+  'react to', 'not react', 'never react', 'i react', 'we react', 'you react', 'they react', 'people react', 'customer react',
+  'react quickly', 'react fast', 'react calmly', 'react well', 'react angrily', 'react in anger',
+  'tally the', 'tally my', 'tally our', 'tally all', 'tally every', 'tally each', 'tally it', 'tally up', 'closing cash tally', 'daily cash tally',
+  'android phone', 'android smartphone', 'android smart phone', 'android mobile phone', 'android handset',
+  'bi weekly', 'bi monthly', 'bi annual', 'bi annually', 'bi yearly', 'bi lingual', 'bi directional',
+  '#th sem', 'in sem #', 'till sem #', 'first sem', 'second sem', 'third sem', 'final sem', 'last sem', 'this sem', 'next sem', 'each sem', 'every sem', 'per sem',
+  'sem exam', 'sem result', 'sem mark',
+  'mis selling', 'mis match', 'macro economic', 'regression testing', ...TESTERS_REGRESSION,
 ];
 
 /** Short terms (one or two characters once normalized) that are safe in free text. */

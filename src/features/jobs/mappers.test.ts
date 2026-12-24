@@ -1,3 +1,4 @@
+import { JOB_FIT_FORMULA_VERSION } from '@contracts/job';
 import { mapUserJobDetail, mapUserJobRow, mapUserJobRows, parseFit, toFitScore } from './mappers';
 import { addPicked, moveImage } from './tray-logic';
 import { closeMatches, explainComponent, fitComponentOrder, onlyListedSkills, weightPct } from './fit-copy';
@@ -118,9 +119,9 @@ describe('fit and detail mapping', () => {
       ],
       relevantYears: 4.5,
       knockouts: [{ id: 'leadership_gap', penalty: 10, message: 'This role leads a team.' }],
-      formulaVersion: 4,
+      formulaVersion: JOB_FIT_FORMULA_VERSION,
     })!;
-    expect(fit.formulaVersion).toBe(4);
+    expect(fit.formulaVersion).toBe(JOB_FIT_FORMULA_VERSION);
     expect(fit.weights).toEqual(weights);
     expect(fit.band).toBe('senior');
     expect(fit.skills?.map((s) => s.name)).toEqual(['SQL', 'Python', 'Power BI']);

@@ -1,6 +1,7 @@
 import { assert, assertEquals, assertFalse, assertMatch } from 'jsr:@std/assert@1';
 import { MAX_IMAGE_BYTES, MAX_JOB_TEXT_CHARS } from '../_shared/contracts/ai-api.ts';
 import { promptVersion } from '../_shared/contracts/ai-feedback.ts';
+import { JOB_FIT_FORMULA_VERSION } from '../_shared/contracts/job.ts';
 import { EMPTY_RESUME } from '../_shared/contracts/resume.ts';
 import { setClaudeTransportForTests } from '../_shared/claude.ts';
 import { BridgeFailure } from '../_shared/claude-bridge.ts';
@@ -178,7 +179,7 @@ Deno.test('success: images in order then the instruction, low effort, job saved 
   assertEquals(r.json.job.required_skills, ['SQL', 'MS Excel']);
   assertEquals(r.json.job.salary_currency, 'INR');
   assert(r.json.fit !== null);
-  assertEquals(r.json.fit.formulaVersion, 4);
+  assertEquals(r.json.fit.formulaVersion, JOB_FIT_FORMULA_VERSION);
   assertMatch(r.json.meta.callId, /^[0-9a-f-]{36}$/);
   assertEquals(r.json.meta.promptVersion, promptVersion(EXTRACTION_SYSTEM_PROMPT));
 

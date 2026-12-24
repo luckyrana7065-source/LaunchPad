@@ -10,6 +10,7 @@ import {
   skillAlternatives,
   uniqueSkills,
 } from './skill-match.ts';
+import { EVERYDAY_PHRASES, EVERYDAY_USES, TEXT_UNSAFE_TERMS } from './skill-aliases.ts';
 
 describe('skill matching', () => {
   it('has no alias claimed by two different skills', () => {
@@ -108,6 +109,23 @@ describe('skill matching', () => {
     ['Solid work experience in accounts and a solid work ethic.', 'SolidWorks'],
     ['Worked as a post man for 3 years.', 'Postman'],
     ['Checked the air flow of AC units.', 'Apache Airflow'],
+    // One word that is also an ordinary one.
+    ['Learned the work in a short time.', 'Short-Form Video'],
+    ['Loading and unloading of shipping containers.', 'Docker'],
+    ['Cleaned the bed rails and the trolley.', 'Ruby on Rails'],
+    ['Apex Hospital is hiring nurses.', 'Salesforce Apex'],
+    ['Fill the Google form to apply.', 'Survey Design'],
+    ['Sold shoes and canvas bags.', 'Canva'],
+    ['I tally the cash at closing.', 'Tally'],
+    ['You will excel in a fast-paced team.', 'Microsoft Excel'],
+    ['Sincere, honest and eager to excel', 'Microsoft Excel'],
+    ['Stay calm and react quickly to a complaint.', 'React'],
+    ['Must have a bike and an Android phone.', 'Android Development'],
+    ['Send bi-weekly and bi-monthly reports.', 'Business Intelligence'],
+    ['Till 5th sem; 8.4 SGPA in sem 1.', 'SEM'],
+    ['No mis-selling of policies.', 'MIS Reporting'],
+    ['Subjects: micro and macro economics.', 'VBA'],
+    ['Functional, regression and smoke testing.', 'Regression Analysis'],
   ])('never reads a skill into everyday words: %s', (text, skill) => {
     expect(findCatalogSkills(text).map((h) => h.name)).not.toContain(skill);
     expect(createSkillMatcher([], text).has(skill)).toBe(false);
@@ -120,8 +138,38 @@ describe('skill matching', () => {
       ['3D models in Solid Works', 'SolidWorks'],
       ['We need a ML engineer', 'Machine Learning'],
       ['Tested APIs in Postman', 'Postman'],
-    ])
+      ['Made short videos and YouTube Shorts', 'Short-Form Video'],
+      ['Ran Docker on two servers', 'Docker'],
+      ['Built a Rails API', 'Ruby on Rails'],
+      ['Wrote Apex triggers', 'Salesforce Apex'],
+      ['Posters in Canva', 'Canva'],
+      ['Passed entries in Tally and Excel at Kumar Traders', 'Tally'],
+      ['Passed entries in Tally and Excel at Kumar Traders', 'Microsoft Excel'],
+      ['Tally ERP 9 with GST', 'Tally'],
+      ['Built the shop page in React in 2 weeks', 'React'],
+      ['Fixed bugs in an Android app', 'Android Development'],
+      ['BI dashboards for the sales team', 'Business Intelligence'],
+      ['Ran SEO and SEM campaigns', 'SEM'],
+      ['Daily MIS reports', 'MIS Reporting'],
+      ['Regression testing before each release', 'Regression Testing'],
+      ['Linear regression on 3 years of prices', 'Regression Analysis'],
+    ]) {
       expect(findCatalogSkills(text).map((h) => h.name)).toContain(skill);
+      expect(createSkillMatcher([], text).has(skill)).toBe(true);
+    }
+  });
+
+  it('counts a skill that is named once, whatever else the word is used for', () => {
+    const text = 'I tally the cash at night. Entries are passed in Tally. I excel at people skills and use Excel daily.';
+    expect(findCatalogSkills(text).map((h) => h.name)).toEqual(expect.arrayContaining(['Tally', 'Microsoft Excel']));
+    for (const skill of ['Tally', 'Microsoft Excel']) expect(createSkillMatcher([], text).has(skill)).toBe(true);
+    // A listed skill is compared by name, so ordinary words don't matter there.
+    expect(createSkillMatcher(['Shorts', 'Containers', 'Rails', 'Apex', 'Torch'], '').has('Docker')).toBe(true);
+  });
+
+  it('keeps every everyday use in the form the matcher compares', () => {
+    for (const p of [...EVERYDAY_PHRASES, ...EVERYDAY_USES]) expect(normalizeWords(p.replaceAll('#th', '5th').replaceAll('#', '5')).join(' ').replaceAll('5', '#')).toBe(p);
+    for (const p of TEXT_UNSAFE_TERMS) expect(normalizeWords(p).join(' ')).toBe(p);
   });
 
   it('de-duplicates by meaning, keeping the first spelling', () => {

@@ -283,6 +283,8 @@ Deno.test('unsupportedSampleSkills: everyday wording and work the person describ
   const ctx = { resume: null, skillNames: [], answer: 'I cleaned two years of sales data and taught my team to do it.', question: 'Tell me about yourself.' };
   // "I am" once read as IAM (Identity and Access Management), which threw away the whole sample answer.
   assertEquals(unsupportedSampleSkills('I am ready for this role, and I am good with people.', ctx), []);
+  // "short" once read as Short-Form Video, and "tally the cash" as the accounting software.
+  assertEquals(unsupportedSampleSkills('In a short time I learned to tally the cash and react calmly to a complaint.', ctx), []);
   assertEquals(unsupportedSampleSkills('I enjoy data cleaning and teaching others.', ctx), []);
   assertEquals(unsupportedSampleSkills('I enjoy unit testing.', ctx), ['Unit Testing']);
 });

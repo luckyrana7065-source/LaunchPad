@@ -17,10 +17,12 @@
 // A job skill also counts as present when it (or one of its aliases) appears as a
 // whole phrase in the résumé text, except for terms that are everyday words. A known
 // name typed as separate words counts too ("Java Script"), except where ordinary
-// wording only joins up into it by accident ("I am" is not IAM).
+// wording only joins up into it by accident ("I am" is not IAM), and a one-word name
+// doesn't count where it is used as an ordinary word ("tally the cash" is not Tally).
 import {
   CATALOG_ROWS,
   EVERYDAY_PHRASES,
+  EVERYDAY_USES,
   EXTRA_ALIASES,
   EXTRA_ROWS,
   IMPLIED_SKILLS,
@@ -40,7 +42,7 @@ const FILLER_WORDS = new Set([
 
 /** Simple, deterministic plural stripping. Applied identically to both sides. */
 export function stemWord(w: string): string {
-  if (w.length <= 3 || !/^[a-z]+$/.test(w) || w.endsWith('js')) return w;
+  if (w.length <= 3 || !/^[a-z]+$/.test(w) || w.endsWith('js') || w === 'canvas') return w;
   if (w.endsWith('ies') && w.length > 4) return `${w.slice(0, -3)}y`;
   if (w.endsWith('ss') || w.endsWith('us') || w.endsWith('is')) return w;
   if (w.endsWith('s')) return w.slice(0, -1);
@@ -76,9 +78,11 @@ const KEY_TO_ENTRY = new Map<string, number>();
 const PHRASE_TO_ENTRY = new Map<string, number>();
 const UNSAFE = new Set(TEXT_UNSAFE_TERMS);
 const SHORT_SAFE = new Set(SHORT_TEXT_SAFE_TERMS);
-const EVERYDAY = new Set(EVERYDAY_PHRASES);
-const LONGEST_EVERYDAY = Math.max(...EVERYDAY_PHRASES.map((p) => p.split(' ').length));
-const EVERYDAY_WORDS = new Set(EVERYDAY_PHRASES.flatMap((p) => p.split(' ')));
+const wording = (phrases: readonly string[]) => ({ phrases: new Set(phrases), longest: Math.max(...phrases.map((p) => p.split(' ').length)) });
+/** Everyday wording that joins up into a name, and everyday uses of a name of one word. */
+const JOINED_UP = wording(EVERYDAY_PHRASES);
+const ONE_WORD = wording(EVERYDAY_USES);
+const EVERYDAY_WORDS = new Set([...EVERYDAY_PHRASES, ...EVERYDAY_USES].flatMap((p) => p.split(' ')));
 let longestPhrase = 1;
 
 /** Whether a normalized phrase can be trusted when found in free text. */
@@ -156,12 +160,15 @@ export function catalogSkillName(term: string): string | null {
   return idx === undefined ? null : ENTRIES[idx].name;
 }
 
-/** Whether the `n` words at `i` are part of everyday wording. A single word stays a skill: the "ML" in "a ML engineer". */
+/** Any number reads as "#" and any "5th" as "#th", so one everyday use covers them all. */
+const numberless = (word: string) => word.replace(/^\d+(st|nd|rd|th)$/, '#th').replace(/^\d+$/, '#');
+
+/** Whether the `n` words at `i` are part of everyday wording. One word has its own list: "a ML" isn't AML, but its "ML" stays a skill. */
 function isEveryday(words: readonly string[], i: number, n: number): boolean {
-  if (n < 2) return false;
-  for (let m = n; m <= LONGEST_EVERYDAY; m++)
+  const { phrases, longest } = n === 1 ? ONE_WORD : JOINED_UP;
+  for (let m = n; m <= longest; m++)
     for (let start = Math.max(0, i + n - m); start <= i && start + m <= words.length; start++)
-      if (EVERYDAY.has(words.slice(start, start + m).join(' '))) return true;
+      if (phrases.has(words.slice(start, start + m).map(numberless).join(' '))) return true;
   return false;
 }
 
@@ -180,9 +187,11 @@ export function indexText(text: string): TextIndex {
   return { words, spaced: ` ${words.join(' ')} `, tokens: new Set(words) };
 }
 
-/** One-word names the text writes as two words ("Java Script", "Photo Shop"). Worked out once, when first needed. */
+/** Names the text writes with an extra space ("Java Script", "Adobe In Design"), without it. Worked out once, when first needed. */
 function joinedNames(index: TextIndex): Set<string> {
-  index.joined ??= new Set(index.words.slice(1).flatMap((w, i) => (entryAt(index.words, i, 2) === undefined ? [] : [index.words[i] + w])));
+  const { words } = index;
+  const splitAt = (i: number) => [2, 3].filter((n) => i + n <= words.length && entryAt(words, i, n) !== undefined);
+  index.joined ??= new Set(words.flatMap((_, i) => splitAt(i).map((n) => words.slice(i, i + n).join(''))));
   return index.joined;
 }
 
@@ -191,11 +200,12 @@ export function textHasTerm(index: TextIndex, term: string): boolean {
   const words = normalizeWords(term);
   if (!textSafe(words)) return false;
   if (index.spaced.includes(` ${words.join(' ')} `)) {
-    if (words.length === 1 || !words.some((w) => EVERYDAY_WORDS.has(w))) return true;
+    if (!words.some((w) => EVERYDAY_WORDS.has(w))) return true;
     // At least one place where it is the skill and not everyday wording.
     if (index.words.some((_, i) => words.every((w, k) => index.words[i + k] === w) && !isEveryday(index.words, i, words.length))) return true;
   }
-  return words.length > 1 ? index.tokens.has(words.join('')) : joinedNames(index).has(words[0]);
+  const joined = words.join('');
+  return (words.length > 1 && index.tokens.has(joined)) || joinedNames(index).has(joined);
 }
 
 /** Every surface form worth looking for in text: the term itself plus its catalog name and aliases. */
