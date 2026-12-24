@@ -14,6 +14,7 @@ import { RadioOption } from '@/components/ui/radio-option';
 import { Screen } from '@/components/ui/screen';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
+import { BannerSlot } from '@/features/banners/banner-slot';
 import { loadRoles, loadTargetRoleId } from '@/features/career/api';
 import { myJobs } from '@/features/jobs/api';
 import { CLOSED_STAGES } from '@/features/jobs/tracker';
@@ -118,6 +119,7 @@ export function InterviewHubScreen() {
   if (!data) {
     return (
       <Screen>
+        <BannerSlot />
         <Skeleton label={t('common:states.loading')} testID="interview-hub-loading">
           <SkeletonBlock height={120} />
           <SkeletonBlock width="40%" height={spacing.xl} />
@@ -133,6 +135,7 @@ export function InterviewHubScreen() {
 
   return (
     <Screen>
+      <BannerSlot />
       <Animated.View entering={FadeInDown.duration(motion.base)}>
         <Card tone="brand" style={styles.hero}>
           <View style={[styles.heroIcon, { backgroundColor: colors.surface }]}>

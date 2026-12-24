@@ -629,4 +629,36 @@ delete from public.skill_checks;
 delete from public.user_jobs where job_id = '66666666-6666-6666-6666-666666666666';
 delete from public.jobs where id = '66666666-6666-6666-6666-666666666666';
 delete from public.roles where id = 'zz-test-role';
+
+-- Banners: people read only what is running now, and can't change any.
+insert into public.banners (kind, title, code, link, active, starts_at, ends_at) values
+  ('offer', 'Running',   'LAUNCH50', 'https://example.com', true,  now() - interval '1 day', now() + interval '1 day'),
+  ('ad',    'No end',    null,       null,                  true,  now() - interval '1 day', null),
+  ('ad',    'Off',       null,       null,                  false, now() - interval '1 day', null),
+  ('ad',    'Not yet',   null,       null,                  true,  now() + interval '1 day', null),
+  ('ad',    'Over',      null,       null,                  true,  now() - interval '2 days', now() - interval '1 day');
+do $$ begin
+  begin insert into public.banners (kind, title, link) values ('ad', 'Bad link', 'javascript:alert(1)'); raise exception 'BROKEN: banner link that is not https';
+  exception when check_violation then null; end;
+  begin insert into public.banners (kind, title, ends_at) values ('ad', 'Backwards', now() - interval '1 day'); raise exception 'BROKEN: banner ends before it starts';
+  exception when check_violation then null; end;
+end $$;
+set role authenticated;
+select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
+do $$ begin
+  assert (select array_agg(title order by title) from public.banners) = '{No end,Running}', 'only running banners are readable';
+  begin insert into public.banners (kind, title) values ('ad', 'Mine'); raise exception 'BROKEN: app added a banner';
+  exception when insufficient_privilege then null; end;
+  begin update public.banners set title = 'Mine'; raise exception 'BROKEN: app changed a banner';
+  exception when insufficient_privilege then null; end;
+  begin delete from public.banners; raise exception 'BROKEN: app deleted a banner';
+  exception when insufficient_privilege then null; end;
+end $$;
+set role anon;
+do $$ begin
+  begin perform count(*) from public.banners; raise exception 'BROKEN: signed-out visitor read banners';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+delete from public.banners;
 \echo ALL_RLS_TESTS_PASSED

@@ -51,8 +51,7 @@ Lint (`eslint.config.js`) and tests (`src/theme/*.test.ts`) enforce the rules be
 
 A magnifying glass (the hunt) whose lens is a briefcase (the job), with a tick in it (success).
 
-- `<Logo />` plays its story once, then rests. `<Logo loop />` is only for waiting screens. `<Logo still />` never moves. With Reduce Motion it is always still.
-- Where it goes: the welcome screen, the header of every tab (`HeaderLogo`; Home has `Brand`, the logo with the name), the foot of Settings, and full-screen waits. Screens opened on top of a tab have a back button and their own title instead.
+- Only on the welcome and "building your profile" screens; the signed-in tabs don't show it (they have the banner space, `docs/banners.md`). `<Logo />` plays its story once, then rests. `<Logo loop />` is only for waiting screens. With Reduce Motion it is the finished logo, still.
 - Shapes and timing: `src/components/ui/logo-motion.ts`. Still artwork: `assets/brand/logo.svg` (tile) and `logo-mark.svg` (no tile, for indigo backgrounds). The app icon, splash image and favicon in `assets/images` are drawn from the same shapes: change them together.
 - Don't recolour, stretch or tilt it, and don't put the white mark on a light background.
 

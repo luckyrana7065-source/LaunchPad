@@ -3,6 +3,7 @@ import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo } from 'react-native';
 import { haptic } from '@/components/ui/haptics';
+import { BannerSlot } from '@/features/banners/banner-slot';
 import { chooseTargetRole } from '@/features/career/api';
 import { CareerPathsView, type CareerPathsState } from '@/features/career/components/career-paths-view';
 import { fetchCareerPaths } from '@/features/career/load-paths';
@@ -70,6 +71,7 @@ export default function CareerPathsRevisit() {
       celebrating={celebrating}
       currentRoleId={currentRoleId}
       onRetake={() => router.push({ pathname: '/(app)/career/quiz', params: { from: 'career' } })}
+      banner={<BannerSlot />}
       extra={<SprintsEntryCard />}
     />
   );

@@ -14,6 +14,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { haptic } from '@/components/ui/haptics';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
+import { BannerSlot } from '@/features/banners/banner-slot';
 import { toFriendlyError } from '@/lib/errors';
 import { useResource } from '@/lib/store/use-resource';
 import { track } from '@/lib/observability';
@@ -177,6 +178,7 @@ export function JobsListScreen() {
 
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={['bottom']}>
+      <BannerSlot style={[styles.content, styles.bannerBox]} />
       {items === null && error ? (
         <View style={styles.content}>
           <ErrorState title={t('list.loadFailed')} message={error} onRetry={retry} retrying={retrying} />
@@ -247,6 +249,7 @@ function ListHeader({ count }: { count: number }) {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   content: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', padding: spacing.xl },
+  bannerBox: { paddingBottom: 0 },
   headerBox: { paddingBottom: spacing.md, gap: spacing.md },
   // Room for the floating scan button. FlashList takes padding, not width limits, so centre it with padding on wide screens.
   list: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxxl * 2 + spacing.xl },

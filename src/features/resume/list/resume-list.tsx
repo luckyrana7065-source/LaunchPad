@@ -9,6 +9,7 @@ import { ErrorState } from '@/components/ui/error-state';
 import { haptic } from '@/components/ui/haptics';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
+import { BannerSlot } from '@/features/banners/banner-slot';
 import { useResource } from '@/lib/store/use-resource';
 import { spacing } from '@/theme/tokens';
 import { deleteResume, duplicateResume, isResumeLimitError, myResumes, setPrimaryResume, toFriendlyResumeError, updateResume } from '../api';
@@ -114,6 +115,7 @@ export function ResumeList() {
       // One way to start a résumé: the labelled button at the bottom (an icon in the header too was a duplicate).
       footer={rows && rows.length > 0 ? <Button title={t('list.createNew')} onPress={() => router.push('/(app)/resume/new')} testID="resume-new" /> : undefined}
     >
+      <BannerSlot />
       <ErrorBanner message={actionError?.message ?? null} onRetry={actionError?.retry} />
       {limitHit && rows && rows.length > 0 ? <ResumeLimitCard onDelete={() => setModal({ kind: 'pick' })} /> : null}
       {rows === null && !loadError ? (

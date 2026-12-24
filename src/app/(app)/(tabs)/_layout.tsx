@@ -3,7 +3,6 @@ import { Tabs } from 'expo-router/js-tabs';
 import type { ColorValue } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { HeaderLogo } from '@/components/ui/brand';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
 import { iconSize, spacing, tabBarHeight, tabMaxFontScale } from '@/theme/tokens';
@@ -58,7 +57,6 @@ export default function TabsLayout() {
           paddingTop: spacing.xs,
         },
         headerShadowVisible: false,
-        headerLeft: () => <HeaderLogo />,
         headerStyle: { backgroundColor: colors.background },
         headerTintColor: colors.text,
         sceneStyle: { backgroundColor: colors.background },

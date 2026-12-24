@@ -22,8 +22,6 @@ type Props = {
   size?: number;
   /** Keep searching and finding, for waiting screens. Otherwise it plays once and rests. */
   loop?: boolean;
-  /** The finished logo without movement, for places people see all the time. */
-  still?: boolean;
 };
 
 /**
@@ -31,16 +29,15 @@ type Props = {
  * Drawn with plain views, so it needs no image or SVG library. With Reduce Motion on it is
  * simply the finished logo.
  */
-export function Logo({ size = 72, loop = false, still = false }: Props) {
+export function Logo({ size = 72, loop = false }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
-  const rests = reduceMotion || still;
-  const progress = useSharedValue(rests ? 1 : 0);
+  const progress = useSharedValue(reduceMotion ? 1 : 0);
   const unit = size / LOGO_GRID;
 
   useEffect(() => {
-    if (rests) {
+    if (reduceMotion) {
       progress.set(1);
       return;
     }
@@ -50,7 +47,7 @@ export function Logo({ size = 72, loop = false, still = false }: Props) {
     const rewind = withTiming(0, { duration: motion.countUp, easing: Easing.inOut(Easing.quad) });
     progress.set(loop ? withRepeat(withSequence(play, withDelay(motion.loop, rewind)), -1) : withDelay(motion.slow, play));
     return () => cancelAnimation(progress);
-  }, [progress, rests, loop]);
+  }, [progress, reduceMotion, loop]);
 
   const glass = useAnimatedStyle(() => {
     const f = logoFrame(progress.value);

@@ -39,6 +39,8 @@ type Props = {
   onRetake?: () => void;
   /** Shown under the paths (the Career tab adds skill sprints and badges). */
   extra?: ReactNode;
+  /** Shown above everything (the Career tab's banner space). */
+  banner?: ReactNode;
 };
 
 function InterestHeader({ riasec }: { riasec: RiasecScores }) {
@@ -80,7 +82,7 @@ function InterestHeader({ riasec }: { riasec: RiasecScores }) {
 }
 
 /** Presentational Career Path Finder results. Data loading lives in the route. */
-export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseError, celebrating, initiallyExpandedId, currentRoleId, onRetake, extra }: Props) {
+export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseError, celebrating, initiallyExpandedId, currentRoleId, onRetake, extra, banner }: Props) {
   const { colors } = useTheme();
   const { t } = useTranslation(['career', 'common']);
   const [showMore, setShowMore] = useState(false);
@@ -185,7 +187,10 @@ export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseEr
 
   return (
     <View style={styles.flex}>
-      <Screen>{body}</Screen>
+      <Screen>
+        {banner}
+        {body}
+      </Screen>
       {celebrating ? <Celebration title={celebrating} /> : null}
     </View>
   );
