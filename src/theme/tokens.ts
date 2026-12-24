@@ -88,6 +88,9 @@ export type ColorTokens = {
   scrim: string;
   /** Brand gradient (welcome hero, logo, AI-working). White text on it is AA. */
   heroGradient: [string, string, string];
+  /** The logo's tile, and the tick on it. The same in light and dark: it is the brand. */
+  logoGradient: [string, string, string];
+  logoTick: string;
   onHero: string;
   onHeroMuted: string;
   /** Translucent chip on the hero gradient. */
@@ -121,6 +124,8 @@ export const lightColors: ColorTokens = {
   skeletonHighlight: palette.gray100,
   scrim: 'rgba(15, 23, 42, 0.45)',
   heroGradient: [palette.indigo700, palette.indigo600, palette.orange700],
+  logoGradient: [palette.indigo500, palette.indigo600, palette.indigo700],
+  logoTick: palette.orange400,
   onHero: palette.white,
   onHeroMuted: 'rgba(255, 255, 255, 0.96)',
   heroGlass: 'rgba(255, 255, 255, 0.08)',
@@ -152,6 +157,8 @@ export const darkColors: ColorTokens = {
   skeletonHighlight: palette.gray700,
   scrim: 'rgba(0, 0, 0, 0.6)',
   heroGradient: [palette.indigo900, palette.indigo700, palette.orange700],
+  logoGradient: [palette.indigo500, palette.indigo600, palette.indigo700],
+  logoTick: palette.orange400,
   onHero: palette.white,
   onHeroMuted: 'rgba(255, 255, 255, 0.96)',
   heroGlass: 'rgba(255, 255, 255, 0.08)',
@@ -221,6 +228,8 @@ export const motion = {
   loop: 1200,
   /** Count-up of a score or ring fill. */
   countUp: 700,
+  /** The logo's story, played once. */
+  logo: 2000,
   spring: { damping: 18, stiffness: 220 },
   pressSpring: { damping: 15, stiffness: 400 },
 } as const;

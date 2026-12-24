@@ -47,6 +47,14 @@ Lint (`eslint.config.js`) and tests (`src/theme/*.test.ts`) enforce the rules be
 - No underline: on a phone it reads as a link.
 - Italics only for a small aside (e.g. "We kept what you'd written."); they are harder to read on small screens and in a second language.
 
+## Logo
+
+A magnifying glass (the hunt) whose lens is a briefcase (the job), with a tick in it (success).
+
+- In the app: `<Logo />` plays its story once, then rests. `<Logo loop />` is only for waiting screens. With Reduce Motion it is the finished logo, still.
+- Shapes and timing: `src/components/ui/logo-motion.ts`. Still artwork: `assets/brand/logo.svg` (tile) and `logo-mark.svg` (no tile, for indigo backgrounds). The app icon, splash image and favicon in `assets/images` are drawn from the same shapes: change them together.
+- Don't recolour, stretch or tilt it, and don't put the white mark on a light background.
+
 ## Motion
 
 - Transitions 150–250ms (`motion.*`). Layout animations: `FadeIn.duration(motion.base)`, `FadeInDown.duration(motion.base).delay(i * motion.stagger)`.
