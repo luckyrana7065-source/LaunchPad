@@ -71,7 +71,9 @@ for trying.
 - `ai_feedback` holds no content: just the verdict, reason and which call.
 - On account deletion the link to the person is cleared and the counts stay, as for `ai_calls`.
 - Shared examples are stored separately in `ai_feedback_examples`. They are deleted with the
-  account, and after 90 days by `purge_expired_feedback_examples()`, which the weekly job runs.
+  account, and after 90 days. Ratings are deleted after 90 days too, with the AI requests they are
+  about, so `ai_quality_weekly` goes back 90 days. `run_upkeep()` does this, every hour inside the
+  database (`docs/scaling.md`).
 - Examples are only ever sent to our AI provider while drafting a prompt. They never go into a
   pull request, a log or the repository; the pull request shows only counts and the prompt diff.
 - "Download my data" includes the person's feedback and any example they shared.
@@ -95,7 +97,7 @@ Code in `supabase/functions/_tools/prompt-improver/`, run every Monday at 03:17 
 
 What it does, in order:
 
-1. Deletes expired shared examples (`purge_expired_feedback_examples()`).
+1. Deletes what is past its 90 days (`run_upkeep()`), in case the hourly job in the database is off.
 2. Reads `ai_quality_weekly` and `ai_feedback_reasons` for the last 4 full weeks plus the current one,
    counting only the **current** prompt version of each feature (`select.ts`).
 3. Picks the feature to improve. A feature needs at least 30 ratings (👍, 👎, used and dismissed

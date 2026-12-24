@@ -10,7 +10,8 @@ Three separate things, each with its own rules about what may leave the phone.
   - no console output (it could contain résumé text), no request or response bodies;
   - URLs lose their query strings; the phone's name ("Asha's iPhone") is removed;
   - no screenshots, view trees or performance traces.
-- Reports render crashes (the root error screen) and unhandled errors.
+- Reports crashes while drawing (one screen, or the whole app) and unhandled errors. An error in a tap or a
+  timer no longer closes a release build: it is reported and the app carries on (`carryOnAfterErrors`).
 - Needs `EXPO_PUBLIC_SENTRY_DSN`. Without it, nothing is sent. The web build never reports.
 - Still to do when the Sentry account exists: add the `@sentry/react-native/expo` plugin and a
   `SENTRY_AUTH_TOKEN` EAS secret, so release builds upload source maps (readable stack traces).
@@ -25,6 +26,8 @@ Three separate things, each with its own rules about what may leave the phone.
   properties listed there: enums, counts and score bands, never free text. Anything else is dropped.
 - Screen views send the route pattern (`/(app)/resume/[id]`), never real ids.
 - Needs `EXPO_PUBLIC_POSTHOG_KEY`. Without it, nothing is sent. The web build never sends.
+- `EXPO_PUBLIC_ANALYTICS_SHARE` (0 to 1, empty = 1) is the part of the phones that send. PostHog charges per
+  event above a million a month; the same phones always send, so funnels stay whole (costs: `docs/ai-at-scale.md`).
 
 | Event | Properties |
 |---|---|
@@ -57,4 +60,5 @@ and add a row here.
 ## AI cost (`ai_calls` table)
 
 Server-side, no consent needed: it holds no content, only feature, model, tokens, latency,
-estimated cost and outcome per call. See `docs/ai-functions.md` and the `ai_cost_daily` view.
+estimated cost and outcome per call. See `docs/ai-functions.md` and the `ai_cost_daily` view. Rows are kept
+90 days; their daily totals (`ai_cost_history`, no user ids) for ever. `ai_cost_daily` shows both.

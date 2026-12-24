@@ -15,7 +15,8 @@ What the app does today, and what the owner still has to do before launch.
   in a way that matters, bump both in a new migration: everyone is asked to agree again.
 - **Rights.** Settings > Privacy: change choices, **Download my data** (`export_my_data()`, a JSON
   file with everything stored about the person), read both documents. Settings > Delete my account
-  erases everything (AI cost rows are kept with the user link removed).
+  erases everything at once, including the job posts and private skills only that person had (AI cost rows
+  are kept with the user link removed, for at most 90 days).
 - **Drafts on the phone.** Unsent rough notes and unsaved résumé edits are kept in the app's local
   storage, keyed by user id, so they survive closing the app, going offline and signing out. They are
   deleted once saved, after 30 days, when the résumé is deleted, and on Delete my account. The notice
@@ -25,11 +26,16 @@ What the app does today, and what the owner still has to do before launch.
   scheduled on the phone (nothing goes to a push service); they are cleared on sign-out and on
   Delete my account so they never fire for the next person on a shared phone.
   "Remove from my jobs" on the job page deletes the person's row (notes, dates, status, the frozen
-  résumé copy) and cancels that job's reminders; the job post itself is kept.
+  résumé copy) and cancels that job's reminders. The job post goes too, unless a tailored résumé or a
+  practice round still belongs to it.
 - **Job posts are private to the person who added them.** What one person scans or pastes (the text, the
   apply link) is never shown to someone else who adds the same post.
-- **Profile copy on the phone.** So the app opens without waiting for the network, it keeps the name and
-  account state (`launchpad.profile.v1`), without the email or phone number, and deletes it on sign-out.
+- **Copies on the phone.** So the app opens without waiting for the network, it keeps the name and account
+  state (`launchpad.profile.v1`, without the email or phone number) and the person's lists: jobs, résumé
+  names, goal, streak, badges, sprints, practice rounds (`launchpad.saved.v1:*`). Each copy says whose it is,
+  is never shown to anyone else, goes after 30 days, and all of them go on sign-out and on Delete my account.
+  The careers and skills lists (`launchpad.catalog.v1:*`) say nothing about the person and stay. The notice
+  doesn't mention these copies; ask the lawyer whether it should.
 - **Code-sending wait.** To pace SMS codes, the phone keeps the numbers codes were sent to and when,
   for one hour, in local storage (`launchpad.otp-sends.v1`). Nothing is sent anywhere. Entries older
   than an hour are dropped the next time a code is sent or the app starts.

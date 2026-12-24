@@ -83,7 +83,8 @@ The evals run every case twice, from its screenshots and as the same posting pas
 
 The model reads one posting a little differently each time, so the posting's own text decides what it
 asks for (`ground.ts`; rules in `docs/scoring.md`, "The same post, pasted or scanned"). The model's
-skills count only where the text backs them. `job-rescore` does the same, without changing the job.
+skills count only where the text backs them. `job-rescore` does the same, without changing the job; it
+takes one job or up to 25 at once (`jobIds`), so checking a whole list again is one request.
 
 A saved posting belongs to the person who added it: `ownFingerprint` includes their user id. Adding it
 again updates that row and returns `duplicate: true`, also when the second capture shows the company,
@@ -128,7 +129,8 @@ Daily skill sprints (Phase 4). Four actions (`SprintRequest` in `_shared/contrac
   prompt version and variant), and is written only on a miss. At the prove level a person who has
   already answered a quiz gets a variant they haven't answered (a new one is written on first need,
   told the earlier questions so it asks different ones, and then shared); after 5 variants, retakes
-  reuse the one answered longest ago. **The model sees only the skill's name**, so
+  reuse the one answered longest ago. When many people open the same new lesson at once, one request
+  writes it and the others wait for that one (`_shared/write-once.ts`, `ai_leases`); skill tests too. **The model sees only the skill's name**, so
   lessons hold no personal data and are reused by everyone. The quiz answer key stays on the server:
   the app gets the questions and options only. A lesson's first version is free (written once per
   catalog skill, level and length, and shared, so the cost is bounded by the catalog); only a
@@ -173,7 +175,10 @@ guilt copy anywhere.
 
 ### Errors
 
-Every error body is `{ "error": code }` (plus `error_id` on 500s).
+Every error body is `{ "error": code }` (plus `error_id` on 500s). When trying again later can help, a
+`Retry-After` header says in how many seconds. While the AI can't be reached, calls are refused at once
+(`_shared/ai-breaker.ts`) instead of each waiting two minutes; one every few seconds goes through to find
+out whether it is back.
 
 | Status | Code | Meaning for the app |
 |---|---|---|
@@ -192,8 +197,8 @@ Every error body is `{ "error": code }` (plus `error_id` on 500s).
 - **Only extracted text is saved, and the app saves it**, as `public.resumes.content` (row-level security: owner only). The functions don't write résumés.
 - `write_summary` strips contact details (name, email, phone, location, links) before calling the model; the summary doesn't need them. `interview-ai` does the same, and caps the résumé text at 6,000 characters.
 - **Logs never contain résumé content**: no text, PDFs, phone numbers or emails. Each request logs one line with the action, feature, sizes (characters, bullet count, PDF bytes), HTTP status and duration, plus `claude.ts`'s usage line (model, stop reason, token counts). Provider error messages are logged; model output never is.
-- Usage counters (`public.ai_usage`) hold only user id, feature, date and count. They are deleted with the account.
-- The cost log (`public.ai_calls`) holds user id, feature, model, token counts, cost, latency and outcome; never content. Deleting the account clears its user id.
+- Usage counters (`public.ai_usage`) hold only user id, feature, date and count. They are deleted with the account, and after 60 days.
+- The cost log (`public.ai_calls`) holds user id, feature, model, token counts, cost, latency and outcome; never content. Deleting the account clears its user id. Rows go after 90 days; their daily totals per feature and model (`ai_cost_history`, no user ids) are kept for ever.
 
 ## Daily quotas
 

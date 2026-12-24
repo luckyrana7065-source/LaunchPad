@@ -40,6 +40,8 @@ npm run typecheck && npx eslint . && npm test
 npm run test:db   # needs a local PostgreSQL; runs migrations + security tests
 ```
 
+How the app holds up with a million people, and what to set before a launch: [docs/scaling.md](docs/scaling.md). What the AI needs and costs then: [docs/ai-at-scale.md](docs/ai-at-scale.md).
+
 ## Supabase setup
 
 1. Create a free project at supabase.com (pick the region nearest your users, e.g. Mumbai).
