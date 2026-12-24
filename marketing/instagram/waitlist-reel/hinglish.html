@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="hi-Latn">
+<head>
+<meta charset="utf-8">
+<title>NaukriSwitch Hinglish reels</title>
+<!-- hinglish.html?reel=jhooth ("the biggest lie") or ?reel=dost ("two friends", split screen) -->
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&display=block" rel="stylesheet">
+<style>
+body{margin:0;background:#06051a}
+#reel{position:relative;width:1080px;height:1920px;overflow:hidden;background:#1E1B4B;font-family:Inter,system-ui,sans-serif;color:#fff}
+#reel *{box-sizing:border-box}
+section{position:absolute;inset:0;overflow:hidden;display:none}
+section::before{content:"";position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.17) 7px,transparent 8px);background-size:54px 54px;-webkit-mask-image:linear-gradient(200deg,#000,transparent 62%);mask-image:linear-gradient(200deg,#000,transparent 62%)}
+.a{position:absolute}.ch{position:absolute;overflow:visible}
+.big{font-weight:900;letter-spacing:-.05em;line-height:.98}
+.pill{position:absolute;left:50%;top:236px;white-space:nowrap;padding:22px 48px 26px;border-radius:32px;background:#fff;color:#1E1B4B;font-size:78px;font-weight:900;letter-spacing:-.045em;box-shadow:0 14px 0 rgba(15,12,51,.3);z-index:6}
+.bub{position:absolute;white-space:nowrap;padding:18px 32px 22px;border-radius:34px;background:#fff;color:#1E1B4B;font-size:44px;font-weight:850;letter-spacing:-.03em;box-shadow:0 10px 0 rgba(15,12,51,.25);z-index:4}
+.bub::after{content:"";position:absolute;left:var(--tail,46%);bottom:-24px;border:14px solid transparent;border-top-color:#fff}
+.card{position:absolute;background:#fff;color:#0F172A;border-radius:40px;box-shadow:0 30px 70px rgba(8,6,36,.45)}
+.bar{height:22px;border-radius:11px;background:#E2E8F0;overflow:hidden}.bar b{display:block;height:100%;border-radius:11px;background:#16A34A}
+.ln{height:14px;border-radius:7px;background:#E2E8F0;margin-top:16px}
+.tag{position:absolute;padding:10px 26px 12px;border-radius:99px;font-size:40px;font-weight:850;letter-spacing:.02em;z-index:5}
+#cap{position:absolute;left:60px;right:60px;top:1392px;display:flex;flex-wrap:wrap;justify-content:center;gap:4px 20px;z-index:15;font-size:70px;font-weight:900;letter-spacing:-.04em;line-height:1.12;text-align:center;paint-order:stroke fill;-webkit-text-stroke:18px #14113D;text-shadow:0 8px 0 #14113D}
+#cap span{display:inline-block}
+.k{font-size:30px;font-weight:800;letter-spacing:.08em;color:#4338CA}
+</style>
+</head>
+<body><div id="reel"><div id="stage"></div><div id="cap"></div></div>
+<script>
+const $ = (q) => document.querySelector(q), $$ = (q) => [...document.querySelectorAll(q)];
+const c = (x) => Math.min(1, Math.max(0, x)), out = (x) => 1 - (1 - x) ** 3, lin = (x) => x;
+const io = (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (-2 * x + 2) ** 3 / 2), back = (x) => 1 + 2.9 * (x - 1) ** 3 + 1.9 * (x - 1) ** 2;
+const p = (t, a, d, e = out) => e(c((t - a) / d));
+const T = (el, { x = 0, y = 0, s = 1, r = 0, o = 1, sx = 1 } = {}) => { el.style.transform = `translate(${x}px,${y}px) rotate(${r}deg) scale(${s * sx},${s})`; el.style.opacity = o; };
+const pop = (el, t, a, e = {}) => T(el, { s: 0.3 + 0.7 * p(t, a, 0.32, back), o: p(t, a, 0.07, lin), ...e });
+const drop = (el, t, a, e = {}) => T(el, { x: -el.offsetWidth / 2, y: -520 * (1 - p(t, a, 0.38, back)), ...e });
+const jolt = (t, a, amp = 18) => (t < a ? 0 : Math.sin((t - a) * 70) * amp * Math.exp(-(t - a) * 10));
+const type = (s, k) => s.slice(0, Math.round(s.length * k));
+const ART = '../../../assets/art/';
+
+// --- Characters: our own, drawn from a few shapes. Faces change mood; bodies run off the bottom of the frame.
+const HAIR = {
+  short: ['', 'M88 236Q70 92 204 90Q334 92 312 236Q300 176 252 168Q176 190 124 170Q96 190 88 236Z'],
+  side: ['', 'M86 240Q74 84 214 84Q340 96 314 232Q296 190 288 164Q200 196 150 140Q100 170 86 240Z'],
+  long: ['M70 250Q60 78 200 78Q340 78 330 250L346 480Q200 540 54 480Z', 'M90 246Q80 100 200 98Q320 100 310 246Q296 170 206 132Q122 168 90 246Z'],
+  bun: ['M200 20a58 58 0 1 0 .1 0Z', 'M88 240Q76 88 200 88Q324 88 312 240Q300 160 200 126Q100 160 88 240Z'],
+  bob: ['M66 230Q66 78 200 78Q334 78 334 230L330 350Q200 400 70 350Z', 'M90 226Q90 96 206 96Q316 96 310 226Q240 210 200 150Q160 210 90 226Z'],
+  bald: ['', 'M84 260Q74 210 96 190L104 264Z M316 260Q326 210 304 190L296 264Z'],
+};
+const person = ({ id, x, y, w = 430, skin = '#C98A5E', hair = 'short', hc = '#241A2E', top = '#4338CA', specs, tache, bindi, tie, saree, arm = 'down', flip }) => {
+  const [hb, hf] = HAIR[hair];
+  const armR = { down: 'M326 510Q376 640 350 800', up: 'M322 520Q430 470 398 330', phone: 'M322 520Q404 640 268 640', chin: 'M322 540Q380 640 256 420' }[arm];
+  const hand = { down: [350, 806], up: [398, 318], phone: [262, 636], chin: [252, 408] }[arm];
+  return `<svg class="ch" id="${id}" style="left:${x}px;top:${y}px" width="${w}" height="${w * 4}" viewBox="0 0 400 1600"><g ${flip ? 'transform="translate(400 0) scale(-1 1)"' : ''}>
+  <path d="${hb}" fill="${hc}"/>
+  <path d="M48 1600V540Q48 418 200 414Q352 418 352 540V1600Z" fill="${top}"/>
+  ${saree ? `<path d="M96 432L390 1600H190L52 540Q56 460 96 432Z" fill="${saree}"/>` : ''}
+  <path d="M160 340h80v74q-40 44-80 0Z" fill="${skin}" style="filter:brightness(.86)"/>
+  ${tie ? '<path d="M150 424L200 560L250 424" fill="none" stroke="#FF7A45" stroke-width="14"/><rect x="164" y="556" width="72" height="92" rx="12" fill="#fff"/><circle cx="200" cy="590" r="14" fill="#4338CA"/><rect x="178" y="614" width="44" height="8" rx="4" fill="#94A3B8"/>' : ''}
+  <circle cx="92" cy="262" r="24" fill="${skin}"/><circle cx="308" cy="262" r="24" fill="${skin}"/>
+  <rect x="92" y="118" width="216" height="256" rx="104" fill="${skin}"/>
+  <g class="hd"><g class="ey" fill="#1C1430"><ellipse cx="154" cy="254" rx="13" ry="16"/><ellipse cx="246" cy="254" rx="13" ry="16"/></g>
+  <g class="wd" fill="#fff"><circle cx="154" cy="252" r="28"/><circle cx="246" cy="252" r="28"/><g fill="#1C1430"><circle cx="154" cy="254" r="10"/><circle cx="246" cy="254" r="10"/></g></g>
+  <g class="br" stroke="${hc}" stroke-width="11" stroke-linecap="round" fill="none"><path class="b1" d="M132 212q22-12 44 0"/><path class="b2" d="M224 212q22-12 44 0"/></g>
+  <path class="m-smile" d="M160 308q40 40 80 0" fill="none" stroke="#5B1F2A" stroke-width="11" stroke-linecap="round"/>
+  <path class="m-sad" d="M164 326q36-30 72 0" fill="none" stroke="#5B1F2A" stroke-width="11" stroke-linecap="round"/>
+  <g class="m-talk"><rect x="162" y="298" width="76" height="42" rx="20" fill="#5B1F2A"/><rect x="174" y="298" width="52" height="11" rx="5" fill="#fff"/></g>
+  <ellipse class="m-shock" cx="200" cy="322" rx="22" ry="30" fill="#5B1F2A"/>
+  <path class="sweat" d="M322 180q22 32 0 44q-22-12 0-44Z" fill="#7DD3FC"/></g>
+  ${tache ? `<path d="M150 296q26-24 50-4q24-20 50 4q-24 14-50 6q-26 8-50-6Z" fill="${hc}"/>` : ''}
+  ${specs ? '<g fill="none" stroke="#1C1430" stroke-width="8"><circle cx="154" cy="254" r="36"/><circle cx="246" cy="254" r="36"/><path d="M190 252h20"/></g>' : ''}
+  ${bindi ? '<circle cx="200" cy="196" r="9" fill="#DC2626"/>' : ''}
+  <path d="${hf}" fill="${hc}"/>
+  <path d="M74 510Q24 640 50 800" fill="none" stroke="${top}" stroke-width="62" stroke-linecap="round" style="filter:brightness(.9)"/><circle cx="50" cy="806" r="33" fill="${skin}"/>
+  <g class="arm"><path d="${armR}" fill="none" stroke="${top}" stroke-width="62" stroke-linecap="round" style="filter:brightness(.9)"/>${arm === 'phone' ? '<rect x="196" y="560" width="84" height="142" rx="16" fill="#0B0930" transform="rotate(-10 238 630)"/>' : ''}<circle cx="${hand[0]}" cy="${hand[1]}" r="33" fill="${skin}"/></g>
+  </g></svg>`;
+};
+// mood: smile | sad | shock; talk: moves the mouth; nerve: sweat drop
+const face = (id, t, mood = 'smile', { talk = 0, nerve = 0, ph = 0 } = {}) => {
+  const el = $('#' + id), q = (s) => el.querySelector(s), show = (s, v) => { q(s).style.display = v ? '' : 'none'; };
+  const open = talk && Math.sin(t * 24 + ph) > -0.25;
+  show('.m-talk', open); show('.m-smile', !open && mood === 'smile'); show('.m-sad', !open && mood === 'sad'); show('.m-shock', !open && mood === 'shock');
+  if (open) { q('.m-talk').style.transform = `translateY(${319 * (1 - (0.55 + 0.45 * Math.abs(Math.sin(t * 17 + ph))))}px) scaleY(${0.55 + 0.45 * Math.abs(Math.sin(t * 17 + ph))})`; }
+  show('.wd', mood === 'shock'); show('.ey', mood !== 'shock'); show('.sweat', nerve);
+  const bl = ((t + ph * 0.7) % 2.6) < 0.1 ? 0.12 : 1;
+  q('.ey').style.transform = `translateY(${254 * (1 - bl)}px) scaleY(${bl})`;
+  q('.sweat').style.transform = `translateY(${((t * 60) % 50)}px)`;
+  const w = mood === 'sad' ? 9 : 0, u = mood === 'shock' ? -20 : 0;
+  q('.b1').setAttribute('d', `M132 ${212 + u + w}q22-12 44 ${-w * 1.6}`); q('.b2').setAttribute('d', `M224 ${212 + u - w * 0.6}q22-12 44 ${w * 1.6}`);
+};
+const bob = (id, t, ph = 0, e = {}) => { const el = $('#' + id); el.style.transformOrigin = '50% 60%'; T(el, { y: (e.y || 0) + 9 * Math.sin(t * 7 + ph), r: (e.r || 0) + 1.6 * Math.sin(t * 3.5 + ph), x: e.x, s: e.s ?? 1, o: e.o ?? 1 }); };
+
+// --- App pieces, shared by both reels
+const ring = (id, size, col) => `<div style="position:relative;width:${size}px;height:${size}px;margin:0 auto"><svg width="${size}" height="${size}" viewBox="0 0 128 128"><circle cx="64" cy="64" r="54" fill="none" stroke="#DDE1FF" stroke-width="14"/><circle id="${id}r" cx="64" cy="64" r="54" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" stroke-dasharray="339.3" transform="rotate(-90 64 64)"/></svg><div class="a big" id="${id}n" style="inset:0;display:grid;place-items:center;font-size:${size * 0.29}px;color:#1E1B4B"></div></div>`;
+const setRing = (id, v, f, u = '') => { $(`#${id}r`).style.strokeDashoffset = 339.3 * (1 - (v / 100) * f); $(`#${id}n`).textContent = Math.round(v * f) + u; };
+const LOGO = '<svg width="230" height="230" viewBox="0 0 100 100"><rect width="100" height="100" rx="22.37" fill="#4338CA"/><g transform="translate(10 10) scale(.8) translate(-1.25 -7)"><path id="nl" d="M16 80V46A12 12 0 0 1 40 46V70A10 10 0 0 0 50 80H72A11.5 11.5 0 0 0 72 57H68A11.5 11.5 0 0 1 68 34H80" pathLength="1" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1"/><circle id="nd" cx="85" cy="34" r="6.5" fill="#FF7A45"/></g></svg>';
+// The logo draws itself as it does in the app: one line, then the dot lands (src/components/ui/logo-motion.ts).
+const drawLogo = (t) => { const k = c(t / 1.1), a = c(k / 0.72), l = a < 0.5 ? 2 * a * a : 1 - 2 * (1 - a) ** 2; $('#nl').style.strokeDashoffset = 1 - l; $('#nl').style.opacity = l > 0 ? 1 : 0; $('#nd').setAttribute('r', 6.5 * Math.max(0, back(c((k - 0.7) / 0.3)))); };
+const ctaHtml = (cast) => `<div id="cf"></div><div class="a" id="lg" style="left:0;right:0;top:250px;text-align:center">${LOGO}<img src="../../../assets/brand/naukriswitch/svg/wordmark-on-dark.svg" alt="NaukriSwitch" style="display:block;margin:26px auto 0;width:800px"></div>
+  <div class="a" id="sn" style="left:0;right:0;top:656px;text-align:center"><span style="display:inline-block;padding:16px 40px;border-radius:99px;border:3px solid rgba(255,255,255,.4);background:rgba(255,255,255,.12);font-size:42px;font-weight:850;letter-spacing:.13em">LAUNCHING SOON</span></div>
+  <div class="a big" id="jn" style="left:90px;width:900px;top:784px;height:196px;border-radius:56px;background:linear-gradient(100deg,#EA580C,#C2410C);display:grid;place-items:center;font-size:104px;box-shadow:0 14px 0 #7C2D12">Join the waitlist</div>${cast}`;
+const ctaDraw = (t) => {
+  pop($('#lg'), t, 0); drawLogo(t - 0.1); pop($('#sn'), t, 0.45); T($('#jn'), { s: p(t, 0.85, 0.35, back) * (1 + 0.025 * Math.sin(t * 7)) });
+  $('#cf').innerHTML ||= Array.from({ length: 46 }, (_, i) => `<i class="a" style="left:${(i * 197) % 1080}px;top:-40px;width:${16 + (i % 3) * 8}px;height:${26 + (i % 4) * 6}px;border-radius:5px;background:${['#FF7A45', '#FACC15', '#7C83F7', '#34D399', '#fff'][i % 5]}"></i>`).join('');
+  [...$('#cf').children].forEach((e, i) => T(e, { y: ((t * (420 + (i % 7) * 70) + i * 57) % 2200) * (t > 0.1), x: 40 * Math.sin(t * 3 + i), r: t * 200 + i * 40, o: t > 0.1 ? 0.9 : 0 }));
+};
+
+// --- Reels. Each beat: [seconds, spoken line, html, draw(local time), sounds [[at, name, gain]]]
+const HRS = [
+  { id: 'h4', x: 60, y: 760, w: 330, skin: '#A9714B', hair: 'side', top: '#0F766E', tie: 1 }, { id: 'h5', x: 690, y: 750, w: 330, skin: '#D9A07A', hair: 'bob', hc: '#4A2511', top: '#9D174D', tie: 1 },
+  { id: 'h1', x: -40, y: 900, w: 430, skin: '#D9A07A', hair: 'long', top: '#4338CA', tie: 1, arm: 'up', flip: 1 }, { id: 'h2', x: 325, y: 850, w: 430, skin: '#B97C52', hair: 'bald', top: '#1E293B', specs: 1, tache: 1, tie: 1 }, { id: 'h3', x: 690, y: 900, w: 430, skin: '#C98A5E', hair: 'bun', top: '#7C3AED', specs: 1, tie: 1, arm: 'up' }];
+const HRB = [["We'll get back to you!", 40, 470, '30%'], ['HR will call you!', 610, 560, '60%'], ["We'll keep you posted!", 90, 650, '40%'], ['Pakka!', 740, 720, '50%']];
+const hrBubbles = HRB.map(([s, x, y, tl], i) => `<div class="bub" id="hb${i}" style="left:${x}px;top:${y}px;--tail:${tl}">${s}</div>`).join('');
+const AMAN = { id: 'am', skin: '#C98A5E', hair: 'short', top: '#EA580C' }, MOM = { id: 'mo', skin: '#C98A5E', hair: 'bun', hc: '#3A3340', top: '#BE185D', saree: '#FBBF24', bindi: 1, specs: 1 };
+const jhooth = [
+  [2.2, 'Job hunt ka sabse bada jhooth?', '#FF6A2B', HRS.map(person).join('') + '<div class="pill" id="pl" style="font-size:86px;white-space:normal;width:900px;text-align:center;line-height:1.02">Job hunt ka sabse bada <span style="color:#DC2626">JHOOTH?</span></div>',
+    (t) => { T($('#pl'), { x: -450, s: 1 + 0.05 * Math.sin(Math.min(1, t * 5) * 3.14), r: jolt(t, 0.05, 3) }); HRS.forEach((h, i) => { bob(h.id, t, i); face(h.id, t, 'smile', { ph: i }); }); }, [[0, 'boom', 0.7], [0.02, 'pluckup', 0.5]]],
+  [2, "“We'll get back to you!”", '#FF6A2B', HRS.map(person).join('') + hrBubbles + '<div class="pill" id="pl2">HR, har baar:</div>',
+    (t) => { drop($('#pl2'), t, -1); HRB.forEach((_, i) => pop($(`#hb${i}`), t, i * 0.22, { r: [-3, 3, 2, -4][i] + 2 * Math.sin(t * 6 + i) })); HRS.forEach((h, i) => { bob(h.id, t * 1.5, i); face(h.id, t, 'smile', { talk: 1, ph: i }); }); }, [[0, 'pop', 0.6], [0.22, 'pop', 0.6], [0.44, 'pop', 0.6], [0.66, 'pop', 0.7]]],
+  [2.8, '100 jobs apply kiye. Sabne yahi bola.', '#4338CA', '<div id="wall"></div><div class="a" id="hun" style="left:240px;top:560px;width:600px;height:600px;border-radius:50%;background:#FF6A2B;display:grid;place-items:center;text-align:center;box-shadow:0 0 0 26px rgba(255,255,255,.2)"><div><div class="big" id="hn" style="font-size:270px"></div><div style="font-size:58px;font-weight:850">applications</div></div></div>',
+    (t) => { $('#wall').innerHTML ||= Array.from({ length: 27 }, (_, i) => `<div class="bub" style="left:${(i % 3) * 370 - 40 + (Math.floor(i / 3) % 2) * 60}px;top:${230 + Math.floor(i / 3) * 142}px;font-size:32px;z-index:0">We'll get back to you</div>`).join('');
+      [...$('#wall').children].forEach((e, i) => pop(e, t, 0.1 + ((i * 11) % 27) * 0.05, { o: 0.75 * p(t, 0.1 + ((i * 11) % 27) * 0.05, 0.07, lin), r: ((i * 7) % 9) - 4 })); T($('#hun'), { s: p(t, 0, 0.35, back) * (1 + 0.05 * p(t, 1.3, 0.1) * (1 - p(t, 1.4, 0.3))) }); $('#hn').textContent = Math.round(100 * p(t, 0, 1.3, lin)); }, [[0, 'whoosh', 0.6], ...Array.from({ length: 12 }, (_, i) => [0.1 + i * 0.1, 'pop', 0.25]), [1.3, 'boom', 0.6]]],
+  [3.2, 'Teen hafte baad? Sannata.', '#334155', person({ ...AMAN, x: 270, y: 760, w: 540, arm: 'phone' }) + '<div class="card" id="cal" style="left:110px;top:400px;width:330px;overflow:hidden;text-align:center"><div style="background:#DC2626;color:#fff;font-size:40px;font-weight:850;padding:12px">DIN</div><div class="big" id="dy" style="font-size:190px;padding:18px 0 34px"></div></div><div class="card" id="nm" style="left:500px;top:450px;width:480px;padding:36px 40px"><div style="font-size:36px;color:#56657A;font-weight:650">Inbox</div><div style="font-size:52px;font-weight:880;letter-spacing:-.04em;line-height:1.1;margin-top:6px">0 naye messages</div></div>',
+    (t) => { pop($('#cal'), t, 0, { r: -5 }); $('#dy').textContent = 1 + Math.round(20 * p(t, 0.2, 1.1, lin)); pop($('#nm'), t, 1.5, { r: 4 }); bob('am', t * 0.4, 0); face('am', t, 'sad', { ph: 1 }); }, [[0, 'pop', 0.5], ...Array.from({ length: 10 }, (_, i) => [0.2 + i * 0.11, 'click', 0.5]), [1.5, 'sad', 0.6], [2, 'cricket', 0.3], [2.5, 'cricket', 0.3]]],
+  [3, 'Aur Mummy ka daily sawaal…', '#0E7490', person({ ...AMAN, x: 560, y: 860, w: 470 }) + person({ ...MOM, x: 40, y: 820, w: 480, arm: 'up', flip: 1 }) + '<div class="bub" id="mb" style="left:70px;top:560px;font-size:68px;--tail:30%;padding:26px 44px 32px">Beta, job ka kya hua?</div><div class="pill" id="mp">Mummy: Day 21</div>',
+    (t) => { drop($('#mp'), t, 0); pop($('#mb'), t, 1.1, { r: -2 }); bob('mo', t * 1.3, 0); face('mo', t, 'smile', { talk: t > 1.1 && t < 2.6 }); bob('am', t, 2, { x: jolt(t, 1.4, 14) }); face('am', t, t > 1.2 ? 'shock' : 'sad', { nerve: t > 1.2 }); }, [[0, 'whoosh', 0.5], [1.1, 'pop', 0.8], [1.35, 'boing', 0.6]]],
+  [2.6, 'Toh ab apply baad mein. Pehle check!', '#FACC15', '<div class="a big" id="ap" style="left:0;right:0;top:470px;text-align:center;font-size:230px;color:#1E1B4B">Apply<i class="a" id="st" style="left:200px;top:120px;height:26px;border-radius:13px;background:#DC2626;transform:none"></i></div><div class="a big" id="ck" style="left:120px;right:120px;top:810px;padding:60px 0 80px;border-radius:70px;background:#4338CA;text-align:center;font-size:205px;box-shadow:0 20px 0 #1E1B4B">CHECK</div>',
+    (t) => { T($('#ap'), { s: p(t, 0, 0.25, back) }); $('#st').style.width = 680 * p(t, 0.8, 0.22) + 'px'; T($('#ck'), { s: 2.2 - 1.2 * p(t, 1.35, 0.18), o: p(t, 1.35, 0.06, lin), r: -4, x: jolt(t, 1.52, 24) }); }, [[0, 'whoosh', 0.6], [0.8, 'swipe', 0.7], [1.45, 'boom', 1]]],
+  [4.8, 'Job ka screenshot daalo.|Kitna fit ho, turant dekho.', '#4338CA', '<div class="card" id="po" style="left:160px;top:400px;width:760px;height:900px;padding:56px;overflow:hidden"><div style="font-size:32px;font-weight:800;color:#C2410C">WE\'RE HIRING</div><div class="big" style="font-size:96px;margin-top:8px">Data Analyst</div><div style="font-size:40px;color:#56657A;margin-top:12px">Full-time · Bengaluru</div><div style="font-size:48px;line-height:1.75;margin-top:36px;font-weight:600">• SQL and Excel<br>• Power BI dashboards<br>• Python basics</div><div class="ln" style="width:90%;margin-top:40px"></div><div class="ln" style="width:75%"></div><div class="ln" style="width:84%"></div><div class="a" id="bm" style="left:0;right:0;height:12px;background:#FF7A45;box-shadow:0 0 60px 24px rgba(255,122,69,.55)"></div></div><div class="card" id="fc" style="left:160px;top:400px;width:760px;height:900px;padding:64px 40px;text-align:center"><div class="k" style="font-size:40px">JOB FIT</div><div style="height:40px"></div>' + ring('f', 520, '#4338CA') + '<div class="big" id="sm" style="font-size:88px;color:#15803D;margin-top:44px">Strong match!</div></div><div class="a" id="fl" style="inset:0;background:#fff;z-index:9"></div><div class="pill" id="sp">Screenshot daalo</div>',
+    (t) => { drop($('#sp'), t, 0.1); T($('#po'), { y: 1500 * (1 - p(t, 0, 0.4, back)), r: -2, s: 1 - 0.05 * p(t, 0.8, 0.2), o: t < 2.2 ? 1 : 0 }); $('#fl').style.opacity = t < 0.8 ? 0 : 0.95 * (1 - p(t, 0.8, 0.28)); const b = c((t - 1.1) / 1.1); $('#bm').style.top = (b < 0.5 ? io(2 * b) : io(2 - 2 * b)) * 880 + 'px'; $('#bm').style.opacity = t > 1.1 ? 1 : 0; T($('#fc'), { o: t < 2.2 ? 0 : 1, s: 0.8 + 0.2 * p(t, 2.2, 0.3, back), r: 1.5 }); setRing('f', 87, p(t, 2.4, 1), '%'); pop($('#sm'), t, 3.45); }, [[0, 'whoosh', 0.6], [0.8, 'shutter', 1], [1.1, 'scan', 0.6], [2.2, 'pop', 0.7], ...Array.from({ length: 10 }, (_, i) => [2.45 + i * 0.09, 'pop', 0.22]), [3.45, 'ding', 0.8]]],
+  [3.6, 'Kya missing hai?|10 minute mein seekho.', '#0F766E', '<div class="card" id="sk" style="left:100px;top:410px;width:880px;padding:50px"><div class="k">SKILLS FOR THIS JOB</div><div id="ch" style="display:flex;gap:22px;margin-top:28px;font-size:46px;font-weight:800;color:#15803D"><span style="background:#ECFDF3;border-radius:99px;padding:16px 32px">✓ SQL</span><span style="background:#ECFDF3;border-radius:99px;padding:16px 32px">✓ Power BI</span></div><div class="big" id="py" style="margin-top:30px;border-radius:30px;padding:30px 36px 36px;font-size:76px"></div></div><div class="card" id="sr" style="left:100px;top:890px;width:880px;padding:44px 50px"><div style="display:flex;align-items:center;gap:30px"><img src="' + ART + 'bolt.webp" width="150" height="150" alt=""><div><div class="k">TODAY\'S SPRINT</div><div class="big" style="font-size:76px;margin-top:8px">Python <span style="color:#EA580C">10 min</span></div></div></div><div class="bar" style="margin-top:30px"><b id="sb"></b></div></div><div class="pill" id="kp">Kya missing hai?</div>',
+    (t) => { const w = t > 2.75; drop($('#kp'), t, 0); T($('#sk'), { x: 1200 * (1 - p(t, 0, 0.35)) }); $('#py').textContent = w ? '✓ Python done!' : '✕ Python missing'; $('#py').style.cssText += w ? ';background:#ECFDF3;color:#15803D' : ';background:#FEF2F2;color:#DC2626'; pop($('#py'), t, 0.7, { x: jolt(t, 0.9, 22), s: (0.3 + 0.7 * p(t, 0.7, 0.32, back)) * (1 + 0.1 * p(t, 2.75, 0.1) * (1 - p(t, 2.9, 0.25))) }); T($('#sr'), { y: 1300 * (1 - p(t, 1.4, 0.38, back)) }); $('#sb').style.width = 100 * p(t, 1.9, 0.8, io) + '%'; }, [[0, 'whoosh', 0.6], [0.7, 'wrong', 0.6], [1.4, 'whoosh', 0.6], [2.75, 'win', 0.8]]],
+  [3.4, 'Résumé bhi tailor. Ek tap mein.', '#EA580C', '<div class="card" id="cv" style="left:130px;top:410px;width:820px;height:640px;padding:54px;border-radius:26px"><div class="big" style="font-size:72px">Aman Verma</div><div style="font-size:38px;color:#56657A;margin-top:8px">Data Analyst</div><div style="height:4px;background:#E2E8F0;margin:26px 0"></div><div id="bl" style="border-radius:22px;padding:20px 24px;font-size:50px;line-height:1.25;font-weight:700;min-height:166px"></div><div class="ln" style="width:92%;margin-top:30px"></div><div class="ln" style="width:78%"></div><div class="ln" style="width:85%"></div></div><div class="a" id="at" style="left:190px;top:970px;width:700px;border-radius:50px;padding:34px 50px 44px;background:#1E1B4B;box-shadow:0 30px 70px rgba(30,10,0,.5)"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:48px">ATS score</b><span class="big" id="an" style="font-size:180px"></span></div><div class="bar" style="background:rgba(255,255,255,.2)"><b id="ab"></b></div></div><div class="pill" id="rp">Ek tap. Tailored.</div>',
+    (t) => { drop($('#rp'), t, 0); T($('#cv'), { y: 1300 * (1 - p(t, 0, 0.38, back)), r: -2 }); const n = t > 1; $('#bl').textContent = n ? type('Built weekly sales reports in SQL and Power BI', p(t, 1, 0.7, lin)) : 'Did work on sales reports'; $('#bl').style.background = n ? '#ECFDF3' : '#F1F5F9'; $('#bl').style.color = n ? '#14532D' : '#56657A'; pop($('#at'), t, 0.4, { r: 2, x: jolt(t, 2.55, 16) }); const f = p(t, 1.7, 0.85, io), v = 58 + 34 * f; $('#an').textContent = Math.round(v); $('#an').style.color = f > 0.6 ? '#4ADE80' : '#FF9A62'; $('#ab').style.width = v + '%'; }, [[0, 'whoosh', 0.6], [0.4, 'pop', 0.5], [0.98, 'click', 1], ...Array.from({ length: 9 }, (_, i) => [1.05 + i * 0.07, 'click', 0.35]), ...Array.from({ length: 9 }, (_, i) => [1.75 + i * 0.09, 'pop', 0.22]), [2.55, 'win', 0.8]]],
+  [3.4, 'Interview practice? Woh bhi yahin.', '#7C3AED', '<div class="card" id="qu" style="left:100px;top:410px;width:880px;padding:50px"><div class="k">QUESTION 1 OF 3</div><div class="big" style="font-size:80px;margin-top:16px;line-height:1.06">Tell me about yourself.</div><div style="margin-top:30px;border:5px solid #4338CA;border-radius:28px;height:230px;padding:26px 30px;font-size:46px;line-height:1.35;font-weight:550" id="an2"></div></div><div class="card" id="sc" style="left:290px;top:930px;width:500px;padding:36px 0 40px;text-align:center">' + ring('s', 300, '#16A34A') + '<div class="k" style="font-size:40px;color:#15803D;margin-top:14px">SCORE</div></div><div class="pill" id="ip">Practice bhi!</div>',
+    (t) => { drop($('#ip'), t, 0); T($('#qu'), { x: -1200 * (1 - p(t, 0, 0.35)) }); $('#an2').textContent = type('I turn messy sales data into clear decisions…', p(t, 0.4, 1, lin)); T($('#sc'), { y: 1200 * (1 - p(t, 1.5, 0.38, back)), r: 2 }); setRing('s', 84, p(t, 1.8, 0.8)); }, [[0, 'whoosh', 0.6], ...Array.from({ length: 12 }, (_, i) => [0.42 + i * 0.08, 'click', 0.35]), [1.5, 'whoosh', 0.6], [2.6, 'ding', 0.8]]],
+  [3.2, "Ab “we'll get back to you” ka wait nahi!", '#FF6A2B', HRS.slice(0, 2).map(person).join('') + person({ ...AMAN, x: 270, y: 850, w: 540, arm: 'up' }) + '<div class="bub" id="lb" style="left:130px;top:500px;font-size:72px;padding:30px 44px 36px">We\'ll get back to you</div><div class="a big" id="nh" style="left:250px;top:480px;padding:16px 50px 30px;border:14px solid #DC2626;border-radius:36px;background:rgba(255,255,255,.93);color:#DC2626;font-size:140px;z-index:7">NAHI!</div>',
+    (t) => { pop($('#lb'), t, 0); T($('#nh'), { s: 2.4 - 1.4 * p(t, 1.25, 0.16), o: p(t, 1.25, 0.05, lin), r: -9, x: jolt(t, 1.4, 26) }); ['h4', 'h5'].forEach((h, i) => { bob(h, t, i); face(h, t, t > 1.3 ? 'shock' : 'smile', { ph: i }); }); bob('am', t * 1.3, 0); face('am', t, 'smile', { talk: t < 1.2 }); }, [[0, 'pop', 0.7], [1.38, 'boom', 1], [1.4, 'cheer', 0.3]]],
+  [4.8, 'Waitlist join karo. Form bio mein hai!', '#1E1B4B', ctaHtml(person({ ...AMAN, x: 60, y: 990, w: 400, arm: 'up', flip: 1 }) + person({ ...MOM, x: 620, y: 990, w: 400, arm: 'up' })), (t) => { ctaDraw(t); bob('am', t * 1.3, 0); bob('mo', t * 1.3, 2); face('am', t, 'smile', { talk: t > 0.3 && t < 3 }); face('mo', t, 'smile', { ph: 2 }); }, [[0, 'boom', 0.8], [0.05, 'win', 0.8], [0.45, 'pop', 0.6], [0.85, 'pop', 0.8]]],
+];
+
+const RO = { id: 'ro', x: 30, y: 880, w: 470, skin: '#B97C52', hair: 'short', top: '#64748B' }, PR = { id: 'pr', x: 580, y: 880, w: 470, skin: '#D9A07A', hair: 'long', top: '#FACC15' };
+const split = (l, r, pill, ro = {}, pr = {}) => `<div class="a" style="left:0;top:0;width:540px;height:1920px;background:#475569"></div><div class="a" style="left:540px;top:0;width:540px;height:1920px;background:#4338CA"></div>${person({ ...RO, ...ro })}${person({ ...PR, ...pr })}<div class="a" style="left:534px;top:0;width:12px;height:1920px;background:#fff"></div><div class="tag" style="left:176px;top:396px;background:#1E293B">ROHAN</div><div class="tag" style="left:724px;top:396px;background:#FF7A45">PRIYA</div>${l}${r}${pill ? `<div class="pill" id="pl">${pill}</div>` : ''}`;
+const L = 'left:45px;top:500px;width:450px;height:350px;', R = 'left:585px;top:500px;width:450px;height:350px;', mid = 'display:grid;place-items:center;text-align:center;';
+const two = (t, a, b, o = {}) => { if ($('#pl')) drop($('#pl'), t, 0); pop($('#l'), t, 0.3, { r: -3 }); pop($('#r'), t, o.r ?? 2, { r: 3 }); bob('ro', t, 0, { x: o.shake || 0 }); bob('pr', t, 2); face('ro', t, a, { nerve: a !== 'smile', ph: 1, talk: o.ta }); face('pr', t, b, { talk: o.tb }); };
+const dost = [
+  [2.6, 'Do dost. Same degree. Same dream job.', '#475569', split('<div class="bub" id="b1" style="left:70px;top:600px;--tail:50%;font-size:54px">Same degree</div>', '<div class="bub" id="b2" style="left:596px;top:600px;--tail:50%;font-size:48px">Same dream job</div>', 'ROHAN vs PRIYA'),
+    (t) => { T($('#pl'), { x: -$('#pl').offsetWidth / 2, r: jolt(t, 0.02, 3) }); pop($('#b1'), t, 0.8, { r: -3 }); pop($('#b2'), t, 1.5, { r: 3 }); bob('ro', t); bob('pr', t, 2); face('ro', t, 'smile'); face('pr', t, 'smile', { ph: 1 }); }, [[0, 'boom', 0.7], [0.02, 'pluckup', 0.5], [0.8, 'pop', 0.7], [1.5, 'pop', 0.7]]],
+  [2, 'Bas tareeka… bilkul alag.', '#475569', split('<div class="a big" id="x1" style="left:0;width:540px;top:520px;text-align:center;font-size:300px">✕</div>', '<div class="a big" id="x2" style="left:540px;width:540px;top:520px;text-align:center;font-size:300px;color:#4ADE80">✓</div>', ''),
+    (t) => { pop($('#x1'), t, 0.7); pop($('#x2'), t, 1); bob('ro', t); bob('pr', t, 2); face('ro', t, 'sad'); face('pr', t, 'smile'); }, [[0.7, 'wrong', 0.5], [1, 'ding', 0.7]]],
+  [5.6, 'Rohan ne 100 jobs pe apply maara.|Priya ne pehle fit check kiya.', '#475569', split(`<div class="card" id="l" style="${L}${mid}"><div><div class="big" id="rn" style="font-size:190px;color:#DC2626"></div><div style="font-size:42px;font-weight:800">applications</div></div></div>`, `<div class="card" id="r" style="${R}padding-top:24px;text-align:center">${ring('d', 250, '#16A34A')}<div class="k" style="margin-top:8px;font-size:36px">JOB FIT</div></div>`, 'Apply?', { arm: 'phone' }),
+    (t) => { two(t, t > 1.9 ? 'sad' : 'smile', 'smile', { r: 2.8 }); $('#rn').textContent = Math.round(100 * p(t, 0.5, 1.4, lin)); setRing('d', 87, p(t, 3, 0.9), '%'); }, [[0, 'whoosh', 0.6], [0.3, 'pop', 0.6], ...Array.from({ length: 14 }, (_, i) => [0.5 + i * 0.1, 'click', 0.5]), [2.8, 'pop', 0.7], [3.9, 'ding', 0.8]]],
+  [5.4, 'Skill missing? Rohan: “Baad mein.”|Priya: roz sirf 10 minute.', '#475569', split(`<div class="card" id="l" style="${L}${mid}"><div><div class="big" style="font-size:76px;color:#DC2626">Python?</div><div class="big" style="font-size:68px;margin-top:22px">“Baad mein<br>dekhenge…”</div></div></div>`, `<div class="card" id="r" style="${R}padding:26px 36px;text-align:center"><img src="${ART}bolt.webp" width="130" height="130" alt=""><div class="big" style="font-size:76px">10 min</div><div style="font-size:36px;font-weight:750;margin:8px 0 20px">Python sprint</div><div class="bar"><b id="db"></b></div></div>`, 'Skill gap?', { arm: 'chin' }),
+    (t) => { two(t, 'smile', 'smile', { r: 2.7, ta: t > 1.2 && t < 2.2 }); $('#db').style.width = 100 * p(t, 3.2, 1.1, io) + '%'; }, [[0, 'whoosh', 0.6], [0.3, 'wrong', 0.4], [2.7, 'pop', 0.7], [4.3, 'win', 0.7]]],
+  [5.6, 'Rohan ka résumé? Har jagah same.|Priya ka? Har job ke liye tailored.', '#475569', split(`<div class="card" id="l" style="${L}${mid}"><div><img src="${ART}document.webp" width="150" height="150" alt="" style="filter:grayscale(1)"><div style="font-size:42px;font-weight:850;letter-spacing:-.03em;line-height:1.15;margin-top:8px" id="fn"></div></div></div>`, `<div class="card" id="r" style="${R}${mid}"><div><div class="k" style="font-size:36px">ATS SCORE</div><div class="big" id="as" style="font-size:210px"></div><div style="font-size:36px;font-weight:800;color:#15803D">Tailored ✓</div></div></div>`, 'Résumé?'),
+    (t) => { two(t, 'smile', 'smile', { r: 2.9 }); $('#fn').innerHTML = ['resume.pdf', 'resume_final.pdf', 'resume_final<br>_final_v7.pdf'][t < 0.9 ? 0 : t < 1.5 ? 1 : 2]; const f = p(t, 3.2, 1, io); $('#as').textContent = Math.round(58 + 34 * f); $('#as').style.color = f > 0.6 ? '#16A34A' : '#EA580C'; }, [[0, 'whoosh', 0.6], [0.3, 'pop', 0.5], [0.9, 'pop', 0.6], [1.5, 'boing', 0.6], [2.9, 'pop', 0.7], [4.2, 'win', 0.7]]],
+  [5.6, 'Interview mein Rohan: “Umm… myself Rohan…”|Priya toh practice karke aayi thi.', '#475569', split(`<div class="bub" id="l" style="left:42px;top:600px;font-size:50px;line-height:1.1;--tail:46%;padding:30px 36px">Umm… myself<br>Rohan… umm…</div>`, `<div class="card" id="r" style="${R}padding-top:24px;text-align:center">${ring('d', 250, '#16A34A')}<div class="k" style="margin-top:8px;font-size:32px">PRACTICE SCORE</div></div>`, 'Tell me about yourself', {}),
+    (t) => { two(t, t > 0.8 ? 'shock' : 'smile', 'smile', { r: 2.9, ta: t > 1 && t < 2.5, shake: jolt(t, 0.8, 14) }); setRing('d', 84, p(t, 3.1, 0.9)); }, [[0, 'whoosh', 0.6], [0.3, 'pop', 0.6], [0.8, 'boing', 0.7], [2.9, 'pop', 0.7], [4, 'win', 0.8]]],
+  [4.6, 'Rohan: “Yaar, link bhej na!”|Priya: “Bio mein hai.”', '#475569', split('<div class="bub" id="l" style="left:40px;top:560px;font-size:70px;line-height:1.05;--tail:46%;padding:30px 40px 36px">Yaar, link<br>bhej na!</div>', '<div class="bub" id="r" style="left:600px;top:560px;font-size:70px;line-height:1.05;--tail:46%;padding:30px 40px 36px">Bio mein<br>hai. ↑</div>', '', {}, { arm: 'up' }),
+    (t) => { two(t, t < 2.2 ? 'shock' : 'smile', 'smile', { r: 2.2, ta: t > 0.4 && t < 1.9, tb: t > 2.2 && t < 3.6 }); }, [[0.3, 'pop', 0.8], [2.2, 'ding', 0.8], [2.25, 'pop', 0.6]]],
+  [4.8, 'NaukriSwitch ki waitlist join karo. Form bio mein!', '#1E1B4B', ctaHtml(person({ ...RO, x: 60, y: 990, w: 400, top: '#FF7A45', arm: 'up', flip: 1 }) + person({ ...PR, x: 620, y: 990, w: 400, arm: 'up' })), (t) => { ctaDraw(t); bob('ro', t * 1.3, 0); bob('pr', t * 1.3, 2); face('ro', t, 'smile'); face('pr', t, 'smile', { talk: t > 0.3 && t < 3.4 }); }, [[0, 'boom', 0.8], [0.05, 'win', 0.8], [0.45, 'pop', 0.6], [0.85, 'pop', 0.8]]],
+];
+
+const BEATS = new URLSearchParams(location.search).get('reel') === 'dost' ? dost : jhooth;
+let at = 0;
+const TL = BEATS.map(([d, line, bg, html, draw, sfx], i) => { const s = { a: at, d, line, draw, sfx }; at += d; $('#stage').insertAdjacentHTML('beforeend', `<section id="b${i}" style="background:${bg}"></section>`); s.el = $('#stage').lastChild; s.html = html; return s; });
+window.DUR = Math.round(at * 10) / 10;
+window.EVENTS = TL.flatMap((s) => s.sfx.map(([t, n, g]) => [s.a + t, n, g]));
+window.LINES = TL.map((s) => [s.a, s.d, s.line]);
+window.HUSH = TL.filter((s) => s.line.includes('Sannata')).map((s) => [s.a + 1.4, s.a + s.d]);
+let cur = null;
+window.seek = (t) => {
+  const s = TL.find((x) => t < x.a + x.d) || TL.at(-1), l = t - s.a;
+  // Ids repeat between beats, so only the beat on screen is in the page.
+  if (cur !== s) { TL.forEach((x) => { x.el.style.display = 'none'; x.el.innerHTML = ''; }); s.el.innerHTML = s.html; s.el.style.display = 'block'; cur = s; }
+  s.draw(l);
+  // Captions: "a|b" shows a, then b. The word being said lights up.
+  const parts = s.line.split('|'), cut = s.cut ?? s.d / parts.length, i = parts.length > 1 && l >= cut ? 1 : 0;
+  const from = i ? cut : 0, span = ((parts.length > 1 ? (i ? s.d - cut : cut) : s.d) * 0.8), key = parts[i];
+  if ($('#cap').dataset.k !== key) { $('#cap').dataset.k = key; $('#cap').innerHTML = key.split(' ').map((w) => `<span>${w}</span>`).join(''); }
+  let n = 0;
+  [...$('#cap').children].forEach((e) => { const a = from + (n / key.length) * span; n += e.textContent.length + 1; const on = l >= a && l < from + (n / key.length) * span; e.style.color = on ? '#FACC15' : '#fff'; e.style.transform = `scale(${on ? 1.08 : 1})`; });
+};
+if (!navigator.webdriver) { const t0 = performance.now(); (function f() { seek(((performance.now() - t0) / 1000) % DUR); requestAnimationFrame(f); })(); }
+</script></body></html>
