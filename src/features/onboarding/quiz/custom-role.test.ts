@@ -1,10 +1,47 @@
-import { cleanCustomRole, customRoleProblem, matchingCatalogRole } from './custom-role';
+import { cleanCustomRole, customRoleProblem, matchingCatalogRole, resolveOwnRole, similarRoles } from './custom-role';
 import { initialQuizState, quizReducer } from './reducer';
 import { submitAnswersSchema } from './schema';
 import { completeAnswers } from './fixtures';
 import { isStepValid } from './steps';
 
 const none = { customRoles: [] as string[], interestedRoleIds: [] as string[] };
+
+const listed = [
+  { id: 'data-analyst', title: 'Data Analyst' },
+  { id: 'business-analyst', title: 'Business Analyst' },
+  { id: 'product-analyst', title: 'Product Analyst' },
+];
+
+describe('resolveOwnRole', () => {
+  it('adds a new role, cleaned', () => {
+    expect(resolveOwnRole('  Site  Reliability Engineer ', listed, none)).toEqual({ kind: 'add', name: 'Site Reliability Engineer' });
+  });
+
+  it('picks the listed role when it is one, whatever the field', () => {
+    expect(resolveOwnRole('data analyst', listed, none)).toEqual({ kind: 'pick', id: 'data-analyst' });
+  });
+
+  it('says why it can’t be added', () => {
+    expect(resolveOwnRole('   ', listed, none)).toEqual({ kind: 'empty' });
+    expect(resolveOwnRole('A', listed, none)).toEqual({ kind: 'problem', problem: 'short' });
+    expect(resolveOwnRole('Data Analyst', listed, { ...none, interestedRoleIds: ['data-analyst'] })).toEqual({ kind: 'problem', problem: 'duplicate' });
+    const ten = { ...none, interestedRoleIds: Array.from({ length: 10 }, (_, i) => `r-${i}`) };
+    expect(resolveOwnRole('Data Analyst', listed, ten)).toEqual({ kind: 'problem', problem: 'full' });
+    expect(resolveOwnRole('Pilot', listed, ten)).toEqual({ kind: 'problem', problem: 'full' });
+  });
+});
+
+describe('similarRoles', () => {
+  it('offers a few listed roles, leaving out picked ones', () => {
+    expect(similarRoles('ANALYST', listed, ['data-analyst']).map((r) => r.id)).toEqual(['business-analyst', 'product-analyst']);
+    expect(similarRoles('analyst', listed, [])).toHaveLength(2);
+  });
+
+  it('waits for two letters', () => {
+    expect(similarRoles('a', listed, [])).toEqual([]);
+    expect(similarRoles(' ', listed, [])).toEqual([]);
+  });
+});
 
 describe('custom roles', () => {
   it('cleans spacing and smart quotes', () => {

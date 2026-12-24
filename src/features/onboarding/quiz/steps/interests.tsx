@@ -21,6 +21,7 @@ import { useTheme } from '@/theme/use-theme';
 import { InterestSwipeDeck } from '../../interest-swipe-deck';
 import { INTEREST_CARDS, WORK_VALUES, type InterestCard, type Role } from '../../types';
 import { VALUE_ART } from '../art';
+import { AddRole } from '../components/add-role';
 import { Chip, ChipGroup } from '../components/chip';
 import { cleanCustomRole, customRoleProblem, matchingCatalogRole } from '../custom-role';
 import { LIMITS } from '../schema';
@@ -104,7 +105,7 @@ type RolesState =
 const SKELETON_CHIPS = [120, 96, 140, 88, 112, 132, 100, 76];
 
 /** The roles in a field may take up this much of the screen before they scroll. */
-const SHEET_LIST = 0.5;
+const SHEET_LIST = 0.42;
 
 /** Fields of work as pictures. Tapping one opens its roles; searching looks through all of them. */
 export function RolesStep({ answers, dispatch }: StepProps) {
@@ -113,6 +114,8 @@ export function RolesStep({ answers, dispatch }: StepProps) {
   const { height } = useWindowDimensions();
   const search = useRef<InputRef>(null);
   const [family, setFamily] = useState<string | null>(null);
+  /** The open sheet shows the form for their own role instead of the list. */
+  const [adding, setAdding] = useState(false);
   const [state, setState] = useState<RolesState>({ status: 'loading' });
   const [query, setQuery] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -189,9 +192,16 @@ export function RolesStep({ answers, dispatch }: StepProps) {
     const selected = picked.includes(r.id);
     return <Chip key={r.id} label={r.title} selected={selected} disabled={full && !selected} onPress={() => dispatch({ type: 'toggleRole', id: r.id })} testID={`role-${r.id}`} />;
   };
+  const ownChip = (name: string, id: string) => (
+    <Chip key={`own-${name}`} label={name} selected onPress={() => dispatch({ type: 'removeCustomRole', name })} testID={`${id}-${name}`} />
+  );
+  const closeSheet = () => {
+    setFamily(null);
+    setAdding(false);
+  };
   const count = (
     <Text variant="caption" muted center accessibilityLiveRegion="polite">
-      {full ? t('roles.max', { max: LIMITS.roles }) : t('roles.picked', { picked: total })}
+      {full ? t('roles.max', { max: LIMITS.roles }) : t('roles.pickedOf', { picked: total, max: LIMITS.roles })}
     </Text>
   );
 
@@ -211,9 +221,7 @@ export function RolesStep({ answers, dispatch }: StepProps) {
       />
       {total > 0 ? (
         <ChipGroup label={t('roles.pickedA11y')}>
-          {custom.map((name) => (
-            <Chip key={`own-${name}`} label={name} selected onPress={() => dispatch({ type: 'removeCustomRole', name })} testID={`role-own-${name}`} />
-          ))}
+          {custom.map((name) => ownChip(name, 'role-own'))}
           {state.roles
             .filter((r) => picked.includes(r.id))
             .map((r) => (
@@ -284,12 +292,38 @@ export function RolesStep({ answers, dispatch }: StepProps) {
       ) : null}
       {count}
 
-      <Sheet visible={!!open} onClose={() => setFamily(null)} title={open ? familyLabel(open.family) : undefined} subtitle={t('roles.sheetSubtitle')}>
-        <ScrollView style={{ maxHeight: height * SHEET_LIST }} contentContainerStyle={styles.sheetList}>
-          <ChipGroup label={t('roles.groupA11y')}>{open?.roles.map(roleChip)}</ChipGroup>
-        </ScrollView>
-        {count}
-        <Button title={t('common:actions.done')} onPress={() => setFamily(null)} testID="family-done" />
+      <Sheet
+        visible={!!open}
+        onClose={closeSheet}
+        title={adding ? t('roles.addTitle') : open ? familyLabel(open.family) : undefined}
+        subtitle={adding ? undefined : t('roles.sheetSubtitle')}
+      >
+        {adding ? (
+          <AddRole answers={answers} roles={state.roles} dispatch={dispatch} onDone={() => setAdding(false)} />
+        ) : (
+          <>
+            <ScrollView style={{ maxHeight: height * SHEET_LIST }} contentContainerStyle={styles.sheetList}>
+              {custom.length > 0 ? (
+                <View style={styles.own}>
+                  <Text variant="caption" muted>
+                    {t('roles.ownTitle')}
+                  </Text>
+                  <ChipGroup label={t('roles.ownTitle')}>{custom.map((name) => ownChip(name, 'sheet-own'))}</ChipGroup>
+                </View>
+              ) : null}
+              <ChipGroup label={t('roles.groupA11y')}>{open?.roles.map(roleChip)}</ChipGroup>
+            </ScrollView>
+            {full ? null : custom.length >= LIMITS.customRoles ? (
+              <Text variant="caption" muted center>
+                {t('roles.ownProblem.full', { own: LIMITS.customRoles, total: LIMITS.roles })}
+              </Text>
+            ) : (
+              <Button title={t('roles.addYours')} variant="secondary" onPress={() => setAdding(true)} testID="family-add" />
+            )}
+            {count}
+            <Button title={t('common:actions.done')} onPress={closeSheet} testID="family-done" />
+          </>
+        )}
       </Sheet>
     </View>
   );
@@ -301,5 +335,5 @@ const styles = StyleSheet.create({
   note: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg },
   noteText: { flex: 1 },
   own: { gap: spacing.sm },
-  sheetList: { paddingBottom: spacing.xs },
+  sheetList: { paddingBottom: spacing.xs, gap: spacing.lg },
 });

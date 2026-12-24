@@ -148,6 +148,13 @@ const onboarding = {
     noMatch: 'No roles match “{{query}}”. You can add it as your own.',
     addOwn: 'Add “{{role}}”',
     addOwnHint: 'Saves this role in your own words',
+    addYours: 'Not here? Add your role',
+    addTitle: 'Add your role',
+    addLabel: 'Role',
+    addPlaceholder: 'e.g. Site Reliability Engineer',
+    addAction: 'Add role',
+    similar: 'Already on our list',
+    ownTitle: 'Added by you',
     ownProblem: {
       short: 'Type at least {{min}} characters.',
       long: 'Keep it under {{max}} characters.',
@@ -158,6 +165,7 @@ const onboarding = {
     },
     max: 'That’s the maximum of {{max}}.',
     picked: '{{picked}} picked',
+    pickedOf: '{{picked}} of {{max}} picked in all',
   },
   location: {
     cityLabel: 'Preferred city',
