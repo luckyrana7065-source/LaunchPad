@@ -139,12 +139,23 @@ export type JobSummary = {
 };
 
 // ---- job-rescore ------------------------------------------------------------
-// POST { jobId, resumeId? } → { fit }. Recomputes Job Fit with no AI call and no quota.
+// Recomputes Job Fit with no AI call and no quota.
+//   POST { jobId, resumeId? } → { fit }
+//   POST { jobId, jobIds }    → { fit, fits }: several jobs in one request. `jobId` is one of them, so a
+//   server without `jobIds` still answers for that one.
 
+/** Jobs re-scored in one request: about a quarter of a second of computing for long postings, of the two allowed. */
+export const RESCORE_MAX_JOBS = 25;
 export const JobRescoreRequestSchema = z.object({
   jobId: z.string().uuid(),
-  /** Score against this résumé (e.g. a tailored copy); defaults to the primary résumé. */
+  jobIds: z.array(z.string().uuid()).min(1).max(RESCORE_MAX_JOBS).optional(),
+  /** Score against this résumé (e.g. a tailored copy); defaults to the job's tailored copy, else the main résumé. */
   resumeId: z.string().uuid().optional(),
 });
 export type JobRescoreRequest = z.infer<typeof JobRescoreRequestSchema>;
-export type JobRescoreResponse = { fit: JobFitResult | null };
+export type JobRescoreResponse = {
+  /** For `jobId`. */
+  fit: JobFitResult | null;
+  /** With `jobIds`: one entry per job still on the person's list. */
+  fits?: { jobId: string; fit: JobFitResult | null }[];
+};

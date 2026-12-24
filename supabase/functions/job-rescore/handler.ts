@@ -1,10 +1,11 @@
 // POST { jobId, resumeId? } → { fit: JobFitResult | null }
+// POST { jobId, jobIds }    → { fit, fits: { jobId, fit }[] }
 //
-// Recomputes Job Fit for a job the caller is already linked to, e.g. after
-// they improve their résumé. No AI call and no quota.
+// Recomputes Job Fit for jobs the caller is already linked to, e.g. after they improve their résumé
+// or the formula changes. No AI call and no quota.
 import { JobRescoreRequestSchema, type JobRescoreResponse } from '../_shared/contracts/job.ts';
 import { errorResponse, HttpError, json, preflight, readJsonBody } from '../_shared/http.ts';
-import { loadCandidate, scoreAndLink } from '../job-from-screenshot/candidate.ts';
+import { loadCandidate, loadCandidates, scoreAndLink } from '../job-from-screenshot/candidate.ts';
 import { groundJob } from '../job-from-screenshot/ground.ts';
 import type { LogEntry } from '../job-from-screenshot/handler.ts';
 import type { CandidateStore, JobStore } from '../job-from-screenshot/store.ts';
@@ -35,17 +36,20 @@ export function createRescoreHandler(deps: RescoreDeps): (req: Request) => Promi
       const userId = await deps.authenticate(req);
       const parsed = JobRescoreRequestSchema.safeParse(await readJsonBody(req, MAX_BODY_BYTES));
       if (!parsed.success) throw new HttpError(400, 'bad_request');
-      const { jobId, resumeId } = parsed.data;
+      const { jobId, jobIds, resumeId } = parsed.data;
+      const ids = jobIds ? [...new Set([jobId, ...jobIds])] : [jobId];
 
-      const [job, candidate] = await Promise.all([
-        deps.store.findLinkedJob(userId, jobId),
-        loadCandidate(deps.store, userId, resumeId, now(), jobId),
+      const [jobs, candidateFor] = await Promise.all([
+        deps.store.findLinkedJobs(userId, ids),
+        resumeId ? loadCandidate(deps.store, userId, resumeId, now()).then((c) => () => c) : loadCandidates(deps.store, userId, ids, now()),
       ]);
-      if (!job) throw new HttpError(404, 'bad_request');
+      if (!jobIds && !jobs.length) throw new HttpError(404, 'bad_request');
 
-      const fit = await scoreAndLink(deps.store, userId, groundJob(job), candidate);
-      entry.fit = fit ? fit.score : null;
-      const result: JobRescoreResponse = { fit };
+      const fits = await scoreAndLink(deps.store, userId, jobs.map(groundJob), candidateFor);
+      const fit = fits.find((f) => f.jobId === jobId)?.fit ?? null;
+      entry.jobs = jobs.length;
+      if (!jobIds) entry.fit = fit ? fit.score : null;
+      const result: JobRescoreResponse = { fit, ...(jobIds ? { fits } : {}) };
       response = json(result);
     } catch (err) {
       response = errorResponse(err);

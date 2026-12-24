@@ -8,7 +8,10 @@ export function supabaseInterviewStore(admin: SupabaseClient): InterviewStore {
   const jobs = jobStore(admin);
   return {
     findLinkedJob: (userId, jobId) => jobs.findLinkedJob(userId, jobId),
-    findResume: (userId, resumeId, preferJobId) => jobs.findResume(userId, resumeId, preferJobId),
+    async findResume(userId, resumeId, preferJobId) {
+      const copy = !resumeId && preferJobId ? (await jobs.listTailoredResumes(userId, [preferJobId])).at(-1) : undefined;
+      return copy ?? jobs.findResume(userId, resumeId);
+    },
     listSkillNames: (userId) => jobs.listSkillNames(userId),
     consume: (userId, feature) => jobs.consume(userId, feature),
     refund: (userId, feature) => jobs.refund(userId, feature),

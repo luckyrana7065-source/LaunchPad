@@ -3,7 +3,7 @@
 import { assert, assertEquals, assertRejects } from 'jsr:@std/assert@1';
 import { z } from 'zod';
 import { type AiCallRecord, setAiCallRecorder } from './ai-calls.ts';
-import { AiCallCancelled, claudeJson, claudeStream } from './claude.ts';
+import { AiCallCancelled, claudeJson, claudeStream, setClaudeTransportForTests } from './claude.ts';
 import { jsonSchemaOf, setBridgeConfigForTests } from './claude-bridge.ts';
 import { ExtractedJobSchema } from './contracts/job.ts';
 import { HttpError } from './http.ts';
@@ -26,6 +26,7 @@ async function withBridge(reply: (seen: Seen) => Response | Promise<Response>, r
     return reply(s);
   });
   setBridgeConfigForTests({ url: `http://127.0.0.1:${server.addr.port}`, secret: SECRET });
+  setClaudeTransportForTests(null); // a bridge that was down in one test isn't in the next
   const rows: AiCallRecord[] = [];
   setAiCallRecorder((r) => {
     rows.push(r);

@@ -1,4 +1,5 @@
 import { assert, assertEquals } from 'jsr:@std/assert@1';
+import { RESCORE_MAX_JOBS } from '../_shared/contracts/job.ts';
 import { EMPTY_RESUME } from '../_shared/contracts/resume.ts';
 import type { LogEntry } from '../job-from-screenshot/handler.ts';
 import { authenticate, FakeStore, OTHER_USER, post, USER } from '../job-from-screenshot/testing.ts';
@@ -90,4 +91,53 @@ Deno.test('rescore: without a résumé id, scores against the job’s tailored c
   const r = await call(handler, post({ jobId: job.id }));
   assertEquals(r.status, 200);
   assertEquals(r.json.fit.matchedSkills, ['SQL']);
+});
+
+Deno.test('rescore: many jobs in one request, each against its own résumé, saved in one go', async () => {
+  const { handler, store, job, logs } = setup();
+  const second = store.addJob({ fingerprint: 'fp2', title: 'Accountant', required_skills: ['Tally'] });
+  store.userJobs.push({ user_id: USER, job_id: second.id, fit_score: 5, fit_breakdown: null, tracker_status: 'interviewing' });
+  const theirs = store.addJob({ fingerprint: 'fp3', title: 'Not mine' });
+  store.userJobs.push({ user_id: OTHER_USER, job_id: theirs.id, fit_score: null, fit_breakdown: null, tracker_status: 'saved' });
+  const copy = (id: string, skill: string, updated_at: string) => ({
+    id,
+    user_id: USER,
+    content: { ...EMPTY_RESUME, skills: [{ label: 'Tools', items: [skill] }] },
+    is_primary: false,
+    updated_at,
+    target_job_id: second.id,
+  });
+  store.resumes.push(
+    { id: 'main', user_id: USER, content: { ...EMPTY_RESUME, skills: [{ label: 'Data', items: ['SQL'] }] }, is_primary: true, updated_at: '2026-12-20' },
+    copy('new-copy', 'Tally', '2026-12-19'),
+    copy('old-copy', 'Excel', '2026-12-01'),
+  );
+  const r = await call(handler, post({ jobId: job.id, jobIds: [job.id, second.id, theirs.id, job.id] }));
+  assertEquals(r.status, 200);
+  assertEquals(r.json.fits.map((f: { jobId: string }) => f.jobId), [job.id, second.id], 'only their own jobs, once each');
+  assertEquals(r.json.fits[0].fit.matchedSkills, ['SQL']);
+  assertEquals(r.json.fits[1].fit.matchedSkills, ['Tally'], 'the latest tailored copy for that job');
+  assertEquals(r.json.fit, r.json.fits[0].fit);
+  assertEquals(store.userJobs.map((u) => u.tracker_status), ['applied', 'interviewing', 'saved']);
+  assertEquals(store.userJobs[1].fit_breakdown, r.json.fits[1].fit);
+  assertEquals(store.userJobs[2].fit_score, null);
+  assertEquals(store.saves, 1);
+  assertEquals(logs[0].jobs, 2);
+});
+
+Deno.test('rescore: the same score alone or among many', async () => {
+  const { handler, store, job } = setup();
+  store.skills[USER] = ['SQL'];
+  const alone = await call(handler, post({ jobId: job.id }));
+  const many = await call(handler, post({ jobId: job.id, jobIds: [job.id] }));
+  assertEquals(many.json.fits, [{ jobId: job.id, fit: alone.json.fit }]);
+});
+
+Deno.test('rescore: none of the jobs left on the list is an empty answer; too many is refused', async () => {
+  const { handler, store } = setup();
+  const gone = '99999999-9999-4999-8999-999999999999';
+  assertEquals(await call(handler, post({ jobId: gone, jobIds: [gone] })), { status: 200, json: { fit: null, fits: [] } });
+  assertEquals(store.saves, 0);
+  assertEquals((await call(handler, post({ jobId: gone, jobIds: Array(RESCORE_MAX_JOBS + 1).fill(gone) }))).status, 400);
+  assertEquals((await call(handler, post({ jobId: gone, jobIds: Array(RESCORE_MAX_JOBS).fill(gone) }))).status, 200, 'the most jobs fit in the size limit');
 });

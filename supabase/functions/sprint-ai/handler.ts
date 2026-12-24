@@ -29,6 +29,7 @@ import {
   toPublicLesson,
 } from '../_shared/contracts/sprint.ts';
 import { errorResponse, HttpError, json, preflight, readJsonBody } from '../_shared/http.ts';
+import { tryWriteOnce, writeOnce } from '../_shared/write-once.ts';
 import { finalizeCheck, finalizeLesson, finalizeTaskFeedback } from './guards.ts';
 import { CHECK_CALL, CHECK_SYSTEM, checkContent, LESSON_CALL, LESSON_SYSTEM, lessonContent, TASK_CALL, TASK_SYSTEM, taskContent } from './prompts.ts';
 import { CheckOutputSchema, LessonOutputSchema, MAX_BODY_BYTES, TaskOutputSchema } from './schemas.ts';
@@ -138,18 +139,20 @@ async function start(
   if (!cached) {
     entry.variant = lessons.length ? Math.max(...lessons.map((l) => l.variant)) + 1 : 0;
     meta = newAiMeta(LESSON_SYSTEM);
-    cached = await writeLesson(store, userId, skill, level, body.minutes, lessons, meta.callId);
+    const next = nextLesson(store, userId, skill, level, body.minutes, lessons, meta.callId);
+    cached = await writeOnce(store.leases, next.key, next);
   }
   const sprintId = await store.insertSprint({ userId, skillId: skill.id, lessonId: cached.id, level, minutes: body.minutes, day });
   return { sprintId, skill: publicSkill, level, minutes: body.minutes, lesson: toPublicLesson(cached.lesson), resumed: false, ...(meta ? { meta } : {}) };
 }
 
 /**
- * Writes the next version of a lesson, told which questions earlier versions asked. The first
- * version of a lesson is free: it is written once per catalog skill, level and length and shared
- * by everyone, so the cost is bounded by the catalog. "Prove it" retake versions count as sprint_lesson.
+ * The next version of a lesson and how to write it, told which questions earlier versions asked. The
+ * first version of a lesson is free: it is written once per catalog skill, level and length and shared
+ * by everyone, so the cost is bounded by the catalog. "Prove it" retake versions count as
+ * sprint_lesson, for the person whose request writes it; anyone waiting for the same one isn't charged.
  */
-function writeLesson(
+function nextLesson(
   store: SprintStore,
   userId: string,
   skill: { id: string; name: string; category: string | null },
@@ -157,7 +160,7 @@ function writeLesson(
   minutes: SprintMinutes,
   lessons: CachedLesson[],
   callId: string,
-): Promise<CachedLesson> {
+) {
   const variant = lessons.length ? Math.max(...lessons.map((l) => l.variant)) + 1 : 0;
   const usedQuestions = lessons.flatMap((l) => l.lesson.quiz.map((q) => q.question));
   const write = async () => {
@@ -172,14 +175,19 @@ function writeLesson(
     });
     return store.insertLesson({ skillId: skill.id, level, minutes, promptVersion: LESSON_VERSION, variant, lesson: finalizeLesson(out, minutes) });
   };
-  return lessons.length === 0 ? write() : metered(store, userId, 'sprint_lesson', write);
+  return {
+    key: `lesson:${skill.id}:${level}:${minutes}:${LESSON_VERSION}:${variant}`,
+    find: async () => (await store.findLessons(skill.id, level, minutes, LESSON_VERSION)).find((l) => l.variant === variant),
+    write: lessons.length === 0 ? write : () => metered(store, userId, 'sprint_lesson', write),
+  };
 }
 
 /**
  * Writes the first version of the lesson the person is about to start (the skill and length picked
  * in the hub), so "Start" opens at once: the lesson is the slow part, about a minute for 20 minutes
- * of reading. Free and shared (see writeLesson); a lesson already written, today's open sprint, or a
- * "Prove it" retake that needs a new version is left alone.
+ * of reading. Free and shared (see nextLesson); a lesson already written, today's open sprint, or a
+ * "Prove it" retake that needs a new version is left alone. When somebody else is writing the same
+ * lesson this answers at once: starting waits for theirs.
  */
 async function prepare(
   store: SprintStore,
@@ -196,8 +204,8 @@ async function prepare(
     return { ready: true };
   }
   entry.cache = 'miss';
-  await writeLesson(store, userId, skill, level, body.minutes, lessons, newAiMeta(LESSON_SYSTEM).callId);
-  return { ready: true };
+  const next = nextLesson(store, userId, skill, level, body.minutes, lessons, newAiMeta(LESSON_SYSTEM).callId);
+  return { ready: (await tryWriteOnce(store.leases, next.key, next)) !== null };
 }
 
 /** Quiz results and the last task feedback of a sprint picked up again (answers shown only once the quiz is in). */
@@ -330,7 +338,8 @@ async function checkStart(store: SprintStore, userId: string, skill: string, day
   if (!cached) {
     entry.variant = checks.length ? Math.max(...checks.map((c) => c.variant)) + 1 : 0;
     try {
-      cached = await writeCheck(store, userId, skill, checks, checks.length === 0 && (await isJobSkill(store, userId, key)));
+      const next = nextCheck(store, userId, skill, checks, checks.length === 0 && (await isJobSkill(store, userId, key)));
+      cached = await writeOnce(store.leases, next.key, next);
     } catch (err) {
       // Out of new tests today: a retake reuses the set answered longest ago rather than failing.
       const fallback = pickVariant(checks, seen, 0);
@@ -359,12 +368,13 @@ async function isJobSkill(store: SprintStore, userId: string, key: string): Prom
 }
 
 /**
- * Writes the next question set for a skill, told which questions came before. The first set for a
- * skill from the person's own jobs is free: it is written once and shared by everyone, and those
- * skills come from job scans, which are metered themselves. Retake sets, and skills from anywhere
- * else, count as skill_check.
+ * The next question set for a skill and how to write it, told which questions came before. The first
+ * set for a skill from the person's own jobs is free: it is written once and shared by everyone, and
+ * those skills come from job scans, which are metered themselves. Retake sets, and skills from
+ * anywhere else, count as skill_check, for the person whose request writes the set.
  */
-function writeCheck(store: SprintStore, userId: string, skill: string, checks: CachedCheck[], free = false): Promise<CachedCheck> {
+function nextCheck(store: SprintStore, userId: string, skill: string, checks: CachedCheck[], free = false) {
+  const key = skillKey(skill);
   const variant = checks.length ? Math.max(...checks.map((c) => c.variant)) + 1 : 0;
   const usedQuestions = checks.flatMap((c) => c.check.questions.map((q) => q.question));
   const write = async () => {
@@ -378,16 +388,20 @@ function writeCheck(store: SprintStore, userId: string, skill: string, checks: C
       userId,
       callId: meta.callId,
     });
-    return store.insertCheck({ skillKey: skillKey(skill), skillName: skill, promptVersion: CHECK_VERSION, variant, check: finalizeCheck(out) });
+    return store.insertCheck({ skillKey: key, skillName: skill, promptVersion: CHECK_VERSION, variant, check: finalizeCheck(out) });
   };
-  return free ? write() : metered(store, userId, 'skill_check', write);
+  return {
+    key: `check:${key}:${CHECK_VERSION}:${variant}`,
+    find: async () => (await store.findChecks(key, CHECK_VERSION)).find((c) => c.variant === variant),
+    write: free ? write : () => metered(store, userId, 'skill_check', write),
+  };
 }
 
 /**
  * Writes the first question set for skills that have none, in parallel, so the test opens at once
  * when the person taps "I have this". It never uses the person's daily tests: only skills from
- * their own saved jobs are written (free, see writeCheck), others are skipped. A failure (a busy
- * model) only means that skill is written on tap instead.
+ * their own saved jobs are written (free, see nextCheck), others are skipped. A failure (a busy
+ * model), or somebody else writing the same set, only means that skill isn't counted as ready.
  */
 async function checkPrepare(store: SprintStore, userId: string, skills: string[], entry: Record<string, unknown>): Promise<SkillCheckPrepareResponse> {
   const unique = uniqueSkills(skills);
@@ -397,7 +411,8 @@ async function checkPrepare(store: SprintStore, userId: string, skills: string[]
       const checks = await store.findChecks(skillKey(skill), CHECK_VERSION);
       if (checks.length) return 'cached';
       if (!jobSkills.has(skillKey(skill))) throw new Error('not_a_job_skill');
-      await writeCheck(store, userId, skill, checks, true);
+      const next = nextCheck(store, userId, skill, checks, true);
+      if ((await tryWriteOnce(store.leases, next.key, next)) === null) throw new Error('being_written');
       return 'written';
     }),
   );

@@ -102,6 +102,8 @@ export class FakeStore implements Store {
   /** Simulates another request inserting the same fingerprint between our lookup and insert. */
   raceOnInsert = false;
   failUpsert = false;
+  /** Writes of scores: one per request, however many jobs. */
+  saves = 0;
   private seq = 0;
 
   private summary(j: StoredJob): JobSummary {
@@ -178,30 +180,42 @@ export class FakeStore implements Store {
     return Promise.resolve({ kind: 'inserted' as const, job: this.summary(job) });
   }
 
-  findLinkedJob(userId: string, jobId: string) {
-    const linked = this.userJobs.some((u) => u.user_id === userId && u.job_id === jobId);
-    const j = linked ? this.jobs.find((x) => x.id === jobId) : undefined;
-    return Promise.resolve(j ? this.summary(j) : null);
+  async findLinkedJob(userId: string, jobId: string) {
+    return (await this.findLinkedJobs(userId, [jobId]))[0] ?? null;
   }
 
-  upsertUserJob(userId: string, jobId: string, fit: JobFitResult | null) {
+  findLinkedJobs(userId: string, jobIds: string[]) {
+    const linked = this.userJobs.filter((u) => u.user_id === userId && jobIds.includes(u.job_id)).map((u) => u.job_id);
+    return Promise.resolve(this.jobs.filter((j) => linked.includes(j.id)).map((j) => this.summary(j)));
+  }
+
+  saveFits(userId: string, fits: { jobId: string; fit: JobFitResult | null }[]) {
+    this.saves++;
     if (this.failUpsert) return Promise.reject(new Error('db down'));
-    const existing = this.userJobs.find((u) => u.user_id === userId && u.job_id === jobId);
-    const fit_score = fit ? Math.round(fit.score) : null;
-    if (existing) Object.assign(existing, { fit_score, fit_breakdown: fit });
-    else this.userJobs.push({ user_id: userId, job_id: jobId, fit_score, fit_breakdown: fit, tracker_status: 'saved' });
+    for (const { jobId, fit } of fits) {
+      const existing = this.userJobs.find((u) => u.user_id === userId && u.job_id === jobId);
+      const fit_score = fit ? Math.round(fit.score) : null;
+      if (existing) Object.assign(existing, { fit_score, fit_breakdown: fit });
+      else this.userJobs.push({ user_id: userId, job_id: jobId, fit_score, fit_breakdown: fit, tracker_status: 'saved' });
+    }
     return Promise.resolve();
   }
 
-  findResume(userId: string, resumeId?: string, preferJobId?: string) {
+  findResume(userId: string, resumeId?: string) {
     const mine = this.resumes.filter((r) => r.user_id === userId);
-    const copy = !resumeId && preferJobId ? [...mine].filter((r) => r.target_job_id === preferJobId).sort((a, b) => b.updated_at.localeCompare(a.updated_at))[0] : undefined;
-    const pick =
-      copy ??
-      (resumeId
-        ? mine.find((r) => r.id === resumeId)
-        : [...mine].sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || b.updated_at.localeCompare(a.updated_at))[0]);
+    const pick = resumeId
+      ? mine.find((r) => r.id === resumeId)
+      : [...mine].sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || b.updated_at.localeCompare(a.updated_at))[0];
     return Promise.resolve(pick ? { id: pick.id, content: pick.content } : null);
+  }
+
+  listTailoredResumes(userId: string, jobIds: string[]) {
+    return Promise.resolve(
+      this.resumes
+        .filter((r) => r.user_id === userId && r.target_job_id && jobIds.includes(r.target_job_id))
+        .sort((a, b) => a.updated_at.localeCompare(b.updated_at))
+        .map((r) => ({ id: r.id, content: r.content, jobId: r.target_job_id! })),
+    );
   }
 
   listSkillNames(userId: string) {

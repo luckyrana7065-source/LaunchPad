@@ -2,6 +2,7 @@ import { assert, assertEquals } from 'jsr:@std/assert@1';
 import { setAiCallRecorder } from '../_shared/ai-calls.ts';
 import type { Lesson, SprintMinutes, StreakState } from '../_shared/contracts/sprint.ts';
 import { HttpError } from '../_shared/http.ts';
+import { memoryLeases } from '../_shared/write-once.testing.ts';
 import { fakeClaude, type Params } from '../resume-ai/test-helpers.ts';
 import { finalizeLesson, finalizeTaskFeedback, shuffle } from './guards.ts';
 import { createSprintHandler, indiaDay, LESSON_VERSION, MAX_PROVE_VARIANTS, pickLesson } from './handler.ts';
@@ -128,6 +129,7 @@ function fakeStore(opts: { quota?: boolean; gap?: boolean; badge?: boolean } = {
     finishCheck: () => Promise.resolve(false),
     addSkill: () => Promise.resolve(),
     jobSkillKeys: () => Promise.resolve(new Set<string>()),
+    leases: memoryLeases(),
     consume: (_u, f) => {
       store.consumed.push(f);
       return Promise.resolve(opts.quota ?? true);
@@ -420,4 +422,31 @@ Deno.test('guards: the shuffle keeps the right answer and spreads its position',
 Deno.test('guards: a pass needs a score of 60 or more', () => {
   assertEquals(finalizeTaskFeedback({ passed: true, score: 55, strengths: [], improvements: [] }).passed, false);
   assertEquals(finalizeTaskFeedback({ passed: true, score: 140, strengths: [' x '], improvements: [] }), { passed: true, score: 100, strengths: ['x'], improvements: [] });
+});
+
+Deno.test('start: many people open the same new lesson together: one is written, nobody is charged', async () => {
+  const store = fakeStore();
+  let finish = () => {};
+  const written = new Promise<void>((r) => (finish = r));
+  const calls = fakeClaude(async () => {
+    await written;
+    return LESSON_OUT;
+  });
+  const h = handler(store);
+  const all = Array.from({ length: 5 }, () => h(post({ action: 'start', minutes: 10 })));
+  setTimeout(finish, 50);
+  const bodies = await Promise.all((await Promise.all(all)).map((r) => r.json()));
+  assertEquals(calls.length, 1);
+  assertEquals(new Set(bodies.map((b) => b.lesson.title)).size, 1);
+  assertEquals(bodies.filter((b) => b.meta).length, 5);
+  assertEquals(store.consumed, []);
+});
+
+Deno.test('prepare: somebody else is writing it: answers at once, not ready', async () => {
+  const store = fakeStore();
+  await store.leases.claim(`lesson:${SQL.id}:0:10:${LESSON_VERSION}:0`, 'other', 150);
+  const calls = fakeClaude(() => LESSON_OUT);
+  const res = await handler(store)(post({ action: 'prepare', minutes: 10 }));
+  assertEquals([res.status, await res.json()], [200, { ready: false }]);
+  assertEquals(calls.length, 0);
 });

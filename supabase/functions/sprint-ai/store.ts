@@ -2,6 +2,7 @@
 import type { AiFeature } from '../_shared/contracts/ai-api.ts';
 import type { SkillCheck } from '../_shared/contracts/skill-check.ts';
 import type { Lesson, SprintMinutes, SprintSkill, StreakState, TaskFeedback } from '../_shared/contracts/sprint.ts';
+import type { Leases } from '../_shared/write-once.ts';
 
 export type SprintRow = {
   id: string;
@@ -84,4 +85,6 @@ export interface SprintStore {
   jobSkillKeys(userId: string): Promise<Set<string>>;
   consume(userId: string, feature: AiFeature): Promise<boolean>;
   refund(userId: string, feature: AiFeature): Promise<void>;
+  /** Who may write a shared lesson or question set now, so each is written once. */
+  leases: Leases;
 }

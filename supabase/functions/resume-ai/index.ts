@@ -4,14 +4,12 @@
 // POST { action: "write_summary", resume, targetRoleTitle?, jobKeywords?, stream? }  (stream: true answers text/event-stream)
 // Request/response types: _shared/contracts/ai-api.ts. Uploaded PDFs are read in
 // memory and never stored. Docs: docs/ai-functions.md.
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { adminClient } from '../_shared/admin.ts';
 import { setAiCallRecorder, supabaseAiCallRecorder } from '../_shared/ai-calls.ts';
 import { requireUser } from '../_shared/http.ts';
 import { createResumeAiHandler } from './handler.ts';
 
-const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
-  auth: { persistSession: false },
-});
+const admin = adminClient();
 setAiCallRecorder(supabaseAiCallRecorder(admin));
 
 Deno.serve(

@@ -2,7 +2,7 @@
 // POST { action: "send", work_email, company_name, website }
 // POST { action: "verify", challenge_id, code }
 // Switched off until the `employer_portal` feature flag is enabled.
-import { createClient } from 'npm:@supabase/supabase-js@2';
+import { adminClient } from '../_shared/admin.ts';
 import {
   challengeState,
   checkCode,
@@ -12,11 +12,9 @@ import {
   MAX_SENDS_PER_HOUR,
   OTP_TTL_MINUTES,
 } from '../_shared/employer-otp.ts';
-import { errorResponse, json, preflight, requireUser } from '../_shared/http.ts';
+import { errorResponse, json, preflight, requireFreshUser } from '../_shared/http.ts';
 
-const admin = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
-  auth: { persistSession: false },
-});
+const admin = adminClient();
 const OTP_SECRET = Deno.env.get('EMPLOYER_OTP_SECRET')!;
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')!;
 const FROM = Deno.env.get('EMAIL_FROM') ?? 'LaunchPad <verify@launchpad.app>';
@@ -26,7 +24,7 @@ Deno.serve(async (req) => {
     const pre = preflight(req);
     if (pre) return pre;
     if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
-    const user = await requireUser(req, admin);
+    const user = await requireFreshUser(req, admin);
 
     const { data: flag } = await admin.rpc('is_feature_enabled', { flag: 'employer_portal' });
     if (!flag) return json({ error: 'feature_disabled' }, 403);

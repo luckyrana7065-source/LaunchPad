@@ -36,16 +36,17 @@ export interface JobStore {
   insertJob(row: JobInsert): Promise<InsertResult>;
   /** The job, only if this user is linked to it in user_jobs. */
   findLinkedJob(userId: string, jobId: string): Promise<JobSummary | null>;
-  /** Creates or updates the user's link to a job. Only fit columns change on an existing link. */
-  upsertUserJob(userId: string, jobId: string, fit: JobFitResult | null): Promise<void>;
+  /** Those of these jobs the user is linked to. */
+  findLinkedJobs(userId: string, jobIds: string[]): Promise<JobSummary[]>;
+  /** Creates or updates the user's links to these jobs. Only fit columns change on an existing link. */
+  saveFits(userId: string, fits: { jobId: string; fit: JobFitResult | null }[]): Promise<void>;
 }
 
 export interface CandidateStore {
-  /**
-   * That résumé if it belongs to the user. Without an id: the user's tailored copy for
-   * `preferJobId` if there is one, else the primary résumé, else the most recently updated.
-   */
-  findResume(userId: string, resumeId?: string, preferJobId?: string): Promise<ResumeFitRow | null>;
+  /** That résumé if it belongs to the user. Without an id: the primary résumé, else the most recently updated. */
+  findResume(userId: string, resumeId?: string): Promise<ResumeFitRow | null>;
+  /** The user's copies tailored to these jobs, oldest change first. */
+  listTailoredResumes(userId: string, jobIds: string[]): Promise<(ResumeFitRow & { jobId: string })[]>;
   /** Display names of the user's skills (user_skills → skills). */
   listSkillNames(userId: string): Promise<string[]>;
   findOnboarding(userId: string): Promise<OnboardingFitRow | null>;

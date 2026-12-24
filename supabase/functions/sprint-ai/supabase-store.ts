@@ -2,6 +2,7 @@
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import { type SkillCheck, skillKey } from '../_shared/contracts/skill-check.ts';
 import type { Lesson, SprintMinutes, StreakState, TaskFeedback } from '../_shared/contracts/sprint.ts';
+import { supabaseLeases } from '../_shared/write-once.ts';
 import { supabaseStore as jobStore } from '../job-from-screenshot/supabase-store.ts';
 import type { CheckAttemptRow, SprintRow, SprintStore } from './store.ts';
 
@@ -77,6 +78,8 @@ function toAttempt(d: AttemptDb): CheckAttemptRow {
 export function supabaseSprintStore(admin: SupabaseClient): SprintStore {
   const quota = jobStore(admin);
   return {
+    leases: supabaseLeases((fn, args) => admin.rpc(fn, args)),
+
     async jobSkillKeys(userId) {
       const { data, error } = await admin
         .from('user_jobs')

@@ -180,3 +180,28 @@ Deno.test('prompt versions are short, stable and change with the prompt', () => 
   assertEquals(promptVersion('abc') === promptVersion('abd'), false);
   assertEquals(newAiMeta('x').callId === newAiMeta('x').callId, false);
 });
+
+Deno.test('the AI can\'t be reached: after a few failures people hear "busy" at once', async () => {
+  const { requests, records } = install(() => Promise.reject(new BridgeFailure('unavailable')));
+  try {
+    for (let i = 0; i < 4; i++) await quietly(() => assertRejects(call, HttpError));
+    assertEquals(requests.length, 4);
+    const err = await quietly(() => assertRejects(call, HttpError));
+    assertEquals([err.status, err.code, err.retryAfter], [503, 'ai_unavailable', 20]);
+    assertEquals(requests.length, 4, 'the fifth never waits for the AI');
+    assertEquals(records.length, 4, 'and is not logged as an AI call');
+  } finally {
+    reset();
+  }
+});
+
+Deno.test('answers the AI does give, even unusable ones, never count as down', async () => {
+  const answers = [new BridgeFailure('truncated'), new BridgeFailure('refusal'), new BridgeFailure('invalid_output'), new BridgeFailure('bad_input')];
+  const { requests } = install(() => Promise.reject(answers[requests.length % answers.length]));
+  try {
+    for (let i = 0; i < 12; i++) await quietly(() => assertRejects(call, HttpError));
+    assertEquals(requests.length, 12);
+  } finally {
+    reset();
+  }
+});

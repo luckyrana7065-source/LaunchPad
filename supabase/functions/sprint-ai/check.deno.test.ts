@@ -4,6 +4,7 @@ import { assert, assertEquals } from 'jsr:@std/assert@1';
 import { setAiCallRecorder } from '../_shared/ai-calls.ts';
 import { nextDay, passCorrect, SKILL_CHECK, skillKey } from '../_shared/contracts/skill-check.ts';
 import { HttpError } from '../_shared/http.ts';
+import { memoryLeases } from '../_shared/write-once.testing.ts';
 import { fakeClaude, type Params } from '../resume-ai/test-helpers.ts';
 import { finalizeCheck } from './guards.ts';
 import { CHECK_VERSION, createSprintHandler } from './handler.ts';
@@ -101,6 +102,7 @@ function fakeStore(opts: { quota?: boolean; jobSkills?: string[] } = {}): Fake {
       return Promise.resolve();
     },
     jobSkillKeys: () => Promise.resolve(new Set((opts.jobSkills ?? []).map(skillKey))),
+    leases: memoryLeases(),
     consume: (_u, f) => {
       store.consumed.push(f);
       return Promise.resolve(opts.quota ?? true);
@@ -314,4 +316,32 @@ Deno.test('skill test: a retake with no new tests left today reuses the set answ
   assertEquals([tomorrow.status, tomorrow.resumed], ['ready', false]);
   assertEquals(calls.length, 0);
   assertEquals(out.checks.length, 1, 'no new set written');
+});
+
+Deno.test('many people start the same new test together: one is written, one test is counted', async () => {
+  const store = fakeStore();
+  let finish = () => {};
+  const written = new Promise<void>((r) => (finish = r));
+  const calls = fakeClaude(async () => {
+    await written;
+    return CHECK_OUT;
+  });
+  const people = ['a', 'b', 'c'].map((id) =>
+    createSprintHandler({ authenticate: () => Promise.resolve(id), store, log: () => {}, now: () => NOW })(post({ action: 'check_start', skill: 'MS Excel' })),
+  );
+  setTimeout(finish, 50);
+  const bodies = await Promise.all((await Promise.all(people)).map((r) => r.json()));
+  assertEquals(bodies.map((b) => b.status), ['ready', 'ready', 'ready']);
+  assertEquals(calls.length, 1);
+  assertEquals(store.consumed, ['skill_check'], 'only the request that wrote it');
+  assertEquals(store.refunded, []);
+});
+
+Deno.test('prepare: a set somebody else is writing is left to them', async () => {
+  const store = fakeStore({ jobSkills: ['Tally', 'SQL'] });
+  await store.leases.claim(`check:tally:${CHECK_VERSION}:0`, 'other', 150);
+  const calls = fakeClaude(() => CHECK_OUT);
+  const res = await handler(store)(post({ action: 'check_prepare', skills: ['Tally', 'SQL'] }));
+  assertEquals(await res.json(), { ready: 1 });
+  assertEquals(calls.length, 1);
 });

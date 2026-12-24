@@ -7,8 +7,10 @@
 // - claudeStream: plain text, streamed as it is written (the résumé summary).
 // - Refusals, truncation and bridge errors become HttpError codes the app understands; raw
 //   messages are logged, never returned to the client.
+// - While the AI can't be reached, calls are refused at once instead of each waiting two minutes.
 // - Without the CLAUDE_BRIDGE_URL and CLAUDE_BRIDGE_SECRET secrets, every call is "AI unavailable".
 import type { z } from 'zod';
+import { type Breaker, createBreaker } from './ai-breaker.ts';
 import { type AiCallOutcome, type AiCallRecord, recordAiCall } from './ai-calls.ts';
 import { promptVersion } from './contracts/ai-feedback.ts';
 import { type BridgeDone, bridgeConfig, BridgeFailure, bridgeJson, bridgeStream, httpErrorOf, jsonSchemaOf } from './claude-bridge.ts';
@@ -51,9 +53,13 @@ const bridgeTransport: ClaudeTransport = {
 
 let transport: ClaudeTransport = bridgeTransport;
 
+/** Answers "busy" at once while the AI can't be reached (ai-breaker.ts). Every feature shares one AI, so one breaker. */
+let breaker: Breaker = createBreaker();
+
 /** For tests: swap in a fake transport; null goes back to the bridge. */
 export function setClaudeTransportForTests(fake: ClaudeTransport | null) {
   transport = fake ?? bridgeTransport;
+  breaker = createBreaker();
 }
 
 let modelOverride: ClaudeModel | null = null;
@@ -112,6 +118,7 @@ function callRecorder(opts: { feature: string; userId?: string; callId?: string;
 
 /** The ai_calls fields from an answer. A subscription has no per-call bill, so the cost is 0. */
 function usageOf(feature: string, requested: ClaudeModel, done: BridgeDone) {
+  breaker.answered();
   const fellBack = done.servedModel !== null && done.servedModel !== requested;
   console.log(JSON.stringify({ feature, via: 'agent_sdk', model: done.servedModel, fell_back: fellBack, stop_reason: done.stopReason, ...done.usage }));
   return {
@@ -129,6 +136,8 @@ function usageOf(feature: string, requested: ClaudeModel, done: BridgeDone) {
 /** Records a failed call and throws what the caller should see. Other errors are rethrown as they are. */
 function failed(err: unknown, feature: string, record: RecordFn): never {
   if (!(err instanceof BridgeFailure)) throw err;
+  if (err.code === 'unavailable') breaker.unreachable();
+  else if (err.code !== 'cancelled') breaker.answered();
   console.error(JSON.stringify({ feature, via: 'agent_sdk', bridge_error: err.code, status: err.status }));
   const outcome: AiCallOutcome =
     err.code === 'refusal' ? 'refusal' : err.code === 'truncated' ? 'truncated' : err.code === 'invalid_output' ? 'invalid_output' : err.code === 'bad_input' ? 'bad_input' : 'provider_error';
@@ -139,6 +148,7 @@ function failed(err: unknown, feature: string, record: RecordFn): never {
 
 export async function claudeJson<S extends z.ZodType>(opts: ClaudeJsonOptions<S>): Promise<z.infer<S>> {
   const model = resolveModel(opts.feature);
+  breaker.check();
   const record = callRecorder(opts, model);
   let answer;
   try {
@@ -185,6 +195,7 @@ export async function claudeStream(opts: ClaudeStreamOptions): Promise<string> {
   const model = resolveModel(opts.feature);
   const record = callRecorder(opts, model);
   if (opts.signal?.aborted) throw new AiCallCancelled();
+  breaker.check();
   let answer;
   try {
     answer = await transport.stream(

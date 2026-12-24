@@ -103,7 +103,7 @@ export function createHandler(deps: HandlerDeps): (req: Request) => Promise<Resp
         userId,
       });
       const { job, duplicate } = await saveJob(userId, extracted, at, entry);
-      const fit = await scoreAndLink(deps.store, userId, job, candidate);
+      const [{ fit }] = await scoreAndLink(deps.store, userId, [job], () => candidate);
       entry.duplicate = duplicate;
       entry.fit = fit ? fit.score : null;
       const result: JobFromScreenshotResponse = { job, fit, duplicate, meta };
@@ -141,7 +141,7 @@ export function createHandler(deps: HandlerDeps): (req: Request) => Promise<Resp
     const readings = (await deps.store.listOwnJobs(userId)).map(groundJob).filter((j) => j.id === own?.id || samePosting(normalized, j));
     const known = own ? [own, ...readings.filter((j) => j.id !== own.id)] : readings;
     // Saved twice before and one removed from their list: the one still on it is updated, the other stays gone.
-    const onList = known.length > 1 ? await Promise.all(known.map((j) => deps.store.findLinkedJob(userId, j.id))) : [];
+    const onList = known.length > 1 ? await deps.store.findLinkedJobs(userId, known.map((j) => j.id)) : [];
     const target = onList.find((j) => j !== null) ?? known[0];
     if (target) {
       entry.matched_loosely = target.id !== own?.id;

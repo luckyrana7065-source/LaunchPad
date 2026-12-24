@@ -73,6 +73,15 @@ async function setOutput(values: Record<string, string>) {
   await Deno.writeTextFile(path, Object.entries(values).map(([k, v]) => `${k}=${v}\n`).join(''), { append: true });
 }
 
+/**
+ * The database tidies itself every hour (run_upkeep, started by pg_cron). This weekly run is the
+ * spare, for a project where pg_cron isn't switched on. Never a reason to stop.
+ */
+async function upkeep(admin: SupabaseClient): Promise<void> {
+  const { error } = await admin.rpc('run_upkeep');
+  if (error && error.code !== 'PGRST202') console.warn(`Tidying the database failed: ${shortError(error.message)}`);
+}
+
 async function run(args: Args): Promise<void> {
   const urlProblem = supabaseUrlProblem(requireEnv('SUPABASE_URL'));
   if (urlProblem) throw new Error(urlProblem);
@@ -86,6 +95,7 @@ async function run(args: Args): Promise<void> {
     const { data, error } = await admin.rpc('purge_expired_feedback_examples');
     if (error) throw new Error(`Purging expired examples failed: ${shortError(error.message)}`);
     console.log(`Purged ${data ?? 0} expired shared example(s).`);
+    await upkeep(admin);
   }
 
   const since = windowStart(new Date());

@@ -90,39 +90,31 @@ export function supabaseStore(admin: SupabaseClient): Store {
     },
 
     async findLinkedJob(userId, jobId) {
+      return (await this.findLinkedJobs(userId, [jobId]))[0] ?? null;
+    },
+
+    async findLinkedJobs(userId, jobIds) {
       const { data, error } = await admin
         .from('user_jobs')
         .select(`jobs!inner(${JOB_SUMMARY_COLUMNS})`)
         .eq('user_id', userId)
-        .eq('job_id', jobId)
-        .maybeSingle();
+        .in('job_id', jobIds);
       if (error) throw error;
-      const job = (data as { jobs?: unknown } | null)?.jobs;
-      const row = Array.isArray(job) ? job[0] : job;
-      return row && typeof row === 'object' ? toJobSummary(row as Record<string, unknown>) : null;
+      return (data as { jobs?: unknown }[]).flatMap((row) => row.jobs ?? []).map((job) => toJobSummary(job as Record<string, unknown>));
     },
 
-    async upsertUserJob(userId, jobId, fit) {
+    async saveFits(userId, fits) {
       // Only these columns are written, so an existing link keeps its tracker fields.
       const { error } = await admin
         .from('user_jobs')
-        .upsert({ user_id: userId, job_id: jobId, fit_score: fitScoreColumn(fit), fit_breakdown: fit }, { onConflict: 'user_id,job_id' });
+        .upsert(
+          fits.map(({ jobId, fit }) => ({ user_id: userId, job_id: jobId, fit_score: fitScoreColumn(fit), fit_breakdown: fit })),
+          { onConflict: 'user_id,job_id' },
+        );
       if (error) throw error;
     },
 
-    async findResume(userId, resumeId, preferJobId) {
-      if (!resumeId && preferJobId) {
-        const copy = await admin
-          .from('resumes')
-          .select('id, content')
-          .eq('user_id', userId)
-          .eq('target_job_id', preferJobId)
-          .order('updated_at', { ascending: false })
-          .limit(1)
-          .maybeSingle();
-        if (copy.error) throw copy.error;
-        if (copy.data) return { id: copy.data.id as string, content: copy.data.content };
-      }
+    async findResume(userId, resumeId) {
       let query = admin.from('resumes').select('id, content').eq('user_id', userId);
       query = resumeId
         ? query.eq('id', resumeId)
@@ -130,6 +122,17 @@ export function supabaseStore(admin: SupabaseClient): Store {
       const { data, error } = await query.limit(1).maybeSingle();
       if (error) throw error;
       return data ? { id: data.id as string, content: data.content } : null;
+    },
+
+    async listTailoredResumes(userId, jobIds) {
+      const { data, error } = await admin
+        .from('resumes')
+        .select('id, content, target_job_id')
+        .eq('user_id', userId)
+        .in('target_job_id', jobIds)
+        .order('updated_at', { ascending: true });
+      if (error) throw error;
+      return (data ?? []).map((r) => ({ id: r.id as string, content: r.content, jobId: r.target_job_id as string }));
     },
 
     async listSkillNames(userId) {
