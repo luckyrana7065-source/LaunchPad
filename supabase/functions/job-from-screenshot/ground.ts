@@ -1,7 +1,8 @@
 // Checks what the model read against the posting's own text, with plain rules. The model reads
 // the same posting a little differently each time (a must-have left out, the years for one skill
 // taken for the whole job), and Job Fit moves a lot on those. Rules give the same answer every time.
-import { canonicalSkillKey, createSkillMatcher, findCatalogSkills } from '../_shared/contracts/skill-match.ts';
+import { aboutTheJob, type PostLine, postLines } from '../_shared/contracts/job-text.ts';
+import { canonicalSkillKey, type CatalogHit, findCatalogSkills, normalizeWords, skillAlternatives, skillKind } from '../_shared/contracts/skill-match.ts';
 import { JOB_LIMITS, type NormalizedJob } from './normalize.ts';
 
 export type Years = { min: number; max: number | null };
@@ -49,15 +50,16 @@ function yearsIn(sentence: string): Years[] {
 export function statedExperience(text: string | null | undefined): { years: Years; all: Years[] } | null {
   const all: Years[] = [];
   let labelled: Years | null = null;
-  for (const line of (text ?? '').split('\n')) {
-    const isLabelled = LABELLED.test(line);
-    for (const sentence of line.split(/(?<=[a-z)])[.;!]\s/i)) {
-      if (!isLabelled && (!EXPERIENCE_CUE.test(sentence) || NOT_ASKED.test(sentence))) continue;
-      if (PREFERRED.test(sentence)) continue;
-      const found = yearsIn(sentence);
-      if (isLabelled) labelled ??= found[0] ?? null;
-      all.push(...found);
-    }
+  for (const { section, text: line, head } of postLines(text)) {
+    if (section === 'company') continue;
+    const sentence = head ? `${head}: ${line}` : line;
+    // "Experience: 2-4 years", or the line under an "Experience" heading.
+    const isLabelled = section === 'experience' || LABELLED.test(sentence);
+    if (!isLabelled && (!EXPERIENCE_CUE.test(sentence) || NOT_ASKED.test(sentence))) continue;
+    if (PREFERRED.test(sentence)) continue;
+    const found = yearsIn(sentence);
+    if (isLabelled) labelled ??= found[0] ?? null;
+    all.push(...found);
   }
   if (all.length === 0) return null;
   return { years: labelled ?? all.reduce((a, b) => (b.min > a.min ? b : a)), all };
@@ -76,64 +78,120 @@ function groundExperience(job: NormalizedJob): Pick<NormalizedJob, 'experience_m
   return all.some((y) => y.min === read.experience_min) ? asked : read;
 }
 
-type Section = 'required' | 'preferred' | 'other';
-const HEADINGS: [Section, RegExp][] = [
-  ['preferred', /^(good|nice) to have|^preferred|^bonus|^desirable|^(it'?s )?a plus|^brownie/i],
-  ['required', /^(key |core |technical |required |must[ -]have |mandatory |basic |minimum |you )*(requirements?|skills?|qualifications?|must[ -]haves?|competenc(y|ies)|tech(nology)? stack|tools)\b|^what (you|we).{0,12}(need|bring|looking for)|^who you are/i],
-  ['other', /^(about|company|benefits?|perks|what we offer|why (join|work)|(key |your |role |job )?responsibilit(y|ies)|what you.{0,8}do|role|job description|how to apply|location|salary|education|compensation)\b/i],
-];
-const HEADING_MAX_WORDS = 7;
 const SKILL_CUE = /\b(knowledge of|proficien\w+|experience (in|with|using)|expertise|familiar\w*|hands[ -]on|must (have|know)|skilled in|command of)\b/i;
+/** Words that describe work in general. Alone, or around a skill's name, they don't name another skill. */
+const GENERIC = new Set(
+  `ai driven centric powered based tool framework technique solution project execution executing deliver delivery delivering consulting strategy
+strategic architecture technical technology design designing scalable innovative innovation end to implementation implementing application applying
+business system platform approach method methodology concept complex challenge process best practice knowledge of in with on and the a an for proficiency
+proficient experience experienced hand strong good excellent basic working familiarity understanding skill expertise expert advanced management managing
+enterprise cross functional team client requirement impact measurement development developing building using use modern`.split(/\s+/),
+);
+/** Below this many skills in its lists, what a post's duties name counts as required too. */
+const FEW_SKILLS = 3;
+const FROM_DUTIES_MAX = 10;
+/** Business functions a post mentions in passing ("weekly sales reports"): not a skill to have unless it asks for it. */
+const IN_PASSING = new Set(['Sales', 'Inside Sales', 'Marketing', 'Accounting', 'Finance', 'Recruitment', 'Customer Service', 'Agile'].map((s) => canonicalSkillKey(s)));
+/** Words are compared by their start, so "monitoring patients" says "patient monitoring" and "monitors". */
+const ROOT_CHARS = 5;
 
-/** A list entry or sentence of the posting that names skills, and whether they are a must. */
-type Ask = { text: string; preferred: boolean };
+/** One thing a post asks for: a list entry, or part of a sentence. */
+type Ask = {
+  /** Known skills it names, by catalog name. Empty when the catalog knows none of them. */
+  skills: string[];
+  /** Any one of them is enough: "Power BI or Tableau". */
+  choice: boolean;
+  preferred: boolean;
+  roots: Set<string>;
+};
 
-/** The parts of a posting that ask for skills, one per thing asked. */
-function asks(text: string, isSkill: (s: string) => boolean): Ask[] {
+const rootsOf = (words: readonly string[]) => words.map((w) => w.slice(0, ROOT_CHARS));
+const nameOf = (h: CatalogHit) => h.name;
+const key = canonicalSkillKey;
+
+/** "SAP ABAP" is more than SAP: a known skill followed by an acronym we don't know keeps both. */
+const WITH_MODULE = /^\W*[A-Z]{2,}\s+[A-Z]{3,}\W*$/;
+
+/** What each requirement of the post names, in order. */
+function asksOf(lines: PostLine[]): Ask[] {
   const out: Ask[] = [];
-  let section: Section = 'other';
-  for (const raw of text.split('\n')) {
-    let line = raw.replace(/^[\s•·▪●*\-–—✓➤>]+/, '').trim();
-    if (!line) continue;
-    const [, head = '', body = ''] = /^([^:]{2,60}):\s*(.*)$/.exec(line) ?? [];
-    const title = head || line;
-    const heading = title.split(/\s+/).length <= HEADING_MAX_WORDS ? HEADINGS.find(([, re]) => re.test(title))?.[0] : undefined;
-    // "Skills: Python, SQL" is a heading and its content; "Skills" alone starts a section.
-    if (heading && (head || !/[,.]/.test(line))) {
-      section = heading;
-      if (!body) continue;
-      line = body;
-    }
-    if (section === 'other' && !SKILL_CUE.test(line)) continue;
-    const preferred = section === 'preferred' || PREFERRED.test(line);
+  for (const l of lines) {
+    const inList = l.section !== 'other';
+    if (!inList && !SKILL_CUE.test(l.text)) continue;
+    const preferred = l.section === 'preferred' || PREFERRED.test(l.text);
+    // Soft skills count where the post lists its requirements, not in passing.
+    const named = (text: string) => findCatalogSkills(text).filter((h) => h.kind === 'T' || inList).map(nameOf);
     // "MS Excel: pivot tables, VLOOKUP" asks for one thing; what follows only describes it.
-    const oneThing = !heading && !!head && isSkill(head);
-    const parts = oneThing ? [head] : line.replace(/\([^)]*\)/g, ' ').split(/[,;|•]|\.\s|\band\b(?!\/)/i);
-    out.push(...parts.map((p) => ({ text: p.trim(), preferred })).filter((a) => a.text));
+    const oneThing = l.head !== null && named(l.head).length > 0;
+    // Commas inside brackets don't start a new thing: "SQL (joins, window functions)".
+    const parts = oneThing ? [`${l.head}: ${l.text}`] : l.text.split(/[,;|•](?![^(]*\))|\band\b(?![^(]*\))/i);
+    for (const part of parts) {
+      const plain = oneThing ? l.head! : part.replace(/\([^)]*\)/g, ' ');
+      const either = /\bor\b|\//i.test(plain);
+      // "… or Tableau for dashboards": what the tools are for isn't one of the choices.
+      let skills = named(either ? plain.replace(/\s(for|to)\s.*$/i, '') : plain);
+      if (skills.length === 1 && WITH_MODULE.test(plain)) skills = [plain.trim()];
+      const roots = new Set(rootsOf(normalizeWords(part)));
+      if (roots.size > 0) out.push({ skills, choice: either && skills.length > 1, preferred, roots });
+    }
   }
   return out;
 }
 
-/** Adds the skills the posting asks for by name that the model left out. Never removes any. */
-function groundSkills(job: NormalizedJob): Pick<NormalizedJob, 'required_skills' | 'preferred_skills'> {
-  const required = [...job.required_skills];
-  const preferred = [...job.preferred_skills];
-  // Nothing read: Job Fit reads the text itself then, and tells the person so.
-  if (required.length + preferred.length === 0 || !job.description_text) return { required_skills: required, preferred_skills: preferred };
-  const named = (text: string) => findCatalogSkills(text).filter((h) => h.kind === 'T').map((h) => h.name);
-  const listed = (skill: string, texts: string[]) =>
-    texts.some((s) => canonicalSkillKey(s) === canonicalSkillKey(skill) || createSkillMatcher([skill], '').has(s) || createSkillMatcher([], s).has(skill));
+/** Same skills on both sides of "or", in any order and spelling. */
+const sameChoice = (a: string, skills: string[]) => {
+  const alternatives = new Set(skillAlternatives(a).map(key));
+  return alternatives.size === skills.length && skills.every((s) => alternatives.has(key(s)));
+};
 
-  for (const ask of asks(job.description_text, (s) => named(s).length > 0)) {
-    // "Power BI or Tableau" needs only one of them, so it stays one entry.
-    const choice = /\bor\b|\//i.test(ask.text);
-    // "… or Tableau for dashboards": what the tools are for isn't one of the choices.
-    const skills = named(choice ? ask.text.replace(/\s(for|to)\s.*$/i, '') : ask.text);
-    if (skills.length === 0 || skills.some((s) => listed(s, [...required, ...preferred]))) continue;
-    const list = ask.preferred ? preferred : required;
-    for (const s of choice && skills.length > 1 ? [skills.join(' or ')] : skills) {
-      if (s.length <= JOB_LIMITS.skill && list.length < JOB_LIMITS.skillsPerList) list.push(s);
-    }
+/**
+ * The skills a post asks for, settled from its own text so that every reading of it gives the same
+ * list. The skills its requirements name are always there, in the model's wording when it is the
+ * same skill. What the model adds counts only when a requirement says it and we know no skill for
+ * that requirement ("Objection handling"); a detail of a skill already listed, a summary in the
+ * model's own words ("AI-driven consulting") and anything the post doesn't say are left out.
+ * A post that names no skill we know keeps the model's list.
+ */
+function groundSkills(job: NormalizedJob): Pick<NormalizedJob, 'required_skills' | 'preferred_skills'> {
+  const read = { required_skills: job.required_skills, preferred_skills: job.preferred_skills };
+  const model = [...job.required_skills, ...job.preferred_skills];
+  const lines = postLines(job.description_text).filter(aboutTheJob);
+  const asks = asksOf(lines);
+  // No list anywhere: Job Fit reads the text itself, and tells the person so.
+  if (model.length === 0 && asks.every((a) => a.skills.length === 0)) return read;
+
+  const required: string[] = [];
+  const preferred: string[] = [];
+  const seen = new Set<string>();
+  const add = (skill: string, keys: string[], list: string[]) => {
+    if (keys.every((k) => seen.has(k)) || skill.length > JOB_LIMITS.skill || list.length >= JOB_LIMITS.skillsPerList) return;
+    for (const k of keys) seen.add(k);
+    list.push(skill);
+  };
+  const addAsk = (a: Ask) => {
+    const list = a.preferred ? preferred : required;
+    if (a.choice) add(model.find((m) => sameChoice(m, a.skills)) ?? a.skills.join(' or '), a.skills.map(key), list);
+    // "SAP ABAP" covers a later, plain "SAP".
+    else for (const s of a.skills) add(model.find((m) => key(m) === key(s)) ?? s, [key(s), ...findCatalogSkills(s).map((h) => key(h.name))], list);
+  };
+  // A skill that is both a must and a plus is a must.
+  for (const a of asks) if (!a.preferred) addAsk(a);
+  for (const a of asks) if (a.preferred) addAsk(a);
+
+  const tools = new Set(asks.flatMap((a) => a.skills).filter((s) => skillKind(s) !== 'S').map(key));
+  const duties = findCatalogSkills(lines.filter((l) => l.section === 'other').map((l) => l.text).join('\n')).filter((h) => h.kind === 'T');
+  const few = tools.size < FEW_SKILLS;
+  const inEntry = new Set([...required, ...preferred].flatMap((s) => findCatalogSkills(s).map((h) => key(h.name))));
+  const extra = duties.map(nameOf).filter((s) => !seen.has(key(s)) && !inEntry.has(key(s)) && (tools.size === 0 || !IN_PASSING.has(key(s))));
+  for (const s of extra.slice(0, FROM_DUTIES_MAX)) add(model.find((m) => key(m) === key(s)) ?? s, [key(s)], few ? required : preferred);
+  if (required.length + preferred.length === 0) return read;
+
+  for (const m of model) {
+    const words = normalizeWords(m).filter((w) => !GENERIC.has(w));
+    if (words.length === 0) continue;
+    const at = asks.filter((a) => rootsOf(words).every((r) => a.roots.has(r)));
+    if (at.length === 0 || at.some((a) => a.skills.length > 0)) continue;
+    add(m, [key(m)], at.every((a) => a.preferred) ? preferred : required);
   }
   return { required_skills: required, preferred_skills: preferred };
 }

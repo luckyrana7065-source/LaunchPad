@@ -93,12 +93,14 @@ export type JobFitResult = {
    * 2: missing requirements are read from the title and description, never counted as met.
    * 3: evidence and recency of skills, related skills, relevant years, role fit, field of study,
    *    industry and weights by job level.
+   * 4: only the part of the post about the job is read, soft and unrecognised skills weigh half, and
+   *    the missing-skills penalty grows with the gap: two readings of one post score alike.
    */
-  formulaVersion: 1 | 2 | 3;
+  formulaVersion: 1 | 2 | 3 | 4;
 };
 
 /** The current Job Fit formula. A saved score from an older one is re-checked when opened. */
-export const JOB_FIT_FORMULA_VERSION = 3;
+export const JOB_FIT_FORMULA_VERSION = 4;
 
 /** What the candidate side brings to a fit calculation. */
 export type CandidateFitInput = {

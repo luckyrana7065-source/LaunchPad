@@ -178,7 +178,7 @@ Deno.test('success: images in order then the instruction, low effort, job saved 
   assertEquals(r.json.job.required_skills, ['SQL', 'MS Excel']);
   assertEquals(r.json.job.salary_currency, 'INR');
   assert(r.json.fit !== null);
-  assertEquals(r.json.fit.formulaVersion, 3);
+  assertEquals(r.json.fit.formulaVersion, 4);
   assertMatch(r.json.meta.callId, /^[0-9a-f-]{36}$/);
   assertEquals(r.json.meta.promptVersion, promptVersion(EXTRACTION_SYSTEM_PROMPT));
 

@@ -187,7 +187,7 @@ export function parseFit(v: unknown): JobFitResult | null {
     ...(relevantYears != null ? { relevantYears } : {}),
     knockouts,
     // Scores saved before formula 2 carry no version.
-    formulaVersion: v.formulaVersion === 3 ? 3 : v.formulaVersion === 2 ? 2 : 1,
+    formulaVersion: v.formulaVersion === 4 || v.formulaVersion === 3 || v.formulaVersion === 2 ? v.formulaVersion : 1,
   };
 }
 

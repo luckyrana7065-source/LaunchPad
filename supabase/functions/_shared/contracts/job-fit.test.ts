@@ -56,7 +56,7 @@ describe('computeJobFit', () => {
     expect(r.matchedSkills).toEqual(['SQL', 'Python', 'Power BI', 'MS Excel', 'Tableau', 'A/B testing']);
     expect(r.missingRequiredSkills).toEqual([]);
     expect(r.knockouts).toEqual([]);
-    expect(r.formulaVersion).toBe(3);
+    expect(r.formulaVersion).toBe(4);
   });
 
   it('follows the documented formula exactly', () => {

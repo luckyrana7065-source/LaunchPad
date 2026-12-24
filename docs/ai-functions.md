@@ -81,10 +81,9 @@ characters), and returns the job plus a fit score against the user's résumé
 `EXTRACTION_TEXT_SYSTEM_PROMPT` (the screenshot rules plus a note) and is wrapped as untrusted data.
 The evals run every case twice, from its screenshots and as the same posting pasted (`<id>-text`).
 
-The model reads one posting a little differently each time, so code checks what it read against the
-posting's own text (`ground.ts`): the years asked for the whole job win over the years for one skill,
-and skills the requirements name but the reading missed are added. Nothing is removed. `job-rescore`
-does the same check, without changing the job.
+The model reads one posting a little differently each time, so the posting's own text decides what it
+asks for (`ground.ts`; rules in `docs/scoring.md`, "The same post, pasted or scanned"). The model's
+skills count only where the text backs them. `job-rescore` does the same, without changing the job.
 
 A saved posting belongs to the person who added it: `ownFingerprint` includes their user id. Adding it
 again updates that row and returns `duplicate: true`, also when the second capture shows the company,

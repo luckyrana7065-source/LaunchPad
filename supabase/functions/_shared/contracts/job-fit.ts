@@ -43,7 +43,8 @@ import {
   type Level,
 } from './fit-evidence.ts';
 import { extractJdKeywords } from './jd-keywords.ts';
-import { canonicalSkillKey, createSkillMatcher, normalizeWords, scanCatalog, uniqueSkills } from './skill-match.ts';
+import { jobPart } from './job-text.ts';
+import { canonicalSkillKey, createSkillMatcher, normalizeWords, scanCatalog, skillKind, uniqueSkills } from './skill-match.ts';
 
 export { extractJdKeywords, JD_KEYWORD_LIMIT } from './jd-keywords.ts';
 
@@ -130,6 +131,14 @@ export const KNOCKOUT_PENALTIES = {
   overqualified: 6,
 } as const satisfies Record<JobFitKnockout['id'], number>;
 export const CORE_SKILLS_MIN_SHARE = 0.4;
+/** At this share or less the penalty is full; in between it grows with the gap, so one skill more or less never moves the score by 12. */
+export const CORE_SKILLS_FULL_SHARE = 0.1;
+
+/** Points off for having too few of the must-haves. */
+export function coreSkillsPenalty(share: number): number {
+  const gap = (CORE_SKILLS_MIN_SHARE - share) / (CORE_SKILLS_MIN_SHARE - CORE_SKILLS_FULL_SHARE);
+  return Math.round(KNOCKOUT_PENALTIES.missing_core_skills * Math.min(1, Math.max(0, gap)));
+}
 /** Extra experience-gap points for having none of the minimum, scaled by how much is missing. */
 export const EXPERIENCE_GAP_SCALE = 15;
 /**
@@ -422,6 +431,7 @@ const LEADS_ROLE_TITLE = /\b(lead|manager|head|director|vice president|vp|chief|
 /** Importance of a job skill: named in the title, or mentioned twice or more in the description. */
 export const SKILL_IN_TITLE_WEIGHT = 2;
 export const SKILL_REPEATED_WEIGHT = 1.5;
+export const SKILL_SOFT_WEIGHT = 0.5;
 /** Industry: share of the keywords part, when the post names an industry. */
 export const DOMAIN_SHARE = 0.15;
 
@@ -439,14 +449,19 @@ function jobLevel(title: string, min: number | null): Level | null {
   return min === null ? null : levelFromYears(min);
 }
 
-/** How important each job skill is to this post, for a weighted share. */
+/**
+ * How important each job skill is to this post, for a weighted share. Soft skills and phrases the
+ * catalog doesn't know weigh half: filters rarely key on them, résumés word them in many ways, and
+ * the same post read twice words them differently.
+ */
 function skillImportance(skills: string[], title: string, description: string): Map<string, number> {
   const inTitle = new Set(scanCatalog(normalizeWords(title)).hits.map((h) => canonicalSkillKey(h.name)));
   const counts = new Map(scanCatalog(normalizeWords(description)).hits.map((h) => [canonicalSkillKey(h.name), h.count]));
   const out = new Map<string, number>();
   for (const s of skills) {
     const k = canonicalSkillKey(s);
-    out.set(s, inTitle.has(k) ? SKILL_IN_TITLE_WEIGHT : (counts.get(k) ?? 0) >= 2 ? SKILL_REPEATED_WEIGHT : 1);
+    if (skillKind(s) !== 'T') out.set(s, SKILL_SOFT_WEIGHT);
+    else out.set(s, inTitle.has(k) ? SKILL_IN_TITLE_WEIGHT : (counts.get(k) ?? 0) >= 2 ? SKILL_REPEATED_WEIGHT : 1);
   }
   return out;
 }
@@ -487,7 +502,8 @@ function titleFit(jobTitle: string, profile: CandidateProfile | undefined, entry
 
 export function computeJobFit(job: JobFitJob, candidate: CandidateFitInput): JobFitResult {
   const title = job.title ?? '';
-  const description = job.description_text ?? '';
+  // Without the company talk and benefits: a pasted page has them, a screenshot often doesn't.
+  const description = jobPart(job.description_text);
   const profile = candidate.profile;
   const listed = uniqueSkills(job.required_skills ?? []);
   const listedPreferred = uniqueSkills(job.preferred_skills ?? []);
@@ -525,7 +541,9 @@ export function computeJobFit(job: JobFitJob, candidate: CandidateFitInput): Job
   // ---- Experience: years in relevant roles, against both the minimum and the maximum. A career
   // switcher's 7 years in sales don't make them overqualified for a data trainee post.
   const total = Math.max(0, candidate.yearsExperience);
-  const relevant = idx && idx.roles.length > 0 ? Math.min(total, relevantYears(idx, title, [...required, ...preferred])) : total;
+  // Tools and domains say what kind of work a role was; soft skills fit any role.
+  const known = [...required, ...preferred].filter((s) => skillKind(s) === 'T');
+  const relevant = idx && idx.roles.length > 0 ? Math.min(total, relevantYears(idx, title, known.length > 0 ? known : [...required, ...preferred])) : total;
   const ex =
     job.experience_min == null && job.experience_max == null && !seniority
       ? EXPERIENCE_UNKNOWN
@@ -557,7 +575,7 @@ export function computeJobFit(job: JobFitJob, candidate: CandidateFitInput): Job
   const ed = field === null ? level : level * field;
 
   // ---- Keywords and industry.
-  const keywords = extractJdKeywords(job.description_text);
+  const keywords = extractJdKeywords(description);
   const coverage = keywords.length === 0 ? KEYWORD_UNKNOWN : clamp01(keywords.filter((k) => matcher.has(k)).length / keywords.length / KEYWORD_FULL_COVERAGE);
   const jobDomains = domainsIn([title, description].join('\n'));
   const workText = profile ? [...profile.roles.map((r) => r.text), ...profile.projects].join('\n') : candidate.resumeText ?? '';
@@ -598,7 +616,7 @@ export function computeJobFit(job: JobFitJob, candidate: CandidateFitInput): Job
   if (required.length > 0 && presence < CORE_SKILLS_MIN_SHARE) {
     knockouts.push({
       id: 'missing_core_skills',
-      penalty: KNOCKOUT_PENALTIES.missing_core_skills,
+      penalty: coreSkillsPenalty(presence),
       message: `You have ${reqChecks.filter(has).length} of the ${required.length} must-have skills. Recruiters usually filter on these first.`,
     });
   }

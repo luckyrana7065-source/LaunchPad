@@ -144,11 +144,12 @@ Job Fit = 100 × Σ (weight × component) − knockout penalties
 
 The result is clamped to 0–100 and rounded. Each component is between 0 and 1, and the app shows each one, with its weight for this job, as part of the “why”. Some deal-breakers also cap the score (see Knockouts). Scoring is deterministic code, never the AI: the same résumé and post always get the same number, and every point can be explained.
 
-This is formula version 3 (`JOB_FIT_FORMULA_VERSION`, saved in `fit_breakdown.formulaVersion`). The app quietly re-checks scores saved under an older version the first time the job list loads.
+This is formula version 4 (`JOB_FIT_FORMULA_VERSION`, saved in `fit_breakdown.formulaVersion`). The app quietly re-checks scores saved under an older version the first time the job list loads.
 
 - **Version 1** treated a post with no skills or years as a perfect match, so a post scanned without its requirements gave everyone 86–87%.
 - **Version 2** read the missing requirements from the post, screened professional qualifications and added the overqualified and severe-gap knockouts.
 - **Version 3** scores the way HR matching engines do (see “Where version 3 comes from”). It asks *where* a skill is shown and how recently, counts close substitutes, counts only *relevant* years, compares the job titles and level someone has held, checks leadership, field of study and industry, and changes the weights with the job’s level.
+- **Version 4** makes two readings of one post score alike: only the part of the post about the job is read, soft skills and phrases our catalog doesn’t know weigh half, and the missing-skills penalty grows with the gap (see “The same post, pasted or scanned”).
 
 #### Weights by the job’s level
 
@@ -187,7 +188,7 @@ Recruiters judge freshers mostly on skills and education, and senior people most
 
 - Months used and last used are worked out from the roles’ dates, as a CV parser would: each month is counted once, however many roles name the skill. The app shows a skill listed but never shown in use under “Listed, not shown”, with a tip to add a line that shows it.
 - **Close substitutes** come from a short table of tools that do the same job (Power BI / Tableau / Looker / Qlik; AWS / Azure / GCP; PyTorch / TensorFlow / Keras; MySQL / PostgreSQL / SQL Server; React / Angular / Vue; Tally / Zoho Books / QuickBooks; and others, in `RELATED_SKILLS`). They earn half credit, still count as missing, and are shown as “Power BI (you have Tableau)”.
-- **Importance.** A skill named in the job title counts double (a Python Developer without Python is a bigger gap than one without Docker); one the description mentions twice or more counts 1.5×. Rq = Σ(importance × credit) ÷ Σ importance.
+- **Importance.** A skill named in the job title counts double (a Python Developer without Python is a bigger gap than one without Docker); one the description mentions twice or more counts 1.5×. Soft skills, languages and phrases our catalog doesn’t know count half: filters rarely key on them, and people word them in many ways. Rq = Σ(importance × credit) ÷ Σ importance.
 - A candidate “has” a skill if it is in their skills (résumé + profile), implied by one of their skills, or named as a whole phrase anywhere in their résumé text (see “How skills are matched”).
 - Matched and missing skills are shown using the job’s own wording.
 - An onboarding-only profile (no résumé) has no evidence to read: skills it has count 1, as before.
@@ -196,7 +197,7 @@ Recruiters judge freshers mostly on skills and education, and senior people most
 
 **Relevant years, not total years.** Seven years in sales are not seven years as a data analyst. Each role is weighted by how relevant it is to this job, and each month counts once, at the weight of the most relevant role held that month:
 
-- **Relevance** of a role = the better of (a) how alike its title is to the job’s title (see Ro) and (b) how many of the job’s skills its bullets show: 4 or more is plenty, but one skill in passing (“kept the sales tracker in Excel”) doesn’t count, it takes two. (b) is capped at 0.9 so the title still matters.
+- **Relevance** of a role = the better of (a) how alike its title is to the job’s title (see Ro) and (b) how many of the job’s skills its bullets show: 4 or more is plenty, but one skill in passing (“kept the sales tracker in Excel”) doesn’t count, it takes two (one is enough, at 0.45, when the post names only one or two skills). Soft skills are left out here. (b) is capped at 0.9 so the title still matters.
 - **Weight** = 0.2 + 0.8 × min(1, relevance ÷ 0.6). A clearly relevant role counts in full; an unrelated one still counts a fifth (work habits, communication). Internships and traineeships count half on top of that.
 - The app explains it: “We count about 1.4 years of your experience as relevant to this job”, and the gap message says “about 1.4 years of relevant experience (7.1 in all)”.
 
@@ -248,6 +249,7 @@ The job’s education text is read into the same 1–5 scale as onboarding:
   3. Ranked by: +3 for catalog skills, +1 per mention, +1.5 for tool-like words, +0.5 per extra word in a phrase, −1.5 for soft skills and spoken languages (real requirements, but ATS filters rarely key on them). Ties go to whichever appears first.
 - Filler words include common English words, words every job post uses (experience, candidate, role, strong, required, salary, CTC…), generic verbs (develop, manage, support…) and Indian city names.
 - Coverage = keywords found in the résumé (text or skills) ÷ keywords extracted. **Full credit at 80% coverage.**
+- **Company talk.** The introduction of the company, “What we offer”, benefits and character traits (“agile, curious, mindful”) are left out before keywords and industry are read.
 - **Industry.** When the post names an industry (banking and finance, healthcare, retail and e-commerce, education, logistics, manufacturing, telecom, real estate, media and advertising, travel and hospitality, energy), Kw = 0.85 × coverage + 0.15 × (1 if the résumé shows work in that industry, else 0). Domain experience is a plus recruiters look for, but rarely a must.
 - **No description = 0.7**: we cannot check, so we neither reward nor punish much.
 
@@ -269,7 +271,7 @@ Knockouts are deal-breakers a recruiter or ATS filter would often reject on. The
 
 | Knockout | Penalty | When | Message shown (example) |
 | --- | --- | --- | --- |
-| Missing core skills | 12 | The candidate has fewer than 40% of the required skills (and the job lists some). | “You have 1 of the 4 must-have skills. Recruiters usually filter on these first.” |
+| Missing core skills | up to 12 | The candidate has fewer than 40% of the required skills (and the job lists some). It grows with the gap, to 12 at 10% or less, so one skill more or less never moves the score by 12. | “You have 1 of the 4 must-have skills. Recruiters usually filter on these first.” |
 | Experience gap | 10–25 | The job’s minimum (stated, or set by the title) is 2+ years and the candidate has less than half of it in relevant roles; for 5+ year minimums, less than three quarters. 10 points plus up to 15 more in proportion to the share missing. **Capped at 20%** when the candidate has under a third of a 5+ year minimum. Freshers are never hit for 0–1-year jobs. | “This job asks for at least 4 years of experience; your résumé shows about 1.” / “This is a lead role, which usually needs about 6+ years of experience; your résumé shows about 0.” |
 | Missing qualification | 12 | The post requires a professional qualification and the résumé doesn’t show it. **Capped at 40%.** | “This job asks for CA (Chartered Accountant), and your résumé doesn’t show it.” |
 | Overqualified | 6 | More than 5 *relevant* years beyond the job’s maximum (stated, or 2 for an entry-level title). **Capped at 55%.** | “This job is for up to 1 years of experience; with about 16 in this kind of work, recruiters may see you as overqualified.” |
@@ -337,11 +339,18 @@ Calculated from the Experience section (projects and education don’t count):
 
 ## The same post, pasted or scanned
 
-The formula always gives one answer for one job, but the job itself is read by AI. So that two readings of a post don't give two scores, code checks the years and skills against the post's own text, and readings of the same post are kept as one job. See `job-from-screenshot` in `docs/ai-functions.md`.
+The formula always gives one answer for one job, but the job itself is read by AI, which words things differently each time. So the post’s own text decides what it asks for, by rules (`_shared/contracts/job-text.ts`, `job-from-screenshot/ground.ts`):
+
+- **Sections.** Headings split the post into requirements, nice-to-haves, experience, duties and company talk. Lines cut by a phone screen are joined again.
+- **Skills.** Every skill the requirements name is on the list, with “X or Y” as one. Skills named only in the duties are nice-to-haves, or must-haves when the requirements name fewer than 3. What the AI adds counts only if a requirement says it and we know no skill for that requirement (“objection handling”). Its summaries (“AI-driven consulting”) and details of a listed skill (“pivot tables” under MS Excel) are left out.
+- **Years.** The figure for the whole job wins, then the highest one required.
+- **One job.** Readings of the same post are kept as one job.
+
+`readings.deno.test.ts` scores 150 different readings of each of 4 posts for 4 people: the results may differ by at most 5 points. Before version 4 they differed by up to 42.
 
 ## Changing the scoring
 
 - Keep ATS weights summing to 100 and each Job Fit weight set summing to 1 (tests enforce both).
 - Never add an input from the “What is never read” list.
 - If you change a threshold, re-run `npx jest` and check the fixture scores above still meet their rules, then update this page.
-- Job Fit results carry `formulaVersion` (now 3). Bump it if a change would make stored scores misleading; the app re-checks older scores on its own.
+- Job Fit results carry `formulaVersion` (now 4). Bump it if a change would make stored scores misleading; the app re-checks older scores on its own.

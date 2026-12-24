@@ -19,6 +19,7 @@ Deno.test('the same text is the same posting, however the header was shown', () 
   assert(samePosting(a, job({ location: 'Bangalore' })));
   assert(samePosting(a, job({ location: null, company_name: null })));
   assert(samePosting(a, job({ company_name: 'Acme Analytics Pvt. Ltd.' })));
+  assert(samePosting(a, job({ company_name: 'AA Global' }))); // word for word the same: a short name for the company
   assert(samePosting(a, job({ title: 'Data Analyst (Merchandising)' })));
   assert(samePosting(a, job({ title: UNTITLED_ROLE })));
   assert(samePosting(a, job({ description_text: PART, company_name: null })));
@@ -29,7 +30,8 @@ Deno.test('another city, level, title, company or text is another job', () => {
   assertFalse(samePosting(a, job({ location: 'Pune' })));
   assertFalse(samePosting(job({ experience_min: 2 }), job({ experience_min: 5 })));
   assertFalse(samePosting(a, job({ title: 'Business Analyst' })));
-  assertFalse(samePosting(a, job({ company_name: 'Zentrix Labs' })));
+  assertFalse(samePosting(job({ title: 'Manager, Data' }), job({ title: 'Senior Manager, Data' })));
+  assertFalse(samePosting(a, job({ company_name: 'Zentrix Labs', description_text: `${PART}\nYou will also travel to stores every month and train new managers on the reports we build for them` })));
   assertFalse(samePosting(a, job({ description_text: OTHER })));
 });
 

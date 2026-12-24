@@ -677,6 +677,12 @@ export const IMPLIED_SKILLS: Readonly<Record<string, readonly string[]>> = {
   'HubSpot': ['CRM Software'],
   'Tally': ['Accounting'],
   'Lean Six Sigma': ['Process Improvement'],
+  'Machine Learning': ['Artificial Intelligence'],
+  'Deep Learning': ['Artificial Intelligence'],
+  'Generative AI': ['Artificial Intelligence'],
+  'Natural Language Processing': ['Artificial Intelligence'],
+  'Computer Vision': ['Artificial Intelligence'],
+  'Large Language Models': ['Artificial Intelligence'],
 };
 
 /**
@@ -694,7 +700,8 @@ export const TEXT_UNSAFE_TERMS: readonly string[] = [
   'monitoring', 'onboarding', 'induction', 'flexibility', 'collaboration', 'presentation',
   'consulting', 'hiring', 'recruiting', 'sourcing', 'purchasing', 'networking', 'oracle',
   'transformer', 'eval', 'guardrail', 'prompting', 'rice', 'moscow', 'pr', 'startup', 'ats',
-  'appraisal', 'lean management',
+  // "AI tools and frameworks" is about AI, not about using ChatGPT at work.
+  'appraisal', 'lean management', 'ai tool',
 ];
 
 /** Short terms (one or two characters once normalized) that are safe in free text. */

@@ -136,6 +136,14 @@ export function canonicalSkillKey(term: string): string {
   return stripped || words.join('');
 }
 
+/** Whether a term is a known tool or domain skill ('T'), a known soft skill or language ('S'), or unknown (null). */
+export function skillKind(term: string): SkillKind | null {
+  const idx = entryIndex(term);
+  if (idx !== undefined) return ENTRIES[idx].kind;
+  const kinds = skillAlternatives(term).map((t) => entryIndex(t)).filter((i) => i !== undefined).map((i) => ENTRIES[i].kind);
+  return kinds.includes('T') ? 'T' : (kinds[0] ?? null);
+}
+
 /** The catalog display name for a term ("js" → "JavaScript"), or null if unknown. */
 export function catalogSkillName(term: string): string | null {
   const idx = entryIndex(term);

@@ -272,11 +272,15 @@ function roleWordsOf(text: string): Set<string> {
   return new Set(s.split(' ').filter((w) => w && !TITLE_DROP.has(w)));
 }
 
+/** "Senior Manager-National-Tech Consulting": the role ends at the dash, with or without spaces. */
+const TITLE_JOINED = /\b(manager|engineer|developer|analyst|consultant|lead|executive|associate|architect|specialist|director|officer|scientist|designer|intern|trainee)\s*[-–—]\s*/gi;
+
 /** A title's role words: "Lead AI Engineer – Generative AI & Data Platforms" → ai, engineer. */
 export function titleWords(title: string): Set<string> {
   // The part after a dash, bar or bracket is usually decoration ("– Generative AI & Data Platforms"),
   // unless the first part is only a level ("Graduate Trainee - Analytics").
-  const core = roleWordsOf(title.split(/\s[–—-]\s|\||\(|,/)[0] ?? title);
+  const spaced = title.replace(TITLE_JOINED, '$1 - ');
+  const core = roleWordsOf(spaced.split(/\s[–—-]\s|\||\(|,/)[0] ?? title);
   return core.size > 0 ? core : roleWordsOf(title);
 }
 
@@ -324,7 +328,8 @@ export function roleRelevance(role: CandidateRole, jobTitle: string, jobSkills: 
   const title = jobTitle ? titleSimilarity(role.title, jobTitle) : 0;
   const total = Math.min(4, jobSkills.length);
   const found = jobSkills.filter((s) => m.has(s)).length;
-  const used = total === 0 || found < 2 ? 0 : Math.min(1, found / total) * 0.9;
+  // A post that names only one or two skills can't ask for two of them in one role.
+  const used = total === 0 || (found < 2 && total > 2) ? 0 : total === 1 ? found * 0.45 : Math.min(1, found / total) * 0.9;
   return Math.max(title, used);
 }
 

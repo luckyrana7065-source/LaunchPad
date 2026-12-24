@@ -118,9 +118,9 @@ describe('fit and detail mapping', () => {
       ],
       relevantYears: 4.5,
       knockouts: [{ id: 'leadership_gap', penalty: 10, message: 'This role leads a team.' }],
-      formulaVersion: 3,
+      formulaVersion: 4,
     })!;
-    expect(fit.formulaVersion).toBe(3);
+    expect(fit.formulaVersion).toBe(4);
     expect(fit.weights).toEqual(weights);
     expect(fit.band).toBe('senior');
     expect(fit.skills?.map((s) => s.name)).toEqual(['SQL', 'Python', 'Power BI']);
