@@ -18,22 +18,22 @@ export const INTEREST_CARD_IDS = ['r1', 'r2', 'i1', 'i2', 'a1', 'a2', 's1', 's2'
 export type InterestCardId = (typeof INTEREST_CARD_IDS)[number];
 
 /** The activity text is translated at render time: onboarding:interests.cards.<id>. */
-export type InterestCard = { id: InterestCardId; letter: RiasecLetter; emoji: string };
+export type InterestCard = { id: InterestCardId; letter: RiasecLetter };
 
 /** 12 activity cards, 2 per RIASEC type. Order is shuffled in the UI. Ids are stored in the database. */
 export const INTEREST_CARDS: InterestCard[] = [
-  { id: 'r1', letter: 'R', emoji: '🔧' },
-  { id: 'r2', letter: 'R', emoji: '🏗️' },
-  { id: 'i1', letter: 'I', emoji: '📊' },
-  { id: 'i2', letter: 'I', emoji: '🧩' },
-  { id: 'a1', letter: 'A', emoji: '🎨' },
-  { id: 'a2', letter: 'A', emoji: '✍️' },
-  { id: 's1', letter: 'S', emoji: '🤝' },
-  { id: 's2', letter: 'S', emoji: '💬' },
-  { id: 'e1', letter: 'E', emoji: '🚀' },
-  { id: 'e2', letter: 'E', emoji: '💼' },
-  { id: 'c1', letter: 'C', emoji: '🗂️' },
-  { id: 'c2', letter: 'C', emoji: '✅' },
+  { id: 'r1', letter: 'R' },
+  { id: 'r2', letter: 'R' },
+  { id: 'i1', letter: 'I' },
+  { id: 'i2', letter: 'I' },
+  { id: 'a1', letter: 'A' },
+  { id: 'a2', letter: 'A' },
+  { id: 's1', letter: 'S' },
+  { id: 's2', letter: 'S' },
+  { id: 'e1', letter: 'E' },
+  { id: 'e2', letter: 'E' },
+  { id: 'c1', letter: 'C' },
+  { id: 'c2', letter: 'C' },
 ];
 
 // ---------- Onboarding answers ----------
@@ -60,13 +60,13 @@ export const EXPERIENCE_LEVELS = [
 export type ExperienceLevel = (typeof EXPERIENCE_LEVELS)[number]['id'];
 
 export const WORK_VALUES = [
-  { id: 'salary', emoji: '💰' },
-  { id: 'stability', emoji: '🛡️' },
-  { id: 'creativity', emoji: '🎨' },
-  { id: 'helping', emoji: '🤝' },
-  { id: 'remote', emoji: '🏠' },
-  { id: 'growth', emoji: '📈' },
-  { id: 'prestige', emoji: '🏆' },
+  { id: 'salary' },
+  { id: 'stability' },
+  { id: 'creativity' },
+  { id: 'helping' },
+  { id: 'remote' },
+  { id: 'growth' },
+  { id: 'prestige' },
 ] as const;
 export type WorkValue = (typeof WORK_VALUES)[number]['id'];
 

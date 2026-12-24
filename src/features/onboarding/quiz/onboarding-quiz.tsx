@@ -1,3 +1,4 @@
+import { loadRoles } from '@/features/career/api';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -22,9 +23,11 @@ import { useTheme } from '@/theme/use-theme';
 import { hasSavedQuizAnswers, loadSavedQuiz, saveOnboardingAnswers, saveRetakenQuiz } from '../api';
 import { INTEREST_CARDS } from '../types';
 import { BuildingProfile } from './components/building-profile';
+import { ProfileReady } from './components/profile-ready';
 import { ProgressBar } from './components/progress-bar';
 import { QuestionHeader } from './components/question-header';
 import { stepCopy } from './copy';
+import { readyChoices, type ReadyChoices } from './ready';
 import { shuffleWithSeed } from './shuffle';
 import { EducationStep, ExperienceStep, GraduationStep, NameStep, StatusStep } from './steps/basics';
 import { InterestsStep, RolesStep, SkillsStep, ValuesStep } from './steps/interests';
@@ -62,6 +65,8 @@ export function OnboardingQuiz({
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  /** Saved: what the last screen plays back before career paths. */
+  const [ready, setReady] = useState<ReadyChoices | null>(null);
 
   const { step, answers, direction, seed } = state;
   const stepId = STEP_IDS[step];
@@ -78,12 +83,14 @@ export function OnboardingQuiz({
   // Android back button steps back through the quiz instead of leaving it.
   useEffect(() => {
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      // Saved: the only way is on, which happens by itself.
+      if (ready) return true;
       if (step === 0 || saving) return false;
       dispatch({ type: 'back' });
       return true;
     });
     return () => sub.remove();
-  }, [step, saving, dispatch]);
+  }, [step, saving, ready, dispatch]);
 
   // Answers already saved (quiz finished, app closed before picking a path): resume on career paths.
   useEffect(() => {
@@ -107,7 +114,9 @@ export function OnboardingQuiz({
       await clearDraft();
       haptic.success();
       track('onboarding_completed', {});
-      router.replace('/(onboarding)/career-paths');
+      // Normally in memory from the roles question. If they're slow to come, we show other answers.
+      const roles = answers.interestedRoleIds.length ? await Promise.race([loadRoles().catch(() => []), wait(MIN_BUILDING_MS).then(() => [])]) : [];
+      setReady(readyChoices(answers, roles, (v) => t(`options.values.${v}`)));
     } catch (e) {
       haptic.error();
       setError(toFriendlyError(e).message);
@@ -152,6 +161,8 @@ export function OnboardingQuiz({
       </SafeAreaView>
     );
   }
+
+  if (ready) return <ProfileReady name={answers.fullName} choices={ready} onDone={() => router.replace('/(onboarding)/career-paths')} />;
 
   if (saving) {
     return (

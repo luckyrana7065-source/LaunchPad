@@ -1,37 +1,56 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import { Rocket } from '@/components/ui/rocket';
 import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
-/** Thin bar that eases to the new position whenever `current` changes. */
+const ROCKET = 32;
+
+/** A track with a rocket at its tip. The rocket fires its engine each time it moves on. */
 export function ProgressBar({ current, total }: { current: number; total: number }) {
   const { colors } = useTheme();
   const { t } = useTranslation('onboarding');
   const reduceMotion = useReducedMotion();
   const ratio = total > 0 ? Math.min(1, Math.max(0, current / total)) : 0;
   const progress = useSharedValue(ratio);
+  const thrust = useSharedValue(0);
 
   useEffect(() => {
-    progress.set(reduceMotion ? ratio : withTiming(ratio, { duration: motion.slow, easing: Easing.out(Easing.cubic) }));
-  }, [ratio, progress, reduceMotion]);
+    if (reduceMotion) {
+      progress.set(ratio);
+      return;
+    }
+    progress.set(withSpring(ratio, motion.spring));
+    thrust.set(withSequence(withTiming(1, { duration: motion.fast }), withTiming(0, { duration: motion.countUp, easing: Easing.in(Easing.quad) })));
+  }, [ratio, progress, thrust, reduceMotion]);
 
   const fill = useAnimatedStyle(() => ({ width: `${progress.value * 100}%` }));
+  const tip = useAnimatedStyle(() => ({ left: `${progress.value * 100}%` }));
 
   return (
     <View
+      accessible
       accessibilityRole="progressbar"
       accessibilityLabel={t('quiz.questionOf', { current, total })}
       accessibilityValue={{ min: 0, max: total, now: current }}
-      style={[styles.track, { backgroundColor: colors.surfaceAlt }]}
+      style={styles.wrap}
     >
-      <Animated.View style={[styles.fill, { backgroundColor: colors.primary }, fill]} />
+      <View style={[styles.track, { backgroundColor: colors.border }]}>
+        <Animated.View style={[styles.fill, { backgroundColor: colors.primary }, fill]} />
+      </View>
+      <Animated.View style={[styles.rocket, tip]} pointerEvents="none">
+        <Rocket size={ROCKET} thrust={thrust} />
+      </Animated.View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  track: { height: spacing.sm, borderRadius: radius.pill, overflow: 'hidden', flex: 1 },
+  // The rocket's nose may reach half its length past the end of the track.
+  wrap: { flex: 1, height: ROCKET, justifyContent: 'center', marginRight: ROCKET / 2 },
+  track: { height: spacing.sm, borderRadius: radius.pill, overflow: 'hidden' },
   fill: { height: '100%', borderRadius: radius.pill },
+  rocket: { position: 'absolute', marginLeft: -ROCKET / 2, transform: [{ rotate: '90deg' }] },
 });

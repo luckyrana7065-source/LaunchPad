@@ -1,49 +1,45 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { InterviewLength } from '@contracts/interview';
+import type { InterviewLength, QuestionCategory } from '@contracts/interview';
+import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Art } from '@/components/ui/art';
+import type { ArtName } from '@/components/ui/art-images';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { haptic } from '@/components/ui/haptics';
-import { RadioOption } from '@/components/ui/radio-option';
+import { PictureTiles } from '@/components/ui/picture-tile';
 import { Screen } from '@/components/ui/screen';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { BannerSlot } from '@/features/banners/banner-slot';
 import { loadRoles, loadTargetRoleId } from '@/features/career/api';
 import { myJobs } from '@/features/jobs/api';
-import { CLOSED_STAGES } from '@/features/jobs/tracker';
+import { nextEventText } from '@/features/jobs/components/next-event';
+import { upcomingEvent } from '@/features/jobs/tracker';
 import type { JobListItem } from '@/features/jobs/types';
 import { track } from '@/lib/observability';
 import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { listSessions, sessionsLeft, startInterview } from './api';
 import { scoreTone } from './components/debrief-view';
+import { PracticeCards, StageRow, type PracticeCard } from './components/practice-cards';
 import { interviewErrorMessage } from './errors';
+import { practiceJobs, roundStages } from './practice';
 import { nextFreeAt } from './round';
 import type { SessionSummary } from './types';
 
-const MAX_JOBS = 4;
-
 type HubData = { goal: string | null; jobs: JobListItem[]; sessions: SessionSummary[]; left: number | null };
-
-/** Open applications worth practising for: interviews first, then the newest. */
-export function practiceJobs(jobs: JobListItem[]): JobListItem[] {
-  const rank = (j: JobListItem) => (j.trackerStatus === 'interview' ? 0 : j.trackerStatus === 'assessment' ? 1 : 2);
-  return jobs
-    .filter((j) => !CLOSED_STAGES.includes(j.trackerStatus) && j.trackerStatus !== 'offer')
-    .sort((a, b) => rank(a) - rank(b) || (Date.parse(b.addedAt) || 0) - (Date.parse(a.addedAt) || 0))
-    .slice(0, MAX_JOBS);
-}
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
-const Option = RadioOption;
+const HERO_ART = 88;
+const STAGE_ART: Record<QuestionCategory, ArtName> = { hr: 'chat', behavioural: 'briefcase', role: 'puzzle' };
 
 /** The Interview tab: choose what to practise for and how long, start, and see past rounds. */
 export function InterviewHubScreen() {
@@ -72,12 +68,12 @@ export function InterviewHubScreen() {
       setLoadFailed(sessions.status === 'rejected');
       setData({
         goal: goal.status === 'fulfilled' ? goal.value : null,
-        jobs: jobs.status === 'fulfilled' ? practiceJobs(jobs.value) : [],
+        jobs: jobs.status === 'fulfilled' ? practiceJobs(jobs.value, params.jobId) : [],
         sessions: sessions.status === 'fulfilled' ? sessions.value : [],
         left: left.status === 'fulfilled' ? left.value : null,
       });
     });
-  }, []);
+  }, [params.jobId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -90,9 +86,7 @@ export function InterviewHubScreen() {
     }, [load]),
   );
 
-  // A job opened from its detail screen (or a job that's no longer listed) is still offered.
   const jobs = data?.jobs ?? [];
-  const chosenJob = target === 'goal' ? null : jobs.find((j) => j.jobId === target);
   const left = data?.left ?? null;
   const out = left === 0;
   const nextFree = useMemo(() => (out && data ? nextFreeAt(data.sessions) : null), [out, data]);
@@ -131,52 +125,71 @@ export function InterviewHubScreen() {
     );
   }
 
-  const goalLabel = data.goal ? t('hub.forGoal', { role: data.goal }) : t('hub.forGeneral');
+  const goalCard: PracticeCard = {
+    id: 'goal',
+    title: data.goal ?? t('hub.forGeneral'),
+    subtitle: data.goal ? t('hub.yourGoal') : null,
+    note: t('hub.forGoalHint'),
+    art: 'target',
+    testID: 'interview-for-goal',
+  };
+  const jobCard = (j: JobListItem): PracticeCard => {
+    const event = upcomingEvent(j);
+    const soon = event?.kind === 'interview';
+    return { id: j.jobId, title: j.title, subtitle: j.company, note: soon ? nextEventText(event) : t('hub.forJobHint'), urgent: soon, testID: `interview-for-${j.jobId}` };
+  };
+  // The job the tab was opened for comes first, even one that's no longer listed.
+  const wanted = params.jobId;
+  const cards = !wanted
+    ? [goalCard, ...jobs.map(jobCard)]
+    : jobs[0]?.jobId === wanted
+      ? [jobCard(jobs[0]), goalCard, ...jobs.slice(1).map(jobCard)]
+      : [{ id: wanted, title: t('job.practise'), note: t('hub.forJobHint'), art: 'briefcase' as const }, goalCard, ...jobs.map(jobCard)];
+  const stages = roundStages(length);
 
   return (
     <Screen>
       <BannerSlot />
       <Animated.View entering={FadeInDown.duration(motion.base)}>
-        <Card tone="brand" style={styles.hero}>
-          <View style={[styles.heroIcon, { backgroundColor: colors.surface }]}>
-            <Ionicons name="chatbubbles-outline" size={iconSize.lg} color={colors.primary} />
+        <LinearGradient colors={colors.heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
+          <View style={styles.heroText}>
+            <Text variant="heading" color={colors.onHero} accessibilityRole="header">
+              {t('hub.heroTitle')}
+            </Text>
+            <Text variant="bodySmall" color={colors.onHeroMuted}>
+              {t('hub.heroBody')}
+            </Text>
           </View>
-          <Text variant="heading" accessibilityRole="header">
-            {t('hub.heroTitle')}
-          </Text>
-          <Text variant="bodySmall">{t('hub.heroBody')}</Text>
-        </Card>
+          <View style={[styles.heroArt, { backgroundColor: colors.heroGlass, borderColor: colors.heroGlassBorder }]}>
+            <Art name="mic" size={HERO_ART} float />
+          </View>
+        </LinearGradient>
       </Animated.View>
 
-      <View style={styles.section} accessibilityRole="radiogroup">
+      <View style={styles.section}>
         <Text variant="heading" accessibilityRole="header">
           {t('hub.forTitle')}
         </Text>
-        <Option title={goalLabel} body={t('hub.forGoalHint')} selected={target === 'goal'} onPress={() => setTarget('goal')} testID="interview-for-goal" />
-        {jobs.map((j) => (
-          <Option
-            key={j.jobId}
-            title={j.company ? `${j.title} · ${j.company}` : j.title}
-            body={t('hub.forJobHint')}
-            selected={target === j.jobId}
-            onPress={() => setTarget(j.jobId)}
-            testID={`interview-for-${j.jobId}`}
-          />
-        ))}
-        {target !== 'goal' && !chosenJob ? <Option title={t('job.practise')} selected onPress={() => {}} /> : null}
+        <PracticeCards cards={cards} selectedId={target} onSelect={setTarget} label={t('hub.forTitle')} />
       </View>
 
-      <View style={styles.section} accessibilityRole="radiogroup">
+      <View style={styles.section}>
         <Text variant="heading" accessibilityRole="header">
           {t('hub.lengthTitle')}
         </Text>
-        <View style={styles.lengths}>
-          {([3, 5] as const).map((n) => (
-            <View key={n} style={styles.flex}>
-              <Option title={n === 3 ? t('hub.quick') : t('hub.full')} body={n === 3 ? t('hub.quickBody') : t('hub.fullBody')} selected={length === n} onPress={() => setLength(n)} testID={`interview-length-${n}`} />
-            </View>
-          ))}
-        </View>
+        <PictureTiles
+          columns={2}
+          label={t('hub.lengthTitle')}
+          tiles={([3, 5] as const).map((n) => ({
+            id: String(n),
+            art: n === 3 ? 'bolt' : 'target',
+            label: n === 3 ? t('hub.quick') : t('hub.full'),
+            note: n === 3 ? t('hub.quickBody') : t('hub.fullBody'),
+            selected: length === n,
+            onPress: () => setLength(n),
+            testID: `interview-length-${n}`,
+          }))}
+        />
       </View>
 
       <View style={styles.section}>
@@ -187,6 +200,33 @@ export function InterviewHubScreen() {
             {out ? [t('hub.noneLeft'), nextFree ? t('hub.nextFree', { date: formatDate(nextFree.toISOString()) }) : ''].filter(Boolean).join(' ') : t('hub.left', { count: left })}
           </Text>
         ) : null}
+      </View>
+
+      <View style={styles.section}>
+        <Text variant="heading" accessibilityRole="header">
+          {t('hub.insideTitle')}
+        </Text>
+        <Card padding="md" testID="interview-stages">
+          <View>
+            {stages.map((s, i) => (
+              <StageRow
+                key={s.category}
+                index={i}
+                art={STAGE_ART[s.category]}
+                title={t(`category.${s.category}`)}
+                body={t(`hub.inside.${s.category}`)}
+                count={t('hub.questions', { count: s.count })}
+                last={i === stages.length - 1}
+              />
+            ))}
+          </View>
+          <View style={styles.private}>
+            <Ionicons name="shield-checkmark" size={iconSize.md} color={colors.success} />
+            <Text variant="caption" muted style={styles.flex}>
+              {t('hub.private')}
+            </Text>
+          </View>
+        </Card>
       </View>
 
       <View style={styles.section}>
@@ -237,9 +277,10 @@ export function InterviewHubScreen() {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  hero: { gap: spacing.sm },
-  heroIcon: { width: 48, height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },
+  hero: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radius.xl, padding: spacing.xl },
+  heroText: { flex: 1, gap: spacing.sm },
+  heroArt: { borderRadius: radius.pill, borderWidth: 1, padding: spacing.md },
   section: { gap: spacing.md },
-  lengths: { flexDirection: 'row', gap: spacing.md },
+  private: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   round: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
 });

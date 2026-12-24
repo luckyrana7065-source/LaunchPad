@@ -111,7 +111,7 @@ export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseEr
     body = (
       <View style={styles.centered}>
         <EmptyState
-          art={<Ionicons name="compass-outline" size={iconSize.xl} color={colors.primary} />}
+          art="compass"
           title={t('paths.emptyTitle')}
           body={t('paths.emptyBody')}
           actionLabel={t('common:actions.retry')}

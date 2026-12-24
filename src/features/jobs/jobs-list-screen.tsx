@@ -62,11 +62,10 @@ function ScanFab() {
 }
 
 function JobsEmpty() {
-  const { colors } = useTheme();
   const { t } = useTranslation('jobs');
   return (
     <EmptyState
-      art={<Ionicons name="briefcase-outline" size={iconSize.xl} color={colors.primary} />}
+      art="briefcase"
       title={t('list.emptyTitle')}
       body={t('list.emptyBody')}
       actionLabel={t('list.emptyCta')}
@@ -204,7 +203,7 @@ export function JobsListScreen() {
           {filtering && shown.length === 0 ? (
             <View style={styles.content}>
               <EmptyState
-                art={<Ionicons name="search" size={iconSize.xl} color={colors.primary} />}
+                art="magnifier"
                 title={t('list.noMatchTitle')}
                 body={t('list.noMatchBody')}
                 actionLabel={t('list.clearFilters')}

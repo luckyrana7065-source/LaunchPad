@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import { Art } from '@/components/ui/art';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
@@ -13,6 +14,7 @@ import type { CareerFitResult } from '@/features/onboarding/types';
 import { iconSize, minTouch, motion, radius, spacing, typography } from '@/theme/tokens';
 import { shadow } from '@/theme/shadow';
 import { useTheme } from '@/theme/use-theme';
+import { familyArt } from '../family-art';
 import { familyLabel, formatLpa, humanizeSlug } from './format';
 import { FitBreakdown } from './fit-breakdown';
 import { FitRing } from './fit-ring';
@@ -92,9 +94,12 @@ export function CareerCard({ result, rank, skillNames, onChoose, busy, error, di
         </View>
 
         {role.summary ? (
-          <Text muted variant="bodySmall">
-            {role.summary}
-          </Text>
+          <View style={styles.summary}>
+            <Art name={familyArt(role.family)} size={64} />
+            <Text muted variant="bodySmall" style={styles.flex}>
+              {role.summary}
+            </Text>
+          </View>
         ) : null}
 
         {result.reasons[0] ? (
@@ -203,6 +208,7 @@ export function CareerCard({ result, rank, skillNames, onChoose, busy, error, di
 const styles = StyleSheet.create({
   currentRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, minHeight: minTouch },
   topCard: { borderWidth: 1.5 },
+  summary: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
   header: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   headerText: { flex: 1, gap: spacing.xs },
   badges: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },

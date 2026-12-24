@@ -239,7 +239,7 @@ export function JobDetailScreen() {
             <ErrorState title={t('detail.loadFailed')} message={error ?? t('detail.tryAgain')} onRetry={retryLoad} />
           ) : (
             <EmptyState
-              art={<Ionicons name="search-outline" size={iconSize.xl} color={colors.primary} />}
+              art="magnifier"
               title={t('detail.missingTitle')}
               body={t('detail.missingBody')}
             />

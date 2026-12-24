@@ -1,14 +1,14 @@
-import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { motion, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
+import { Art } from './art';
+import type { ArtName } from './art-images';
 import { Button } from './button';
 import { Text } from './text';
 
 type Props = {
-  /** An emoji or icon. Decorative: hidden from screen readers. */
-  art?: ReactNode;
+  art?: ArtName;
   title: string;
   body?: string;
   actionLabel?: string;
@@ -22,8 +22,8 @@ export function EmptyState({ art, title, body, actionLabel, onAction, testID }: 
   return (
     <Animated.View entering={FadeIn.duration(motion.base)} style={styles.wrap} testID={testID}>
       {art ? (
-        <View style={[styles.art, { backgroundColor: colors.primarySoft }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          {typeof art === 'string' ? <Text variant="title">{art}</Text> : art}
+        <View style={[styles.art, { backgroundColor: colors.primarySoft }]}>
+          <Art name={art} size={104} float />
         </View>
       ) : null}
       <View style={styles.text}>
@@ -43,6 +43,6 @@ export function EmptyState({ art, title, body, actionLabel, onAction, testID }: 
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'stretch', gap: spacing.xl, paddingVertical: spacing.xxl },
-  art: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
+  art: { width: 144, height: 144, borderRadius: 72, alignItems: 'center', justifyContent: 'center', alignSelf: 'center' },
   text: { gap: spacing.sm },
 });

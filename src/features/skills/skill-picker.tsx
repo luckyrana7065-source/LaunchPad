@@ -190,7 +190,7 @@ export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillP
       ) : noMatches ? (
         <View accessibilityLiveRegion="polite" testID="skill-no-matches">
           <EmptyState
-            art={'🔍'}
+            art="magnifier"
             title={t('skills.noMatchesTitle')}
             body={t('skills.noMatches')}
             actionLabel={t('skills.clearSearch')}

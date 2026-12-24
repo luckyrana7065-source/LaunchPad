@@ -1,21 +1,27 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
+import { Art } from '@/components/ui/art';
 import { ErrorBanner } from '@/components/ui/error-banner';
+import type { InputRef } from '@/components/ui/input';
+import { PictureTiles } from '@/components/ui/picture-tile';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
 import { loadRoles } from '@/features/career/api';
+import { familyLabel } from '@/features/career/components/format';
+import { familyArt, groupByFamily } from '@/features/career/family-art';
+import { Sheet } from '@/features/resume/components/sheet';
 import { SkillPicker } from '@/features/skills/skill-picker';
 import { toFriendlyError } from '@/lib/errors';
 import { minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { InterestSwipeDeck } from '../../interest-swipe-deck';
 import { INTEREST_CARDS, WORK_VALUES, type InterestCard, type Role } from '../../types';
+import { VALUE_ART } from '../art';
 import { Chip, ChipGroup } from '../components/chip';
-import { ChoiceCard } from '../components/choice-card';
 import { cleanCustomRole, customRoleProblem, matchingCatalogRole } from '../custom-role';
 import { LIMITS } from '../schema';
 import { MAX_WORK_VALUES } from '../steps';
@@ -55,27 +61,27 @@ export function ValuesStep({ answers, dispatch }: StepProps) {
   const full = picked.length >= MAX_WORK_VALUES;
   return (
     <View style={styles.section}>
-      <View style={styles.list}>
-        {WORK_VALUES.map((v, i) => {
+      <PictureTiles
+        columns={2}
+        radio={false}
+        tiles={WORK_VALUES.map((v) => {
           const rank = picked.indexOf(v.id);
           const selected = rank !== -1;
-          return (
-            <ChoiceCard
-              key={v.id}
-              index={i}
-              role="checkbox"
-              emoji={v.emoji}
-              label={t(`options.values.${v.id}`)}
-              description={selected ? t('values.rank', { rank: rank + 1 }) : undefined}
-              badge={selected ? String(rank + 1) : undefined}
-              selected={selected}
-              disabled={full && !selected}
-              onPress={() => dispatch({ type: 'toggleWorkValue', id: v.id })}
-              testID={`value-${v.id}`}
-            />
-          );
+          const label = t(`options.values.${v.id}`);
+          return {
+            id: v.id,
+            role: 'checkbox',
+            art: VALUE_ART[v.id],
+            label,
+            accessibilityLabel: selected ? `${label}. ${t('values.rank', { rank: rank + 1 })}` : label,
+            badge: selected ? String(rank + 1) : undefined,
+            selected,
+            disabled: full && !selected,
+            onPress: () => dispatch({ type: 'toggleWorkValue', id: v.id }),
+            testID: `value-${v.id}`,
+          };
         })}
-      </View>
+      />
       <Text variant="caption" muted center accessibilityLiveRegion="polite">
         {picked.length === 0
           ? t('values.pickOne')
@@ -97,26 +103,23 @@ type RolesState =
 /** Chip widths for the loading placeholder. */
 const SKELETON_CHIPS = [120, 96, 140, 88, 112, 132, 100, 76];
 
-// Cached for the session so going Back and forth doesn't refetch.
-let rolesPromise: Promise<Role[]> | null = null;
-function getRoles(): Promise<Role[]> {
-  rolesPromise ??= loadRoles().catch((e: unknown) => {
-    rolesPromise = null;
-    throw e;
-  });
-  return rolesPromise;
-}
+/** The roles in a field may take up this much of the screen before they scroll. */
+const SHEET_LIST = 0.5;
 
+/** Fields of work as pictures. Tapping one opens its roles; searching looks through all of them. */
 export function RolesStep({ answers, dispatch }: StepProps) {
   const { colors } = useTheme();
-  const { t } = useTranslation('onboarding');
+  const { t } = useTranslation(['onboarding', 'common']);
+  const { height } = useWindowDimensions();
+  const search = useRef<InputRef>(null);
+  const [family, setFamily] = useState<string | null>(null);
   const [state, setState] = useState<RolesState>({ status: 'loading' });
   const [query, setQuery] = useState('');
   const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
     let active = true;
-    getRoles()
+    loadRoles()
       .then((roles) => active && setState(roles.length ? { status: 'ready', roles } : { status: 'unavailable' }))
       .catch((e: unknown) => active && setState({ status: 'error', message: toFriendlyError(e).message }));
     return () => {
@@ -144,9 +147,7 @@ export function RolesStep({ answers, dispatch }: StepProps) {
   // The step is optional, so a failed load never blocks: offer Try again, and say they can go on.
   const unavailableNote = (
     <Animated.View entering={FadeIn.duration(motion.base)} style={[styles.note, { backgroundColor: colors.primarySoft }]}>
-      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <Text variant="title">{'🧭'}</Text>
-      </View>
+      <Art name="compass" size={56} float />
       <Text variant="label" color={colors.primary} style={styles.noteText}>
         {t('roles.unavailable')}
       </Text>
@@ -169,9 +170,9 @@ export function RolesStep({ answers, dispatch }: StepProps) {
   const total = picked.length + custom.length;
   const full = total >= LIMITS.roles;
   const q = query.trim().toLowerCase();
-  const roles = [...state.roles]
-    .sort((a, b) => a.title.localeCompare(b.title))
-    .filter((r) => !q || picked.includes(r.id) || r.title.toLowerCase().includes(q) || r.family.toLowerCase().includes(q));
+  const matches = q ? [...state.roles].sort((a, b) => a.title.localeCompare(b.title)).filter((r) => r.title.toLowerCase().includes(q) || r.family.toLowerCase().includes(q) || familyLabel(r.family).toLowerCase().includes(q)) : [];
+  const groups = groupByFamily(state.roles);
+  const open = groups.find((g) => g.family === family);
 
   // Offer their own words when what they typed isn't a role in the list.
   const typed = cleanCustomRole(query);
@@ -184,49 +185,86 @@ export function RolesStep({ answers, dispatch }: StepProps) {
     setQuery('');
   };
 
+  const roleChip = (r: Role) => {
+    const selected = picked.includes(r.id);
+    return <Chip key={r.id} label={r.title} selected={selected} disabled={full && !selected} onPress={() => dispatch({ type: 'toggleRole', id: r.id })} testID={`role-${r.id}`} />;
+  };
+  const count = (
+    <Text variant="caption" muted center accessibilityLiveRegion="polite">
+      {full ? t('roles.max', { max: LIMITS.roles }) : t('roles.picked', { picked: total })}
+    </Text>
+  );
+
   return (
     <View style={styles.section}>
-      {state.roles.length > 12 ? (
-        <TextField
-          label={t('roles.searchLabel')}
-          value={query}
-          onChangeText={setQuery}
-          placeholder={t('roles.searchPlaceholder')}
-          autoCorrect={false}
-          maxLength={LIMITS.customRoleMax + 20}
-          returnKeyType="done"
-          onSubmitEditing={addOwn}
+      <TextField
+        ref={search}
+        label={t('roles.searchLabel')}
+        value={query}
+        onChangeText={setQuery}
+        placeholder={t('roles.searchPlaceholder')}
+        autoCorrect={false}
+        maxLength={LIMITS.customRoleMax + 20}
+        returnKeyType="done"
+        onSubmitEditing={addOwn}
+        testID="role-search"
+      />
+      {total > 0 ? (
+        <ChipGroup label={t('roles.pickedA11y')}>
+          {custom.map((name) => (
+            <Chip key={`own-${name}`} label={name} selected onPress={() => dispatch({ type: 'removeCustomRole', name })} testID={`role-own-${name}`} />
+          ))}
+          {state.roles
+            .filter((r) => picked.includes(r.id))
+            .map((r) => (
+              <Chip key={r.id} label={r.title} selected onPress={() => dispatch({ type: 'toggleRole', id: r.id })} testID={`role-picked-${r.id}`} />
+            ))}
+        </ChipGroup>
+      ) : null}
+      {q ? (
+        <>
+          <ChipGroup label={t('roles.groupA11y')}>{matches.filter((r) => !picked.includes(r.id)).map(roleChip)}</ChipGroup>
+          {matches.length === 0 ? (
+            <Text muted center accessibilityLiveRegion="polite">
+              {t('roles.noMatch', { query: query.trim() })}
+            </Text>
+          ) : null}
+        </>
+      ) : (
+        <PictureTiles
+          columns={3}
+          radio={false}
+          label={t('roles.groupA11y')}
+          tiles={[
+            ...groups.map((g) => {
+              const chosen = g.roles.filter((r) => picked.includes(r.id)).length;
+              const label = familyLabel(g.family);
+              return {
+                id: g.family,
+                role: 'button' as const,
+                art: familyArt(g.family),
+                label,
+                accessibilityLabel: chosen ? `${label}. ${t('roles.picked', { picked: chosen })}` : label,
+                accessibilityHint: t('roles.familyHint'),
+                selected: chosen > 0,
+                badge: chosen > 0 ? String(chosen) : undefined,
+                onPress: () => setFamily(g.family),
+                testID: `family-${g.family}`,
+              };
+            }),
+            {
+              id: 'own',
+              role: 'button' as const,
+              art: 'bulb' as const,
+              label: t('roles.somethingElse'),
+              note: t('roles.somethingElseNote'),
+              selected: false,
+              onPress: () => search.current?.focus(),
+              testID: 'family-own',
+            },
+          ]}
         />
-      ) : null}
-      <ChipGroup label={t('roles.groupA11y')}>
-        {custom.map((name) => (
-          <Chip
-            key={`own-${name}`}
-            label={name}
-            selected
-            onPress={() => dispatch({ type: 'removeCustomRole', name })}
-            testID={`role-own-${name}`}
-          />
-        ))}
-        {roles.map((r) => {
-          const selected = picked.includes(r.id);
-          return (
-            <Chip
-              key={r.id}
-              label={r.title}
-              selected={selected}
-              disabled={full && !selected}
-              onPress={() => dispatch({ type: 'toggleRole', id: r.id })}
-              testID={`role-${r.id}`}
-            />
-          );
-        })}
-      </ChipGroup>
-      {roles.length === 0 ? (
-        <Text muted center accessibilityLiveRegion="polite">
-          {t('roles.noMatch', { query: query.trim() })}
-        </Text>
-      ) : null}
+      )}
       {typed.length >= LIMITS.customRoleMin && !catalogMatch ? (
         <View style={styles.own}>
           <Button
@@ -244,18 +282,24 @@ export function RolesStep({ answers, dispatch }: StepProps) {
           ) : null}
         </View>
       ) : null}
-      <Text variant="caption" muted center accessibilityLiveRegion="polite">
-        {full ? t('roles.max', { max: LIMITS.roles }) : t('roles.picked', { picked: total })}
-      </Text>
+      {count}
+
+      <Sheet visible={!!open} onClose={() => setFamily(null)} title={open ? familyLabel(open.family) : undefined} subtitle={t('roles.sheetSubtitle')}>
+        <ScrollView style={{ maxHeight: height * SHEET_LIST }} contentContainerStyle={styles.sheetList}>
+          <ChipGroup label={t('roles.groupA11y')}>{open?.roles.map(roleChip)}</ChipGroup>
+        </ScrollView>
+        {count}
+        <Button title={t('common:actions.done')} onPress={() => setFamily(null)} testID="family-done" />
+      </Sheet>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  list: { gap: spacing.md },
   section: { gap: spacing.xl },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   note: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg },
   noteText: { flex: 1 },
   own: { gap: spacing.sm },
+  sheetList: { paddingBottom: spacing.xs },
 });

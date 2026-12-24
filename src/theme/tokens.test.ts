@@ -9,7 +9,7 @@ function textPairs(c: ColorTokens): [string, string, string][] {
   add('text', ['background', 'surface', 'surfaceAlt', 'primarySoft', 'accentSoft', 'successSoft', 'warningSoft', 'dangerSoft']);
   add('textMuted', ['background', 'surface', 'surfaceAlt']);
   add('primary', ['background', 'surface', 'primarySoft']);
-  add('primaryText', ['primary']);
+  add('primaryText', ['primary', 'primaryStrong']);
   add('accentText', ['background', 'surface', 'accentSoft']);
   add('success', ['background', 'surface', 'successSoft']);
   add('warning', ['background', 'surface', 'warningSoft']);

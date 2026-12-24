@@ -65,6 +65,8 @@ export type ColorTokens = {
   /** Secondary text. AA on background, surface and surfaceAlt. */
   textMuted: string;
   primary: string;
+  /** A step stronger than primary: the part of a button that has filled up. */
+  primaryStrong: string;
   /** Text and icons on a primary fill. */
   primaryText: string;
   primarySoft: string;
@@ -109,6 +111,7 @@ export const lightColors: ColorTokens = {
   text: palette.gray900,
   textMuted: palette.gray550,
   primary: palette.indigo600,
+  primaryStrong: palette.indigo900,
   primaryText: palette.white,
   primarySoft: palette.indigo50,
   accent: palette.orange500,
@@ -142,6 +145,7 @@ export const darkColors: ColorTokens = {
   text: palette.gray50,
   textMuted: palette.gray400,
   primary: palette.indigo400,
+  primaryStrong: palette.indigo100,
   primaryText: palette.gray950,
   primarySoft: palette.indigo900,
   accent: palette.orange400,
@@ -237,10 +241,18 @@ export const motion = {
   spin: 800,
   /** Count-up of a score or ring fill. */
   countUp: 700,
+  /** Half a cycle of a picture that floats. */
+  drift: 1800,
+  /** A cloud passing the rocket, top to bottom. */
+  cloud: 6000,
+  /** A screen that moves on by itself, unless tapped first. */
+  autoNext: 6000,
   /** The logo's story, played once. */
   logo: 2000,
   spring: { damping: 18, stiffness: 220 },
   pressSpring: { damping: 15, stiffness: 400 },
+  /** A chosen picture landing after its hop. */
+  hopSpring: { damping: 7, stiffness: 260 },
 } as const;
 
 /** Content never stretches wider than this on tablets and web. */

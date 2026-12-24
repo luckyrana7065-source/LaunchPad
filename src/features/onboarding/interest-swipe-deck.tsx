@@ -4,6 +4,7 @@ import { AccessibilityInfo, Pressable, StyleSheet, View, type LayoutChangeEvent 
 import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
 import { Card } from '@/components/ui/card';
 import { haptic } from '@/components/ui/haptics';
+import { Art } from '@/components/ui/art';
 import { Text } from '@/components/ui/text';
 import { i18n } from '@/i18n';
 import { minTouch, motion, radius, spacing } from '@/theme/tokens';
@@ -19,6 +20,7 @@ import {
   withoutAnswer,
 } from './interest-deck-logic';
 import { SwipeCard, type SwipeCardHandle } from './interest-swipe-card';
+import { INTEREST_ART } from './quiz/art';
 import type { InterestCard, SwipeValue } from './types';
 
 export type InterestSwipeDeckProps = {
@@ -286,9 +288,7 @@ function DoneState({
                 entering={FadeInDown.delay((i * motion.stagger) / 2).duration(motion.fast)}
                 style={[styles.reviewRow, { borderColor: colors.border }]}
               >
-                <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-                  <Text variant="metricSmall">{c.emoji}</Text>
-                </View>
+                <Art name={INTEREST_ART[c.id]} size={40} />
                 <Text variant="caption" style={styles.flex}>
                   {t(`interests.cards.${c.id}`)}
                 </Text>

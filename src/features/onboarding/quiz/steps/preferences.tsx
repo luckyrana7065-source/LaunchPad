@@ -6,6 +6,7 @@ import { TextField } from '@/components/ui/text-field';
 import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import type { ResumeSource } from '../../types';
+import { RESUME_ART, TIME_ART } from '../art';
 import { Chip, ChipGroup } from '../components/chip';
 import { ChoiceCard } from '../components/choice-card';
 import { EmojiScale, type ScaleOption } from '../components/emoji-scale';
@@ -99,26 +100,22 @@ export function ConfidenceStep({ answers, dispatch }: StepProps) {
   );
 }
 
-const TIME_OPTIONS = [
-  { value: 5, emoji: '☕' },
-  { value: 10, emoji: '⚡' },
-  { value: 20, emoji: '🚀' },
-] as const;
+const TIME_OPTIONS = [5, 10, 20] as const;
 
 export function TimeStep({ answers, dispatch }: StepProps) {
   const { t } = useTranslation('onboarding');
   return (
     <View style={styles.list} accessibilityRole="radiogroup">
-      {TIME_OPTIONS.map((o, i) => (
+      {TIME_OPTIONS.map((minutes, i) => (
         <ChoiceCard
-          key={o.value}
+          key={minutes}
           index={i}
-          emoji={o.emoji}
-          label={t(`time.min${o.value}.label`)}
-          description={t(`time.min${o.value}.description`)}
-          selected={answers.dailyMinutes === o.value}
-          onPress={() => dispatch({ type: 'patch', patch: { dailyMinutes: o.value } })}
-          testID={`time-${o.value}`}
+          art={TIME_ART[minutes]}
+          label={t(`time.min${minutes}.label`)}
+          description={t(`time.min${minutes}.description`)}
+          selected={answers.dailyMinutes === minutes}
+          onPress={() => dispatch({ type: 'patch', patch: { dailyMinutes: minutes } })}
+          testID={`time-${minutes}`}
         />
       ))}
     </View>
@@ -126,12 +123,7 @@ export function TimeStep({ answers, dispatch }: StepProps) {
 }
 
 /** Labels and descriptions: onboarding:resume.options.<value>. */
-const RESUME_OPTIONS: readonly { value: ResumeSource; emoji: string }[] = [
-  { value: 'upload', emoji: '📄' },
-  { value: 'rough_notes', emoji: '📝' },
-  { value: 'build_with_me', emoji: '🛠️' },
-  { value: 'skip', emoji: '⏭️' },
-];
+const RESUME_OPTIONS: readonly ResumeSource[] = ['upload', 'rough_notes', 'build_with_me', 'skip'];
 
 export function ResumeStep({ answers, dispatch }: StepProps) {
   const { colors } = useTheme();
@@ -148,16 +140,16 @@ export function ResumeStep({ answers, dispatch }: StepProps) {
   return (
     <View style={styles.section}>
       <View style={styles.list} accessibilityRole="radiogroup">
-        {RESUME_OPTIONS.map((o, i) => (
+        {RESUME_OPTIONS.map((option, i) => (
           <ChoiceCard
-            key={o.value}
+            key={option}
             index={i}
-            emoji={o.emoji}
-            label={t(`resume.options.${o.value}.label`)}
-            description={t(`resume.options.${o.value}.description`)}
-            selected={answers.resumeSource === o.value}
-            onPress={() => dispatch({ type: 'patch', patch: { resumeSource: o.value } })}
-            testID={`resume-${o.value}`}
+            art={RESUME_ART[option]}
+            label={t(`resume.options.${option}.label`)}
+            description={t(`resume.options.${option}.description`)}
+            selected={answers.resumeSource === option}
+            onPress={() => dispatch({ type: 'patch', patch: { resumeSource: option } })}
+            testID={`resume-${option}`}
           />
         ))}
       </View>

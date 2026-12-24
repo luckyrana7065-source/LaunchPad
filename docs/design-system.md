@@ -12,12 +12,13 @@ Lint (`eslint.config.js`) and tests (`src/theme/*.test.ts`) enforce the rules be
 | Spacing | `spacing.xs/sm/md/lg/xl/xxl/xxxl` = 4/8/12/16/24/32/48 | values off the 4px grid (2, 5, 6, 10, 22…) |
 | Radius | `radius.sm/md/lg/xl/pill` | ad-hoc radii |
 | Type | `<Text variant="metric/display/title/metricSmall/heading/body/button/bodySmall/label/caption/overline">` | raw `fontSize`, `lineHeight`, `fontWeight` |
-| Motion | `motion.fast/base/slow` (150/200/250ms) for transitions; `motion.loop` for repeating; `motion.countUp` for score count-ups; `motion.spring`, `motion.pressSpring` | raw durations |
+| Motion | `motion.fast/base/slow` (150/200/250ms) for transitions; `motion.loop` for repeating; `motion.countUp` for score count-ups; `motion.spring`, `motion.pressSpring`, `motion.hopSpring` (a picture hopping when chosen); `motion.drift` / `motion.cloud` for slow floating; `motion.autoNext` before a screen moves on by itself | raw durations |
 | Touch | `minTouch` (44); `iconSize.*` | targets under 44×44 (use `hitSlop` to reach 44 when the visual must be smaller) |
 
 ### Colour meanings
 
 - `primary` (indigo): main actions, links, selected state. `primarySoft`: brand highlight panels.
+- `primaryStrong`: only the filling part of a button that moves on by itself.
 - `accent` (orange) is a **fill** (badges, stars, dots). For orange **text or icons** use `accentText` on `surface`, `background` or `accentSoft`.
 - `success`, `warning`, `danger` are AA as text, each with a `…Soft` background.
 - `warning` is for "needs attention, not an error": unfilled `[placeholders]`, near-limit counters.
@@ -56,6 +57,17 @@ A magnifying glass (the hunt) whose lens is a briefcase (the job), with a tick i
 - Only on the welcome and "building your profile" screens; the signed-in tabs don't show it (they have the banner space, `docs/banners.md`). `<Logo />` plays its story once, then rests. `<Logo loop />` is only for waiting screens. With Reduce Motion it is the finished logo, still.
 - Shapes and timing: `src/components/ui/logo-motion.ts`. Still artwork: `assets/brand/logo.svg` (tile) and `logo-mark.svg` (no tile, for indigo backgrounds). The app icon, splash image and favicon in `assets/images` are drawn from the same shapes: change them together.
 - Don't recolour, stretch or tilt it, and don't put the white mark on a light background.
+
+## Pictures (`Art`)
+
+47 small 3D pictures of our own, made by `tools/art/render.py` in the brand's indigo and orange. Never use another app's or a stock picture.
+
+- `<Art name size />`, always decorative: the words beside it carry the meaning. `float` lets **one** picture per screen drift (the hero); `hop` makes it jump when its choice is picked. Both stay still under Reduce Motion.
+- A new picture: add it to `render.py`, render it into `assets/art`, and list it in `art-images.ts`. A test keeps the three in step and the files small (30 KB each, 700 KB in all).
+- `PictureTiles`: short choices (one or two words) as a grid. Longer choices with an explanation stay `ChoiceCard` rows. It drops a column by itself for large text.
+- `Rocket` and `Confetti`: only when something is finished. `Confetti` bursts once and never loops.
+- A screen may move on by itself only when the button shows the time running out, and never with a screen reader on or under Reduce Motion (`profile-ready.tsx`).
+- Companies are shown by their initials, never by a logo.
 
 ## Motion
 

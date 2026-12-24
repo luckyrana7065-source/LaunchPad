@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useAuth } from '@/auth/auth-provider';
+import { Art } from '@/components/ui/art';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ErrorBanner } from '@/components/ui/error-banner';
@@ -19,7 +20,7 @@ import { NextEvent, nextEventText } from '@/features/jobs/components/next-event'
 import { ScoreBadge } from '@/features/resume/components/score-badge';
 import { formatEdited } from '@/features/resume/format';
 import { withoutEmoji } from '@/lib/without-emoji';
-import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
+import { iconSize, minTouch, motion, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { BadgeList } from '@/features/sprints/components/badge-list';
 import { StreakCard } from '@/features/sprints/components/streak-card';
@@ -49,16 +50,6 @@ function Section({ title, link, onLink, children, index }: { title: string; link
       </View>
       {children}
     </Animated.View>
-  );
-}
-
-/** Round icon on the left of a card. */
-function Bubble({ icon, onBrand }: { icon: keyof typeof Ionicons.glyphMap; onBrand?: boolean }) {
-  const { colors } = useTheme();
-  return (
-    <View style={[styles.bubble, { backgroundColor: onBrand ? colors.surface : colors.primarySoft }]}>
-      <Ionicons name={icon} size={iconSize.lg} color={colors.primary} />
-    </View>
   );
 }
 
@@ -155,7 +146,7 @@ export function HomeScreen() {
                 style={styles.row}
                 testID="home-scan"
               >
-                <Bubble icon="scan-outline" />
+                <Art name="phone" size={ROW_ART} />
                 <View style={styles.cardText}>
                   <Text variant="button">{t('home.scan.title')}</Text>
                   <Text variant="bodySmall" muted>
@@ -183,7 +174,7 @@ export function HomeScreen() {
                 style={styles.row}
                 testID="home-up-next"
               >
-                <Bubble icon={upNext.event.kind === 'interview' ? 'calendar-outline' : upNext.event.kind === 'deadline' ? 'hourglass-outline' : 'notifications-outline'} />
+                <Art name={upNext.event.kind === 'interview' ? 'calendar' : upNext.event.kind === 'deadline' ? 'clock' : 'bell'} size={ROW_ART} />
                 <View style={styles.cardText}>
                   <Text variant="button" numberOfLines={2}>
                     {upNext.job.title}
@@ -209,7 +200,7 @@ export function HomeScreen() {
               style={styles.row}
               testID="home-goal"
             >
-              <Bubble icon="compass-outline" />
+              <Art name="compass" size={ROW_ART} />
               <View style={styles.cardText}>
                 <Text variant="button">{goal ?? t('home.goal.noneTitle')}</Text>
                 <Text variant="bodySmall" muted>
@@ -229,7 +220,7 @@ export function HomeScreen() {
               style={styles.row}
               testID="home-interview"
             >
-              <Bubble icon="chatbubbles-outline" />
+              <Art name="mic" size={ROW_ART} />
               <View style={styles.cardText}>
                 <Text variant="button">{ti('home.title')}</Text>
                 <Text variant="bodySmall" muted>
@@ -276,7 +267,7 @@ export function HomeScreen() {
                 style={styles.row}
                 testID="home-resume"
               >
-                <Bubble icon="document-text-outline" />
+                <Art name="document" size={ROW_ART} />
                 <View style={styles.cardText}>
                   <Text variant="button" numberOfLines={2}>
                     {mainResume.title}
@@ -290,7 +281,7 @@ export function HomeScreen() {
             ) : (
               <Card padding="md" style={styles.empty} testID="home-resume-empty">
                 <View style={styles.row}>
-                  <Bubble icon="document-text-outline" />
+                  <Art name="document" size={ROW_ART} />
                   <View style={styles.cardText}>
                     <Text variant="button">{t('home.resume.emptyTitle')}</Text>
                     <Text variant="bodySmall" muted>
@@ -328,7 +319,8 @@ export function HomeScreen() {
   );
 }
 
-const BUBBLE = 48;
+/** The picture on the left of a card. */
+const ROW_ART = 56;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
@@ -338,7 +330,6 @@ const styles = StyleSheet.create({
   link: { minHeight: minTouch, justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   cardText: { flex: 1, gap: spacing.xs },
-  bubble: { width: BUBBLE, height: BUBBLE, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   stats: { flexDirection: 'row' },
   stat: { flex: 1, gap: spacing.xs, paddingVertical: spacing.xs },
   empty: { gap: spacing.lg },

@@ -14,7 +14,7 @@ export function EmptyResumes({ onCreate }: { onCreate: () => void }) {
   const { t } = useTranslation('resume');
   return (
     <View style={styles.wrap}>
-      <EmptyState art="📄" title={t('empty.title')} body={t('empty.body')} />
+      <EmptyState art="document" title={t('empty.title')} body={t('empty.body')} />
       <Animated.View entering={FadeInDown.delay(motion.stagger * 2).duration(motion.base)}>
         <Card padding="md">
           {PERKS.map((p) => (

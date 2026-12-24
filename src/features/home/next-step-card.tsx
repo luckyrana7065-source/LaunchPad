@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { announce } from '@/components/ui/announce';
+import { Art } from '@/components/ui/art';
+import type { ArtName } from '@/components/ui/art-images';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { ErrorBanner } from '@/components/ui/error-banner';
@@ -11,11 +13,11 @@ import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
 import { nextEventText } from '@/features/jobs/components/next-event';
 import type { NextStep } from '@/features/sprints/plan';
-import { iconSize, radius, spacing } from '@/theme/tokens';
+import { iconSize, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { answerFollowUp, type FollowUpAction } from './follow-up';
 
-type Look = { icon: keyof typeof Ionicons.glyphMap; title: string; body: string; go: () => void };
+type Look = { art: ArtName; title: string; body: string; go: () => void };
 
 /** The one thing most worth doing now, as a single tappable card. */
 export function NextStepCard({ step }: { step: NextStep }) {
@@ -24,24 +26,24 @@ export function NextStepCard({ step }: { step: NextStep }) {
   const look = ((): Look => {
     switch (step.kind) {
       case 'resume':
-        return { icon: 'document-text-outline', title: t('home.resumeTitle'), body: t('home.resumeBody'), go: () => router.push('/(app)/resume/new') };
+        return { art: 'document', title: t('home.resumeTitle'), body: t('home.resumeBody'), go: () => router.push('/(app)/resume/new') };
       case 'interview':
         return {
-          icon: 'chatbubbles-outline',
+          art: 'mic',
           title: t('home.interviewTitle'),
           body: step.company ? t('home.interviewBody', { role: step.title, company: step.company }) : t('home.interviewBodyNoCompany', { role: step.title }),
           go: () => router.navigate({ pathname: '/(app)/(tabs)/interview', params: { jobId: step.jobId } }),
         };
       case 'followUp':
         return {
-          icon: 'notifications-outline',
+          art: 'bell',
           title: t('home.followUpTitle'),
           body: step.company ? `${step.title} · ${step.company}` : step.title,
           go: () => router.push({ pathname: '/(app)/jobs/[id]', params: { id: step.jobId } }),
         };
       case 'deadline': {
         return {
-          icon: 'hourglass-outline',
+          art: 'clock',
           title: t('home.deadlineTitle'),
           body: [nextEventText({ kind: 'deadline', at: step.at, overdue: false }), step.title, step.company].filter(Boolean).join(' · '),
           go: () => router.push({ pathname: '/(app)/jobs/[id]', params: { id: step.jobId } }),
@@ -50,7 +52,7 @@ export function NextStepCard({ step }: { step: NextStep }) {
       case 'sprint': {
         const skill = step.skill;
         return {
-          icon: 'flash-outline',
+          art: 'bolt',
           title: skill ? t('home.sprintTitle', { skill: skill.name }) : t('home.sprintTitleAny'),
           body: step.resume
             ? t('hub.continue')
@@ -61,9 +63,9 @@ export function NextStepCard({ step }: { step: NextStep }) {
         };
       }
       case 'scan':
-        return { icon: 'scan-outline', title: t('home.scanTitle'), body: t('home.scanBody'), go: () => router.push('/(app)/jobs/scan') };
+        return { art: 'phone', title: t('home.scanTitle'), body: t('home.scanBody'), go: () => router.push('/(app)/jobs/scan') };
       case 'done':
-        return { icon: 'checkmark-circle-outline', title: t('home.doneTitle'), body: t('home.doneBody'), go: () => router.push('/(app)/sprint') };
+        return { art: 'trophy', title: t('home.doneTitle'), body: t('home.doneBody'), go: () => router.push('/(app)/sprint') };
     }
   })();
   const card = (
@@ -75,9 +77,7 @@ export function NextStepCard({ step }: { step: NextStep }) {
       style={styles.row}
       testID={`home-next-${step.kind}`}
     >
-      <View style={[styles.bubble, { backgroundColor: colors.surface }]}>
-        <Ionicons name={look.icon} size={iconSize.lg} color={colors.primary} />
-      </View>
+      <Art name={look.art} size={ART} float />
       <View style={styles.text}>
         <Text variant="overline" color={colors.primary}>
           {t('home.sectionTitle')}
@@ -136,7 +136,7 @@ function FollowUpButtons({ jobId }: { jobId: string }) {
   );
 }
 
-const BUBBLE = 48;
+const ART = 80;
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
@@ -144,5 +144,4 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', gap: spacing.sm },
   action: { flex: 1 },
   text: { flex: 1, gap: spacing.xs },
-  bubble: { width: BUBBLE, height: BUBBLE, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
 });

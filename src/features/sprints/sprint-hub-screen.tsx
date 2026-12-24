@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
+import { Art } from '@/components/ui/art';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
@@ -20,7 +21,7 @@ import { useSkillCatalog } from '@/features/skills/catalog';
 import { searchSkills } from '@/features/skills/search';
 import { track } from '@/lib/observability';
 import { useResource } from '@/lib/store/use-resource';
-import { iconSize, motion, radius, spacing } from '@/theme/tokens';
+import { iconSize, motion, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { myBadges, myDailyMinutes, mySkillGaps, mySprints, myStreak, peekOpenSprint, prepareSprint, startSprint } from './api';
 import { BadgeList } from './components/badge-list';
@@ -182,9 +183,7 @@ export function SprintHubScreen() {
       <Stack.Screen options={{ title: t('hub.title') }} />
       <Animated.View entering={FadeInDown.duration(motion.base)}>
         <Card tone="brand" style={styles.hero}>
-          <View style={[styles.heroIcon, { backgroundColor: colors.surface }]}>
-            <Ionicons name="flash-outline" size={iconSize.lg} color={colors.primary} />
-          </View>
+          <Art name="bolt" size={72} float />
           <Text variant="heading" accessibilityRole="header">
             {t('hub.title')}
           </Text>
@@ -321,14 +320,6 @@ export function SprintHubScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   hero: { gap: spacing.sm },
-  heroIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: radius.md,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: spacing.xs,
-  },
   section: { gap: spacing.md },
   search: { gap: spacing.sm },
   result: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },

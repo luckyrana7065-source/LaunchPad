@@ -12,11 +12,13 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
+import { Art } from '@/components/ui/art';
 import { Text } from '@/components/ui/text';
 import { motion, radius, spacing } from '@/theme/tokens';
 import { shadow } from '@/theme/shadow';
 import { useTheme } from '@/theme/use-theme';
 import { decideSwipe, SWIPE_DISTANCE_RATIO } from './interest-deck-logic';
+import { INTEREST_ART } from './quiz/art';
 import type { InterestCard, SwipeValue } from './types';
 
 export type SwipeCardHandle = { fling: (value: SwipeValue) => void };
@@ -30,8 +32,8 @@ const MAX_ROTATION_DEG = 12;
 /** Snap back after a short drag, and glide back on Undo. */
 const SNAP_SPRING = motion.spring;
 const RETURN_SPRING = motion.spring;
-/** Diameter of the activity's emoji bubble. */
-const ART = 112;
+/** Diameter of the circle behind the activity's picture. */
+const ART = 160;
 
 type Props = {
   ref?: Ref<SwipeCardHandle>;
@@ -188,9 +190,7 @@ export function SwipeCard({ ref, card, position, width, reduceMotion, returningF
     >
       <View style={styles.content}>
         <View style={[styles.art, { backgroundColor: colors.primarySoft }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          <Text variant="metric" maxFontSizeMultiplier={1.3}>
-            {card.emoji}
-          </Text>
+          <Art name={INTEREST_ART[card.id]} size={ART * 0.78} float={isTop} />
         </View>
         <Text variant="heading" center>
           {t(`interests.cards.${card.id}`)}
