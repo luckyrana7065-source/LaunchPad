@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-// The LaunchPad design system. Rules and examples: docs/design-system.md.
+// The NaukriSwitch design system. Rules and examples: docs/design-system.md.
 // Screens use the semantic tokens below (colors.*, spacing.*, typography, motion),
 // never raw hex values, raw font sizes or ad-hoc durations. Lint and
 // src/theme/tokens.test.ts enforce this, including AA contrast for every text pair.
@@ -90,9 +90,9 @@ export type ColorTokens = {
   scrim: string;
   /** Brand gradient (welcome hero, logo, AI-working). White text on it is AA. */
   heroGradient: [string, string, string];
-  /** The logo's tile, and the tick on it. The same in light and dark: it is the brand. */
-  logoGradient: [string, string, string];
-  logoTick: string;
+  /** The logo's tile (brand indigo) and its orange dot. The same in light and dark: it is the brand. */
+  logoTile: string;
+  logoDot: string;
   onHero: string;
   onHeroMuted: string;
   /** Translucent chip on the hero gradient. */
@@ -127,8 +127,8 @@ export const lightColors: ColorTokens = {
   skeletonHighlight: palette.gray100,
   scrim: 'rgba(15, 23, 42, 0.45)',
   heroGradient: [palette.indigo700, palette.indigo600, palette.orange700],
-  logoGradient: [palette.indigo500, palette.indigo600, palette.indigo700],
-  logoTick: palette.orange400,
+  logoTile: palette.indigo600,
+  logoDot: palette.orange500,
   onHero: palette.white,
   onHeroMuted: 'rgba(255, 255, 255, 0.96)',
   heroGlass: 'rgba(255, 255, 255, 0.08)',
@@ -161,8 +161,8 @@ export const darkColors: ColorTokens = {
   skeletonHighlight: palette.gray700,
   scrim: 'rgba(0, 0, 0, 0.6)',
   heroGradient: [palette.indigo900, palette.indigo700, palette.orange700],
-  logoGradient: [palette.indigo500, palette.indigo600, palette.indigo700],
-  logoTick: palette.orange400,
+  logoTile: palette.indigo600,
+  logoDot: palette.orange500,
   onHero: palette.white,
   onHeroMuted: 'rgba(255, 255, 255, 0.96)',
   heroGlass: 'rgba(255, 255, 255, 0.08)',
