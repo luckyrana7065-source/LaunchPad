@@ -16,6 +16,8 @@ These files are not used by the app yet. The app still uses `assets/images/` and
 | Browser tab | `web/favicon.ico`, `web/favicon.svg` |
 | iPhone home screen bookmark | `web/apple-touch-icon.png` |
 | Installable web app | `web/site.webmanifest`, `web/icon-192.png`, `web/icon-512.png`, `web/icon-maskable-512.png` |
+| Employer portal header | `employer/logo.svg` (light) or `employer/logo-on-dark.svg` (dark); PNGs alongside |
+| Employer portal browser tab | `employer/favicon.ico` (the same icon as the main site) |
 | Mobile app (same names and sizes as `assets/images/`) | everything in `app/` |
 | Google Play listing | `app/play-store-icon.png` |
 | Documents, slides, press | `svg/` (vector) or `png/` (transparent PNG) |
