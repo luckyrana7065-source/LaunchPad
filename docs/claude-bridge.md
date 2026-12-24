@@ -6,7 +6,7 @@ not in GitHub, not in the code. Without the bridge, AI features show "AI unavail
 
 **Use it only for yourself.** A Claude subscription is for your own use. Anthropic's terms don't let
 an app offer claude.ai sign-in, or a subscription's usage, to other people. Before anyone else uses
-LaunchPad, it needs a different setup.
+LaunchPad, it needs a different setup: [ai-at-scale.md](ai-at-scale.md).
 
 ## How it works
 

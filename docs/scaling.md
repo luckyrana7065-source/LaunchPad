@@ -78,8 +78,8 @@ function `my_screen` (`src/lib/store/screen.ts`). Home needed nine.
 
 ## Switch it on
 
-1. **Database.** Run `supabase/migrations/20270105000001_scale.sql` (`npx supabase db push`, or paste it
-   into the SQL editor). It took 21 seconds with a million people. Apps from before it keep working.
+1. **Database.** Run `supabase/migrations/20270105000001_scale.sql`: `npx supabase db push --remote`, or
+   paste it into the SQL editor. It took 21 seconds with a million people. Apps from before it keep working.
 2. **Functions.** Deploy all of them again: `npx supabase functions deploy`.
 3. **App.** The next build. Until step 1 has run, it reads each table by itself, as before.
 
