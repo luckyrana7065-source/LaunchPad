@@ -1,0 +1,19 @@
+/** Site-wide facts: the address, contact emails and store links. */
+export const SITE = {
+  name: 'NaukriSwitch',
+  url: 'https://naukriswitch.com',
+  tagline: 'Know your fit before you apply',
+  description:
+    'NaukriSwitch reads any job post (a LinkedIn or Naukri screenshot, a link, a WhatsApp forward) and shows how well you fit, what is missing and how to close the gap. Then it tailors your résumé, runs mock interviews for that job and tracks every application.',
+  email: 'hello@naukriswitch.com',
+  employersEmail: 'employers@naukriswitch.com',
+  playStoreUrl: process.env.NEXT_PUBLIC_PLAY_STORE_URL ?? '',
+  appStoreUrl: process.env.NEXT_PUBLIC_APP_STORE_URL ?? '',
+} as const;
+
+/** The prices in the database (supabase/migrations/20261225000001_pro_pricing.sql). */
+export const PRICES = { proMonthly: 499, proSixMonths: 2499 } as const;
+
+/** Free-plan limits, as the app enforces them (supabase/functions/_shared/contracts). */
+export const FREE_LIMITS = { scansPerDay: 3, resumes: 3, interviewRoundsPerWeek: 3 } as const;
+export const PRO_LIMITS = { resumes: 20, interviewRoundsPerWeek: 30 } as const;

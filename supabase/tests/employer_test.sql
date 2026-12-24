@@ -226,6 +226,28 @@ do $$ begin
   assert (select not jobs_need_review from public.organizations where id = 'b0000000-0000-0000-0000-00000000000b'), 'company not trusted';
 end $$;
 
+-- The website's job board: anyone sees live employer jobs, only the post's own details.
+set role anon;
+do $$
+declare n int;
+begin
+  select count(*) into n from public.public_jobs(200);
+  assert n = 1, format('job board shows %s jobs, not the 1 live one', n);
+  assert exists (select 1 from public.public_job('f2000000-0000-0000-0000-00000000000f')), 'a live job missing from its own page';
+  assert not exists (select 1 from public.public_jobs(200) where id = 'f1000000-0000-0000-0000-00000000000f'), 'an expired job on the job board';
+  assert (select company_domain from public.public_job('f2000000-0000-0000-0000-00000000000f')) is not null, 'no company domain';
+  begin perform 1 from public.jobs limit 1; raise exception 'BROKEN: anon read the jobs table';
+  exception when insufficient_privilege then null; end;
+end $$;
+reset role;
+update public.feature_flags set enabled = false where key = 'employer_portal';
+set role anon;
+do $$ begin
+  assert not exists (select 1 from public.public_jobs(200)), 'job board open with the employer portal switched off';
+end $$;
+reset role;
+update public.feature_flags set enabled = true where key = 'employer_portal';
+
 -- Clean up, so later test files start from the same place.
 delete from public.user_jobs where job_id in (select id from public.jobs where source = 'employer_posted');
 delete from public.jobs where source = 'employer_posted';

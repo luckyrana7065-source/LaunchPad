@@ -1,0 +1,37 @@
+import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Icon } from '@/components/icon';
+import { JobBoard } from '@/components/job-board';
+
+export const metadata: Metadata = {
+  title: 'Open jobs from verified companies in India',
+  description: 'Browse jobs posted by verified companies on NaukriSwitch. See your Job Fit for each one in the app, then apply on the company’s own site.',
+  alternates: { canonical: '/jobs/' },
+};
+
+export default function JobsPage() {
+  return (
+    <div className="container-x py-14">
+      <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+        <div className="max-w-2xl">
+          <p className="eyebrow">Open jobs</p>
+          <h1 className="mt-3 text-4xl font-bold sm:text-5xl">Jobs from verified companies</h1>
+          <p className="mt-4 text-lg text-muted">Every employer here proved they work at the company. You apply on their own site.</p>
+        </div>
+        <Link href="/#download" className="group flex max-w-md items-center gap-4 rounded-2xl border border-brand-200 bg-brand-50 p-4 transition hover:bg-brand-100">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white">
+            <Icon name="target" className="size-5" />
+          </span>
+          <span className="text-sm">
+            <span className="block font-semibold text-ink">See your Job Fit for each job</span>
+            <span className="text-muted">In the app, best fit first, with what you’re missing.</span>
+          </span>
+          <Icon name="arrow" className="size-4 shrink-0 text-brand-700 transition group-hover:translate-x-0.5" />
+        </Link>
+      </div>
+      <div className="mt-10">
+        <JobBoard />
+      </div>
+    </div>
+  );
+}

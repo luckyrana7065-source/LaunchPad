@@ -100,6 +100,8 @@ Goal: résumé → match → tailor → apply → track feels effortless and tru
 - **Store and launch.** Store listings, screenshots and privacy labels. MSG91 SMS with DLT registration.
 
 ## Phase 6: employers (after Phases 3 and 4, about year 2)
+
+**Started early (2026-12-24), the posting half only:** employers verify their company and post jobs by link on naukriswitch.com/employer; candidates see them on the Jobs page with their Job Fit and apply on the employer's own site (`docs/employer-portal.md`). Employers see nothing about candidates. Everything below, sharing results with employers, is still to come.
 Employers post jobs in LaunchPad. When a candidate applies, the employer sees the candidate's verified results, but only the ones the candidate chose to share.
 
 **Start only when** there are enough active candidates in a few launch cities or colleges for employers to get good applicants. Begin with startups and small companies hiring freshers and interns. Large companies come through college placement cells, so college partnerships come first.

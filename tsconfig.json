@@ -26,6 +26,7 @@
   ],
   "exclude": [
     "supabase/functions",
+    "web",
     "node_modules",
     ".claude"
   ]

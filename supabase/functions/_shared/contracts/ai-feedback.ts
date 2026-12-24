@@ -30,8 +30,7 @@ export const AI_FEEDBACK_REASONS = [
 ] as const;
 export type AiFeedbackReason = (typeof AI_FEEDBACK_REASONS)[number];
 
-/** Shared examples (the person's text and the suggestion) are deleted after this many days. */
-export const FEEDBACK_EXAMPLE_RETENTION_DAYS = 90;
+export { FEEDBACK_EXAMPLE_RETENTION_DAYS } from './retention.ts';
 export const FEEDBACK_EXAMPLE_MAX_CHARS = 8000;
 
 export const AiFeedbackSchema = z

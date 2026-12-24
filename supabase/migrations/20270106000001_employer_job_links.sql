@@ -303,3 +303,50 @@ end;
 $$;
 revoke all on function public.save_public_job(uuid) from public, anon;
 grant execute on function public.save_public_job(uuid) to authenticated;
+
+-- ---------------------------------------------------------------------------
+-- The website's job board (naukriswitch.com/jobs): live employer jobs for anyone, signed in or
+-- not, so search engines can list them too. Only what the post itself says: never who added it,
+-- the company's id, or anything about candidates.
+-- ---------------------------------------------------------------------------
+create or replace function public.public_jobs(max_jobs int default 60)
+returns table (
+  id uuid, title text, company_name text, location text, work_mode public.work_mode, employment_type text,
+  required_skills text[], preferred_skills text[], experience_min numeric, experience_max numeric, education text,
+  salary_min numeric, salary_max numeric, salary_currency char(3), salary_period text, description_text text,
+  apply_url text, deadline date, created_at timestamptz, company_domain citext
+)
+language sql stable security definer set search_path = public as $$
+  select j.id, j.title, j.company_name, j.location, j.work_mode, j.employment_type,
+         j.required_skills, j.preferred_skills, j.experience_min, j.experience_max, j.education,
+         j.salary_min, j.salary_max, j.salary_currency, j.salary_period, j.description_text,
+         j.apply_url, j.deadline, j.created_at, o.website_domain
+    from public.jobs j
+    join public.organizations o on o.id = j.organization_id
+   where j.source = 'employer_posted' and j.status = 'active' and j.is_public
+     and public.is_feature_enabled('employer_portal')
+   order by j.created_at desc
+   limit least(greatest(coalesce(max_jobs, 60), 1), 200)
+$$;
+revoke all on function public.public_jobs(int) from public;
+grant execute on function public.public_jobs(int) to anon, authenticated;
+
+create or replace function public.public_job(job uuid)
+returns table (
+  id uuid, title text, company_name text, location text, work_mode public.work_mode, employment_type text,
+  required_skills text[], preferred_skills text[], experience_min numeric, experience_max numeric, education text,
+  salary_min numeric, salary_max numeric, salary_currency char(3), salary_period text, description_text text,
+  apply_url text, deadline date, created_at timestamptz, company_domain citext
+)
+language sql stable security definer set search_path = public as $$
+  select j.id, j.title, j.company_name, j.location, j.work_mode, j.employment_type,
+         j.required_skills, j.preferred_skills, j.experience_min, j.experience_max, j.education,
+         j.salary_min, j.salary_max, j.salary_currency, j.salary_period, j.description_text,
+         j.apply_url, j.deadline, j.created_at, o.website_domain
+    from public.jobs j
+    join public.organizations o on o.id = j.organization_id
+   where j.id = job and j.source = 'employer_posted' and j.status = 'active' and j.is_public
+     and public.is_feature_enabled('employer_portal')
+$$;
+revoke all on function public.public_job(uuid) from public;
+grant execute on function public.public_job(uuid) to anon, authenticated;

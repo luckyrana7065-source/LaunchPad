@@ -1,0 +1,42 @@
+# naukriswitch.com
+
+The NaukriSwitch website and employer portal: a static [Next.js](https://nextjs.org) site (every page is plain HTML, CSS and JavaScript, no server of its own).
+
+| Page | What it is |
+|---|---|
+| `/` | Home: what NaukriSwitch does, how Job Fit is scored, open jobs, pricing, FAQ |
+| `/jobs/` | Job board: live jobs from verified companies, with search and filters |
+| `/jobs/view/?id=…` | One job, with Google JobPosting markup and Apply on the company's site |
+| `/employers/` | For employers: how posting works, FAQ |
+| `/employer/` | Employer portal: sign in, verify the company, add links, Publish |
+| `/employer/admin/` | Admins review new companies' jobs |
+| `/privacy/`, `/terms/` | The app's own privacy notice and terms (read from `../src`), plus terms for employers |
+
+It reads the same Supabase project as the app, with the publishable key, so the database's access rules decide everything it can see or do. How employer jobs flow: [`docs/employer-portal.md`](../docs/employer-portal.md).
+
+## Run it
+
+```bash
+cd web
+npm install
+cp .env.example .env.local   # the Supabase URL and publishable key (the same as the app's)
+npm run dev                  # http://localhost:3000
+```
+
+Checks (also run by CI): `npm run typecheck && npm run lint && npm test && npm run build`. The build writes the site to `out/`.
+
+## Put it live on naukriswitch.com (Vercel, free plan is enough)
+
+1. On vercel.com, **Add New → Project**, import this GitHub repository.
+2. **Root Directory:** `web`. Framework preset: Next.js (detected). Keep "Include files outside the root directory" on: the legal pages read the app's text.
+3. **Environment Variables:** `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (as in the app's `.env`). Later, `NEXT_PUBLIC_PLAY_STORE_URL` and `NEXT_PUBLIC_APP_STORE_URL` turn the "Coming soon" store badges into links.
+4. **Deploy.** Then **Settings → Domains**: add `naukriswitch.com` and `www.naukriswitch.com`, and at your domain registrar set the DNS records Vercel shows (an `A` record for the root and a `CNAME` for `www`).
+5. In Supabase, Auth → URL Configuration: Site URL `https://naukriswitch.com`, redirect URL `https://naukriswitch.com/employer/`.
+
+Every push to `main` then deploys the site; every pull request gets a preview link.
+
+`vercel.json` adds security headers (HTTPS only, no framing of the portal, no indexing of the portal).
+
+## Brand
+
+Logos, favicons and the web manifest come from the brand kit (`../assets/brand/naukriswitch/`). Colours and fonts (Outfit for headings, Inter for text) are in `src/app/globals.css`. `public/og.png` is the picture shown when a link is shared.

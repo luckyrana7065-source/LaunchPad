@@ -1,0 +1,128 @@
+@import 'tailwindcss';
+
+/* NaukriSwitch brand (assets/brand/naukriswitch/README.md): indigo, ink, orange, lilac; Outfit. */
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Outfit Variable', 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #eef0ff;
+  --color-brand-100: #e0e3ff;
+  --color-brand-200: #c7cbff;
+  --color-brand-300: #a5abfc;
+  --color-brand-400: #8187f6;
+  --color-brand-500: #6366f1;
+  --color-brand-600: #4338ca;
+  --color-brand-700: #3730a3;
+  --color-brand-800: #312e81;
+  --color-ink: #1e1b4b;
+  --color-ink-soft: #3f3d6b;
+  --color-lilac: #c7cbff;
+  --color-spark: #ff7a45;
+  --color-spark-deep: #ea580c;
+  --color-paper: #fafaff;
+  --color-line: #e7e8f5;
+  --color-muted: #5b5d7a;
+  --color-good: #15803d;
+  --color-good-soft: #dcfce7;
+  --color-warn: #b45309;
+  --color-warn-soft: #fef3c7;
+  --color-bad: #b91c1c;
+  --color-bad-soft: #fee2e2;
+
+  --shadow-card: 0 1px 2px rgb(30 27 75 / 0.04), 0 8px 24px -12px rgb(30 27 75 / 0.12);
+  --shadow-lift: 0 2px 4px rgb(30 27 75 / 0.05), 0 24px 48px -20px rgb(67 56 202 / 0.35);
+
+  --animate-rise: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-ring: ring 1.6s cubic-bezier(0.3, 0.7, 0.2, 1) 0.4s both;
+  --animate-float: float 6s ease-in-out infinite;
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes ring {
+    from { stroke-dashoffset: var(--ring-full); }
+    to { stroke-dashoffset: var(--ring-gap); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    text-rendering: optimizeLegibility;
+    /* Decorative glows never widen the page (clip, unlike hidden, keeps sticky headers working). */
+    overflow-x: clip;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight text-balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-600;
+  }
+  ::selection {
+    @apply bg-brand-200 text-ink;
+  }
+  [id] {
+    scroll-margin-top: 5.5rem;
+  }
+}
+
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[0.95rem] font-semibold transition duration-150 select-none disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+@utility btn-primary {
+  @apply btn bg-brand-600 text-white shadow-[0_8px_20px_-8px_rgb(67_56_202/0.7)] hover:bg-brand-700 active:scale-[0.98];
+}
+
+@utility btn-spark {
+  @apply btn bg-spark text-ink shadow-[0_8px_20px_-8px_rgb(234_88_12/0.6)] hover:bg-[#ff6a2f] active:scale-[0.98];
+}
+
+@utility btn-ghost {
+  @apply btn border border-line bg-white text-ink hover:border-brand-300 hover:bg-brand-50 active:scale-[0.98];
+}
+
+@utility btn-on-dark {
+  @apply btn border border-white/20 bg-white/10 text-white hover:bg-white/20;
+}
+
+@utility card {
+  @apply rounded-2xl border border-line bg-white shadow-card;
+}
+
+@utility eyebrow {
+  @apply text-sm font-semibold tracking-wide text-brand-600 uppercase;
+}
+
+@utility field {
+  @apply block w-full rounded-xl border border-line bg-white px-4 py-3 text-base text-ink placeholder:text-muted/70 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 focus:outline-none;
+}
+
+@utility chip {
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium;
+}
+
+@utility container-x {
+  @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -1,0 +1,34 @@
+'use client';
+import Link from 'next/link';
+import { Logo } from '../logo';
+import { signOut, useSession } from './use-session';
+
+export function PortalHeader() {
+  const { user } = useSession();
+  return (
+    <header className="border-b border-line bg-white">
+      <div className="container-x flex h-16 items-center justify-between gap-4">
+        <div className="flex items-center gap-3">
+          <Logo employers href="/employer/" label="Employer portal home" className="h-4 w-auto sm:h-6" />
+        </div>
+        <div className="flex items-center gap-2 text-sm">
+          <Link href="/employers/" className="hidden rounded-full px-3 py-2 font-medium text-ink-soft hover:bg-brand-50 sm:inline">
+            Help
+          </Link>
+          {user ? (
+            <>
+              <span className="hidden max-w-48 truncate text-muted md:inline">{user.email}</span>
+              <button type="button" onClick={() => signOut()} className="btn-ghost min-h-9 shrink-0 px-3 text-sm sm:px-4">
+                Sign out
+              </button>
+            </>
+          ) : (
+            <Link href="/" className="btn-ghost hidden min-h-9 px-4 text-sm sm:inline-flex">
+              naukriswitch.com
+            </Link>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}

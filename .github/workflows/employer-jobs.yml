@@ -38,5 +38,6 @@ jobs:
             out=$(call '{"action":"process"}'); echo "$out"
             echo "$out" | grep -q '"remaining":0' && break
           done
-          # Once a day (the first run after 03:00 India time) check live jobs are still open.
-          if [ "$(TZ=Asia/Kolkata date +%H)" = "03" ]; then call '{"action":"check"}'; echo; fi
+          # Check live jobs are still open: each run checks up to 60 (20 a call), each job at most
+          # once a day, so up to 1,440 live jobs are each checked daily.
+          for i in 1 2 3; do call '{"action":"check"}'; echo; done

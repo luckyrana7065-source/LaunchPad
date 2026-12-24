@@ -1,4 +1,4 @@
-import { FEEDBACK_EXAMPLE_RETENTION_DAYS } from '@contracts/ai-feedback';
+import { FEEDBACK_EXAMPLE_RETENTION_DAYS } from '@contracts/retention.ts';
 
 /**
  * Company details used in the privacy notice and terms. The owner fills these in before

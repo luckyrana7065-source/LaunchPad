@@ -49,7 +49,7 @@ const sameOnBothPhones = [
 
 module.exports = defineConfig([
   expoConfig,
-  { ignores: ['dist/*', 'supabase/functions/**', '.claude/**'] },
+  { ignores: ['dist/*', 'supabase/functions/**', '.claude/**', 'web/**'] },
   // The bridge has its own package.json, installed only where it runs (not in the app's CI job).
   {
     files: ['tools/claude-bridge/**'],
