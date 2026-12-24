@@ -1,0 +1,42 @@
+name: Employer jobs (hourly)
+
+# Publishes employer job links nobody published from the portal, and once a day closes live jobs
+# whose page is gone. Optional: the portal's "Publish to app" button does the same at once.
+# Needs (Settings → Secrets and variables → Actions):
+#   secret   EMPLOYER_JOBS_CRON_SECRET  the same long random value as the Edge Function secret
+#   variable SUPABASE_PROJECT_REF       already set for "Deploy Edge Functions"
+# Without them, this does nothing.
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: employer-jobs
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Publish waiting links, then check live ones
+        env:
+          SECRET: ${{ secrets.EMPLOYER_JOBS_CRON_SECRET }}
+          PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
+        run: |
+          if [ -z "$SECRET" ] || [ -z "$PROJECT_REF" ]; then
+            echo "EMPLOYER_JOBS_CRON_SECRET or SUPABASE_PROJECT_REF is not set: nothing to do."; exit 0
+          fi
+          url="https://$PROJECT_REF.supabase.co/functions/v1/employer-jobs"
+          call() { curl -sS --fail-with-body --max-time 200 -X POST "$url" -H "x-cron-secret: $SECRET" -H 'Content-Type: application/json' -d "$1"; }
+          # A run reads a few links; keep going while some are left (at most 10 runs an hour).
+          for i in $(seq 1 10); do
+            out=$(call '{"action":"process"}'); echo "$out"
+            echo "$out" | grep -q '"remaining":0' && break
+          done
+          # Once a day (the first run after 03:00 India time) check live jobs are still open.
+          if [ "$(TZ=Asia/Kolkata date +%H)" = "03" ]; then call '{"action":"check"}'; echo; fi

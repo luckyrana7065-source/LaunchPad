@@ -49,7 +49,7 @@ create table public.employer_job_links (
   -- The posting's text, for a page that can't be read (LinkedIn, Naukri and Indeed block robots).
   pasted_text  text check (char_length(pasted_text) between 1 and 20000),
   status       public.job_link_status not null default 'waiting',
-  error        text check (error in ('unreachable', 'blocked', 'not_a_job_posting', 'too_large', 'ai_unavailable', 'internal_error')),
+  error        text check (error in ('unreachable', 'blocked', 'not_a_job_posting', 'expired', 'too_large', 'ai_unavailable', 'internal_error')),
   job_id       uuid references public.jobs (id) on delete set null,
   attempts     smallint not null default 0,
   submitted_by uuid references auth.users (id) on delete set null,

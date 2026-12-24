@@ -30,3 +30,9 @@ import_map = "./functions/deno.json"
 [functions.sprint-ai]
 verify_jwt = true
 import_map = "./functions/deno.json"
+
+# Signs in its callers itself: employers and admins with their token, the hourly schedule with
+# EMPLOYER_JOBS_CRON_SECRET (which has no user token).
+[functions.employer-jobs]
+verify_jwt = false
+import_map = "./functions/deno.json"

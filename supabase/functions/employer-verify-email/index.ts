@@ -1,6 +1,8 @@
 // Employer company verification by email OTP.
 // POST { action: "send", work_email, company_name, website }
 // POST { action: "verify", challenge_id, code }
+// POST { action: "signed_in_email", company_name, website }: the employer signed in on the website
+//   with a code sent to their work email, so that email is already proven; no second code.
 // Switched off until the `employer_portal` feature flag is enabled.
 import { adminClient } from '../_shared/admin.ts';
 import {
@@ -12,6 +14,7 @@ import {
   MAX_SENDS_PER_HOUR,
   OTP_TTL_MINUTES,
 } from '../_shared/employer-otp.ts';
+import type { User } from 'npm:@supabase/supabase-js@2';
 import { errorResponse, json, preflight, requireFreshUser } from '../_shared/http.ts';
 
 const admin = adminClient();
@@ -34,6 +37,7 @@ Deno.serve(async (req) => {
 
     if (body.action === 'send') return await send(user.id, body);
     if (body.action === 'verify') return await verify(user.id, body);
+    if (body.action === 'signed_in_email') return await signedInEmail(req, user, body);
     return json({ error: 'unknown_action' }, 400);
   } catch (err) {
     return errorResponse(err);
@@ -124,9 +128,17 @@ async function verify(userId: string, body: Record<string, unknown>) {
     .select('id');
   if (!consumed?.length) return json({ error: 'already_used' }, 400);
 
-  // Create the organization (or join it if the domain is already verified).
-  // An existing organization is never modified here: later verifiers join it
-  // as recruiters, so nobody can take over a company someone else set up.
+  return json(await joinCompany(userId, c.domain, c.org_name, c.work_email));
+}
+
+/**
+ * Creates the company (or joins it if its domain is already verified).
+ * An existing company is never changed here: later verifiers join it as recruiters,
+ * so nobody can take over a company someone else set up.
+ */
+async function joinCompany(userId: string, domain: string, orgName: string, workEmail: string) {
+  const now = new Date().toISOString();
+  const c = { domain, org_name: orgName, work_email: workEmail };
   let { data: org } = await admin.from('organizations').select('id, created_by').eq('website_domain', c.domain).maybeSingle();
   if (!org) {
     const inserted = await admin
@@ -151,5 +163,36 @@ async function verify(userId: string, body: Record<string, unknown>) {
     .upsert({ org_id: org.id, user_id: userId, role, work_email: c.work_email }, { onConflict: 'org_id,user_id' });
   if (memErr) throw memErr;
 
-  return json({ verified: true, organization_id: org.id, role });
+  return { verified: true, organization_id: org.id, role };
+}
+
+/** How recent the sign-in by a code or link sent to the email must be, for it to prove the email. */
+const EMAIL_SIGN_IN_MAX_AGE_S = 60 * 60;
+
+/**
+ * True only when this session began with a code or link sent to the account's email, within the
+ * hour. A confirmed email alone isn't proof (a project may confirm emails without sending
+ * anything), and a phone code is an "otp" too, so accounts with a phone take the code path.
+ */
+async function signedInByEmail(req: Request, user: User): Promise<boolean> {
+  if (!user.email || !user.email_confirmed_at || user.phone) return false;
+  const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '') ?? '';
+  const { data, error } = await admin.auth.getClaims(token);
+  if (error || data?.claims?.sub !== user.id) return false;
+  const amr = (data.claims as { amr?: { method?: string; timestamp?: number }[] }).amr ?? [];
+  const now = Date.now() / 1000;
+  return amr.some((m) => (m.method === 'otp' || m.method === 'magiclink') && typeof m.timestamp === 'number' && now - m.timestamp < EMAIL_SIGN_IN_MAX_AGE_S);
+}
+
+async function signedInEmail(req: Request, user: User, body: Record<string, unknown>) {
+  const companyName = String(body.company_name ?? '').trim().slice(0, 120);
+  const website = String(body.website ?? '').slice(0, 200);
+  if (companyName.length < 2) return json({ error: 'invalid_company_name' }, 400);
+  // The portal then sends a code to the work email instead (action "send").
+  if (!(await signedInByEmail(req, user))) return json({ error: 'needs_code' }, 400);
+
+  const { data: blocked } = await admin.from('blocked_email_domains').select('domain');
+  const check = checkWorkEmail(user.email ?? '', website, (blocked ?? []).map((r) => r.domain as string));
+  if (!check.ok) return json({ error: check.reason }, 400);
+  return json(await joinCompany(user.id, check.domain, companyName, check.email));
 }
