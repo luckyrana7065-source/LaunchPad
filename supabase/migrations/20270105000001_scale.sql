@@ -307,16 +307,23 @@ begin
     raise exception 'not signed in' using errcode = '42501';
   end if;
 
-  if 'profile' = any (parts) then
-    res := res || jsonb_build_object('profile', (
-      select to_jsonb(x) from (
-        select id, full_name, email, email_verified, phone, phone_verified, auth_providers, onboarding_completed_at, policy_version
-          from public.profiles where id = me) x));
-  end if;
-
   if 'goal' = any (parts) then
     res := res || jsonb_build_object('goal', (
-      select to_jsonb(x) from (select target_role_id, daily_minutes from public.onboarding_profiles where user_id = me) x));
+      select to_jsonb(x) from (
+        select o.target_role_id, o.daily_minutes, (select jsonb_build_object('title', r.title) from public.roles r where r.id = o.target_role_id) as roles
+          from public.onboarding_profiles o where o.user_id = me) x));
+  end if;
+
+  -- What careers are ranked by: the quiz answers and the person's skills.
+  if 'fit' = any (parts) then
+    res := res || jsonb_build_object('fit', jsonb_build_object(
+      'answers', (
+        select to_jsonb(x) from (
+          select riasec_scores, riasec_swipes, work_values, education_level, experience_level, interested_role_ids
+            from public.onboarding_profiles where user_id = me) x),
+      'skills', coalesce((
+        select jsonb_agg(jsonb_build_object('skills', jsonb_build_object('slug', k.slug)))
+          from public.user_skills u join public.skills k on k.id = u.skill_id where u.user_id = me), '[]'::jsonb)));
   end if;
 
   if 'jobs' = any (parts) then
@@ -333,7 +340,7 @@ begin
   if 'resumes' = any (parts) then
     res := res || jsonb_build_object('resumes', coalesce((
       select jsonb_agg(to_jsonb(x) order by x.is_primary desc, x.updated_at desc) from (
-        select id, user_id, title, template, content ->> 'headline' as headline, content -> 'contact' ->> 'fullName' as full_name,
+        select id, title, template, content ->> 'headline' as headline, content -> 'contact' ->> 'fullName' as full_name,
                target_role_id, target_job_id, ats_score, is_primary, created_at, updated_at
           from public.resumes where user_id = me) x), '[]'::jsonb));
   end if;
@@ -364,7 +371,7 @@ begin
   if 'interviews' = any (parts) then
     res := res || jsonb_build_object('interviews', coalesce((
       select jsonb_agg(to_jsonb(x) order by x.created_at desc) from (
-        select id, role_title, company, status, overall_score, jsonb_array_length(questions) as question_count, created_at, job_id
+        select id, role_title, company, status, overall_score, created_at
           from public.interview_sessions where user_id = me order by created_at desc limit 20) x), '[]'::jsonb));
   end if;
 

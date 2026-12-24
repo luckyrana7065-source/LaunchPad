@@ -1,5 +1,5 @@
-import { EMPTY_RESUME, type ResumeRow } from '@contracts/resume.ts';
 import type { JobListItem } from '@/features/jobs/types';
+import type { ResumeListItem } from '@/features/resume/api';
 import { summarize } from './summary';
 
 const now = new Date('2026-12-22T10:00:00');
@@ -23,13 +23,12 @@ function job(id: string, over: Partial<JobListItem> = {}): JobListItem {
   };
 }
 
-function resume(id: string, over: Partial<ResumeRow> = {}): ResumeRow {
+function resume(id: string, over: Partial<ResumeListItem> = {}): ResumeListItem {
   return {
     id,
-    user_id: 'u',
     title: id,
     template: 'classic',
-    content: EMPTY_RESUME,
+    headline: '',
     target_role_id: null,
     target_job_id: null,
     ats_score: null,

@@ -10,10 +10,13 @@ import { clearAllReminders } from '@/features/jobs/reminders';
 import { draftKey as quizDraftKey } from '@/features/onboarding/quiz/draft';
 import { invokeFunction } from '@/lib/functions';
 import { throwIfError, withRetry } from '@/lib/retry';
-import { clearRolesCache } from '@/features/career/api';
-import { clearJobCache } from '@/features/jobs/api';
+import { removeSaved } from '@/lib/store/saved';
+import { runningBanners } from '@/features/banners/api';
+import { myFitInput, myGoal } from '@/features/career/api';
+import { clearInterviewCaches, myRoundsLeft, mySessions } from '@/features/interview/api';
+import { clearJobCache, myJobs } from '@/features/jobs/api';
 import { myResumes } from '@/features/resume/api';
-import { clearSprintCaches } from '@/features/sprints/api';
+import { clearSprintCaches, myBadges, mySkillGaps, mySprints, myStreak } from '@/features/sprints/api';
 
 WebBrowser.maybeCompleteAuthSession();
 
@@ -148,7 +151,7 @@ export async function signOut() {
   // the error and keeps the session, so sign out on this phone anyway: never leave the person signed in.
   const { error } = await supabase.auth.signOut();
   if (error) await supabase.auth.signOut({ scope: 'local' });
-  clearMemoryCaches();
+  await forgetLists();
   await pruneDrafts().catch(() => 0);
   // Reminders name the person's jobs: they must not fire for whoever signs in next.
   await clearAllReminders();
@@ -166,16 +169,23 @@ export async function deleteAccount() {
     await AsyncStorage.removeItem(quizDraftKey(userId)).catch(() => {});
   }
   await clearAllReminders();
-  clearMemoryCaches();
+  await forgetLists();
   await supabase.auth.signOut({ scope: 'local' });
 }
 
-/** Jobs (with notes and status) and roles held in memory must not show for whoever signs in next. */
-function clearMemoryCaches() {
+/**
+ * Everything the app holds about the signed-in person. Naming the lists here also loads the files
+ * they are in, so every list kept on the phone is known before the copies are read at launch.
+ */
+const lists = [myJobs, myResumes, myGoal, myFitInput, myStreak, mySkillGaps, myBadges, mySprints, mySessions, myRoundsLeft, runningBanners];
+
+/** Nothing of theirs may show for whoever signs in next, or stay behind on the phone. */
+async function forgetLists() {
+  lists.forEach((list) => list.clear());
   clearJobCache();
-  clearRolesCache();
-  myResumes.clear();
   clearSprintCaches();
+  clearInterviewCaches();
+  await removeSaved();
 }
 
 /**
@@ -183,6 +193,6 @@ function clearMemoryCaches() {
  * device or tab. Nothing of theirs may stay on screen, or remind whoever signs in next.
  */
 export function forgetPerson() {
-  clearMemoryCaches();
+  void forgetLists();
   void clearAllReminders();
 }

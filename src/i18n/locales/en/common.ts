@@ -18,6 +18,8 @@ const common = {
     saving: 'Saving…',
     saved: 'Saved',
     offline: 'You’re offline. We’ll retry when you’re back.',
+    notRefreshed: 'Couldn’t refresh. You’re seeing what’s saved on this phone.',
+    trying: 'Trying…',
   },
   errorState: {
     title: 'That didn’t load',
@@ -79,7 +81,6 @@ const common = {
     subtitle: 'Here’s your job search at a glance.',
     settings: 'Settings',
     loadingA11y: 'Loading your home',
-    loadFailed: 'Some of your home didn’t load.',
     scan: {
       title: 'Match a job post',
       body: 'Screenshot it or paste the text to see your fit %, what matches and what’s missing.',
@@ -89,6 +90,7 @@ const common = {
     },
     goal: {
       label: 'Your goal',
+      unknown: 'Your goal didn’t load.',
       noneTitle: 'Pick a career goal',
       noneBody: 'See the careers that fit you best and choose one to aim for.',
       see: 'Career paths',

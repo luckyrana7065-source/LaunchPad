@@ -12,18 +12,21 @@ import { Chip } from '@/components/ui/chip';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { haptic } from '@/components/ui/haptics';
 import { RadioOption } from '@/components/ui/radio-option';
+import { RefreshFailed } from '@/components/ui/refresh-failed';
 import { Screen } from '@/components/ui/screen';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { RichText } from '@/components/ui/rich-text';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
+import { myGoal } from '@/features/career/api';
 import { useSkillCatalog } from '@/features/skills/catalog';
 import { searchSkills } from '@/features/skills/search';
 import { track } from '@/lib/observability';
+import { isSettled } from '@/lib/store/resource';
 import { useResource } from '@/lib/store/use-resource';
 import { iconSize, motion, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { myBadges, myDailyMinutes, mySkillGaps, mySprints, myStreak, peekOpenSprint, prepareSprint, startSprint } from './api';
+import { myBadges, mySkillGaps, mySprints, myStreak, peekOpenSprint, prepareSprint, startSprint } from './api';
 import { BadgeList } from './components/badge-list';
 import { StreakCard } from './components/streak-card';
 import { sprintErrorMessage } from './errors';
@@ -47,7 +50,7 @@ export function SprintHubScreen() {
   const gaps = useResource(mySkillGaps);
   const badges = useResource(myBadges);
   const history = useResource(mySprints);
-  const daily = useResource(myDailyMinutes);
+  const goal = useResource(myGoal);
 
   const [pickedId, setPickedId] = useState<string | null>(params.skillId ?? null);
   const [extra, setExtra] = useState<SkillChoice | null>(null);
@@ -90,13 +93,13 @@ export function SprintHubScreen() {
 
   const selected = choices.find((c) => c.skillId === pickedId) ?? choices[0] ?? null;
   const resumable = open && selected && open.skillId === selected.skillId ? open : null;
-  const minutes: SprintMinutes = pickedMinutes ?? resumable?.minutes ?? daily.data ?? DEFAULT_MINUTES;
+  const minutes: SprintMinutes = pickedMinutes ?? resumable?.minutes ?? goal.data?.dailyMinutes ?? DEFAULT_MINUTES;
   const continuing = !!resumable && resumable.minutes === minutes;
 
   const catalog = useSkillCatalog();
   const results = useMemo(() => (query.trim() ? searchSkills(catalog.skills, query.trim(), SEARCH_LIMIT) : []), [catalog.skills, query]);
 
-  const loading = (gaps.data === undefined && gaps.error === undefined) || (history.data === undefined && history.error === undefined);
+  const loading = !isSettled(gaps) || !isSettled(history);
 
   // Write the lesson for the skill and length on screen once they settle, so "Start" opens at once.
   const prepSkillId = selected?.skillId;
@@ -191,6 +194,7 @@ export function SprintHubScreen() {
         </Card>
       </Animated.View>
 
+      <RefreshFailed lists={[streak, gaps, history, badges]} />
       {streak.data ? <StreakCard streak={streak.data} /> : null}
 
       {loading ? (

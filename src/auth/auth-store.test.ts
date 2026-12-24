@@ -37,6 +37,7 @@ function setup(over: Partial<AuthDeps> = {}) {
     readStoredSession: jest.fn(async () => null as Session | null),
     fetchProfile: jest.fn(async (id: string) => profile(id)),
     cache: { read: jest.fn(async () => null as Profile | null), write: jest.fn(async () => {}), clear: jest.fn(async () => {}) },
+    readSaved: jest.fn(async (_userId: string) => () => {}),
     onForget: jest.fn(),
     ...over,
   };
@@ -78,6 +79,51 @@ describe('launch', () => {
     slow.resolve({ session: session('asha', 'fresh'), offline: false });
     await start;
     expect(store.snapshot()).toMatchObject({ session: { access_token: 'fresh' }, profile: { full_name: 'Name asha' } });
+  });
+
+  it('has their saved lists in place before the first screen opens', async () => {
+    const steps: string[] = [];
+    const { deps, store, stage } = setup({
+      getSession: () => new Promise(() => {}),
+      readStoredSession: async () => session('asha'),
+      cache: { read: async () => profile('asha'), write: async () => {}, clear: async () => {} },
+      readSaved: jest.fn(async () => () => void steps.push(`lists while ${stage()}`)),
+    });
+    store.subscribe(() => steps.push(stage()));
+    void store.start();
+    await settle();
+    expect(deps.readSaved).toHaveBeenCalledWith('asha');
+    expect(steps).toEqual(['lists while loading', 'ready']);
+  });
+
+  it('opens without the saved lists when they can’t be read', async () => {
+    const { store, stage } = setup({
+      getSession: () => new Promise(() => {}),
+      readStoredSession: async () => session('asha'),
+      cache: { read: async () => profile('asha'), write: async () => {}, clear: async () => {} },
+      readSaved: () => Promise.reject(new Error('storage')),
+    });
+    void store.start();
+    await settle();
+    expect(stage()).toBe('ready');
+  });
+
+  it('never puts the last person’s lists in place for someone who signed in meanwhile', async () => {
+    const show = jest.fn();
+    const slow = deferred<() => void>();
+    const { store } = setup({
+      getSession: () => new Promise(() => {}),
+      readStoredSession: async () => session('asha'),
+      cache: { read: async () => profile('asha'), write: async () => {}, clear: async () => {} },
+      readSaved: () => slow.promise,
+    });
+    void store.start();
+    await settle();
+    store.onAuthEvent('SIGNED_IN', session('ravi'));
+    slow.resolve(show);
+    await settle();
+    expect(show).not.toHaveBeenCalled();
+    expect(store.snapshot().session?.user.id).toBe('ravi');
   });
 
   it('offline with an expired token stays signed in and open', async () => {

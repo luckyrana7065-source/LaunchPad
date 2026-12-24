@@ -72,8 +72,8 @@ export function ResumeEditor({ row, jobId, userId, restored }: Props) {
   const report = useMemo(() => atsReportFor(content, target.keywords), [content, target.keywords]);
 
   // Autosave content, template and score together, so the list always shows the latest score.
-  // Until the target keywords load, keep the stored score rather than save one computed without them.
-  const atsScore = target.ready ? report.score : row.ats_score;
+  // Without the target keywords, keep the stored score rather than save one computed without them.
+  const atsScore = target.ready && !target.failed ? report.score : row.ats_score;
   const snapshot = useMemo(() => ({ content, template, ats_score: atsScore }), [content, template, atsScore]);
   // The server copy this phone's edits start from. A local draft records it, so a later open can tell
   // "only this phone changed" from "it was edited elsewhere too" (see lib/drafts).

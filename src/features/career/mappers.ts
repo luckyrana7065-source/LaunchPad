@@ -31,7 +31,7 @@ const roleSkillRow = z.object({
   skill_slug: z.string().min(1),
   importance: num.pipe(z.number().gt(0).max(1)),
   required: z.boolean(),
-  // Embedded through role_skills.skill_slug → skills.slug (ROLE_SELECT_WITH_NAMES).
+  // Embedded through role_skills.skill_slug → skills.slug.
   skills: z.object({ name: z.string().min(1) }).nullable().optional(),
 });
 
@@ -51,11 +51,10 @@ const roleRow = z.object({
   role_skills: z.array(z.unknown()).nullable().optional(),
 });
 
+/** With each skill's display name, so career paths need no second request for names. */
 export const ROLE_SELECT =
-  'id, title, family, summary, riasec, work_values, min_education, entry_experience, demand_index, salary_min_inr, salary_max_inr, role_skills(skill_slug, importance, required)';
-
-/** The same, with each skill's display name, so career paths need no second request for names. */
-export const ROLE_SELECT_WITH_NAMES = ROLE_SELECT.replace('role_skills(skill_slug, importance, required)', 'role_skills(skill_slug, importance, required, skills(name))');
+  'id, title, family, summary, riasec, work_values, min_education, entry_experience, demand_index, salary_min_inr, salary_max_inr, role_skills(skill_slug, importance, required, skills(name))';
+export const ROLE_SELECT_WITHOUT_NAMES = ROLE_SELECT.replace(', skills(name)', '');
 
 /** Maps one row to a Role, or null (with a warning) if it doesn't validate. Invalid skills are skipped individually. */
 export function parseRoleRow(raw: unknown): Role | null {
@@ -111,6 +110,16 @@ function toSwipes(raw: Record<string, unknown> | null | undefined): Record<strin
   }
   return out;
 }
+
+/** The answers as kept on the phone (lib/store/saved.ts). */
+export const CareerFitInputSchema = z.object({
+  riasec: riasecSchema,
+  skillSlugs: z.array(z.string()),
+  workValues: z.array(z.enum(WORK_VALUE_IDS)),
+  educationLevel: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]).nullable(),
+  experienceLevel: z.enum(EXPERIENCE_IDS).nullable(),
+  interestedRoleIds: z.array(z.string()),
+}) satisfies z.ZodType<CareerFitInput>;
 
 /** Pure mapping from DB rows to CareerFitInput (exported for tests). */
 export function toCareerFitInput(row: unknown, skillSlugs: string[]): CareerFitInput {

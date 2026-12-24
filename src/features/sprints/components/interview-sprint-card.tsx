@@ -8,11 +8,12 @@ import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { RichText } from '@/components/ui/rich-text';
 import { Text } from '@/components/ui/text';
+import { myGoal } from '@/features/career/api';
 import { getMyJob } from '@/features/jobs/api';
 import { useResource } from '@/lib/store/use-resource';
 import { iconSize, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { myBadges, myDailyMinutes, mySkillGaps, mySprints } from '../api';
+import { myBadges, mySkillGaps, mySprints } from '../api';
 import { DEFAULT_MINUTES, levelFor, skillForJob } from '../plan';
 
 /**
@@ -25,7 +26,7 @@ export function InterviewSprintCard({ jobId }: { jobId: string | null }) {
   const gaps = useResource(mySkillGaps);
   const badges = useResource(myBadges);
   const history = useResource(mySprints);
-  const daily = useResource(myDailyMinutes);
+  const goal = useResource(myGoal);
   // The job's missing skills, by name (null until loaded; [] when it has none or can't be read).
   const [missing, setMissing] = useState<{ jobId: string; skills: string[] } | null>(null);
 
@@ -53,7 +54,7 @@ export function InterviewSprintCard({ jobId }: { jobId: string | null }) {
   if (!pick) return null;
   const { gap, forJob } = pick;
   const level = t(`level.${levelFor(gap.skillId, history.data ?? [])}` as 'level.0');
-  const minutes = daily.data ?? DEFAULT_MINUTES;
+  const minutes = goal.data?.dailyMinutes ?? DEFAULT_MINUTES;
   const title = forJob ? t('interview.jobTitle') : t('interview.goalTitle');
   const body = forJob ? t('interview.jobBody', { skill: gap.name }) : t('interview.goalBody', { skill: gap.name });
   return (

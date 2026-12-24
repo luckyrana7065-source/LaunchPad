@@ -1,4 +1,3 @@
-import type { ResumeRow } from '@contracts/resume.ts';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,12 +6,13 @@ import { Button } from '@/components/ui/button';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { ErrorState } from '@/components/ui/error-state';
 import { haptic } from '@/components/ui/haptics';
+import { RefreshFailed } from '@/components/ui/refresh-failed';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { BannerSlot } from '@/features/banners/banner-slot';
 import { useResource } from '@/lib/store/use-resource';
 import { spacing } from '@/theme/tokens';
-import { deleteResume, duplicateResume, isResumeLimitError, myResumes, setPrimaryResume, toFriendlyResumeError, updateResume } from '../api';
+import { deleteResume, duplicateResume, getResume, isResumeLimitError, myResumes, setPrimaryResume, toFriendlyResumeError, updateResume, type ResumeListItem } from '../api';
 import { backfillAtsScores } from '../ats-score';
 import { ActionRow } from '../components/action-row';
 import { ConfirmSheet } from '../components/confirm-sheet';
@@ -27,7 +27,7 @@ import { RenameSheet } from './rename-sheet';
 import { ResumeCard, ResumeCardSkeleton } from './resume-card';
 
 /** 'pick' chooses which résumé to delete when the limit is reached. */
-type Modal = { kind: 'menu' | 'rename' | 'delete'; row: ResumeRow } | { kind: 'pick' } | null;
+type Modal = { kind: 'menu' | 'rename' | 'delete'; row: ResumeListItem } | { kind: 'pick' } | null;
 type Failure = { message: string; retry?: () => void } | null;
 
 function openEditor(id: string) {
@@ -53,10 +53,14 @@ export function ResumeList() {
 
   // Résumés never opened in the editor may have no score yet: score them the way the editor does
   // (same target keywords) and save it quietly; saving updates the shared list. Never blocks it.
-  const scoreMissing = useCallback(async (list: ResumeRow[]) => {
+  const scoreMissing = useCallback(async (list: ResumeListItem[]) => {
     if (!list.some((r) => r.ats_score === null)) return;
     setScoring(true);
-    await backfillAtsScores(list, { load: loadTargetKeywords, save: (id, ats_score) => updateResume(id, { ats_score }) });
+    await backfillAtsScores(list, {
+      content: async (id) => (await getResume(id)).content,
+      load: loadTargetKeywords,
+      save: (id, ats_score) => updateResume(id, { ats_score }),
+    });
     setScoring(false);
   }, []);
 
@@ -129,8 +133,7 @@ export function ResumeList() {
       {loadError && rows === null ? (
         <ErrorState title={t('list.loadError')} message={loadError} onRetry={reload} retrying={reloading} testID="resume-list-error" />
       ) : null}
-      {/* A refresh failed but the last list is still on screen. */}
-      {loadError && rows !== null ? <ErrorBanner message={loadError} onRetry={reload} /> : null}
+      <RefreshFailed lists={[resumes]} />
       {rows && rows.length === 0 ? <EmptyResumes onCreate={() => router.push('/(app)/resume/new')} /> : null}
       {rows && rows.length > 0 ? (
         <>

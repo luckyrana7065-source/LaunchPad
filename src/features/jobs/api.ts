@@ -1,19 +1,36 @@
 import type { JobFromScreenshotResponse } from '@contracts/ai-api';
 import type { AiMeta } from '@contracts/ai-feedback';
-import { JOB_FIT_FORMULA_VERSION } from '@contracts/job';
+import { JOB_FIT_FORMULA_VERSION, RESCORE_MAX_JOBS, type JobFitResult } from '@contracts/job';
+import { z } from 'zod';
 import { parseMeta } from '@/features/ai-feedback/api';
+import { myResumes } from '@/features/resume/api';
 import { validateCustomSkill } from '@/features/skills/custom-skill';
 import { clearJobNotesDraft } from '@/lib/drafts';
-import { withRetry } from '@/lib/retry';
+import { runQuery } from '@/lib/query';
 import { requireUserId } from '@/lib/session';
-import { createResource } from '@/lib/store/resource';
+import { createResource, factChanged } from '@/lib/store/resource';
+import { keepOnPhone } from '@/lib/store/saved';
+import { screenPart } from '@/lib/store/screen';
 import { assertConfigured, supabase } from '@/lib/supabase';
 import { invokeFunction } from '@/lib/functions';
 import { JobError, readFunctionError } from './errors';
 import type { PreparedImage } from './image-prep';
 import { syncAllReminders } from './reminders';
 import { mapUserJobDetail, mapUserJobRows, parseFit } from './mappers';
-import { MAX_INTERVIEWS, NOTES_MAX, type AppliedResume, type ApplicationPatch, type JobListItem, type JobRescoreResponse, type TrackerStatus, type UserJobDetail } from './types';
+import {
+  JobListItemSchema,
+  MAX_INTERVIEWS,
+  NOTES_MAX,
+  type AppliedResume,
+  type ApplicationPatch,
+  type JobListItem,
+  type JobRescoreResponse,
+  type TrackerStatus,
+  type UserJobDetail,
+} from './types';
+
+const LIST_COLUMNS =
+  'job_id, fit_score, fit_version:fit_breakdown->>formulaVersion, tracker_status, created_at, applied_at, next_followup_at, interview_dates, applied_resume_id, jobs(id, title, company_name, location, deadline, created_at)';
 
 /** Everything on the application except the frozen résumé content (loaded only to view it). */
 const DETAIL_COLUMNS = 'fit_breakdown, tracker_status, applied_at, next_followup_at, interview_dates, notes, applied_resume_id, applied_resume_title';
@@ -23,6 +40,8 @@ const JOB_COLUMNS =
 
 /** Reading screenshots takes 10-30 s; allow for a slow network on top. */
 const SCAN_TIMEOUT_MS = 120_000;
+/** Working out Job Fit is quick: no AI. */
+const RESCORE_TIMEOUT_MS = 30_000;
 
 // ---------------------------------------------------------------------------
 // Detail cache: the scan result is shown instantly on the job screen, then
@@ -33,12 +52,13 @@ const detailCache = new Map<string, UserJobDetail>();
 export const peekJobDetail = (jobId: string) => detailCache.get(jobId) ?? null;
 export const primeJobDetail = (d: UserJobDetail) => void detailCache.set(d.job.id, d);
 export const forgetJobDetail = (jobId: string) => void detailCache.delete(jobId);
+/** On sign-out. */
 export const clearJobCache = () => {
   detailCache.clear();
   scanMeta.clear();
   changes.clear();
+  refreshed.clear();
   epoch++;
-  myJobs.clear();
 };
 
 /**
@@ -46,7 +66,10 @@ export const clearJobCache = () => {
  * answer after it, with the old status or dates; it must not undo what the person just did.
  */
 const changes = new Map<string, number>();
-const changed = (jobId: string) => void changes.set(jobId, (changes.get(jobId) ?? 0) + 1);
+function changed(jobId: string) {
+  changes.set(jobId, (changes.get(jobId) ?? 0) + 1);
+  factChanged('jobs');
+}
 // Bumped on sign-out, so a read still running for the last person is never kept.
 let epoch = 0;
 const version = (jobId: string) => `${epoch}:${changes.get(jobId) ?? 0}`;
@@ -102,23 +125,36 @@ export async function scanJob(post: JobPostInput, opts: { resumeId?: string; sig
   }
 }
 
+function applyFit(jobId: string, fit: JobFitResult | null) {
+  const cached = detailCache.get(jobId);
+  if (cached) primeJobDetail({ ...cached, fit });
+  changed(jobId);
+  patchListItem(jobId, { fitScore: fit?.score ?? null, ...(fit ? { fitVersion: fit.formulaVersion } : {}) });
+}
+
 /** Recomputes Job Fit against the user's current résumé and skills. No AI, no quota. */
-export async function rescoreJob(jobId: string, resumeId?: string): Promise<JobRescoreResponse> {
+export async function rescoreJob(jobId: string, resumeId?: string): Promise<{ fit: JobFitResult | null }> {
   try {
     assertConfigured();
     const { data, error } = await invokeFunction<JobRescoreResponse>('job-rescore', {
       body: { jobId, ...(resumeId ? { resumeId } : {}) },
+      timeout: RESCORE_TIMEOUT_MS,
     });
     if (error) throw error;
     const fit = parseFit(data?.fit);
-    const cached = detailCache.get(jobId);
-    if (cached) primeJobDetail({ ...cached, fit });
-    changed(jobId);
-    patchListItem(jobId, { fitScore: fit?.score ?? null });
+    applyFit(jobId, fit);
     return { fit };
   } catch (err) {
     throw new JobError(await readFunctionError(err));
   }
+}
+
+/** The same for several jobs in one request. Gives the ones it did: a server from before this only does the first. */
+async function rescoreJobs(jobIds: string[]): Promise<string[]> {
+  const { data, error } = await invokeFunction<JobRescoreResponse>('job-rescore', { body: { jobId: jobIds[0], jobIds }, timeout: RESCORE_TIMEOUT_MS });
+  if (error) throw error;
+  for (const { jobId, fit } of data?.fits ?? [{ jobId: jobIds[0], fit: data?.fit }]) applyFit(jobId, parseFit(fit));
+  return data?.fits ? jobIds : jobIds.slice(0, 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -126,18 +162,11 @@ export async function rescoreJob(jobId: string, resumeId?: string): Promise<JobR
 // ---------------------------------------------------------------------------
 
 export async function listMyJobs(): Promise<JobListItem[]> {
-  assertConfigured();
-  const userId = await requireUserId();
-  return withRetry(async () => {
-    const { data, error } = await supabase
-      .from('user_jobs')
-      .select('job_id, fit_score, fit_version:fit_breakdown->>formulaVersion, tracker_status, created_at, applied_at, next_followup_at, interview_dates, applied_resume_id, jobs(id, title, company_name, location, deadline, created_at)')
-      .eq('user_id', userId)
-      .order('created_at', { ascending: false })
-      .limit(200);
-    if (error) throw error;
-    return mapUserJobRows(data);
-  });
+  const readJobs = async () => {
+    const userId = await requireUserId();
+    return runQuery(() => supabase.from('user_jobs').select(LIST_COLUMNS).eq('user_id', userId).order('created_at', { ascending: false }).limit(200));
+  };
+  return mapUserJobRows(await screenPart<unknown>('jobs', readJobs));
 }
 
 /**
@@ -145,28 +174,33 @@ export async function listMyJobs(): Promise<JobListItem[]> {
  * screens agree at once. After each load, reminders are put back on a new phone and dropped for
  * jobs closed elsewhere (never prompts).
  */
-export const myJobs = createResource(listMyJobs, {
-  name: 'jobs',
-  onLoaded: (rows) => {
-    void syncAllReminders(rows);
-    refreshOldScores(rows);
-  },
-});
+export const myJobs = keepOnPhone(
+  'jobs',
+  createResource(listMyJobs, {
+    name: 'jobs',
+    onLoaded: (rows) => {
+      void syncAllReminders(rows);
+      void refreshOldScores(rows);
+    },
+  }),
+  z.array(JobListItemSchema),
+);
 
-// Scores saved by an older Job Fit formula, re-checked in the background once per session
-// (no AI, no quota), two at a time so a long list doesn't flood the server.
+// Scores saved by an older Job Fit formula, re-checked in the background once per session (no AI, no quota).
 const refreshed = new Set<string>();
-function refreshOldScores(rows: JobListItem[]) {
-  const old = rows.filter((r) => r.fitScore !== null && r.fitVersion < JOB_FIT_FORMULA_VERSION && !refreshed.has(r.jobId));
-  for (const r of old) refreshed.add(r.jobId);
-  const next = async (): Promise<void> => {
-    const job = old.shift();
-    if (!job) return;
-    await rescoreJob(job.jobId).catch(() => refreshed.delete(job.jobId));
-    return next();
-  };
-  void next();
-  void next();
+async function refreshOldScores(rows: JobListItem[]): Promise<void> {
+  let left = rows.filter((r) => r.fitScore !== null && r.fitVersion < JOB_FIT_FORMULA_VERSION && !refreshed.has(r.jobId)).map((r) => r.jobId);
+  for (const id of left) refreshed.add(id);
+  const person = epoch;
+  while (left.length > 0 && epoch === person) {
+    const done = await rescoreJobs(left.slice(0, RESCORE_MAX_JOBS)).catch(() => null);
+    if (!done) {
+      // Tried again after the next load.
+      for (const id of left) refreshed.delete(id);
+      return;
+    }
+    left = left.filter((id) => !done.includes(id));
+  }
 }
 
 /** Changes one job in the shared list (if it's loaded). */
@@ -180,16 +214,9 @@ export async function getMyJob(jobId: string): Promise<UserJobDetail | null> {
   assertConfigured();
   const userId = await requireUserId();
   const before = version(jobId);
-  const loaded = await withRetry(async () => {
-    const { data, error } = await supabase
-      .from('user_jobs')
-      .select(`${DETAIL_COLUMNS}, jobs(${JOB_COLUMNS})`)
-      .eq('user_id', userId)
-      .eq('job_id', jobId)
-      .maybeSingle();
-    if (error) throw error;
-    return mapUserJobDetail(data);
-  });
+  const loaded = mapUserJobDetail(
+    await runQuery(() => supabase.from('user_jobs').select(`${DETAIL_COLUMNS}, jobs(${JOB_COLUMNS})`).eq('user_id', userId).eq('job_id', jobId).maybeSingle()),
+  );
   // Changed here while this was loading: what the change left in memory is newer than this answer.
   const stale = version(jobId) !== before;
   const newer = stale ? detailCache.get(jobId) : undefined;
@@ -209,10 +236,7 @@ export async function getMyJob(jobId: string): Promise<UserJobDetail | null> {
 export async function removeMyJob(jobId: string): Promise<void> {
   assertConfigured();
   const userId = await requireUserId();
-  await withRetry(async () => {
-    const { error } = await supabase.from('user_jobs').delete().eq('user_id', userId).eq('job_id', jobId);
-    if (error) throw error;
-  });
+  await runQuery(() => supabase.from('user_jobs').delete().eq('user_id', userId).eq('job_id', jobId));
   forgetJobDetail(jobId);
   changed(jobId);
   await clearJobNotesDraft(userId, jobId);
@@ -224,16 +248,12 @@ export async function removeMyJob(jobId: string): Promise<void> {
 const APPLIED_OR_LATER: TrackerStatus[] = ['applied', 'assessment', 'interview', 'offer'];
 
 /**
- * The résumé most likely sent for this job: its tailored copy, else the primary résumé,
- * else the most recently edited one. null if the person has none.
+ * The résumé most likely sent for this job: its tailored copy, else the main one, else the latest
+ * edited (the order of the list). null if the person has none.
  */
-async function likelyResumeSent(userId: string, jobId: string): Promise<string | null> {
-  const copy = await supabase.from('resumes').select('id').eq('user_id', userId).eq('target_job_id', jobId).order('updated_at', { ascending: false }).limit(1);
-  if (copy.error) throw copy.error;
-  if (copy.data?.[0]) return copy.data[0].id as string;
-  const main = await supabase.from('resumes').select('id').eq('user_id', userId).order('is_primary', { ascending: false }).order('updated_at', { ascending: false }).limit(1);
-  if (main.error) throw main.error;
-  return (main.data?.[0]?.id as string | undefined) ?? null;
+async function likelyResumeSent(jobId: string): Promise<string | null> {
+  const list = await myResumes.load();
+  return (list.find((r) => r.target_job_id === jobId) ?? list[0])?.id ?? null;
 }
 
 /**
@@ -249,22 +269,15 @@ export async function setTrackerStatus(
   const userId = await requireUserId();
   const applying = APPLIED_OR_LATER.includes(status);
   const stamp = applying && !current.appliedAt ? new Date().toISOString() : current.appliedAt;
-  const linked = await withRetry(async () => {
-    const patch: Record<string, unknown> = { tracker_status: status, applied_at: stamp };
-    if (applying && !current.hasAppliedResume) {
-      const resumeId = await likelyResumeSent(userId, jobId);
-      if (resumeId) patch.applied_resume_id = resumeId;
-    }
-    const { data, error } = await supabase
-      .from('user_jobs')
-      .update(patch)
-      .eq('user_id', userId)
-      .eq('job_id', jobId)
-      .select('applied_resume_id, applied_resume_title');
-    if (error) throw error;
-    const row = data?.[0] as { applied_resume_id?: string | null; applied_resume_title?: string | null } | undefined;
-    return row?.applied_resume_title ? { id: row.applied_resume_id ?? null, title: row.applied_resume_title } : null;
+  const resumeId = applying && !current.hasAppliedResume ? await likelyResumeSent(jobId) : null;
+  const patch = { tracker_status: status, applied_at: stamp, ...(resumeId ? { applied_resume_id: resumeId } : {}) };
+  const rows = await runQuery(() => supabase.from('user_jobs').update(patch).eq('user_id', userId).eq('job_id', jobId).select('applied_resume_id, applied_resume_title')).catch((err) => {
+    // Perhaps that résumé was deleted on another device: look again before the next try.
+    if (resumeId) myResumes.invalidate();
+    throw err;
   });
+  const row = rows?.[0] as { applied_resume_id?: string | null; applied_resume_title?: string | null } | undefined;
+  const linked = row?.applied_resume_title ? { id: row.applied_resume_id ?? null, title: row.applied_resume_title } : null;
   const cached = detailCache.get(jobId);
   changed(jobId);
   if (cached) primeJobDetail({ ...cached, trackerStatus: status, appliedAt: stamp, appliedResume: linked });
@@ -297,17 +310,9 @@ export async function updateApplication(jobId: string, patch: ApplicationPatch):
   assertConfigured();
   const userId = await requireUserId();
   const row = toApplicationRow(patch);
-  const detail = await withRetry(async () => {
-    const { data, error } = await supabase
-      .from('user_jobs')
-      .update(row)
-      .eq('user_id', userId)
-      .eq('job_id', jobId)
-      .select(`${DETAIL_COLUMNS}, jobs(${JOB_COLUMNS})`)
-      .maybeSingle();
-    if (error) throw error;
-    return mapUserJobDetail(data);
-  });
+  const detail = mapUserJobDetail(
+    await runQuery(() => supabase.from('user_jobs').update(row).eq('user_id', userId).eq('job_id', jobId).select(`${DETAIL_COLUMNS}, jobs(${JOB_COLUMNS})`).maybeSingle()),
+  );
   if (!detail) throw new JobError('bad_request');
   changed(jobId);
   primeJobDetail(detail);
@@ -325,17 +330,10 @@ export async function updateApplication(jobId: string, patch: ApplicationPatch):
 export async function getAppliedResume(jobId: string): Promise<{ title: string; template: string | null; content: unknown } | null> {
   assertConfigured();
   const userId = await requireUserId();
-  return withRetry(async () => {
-    const { data, error } = await supabase
-      .from('user_jobs')
-      .select('applied_resume_title, applied_resume_template, applied_resume_content')
-      .eq('user_id', userId)
-      .eq('job_id', jobId)
-      .maybeSingle();
-    if (error) throw error;
-    const row = data as { applied_resume_title?: string | null; applied_resume_template?: string | null; applied_resume_content?: unknown } | null;
-    return row?.applied_resume_title ? { title: row.applied_resume_title, template: row.applied_resume_template ?? null, content: row.applied_resume_content } : null;
-  });
+  const row = await runQuery(() =>
+    supabase.from('user_jobs').select('applied_resume_title, applied_resume_template, applied_resume_content').eq('user_id', userId).eq('job_id', jobId).maybeSingle(),
+  );
+  return row?.applied_resume_title ? { title: row.applied_resume_title, template: row.applied_resume_template ?? null, content: row.applied_resume_content } : null;
 }
 
 /**
@@ -346,8 +344,6 @@ export async function addMySkill(name: string): Promise<void> {
   assertConfigured();
   const checked = validateCustomSkill(name);
   if (!checked.ok) throw new JobError('bad_request');
-  await withRetry(async () => {
-    const { error } = await supabase.rpc('add_skill', { skill_name: checked.name });
-    if (error) throw error;
-  });
+  await runQuery(() => supabase.rpc('add_skill', { skill_name: checked.name }));
+  factChanged('skills');
 }

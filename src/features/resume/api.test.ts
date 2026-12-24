@@ -1,10 +1,13 @@
 import { EMPTY_RESUME, LIMITS } from '@contracts/resume.ts';
+import { answerWith, argsOf, requests, resetFake, USER_ID } from '@/lib/testing/fake-supabase';
 import {
+  canCreateResume,
   cleanTitle,
   createResume,
   deleteResume,
+  getResume,
   isResumeLimitError,
-  listResumes,
+  myResumes,
   parseResumeRow,
   resumeLimitMessage,
   setPrimaryResume,
@@ -14,40 +17,14 @@ import {
   updateResume,
 } from './api';
 
-type Call = { table: string; chain: [string, unknown[]][] };
-const mockCalls: Call[] = [];
-const mockResponses: unknown[] = [];
+jest.mock('@/lib/supabase', () => jest.requireActual('@/lib/testing/fake-supabase'));
 
-function mockBuilder(table: string) {
-  const call: Call = { table, chain: [] };
-  mockCalls.push(call);
-  const builder: Record<string, unknown> = {};
-  for (const m of ['select', 'insert', 'update', 'delete', 'eq', 'neq', 'order', 'limit', 'maybeSingle', 'single']) {
-    builder[m] = (...args: unknown[]) => {
-      call.chain.push([m, args]);
-      return builder;
-    };
-  }
-  builder.then = (resolve: (v: unknown) => unknown, reject: (e: unknown) => unknown) =>
-    Promise.resolve(mockResponses.shift() ?? { data: null, error: null, status: 200 }).then(resolve, reject);
-  return builder;
-}
-
-jest.mock('@/lib/supabase', () => ({
-  assertConfigured: () => {},
-  supabase: {
-    auth: { getSession: () => Promise.resolve({ data: { session: { user: { id: 'user-1' } } } }) },
-    from: (table: string) => mockBuilder(table),
-    rpc: (name: string, args: unknown) => {
-      mockCalls.push({ table: `rpc:${name}`, chain: [['rpc', [args]]] });
-      return Promise.resolve(mockResponses.shift() ?? { data: null, error: null, status: 200 });
-    },
-  },
-}));
+/** Answers in the order requests are sent. */
+const replies: unknown[] = [];
 
 const ROW = {
   id: 'r1',
-  user_id: 'user-1',
+  user_id: USER_ID,
   title: 'Data résumé',
   template: 'modern',
   content: EMPTY_RESUME,
@@ -59,11 +36,13 @@ const ROW = {
   updated_at: '2026-12-02T00:00:00Z',
 };
 
-const methods = (c: Call) => c.chain.map(([m]) => m);
+const LIST_ROW = { ...ROW, content: undefined, headline: 'Data analyst', full_name: 'Asha Verma' };
 
 beforeEach(() => {
-  mockCalls.length = 0;
-  mockResponses.length = 0;
+  resetFake();
+  answerWith((r) => (r.on === 'rpc:my_screen' ? undefined : (replies.shift() as never)));
+  myResumes.clear();
+  replies.length = 0;
 });
 
 describe('parseResumeRow', () => {
@@ -86,7 +65,7 @@ describe('validation', () => {
     const bad = { ...EMPTY_RESUME, headline: 'x'.repeat(500) };
     await expect(createResume({ content: bad })).rejects.toMatchObject({ code: 'validation_failed' });
     await expect(updateResume('r1', { content: bad })).rejects.toMatchObject({ code: 'validation_failed' });
-    expect(mockCalls).toHaveLength(0);
+    expect(requests).toHaveLength(0);
   });
 
   it('cleans titles', () => {
@@ -102,8 +81,7 @@ describe('validation', () => {
 
 describe('resume_limit', () => {
   it('maps the database hint to the plan message', async () => {
-    mockResponses.push({ count: 3, data: null, error: null, status: 200 });
-    mockResponses.push({ data: null, error: { message: 'resume limit reached', code: 'P0001', hint: 'resume_limit' }, status: 400 });
+    replies.push({ error: { message: 'resume limit reached', code: 'P0001', hint: 'resume_limit' } });
     const err = await createResume({ content: EMPTY_RESUME }).catch((e: unknown) => e);
     expect(isResumeLimitError(err)).toBe(true);
     expect(toFriendlyResumeError(err)).toEqual({ message: resumeLimitMessage(), retryable: false });
@@ -114,63 +92,118 @@ describe('resume_limit', () => {
 });
 
 describe('CRUD', () => {
-  it('lists primary first, then most recently edited', async () => {
-    mockResponses.push({ data: [ROW, { id: 'bad' }, null], error: null, status: 200 });
-    const rows = await listResumes();
-    expect(rows.map((r) => r.id)).toEqual(['r1', 'bad']);
-    expect(mockCalls[0].chain.filter(([m]) => m === 'order').map(([, a]) => a[0])).toEqual(['is_primary', 'updated_at']);
+  it('lists primary first, then most recently edited, without downloading what is in them', async () => {
+    replies.push({ data: [LIST_ROW, { id: 'bad' }, null] });
+    const rows = await myResumes.load();
+    expect(rows.map((r) => [r.id, r.headline])).toEqual([['r1', 'Data analyst'], ['bad', '']]);
+    expect(requests[0].calls.filter(([m]) => m === 'order').map(([, a]) => a[0])).toEqual(['is_primary', 'updated_at']);
+    expect(String(argsOf(requests[0], 'select')?.[0]).split(', ')).not.toContain('content');
   });
 
-  it('creates the first résumé as primary, with the user id', async () => {
-    mockResponses.push({ count: 0, data: null, error: null, status: 200 });
-    mockResponses.push({ data: ROW, error: null, status: 201 });
+  it('shows the name under a résumé that has no headline', async () => {
+    replies.push({ data: [{ ...LIST_ROW, headline: '' }] });
+    await expect(myResumes.load()).resolves.toMatchObject([{ headline: 'Asha Verma' }]);
+  });
+
+  it('reads a whole résumé when it is opened; one that is gone says so', async () => {
+    replies.push({ data: ROW }, { data: null });
+    await expect(getResume('r1')).resolves.toMatchObject({ id: 'r1', content: EMPTY_RESUME });
+    await expect(getResume('r1')).rejects.toMatchObject({ code: 'not_found' });
+  });
+
+  it('creates the first résumé as primary, with the user id, and puts it on the list', async () => {
+    replies.push({ data: [] }, { data: ROW });
+    await myResumes.load();
     const row = await createResume({ content: EMPTY_RESUME, title: ' Data résumé ', ats_score: 72.6 });
     expect(row.id).toBe('r1');
-    const insert = mockCalls[1].chain.find(([m]) => m === 'insert')?.[1][0];
-    expect(insert).toMatchObject({ user_id: 'user-1', title: 'Data résumé', template: 'classic', is_primary: true, ats_score: 73 });
+    expect(argsOf(requests[1], 'insert')?.[0]).toMatchObject({ user_id: USER_ID, title: 'Data résumé', template: 'classic', is_primary: true, ats_score: 73 });
+    expect(requests).toHaveLength(2);
+    expect(myResumes.snapshot().data).toMatchObject([{ id: 'r1', is_primary: true }]);
   });
 
-  it('updates only the provided fields', async () => {
-    mockResponses.push({ data: { updated_at: 'now' }, error: null, status: 200 });
+  it('never sends a new résumé twice, even when the reply is lost', async () => {
+    replies.push({ error: { message: 'Network request failed' }, status: 0 });
+    await expect(createResume({ content: EMPTY_RESUME })).rejects.toThrow('Network');
+    expect(requests).toHaveLength(1);
+  });
+
+  it('updates only the provided fields, on the server and on the list', async () => {
+    replies.push({ data: [LIST_ROW] }, { data: { updated_at: 'now' } });
+    await myResumes.load();
     await updateResume('r1', { title: 'New', ats_score: 150 });
-    const update = mockCalls[0].chain.find(([m]) => m === 'update')?.[1][0];
-    expect(update).toEqual({ title: 'New', ats_score: 100 });
-    expect(mockCalls[0].chain).toContainEqual(['eq', ['id', 'r1']]);
+    expect(argsOf(requests[1], 'update')?.[0]).toEqual({ title: 'New', ats_score: 100 });
+    expect(requests[1].calls).toContainEqual(['eq', ['id', 'r1']]);
+    expect(myResumes.snapshot().data).toMatchObject([{ title: 'New', ats_score: 100, updated_at: 'now', headline: 'Data analyst' }]);
+  });
+
+  it('an edited headline shows on the list', async () => {
+    replies.push({ data: [LIST_ROW] }, { data: { updated_at: 'now' } });
+    await myResumes.load();
+    await updateResume('r1', { content: { ...EMPTY_RESUME, headline: 'Senior analyst' } });
+    expect(myResumes.snapshot().data).toMatchObject([{ headline: 'Senior analyst' }]);
+  });
+
+  it('an edit to a résumé deleted elsewhere is reported', async () => {
+    replies.push({ data: null });
+    await expect(updateResume('r1', { title: 'New' })).rejects.toMatchObject({ code: 'not_found' });
   });
 
   it('setPrimary switches in one database call', async () => {
     await setPrimaryResume('r2');
-    expect(mockCalls).toEqual([{ table: 'rpc:set_primary_resume', chain: [['rpc', [{ p_id: 'r2' }]]] }]);
+    expect(requests).toEqual([{ on: 'rpc:set_primary_resume', calls: [['rpc', [{ p_id: 'r2' }]]] }]);
   });
 
   it('setPrimary falls back to two updates before the migration is applied', async () => {
-    mockResponses.push({ data: null, error: { code: 'PGRST202', message: 'Could not find the function' }, status: 404 });
+    replies.push({ error: { code: 'PGRST202', message: 'Could not find the function' }, status: 404 });
     await setPrimaryResume('r2');
-    expect(mockCalls).toHaveLength(3);
-    expect(mockCalls[1].chain[0]).toEqual(['update', [{ is_primary: false }]]);
-    expect(mockCalls[1].chain).toContainEqual(['eq', ['is_primary', true]]);
-    expect(mockCalls[2].chain[0]).toEqual(['update', [{ is_primary: true }]]);
-    expect(mockCalls[2].chain).toContainEqual(['eq', ['id', 'r2']]);
+    expect(requests).toHaveLength(3);
+    expect(requests[1].calls[0]).toEqual(['update', [{ is_primary: false }]]);
+    expect(requests[1].calls).toContainEqual(['eq', ['is_primary', true]]);
+    expect(requests[2].calls[0]).toEqual(['update', [{ is_primary: true }]]);
+    expect(requests[2].calls).toContainEqual(['eq', ['id', 'r2']]);
   });
 
   it('setPrimary reports other errors without the fallback', async () => {
-    mockResponses.push({ data: null, error: { code: 'P0002', message: 'resume_not_found' }, status: 400 });
+    replies.push({ error: { code: 'P0002', message: 'resume_not_found' } });
     await expect(setPrimaryResume('nope')).rejects.toMatchObject({ code: 'P0002' });
-    expect(mockCalls).toHaveLength(1);
+    expect(requests).toHaveLength(1);
   });
 
   it('promotes another résumé after deleting the primary', async () => {
-    mockResponses.push({ data: [{ id: 'r1', is_primary: true }], error: null, status: 200 });
-    mockResponses.push({ data: [{ id: 'r2' }], error: null, status: 200 });
+    replies.push({ data: [{ id: 'r1', is_primary: true }] }, { data: [{ id: 'r2' }] });
     await deleteResume('r1');
-    expect(methods(mockCalls[0])).toEqual(['delete', 'eq', 'select']);
-    expect(mockCalls.at(-1)).toEqual({ table: 'rpc:set_primary_resume', chain: [['rpc', [{ p_id: 'r2' }]]] });
+    expect(requests[0].calls.map(([m]) => m)).toEqual(['delete', 'eq', 'select']);
+    expect(requests.at(-1)).toEqual({ on: 'rpc:set_primary_resume', calls: [['rpc', [{ p_id: 'r2' }]]] });
   });
 
   it('does not touch other rows when deleting a non-primary résumé', async () => {
-    mockResponses.push({ data: [{ id: 'r3', is_primary: false }], error: null, status: 200 });
+    replies.push({ data: [{ id: 'r3', is_primary: false }] });
     await deleteResume('r3');
-    expect(mockCalls).toHaveLength(1);
+    expect(requests).toHaveLength(1);
+  });
+});
+
+describe('canCreateResume', () => {
+  const have = (n: number) => replies.push({ data: Array.from({ length: n }, (_, i) => ({ ...LIST_ROW, id: `r${i}` })) });
+
+  it('asks whether they are on Pro only between the two limits', async () => {
+    have(2);
+    await expect(canCreateResume()).resolves.toBe(true);
+    myResumes.clear();
+    have(20);
+    await expect(canCreateResume()).resolves.toBe(false);
+    expect(requests.filter((r) => r.on === 'rpc:is_pro')).toHaveLength(0);
+    for (const pro of [true, false]) {
+      myResumes.clear();
+      have(3);
+      replies.push({ data: pro });
+      await expect(canCreateResume()).resolves.toBe(pro);
+    }
+  });
+
+  it('says yes when it can’t tell: the database has the last word', async () => {
+    replies.push({ error: { message: 'no', code: '42501' } });
+    await expect(canCreateResume()).resolves.toBe(true);
   });
 });
 
@@ -200,10 +233,9 @@ describe('icon glyphs in titles', () => {
     expect(cleanTitle('डेटा एनालिस्ट ₹ 🚀\uf49c')).toBe('डेटा एनालिस्ट ₹ 🚀');
   });
   it('removes them before saving a rename', async () => {
-    mockResponses.push({ data: { updated_at: '2026-12-19T00:00:00Z' }, error: null, status: 200 });
+    replies.push({ data: { updated_at: '2026-12-19T00:00:00Z' } });
     await updateResume('r1', { title: 'Data Analyst \uf49c' });
-    const call = mockCalls[mockCalls.length - 1];
-    expect(call.chain.find(([m]) => m === 'update')?.[1][0]).toEqual({ title: 'Data Analyst' });
+    expect(argsOf(requests[0], 'update')?.[0]).toEqual({ title: 'Data Analyst' });
   });
 });
 

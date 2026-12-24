@@ -1,6 +1,6 @@
-import type { ResumeRow } from '@contracts/resume.ts';
 import { upcomingEvent, type UpcomingEvent } from '@/features/jobs/tracker';
 import type { JobListItem } from '@/features/jobs/types';
+import type { ResumeListItem } from '@/features/resume/api';
 
 export const RECENT_JOBS = 3;
 
@@ -11,14 +11,14 @@ export type HomeSummary = {
   counts: { jobs: number; applied: number; interviews: number; offers: number };
   recent: JobListItem[];
   /** The main résumé, else the latest edited. */
-  mainResume: ResumeRow | null;
+  mainResume: ResumeListItem | null;
   resumeCount: number;
 };
 
 const APPLIED = new Set<JobListItem['trackerStatus']>(['applied', 'assessment', 'interview', 'offer']);
 
 /** Everything Home shows, from the person's jobs and résumés. */
-export function summarize(jobs: JobListItem[], resumes: ResumeRow[], now: Date = new Date()): HomeSummary {
+export function summarize(jobs: JobListItem[], resumes: ResumeListItem[], now: Date = new Date()): HomeSummary {
   const withEvents = jobs.flatMap((job) => {
     const event = upcomingEvent(job, now);
     return event ? [{ job, event }] : [];

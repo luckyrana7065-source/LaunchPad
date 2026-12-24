@@ -1,5 +1,5 @@
 import { isNetworkError } from '@/lib/errors';
-import { createResource } from './resource';
+import { createResource, factChanged, isSettled } from './resource';
 
 const deferred = <T,>() => {
   let resolve!: (v: T) => void;
@@ -177,3 +177,51 @@ describe('createResource', () => {
   });
 });
 
+describe('restore', () => {
+  it('shows a kept value at once, and the next load still asks the server', async () => {
+    const fetcher = jest.fn(async () => 'new');
+    const r = createResource<string>(fetcher);
+    r.restore('kept');
+    expect(r.snapshot()).toEqual({ data: 'kept', error: undefined, loading: false });
+    await expect(r.load()).resolves.toBe('new');
+    expect(fetcher).toHaveBeenCalledTimes(1);
+  });
+
+  it('never replaces something newer', async () => {
+    const r = createResource<string>(async () => 'new');
+    await r.load();
+    r.restore('kept');
+    expect(r.snapshot().data).toBe('new');
+  });
+
+  it('a kept value stays on screen when the refresh fails', async () => {
+    const r = createResource<string>(async () => Promise.reject(new Error('offline')));
+    r.restore('kept');
+    await expect(r.load()).rejects.toThrow('offline');
+    expect(r.snapshot()).toMatchObject({ data: 'kept', loading: false });
+  });
+});
+
+describe('factChanged', () => {
+  it('makes every value worked out from it load again at its next look, and leaves the others', async () => {
+    const gaps = jest.fn(async () => 1);
+    const jobs = jest.fn(async () => 2);
+    const fromSkills = createResource(gaps, { from: ['goal', 'skills'] });
+    const other = createResource(jobs);
+    await Promise.all([fromSkills.load(), other.load()]);
+    factChanged('skills');
+    expect(gaps).toHaveBeenCalledTimes(1); // nothing is loaded for a screen nobody is looking at
+    await Promise.all([fromSkills.load(), other.load()]);
+    expect(gaps).toHaveBeenCalledTimes(2);
+    expect(jobs).toHaveBeenCalledTimes(1);
+    factChanged('answers');
+    await fromSkills.load();
+    expect(gaps).toHaveBeenCalledTimes(2);
+  });
+});
+
+it('a screen waits until a value has loaded or failed', () => {
+  expect(isSettled({ data: undefined, error: undefined })).toBe(false);
+  expect(isSettled({ data: null, error: undefined })).toBe(true);
+  expect(isSettled({ data: undefined, error: new Error('x') })).toBe(true);
+});

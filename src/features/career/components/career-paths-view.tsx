@@ -8,7 +8,7 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorState } from '@/components/ui/error-state';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
-import type { CareerFitResult, RiasecScores } from '@/features/onboarding/types';
+import type { CareerFitResult, RiasecScores, Role } from '@/features/onboarding/types';
 import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { riasecLabel, topRiasecLetters } from '../fit';
@@ -22,12 +22,12 @@ export const MORE_COUNT = 7;
 export type CareerPathsState =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; results: CareerFitResult[]; riasec: RiasecScores; skillNames: Record<string, string>; targetRoleId?: string | null };
+  | { status: 'ready'; results: CareerFitResult[]; riasec: RiasecScores };
 
 type Props = {
   state: CareerPathsState;
   onRetry: () => void;
-  onChoose: (roleId: string) => void;
+  onChoose: (role: Role) => void;
   choosingId: string | null;
   chooseError: { roleId: string; message: string } | null;
   celebrating: string | null; // title of the role just chosen
@@ -128,7 +128,6 @@ export function CareerPathsView({ state, onRetry, onChoose, choosingId, chooseEr
         key={r.role.id}
         result={r}
         rank={i}
-        skillNames={state.skillNames}
         onChoose={onChoose}
         busy={choosingId === r.role.id}
         error={chooseError?.roleId === r.role.id ? chooseError.message : null}

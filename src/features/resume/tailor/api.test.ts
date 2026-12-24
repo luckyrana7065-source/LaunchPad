@@ -1,6 +1,10 @@
 import { EMPTY_RESUME, type ResumeRow } from '@contracts/resume.ts';
-import { saveTailoredResume } from './api';
+import { loadTailorContext, saveTailoredResume } from './api';
 
+const mockList = jest.fn();
+const mockGet = jest.fn();
+const mockCanCreate = jest.fn();
+const mockSkills = jest.fn();
 const mockCreate = jest.fn();
 const mockUpdate = jest.fn();
 const mockRescore = jest.fn();
@@ -8,19 +12,20 @@ const mockClearDrafts = jest.fn();
 
 jest.mock('../api', () => ({
   TITLE_MAX: 80,
-  canCreateResume: jest.fn(),
-  listResumes: jest.fn(),
+  canCreateResume: () => mockCanCreate(),
+  myResumes: { load: () => mockList() },
+  getResume: (id: string) => mockGet(id),
   createResume: (...a: unknown[]) => mockCreate(...a),
   updateResume: (...a: unknown[]) => mockUpdate(...a),
 }));
 jest.mock('@/features/jobs/api', () => ({
-  getMyJob: jest.fn(),
-  peekJobDetail: jest.fn(),
+  getMyJob: async (id: string) => ({ job: { id } }),
+  peekJobDetail: () => null,
   rescoreJob: (...a: unknown[]) => mockRescore(...a),
 }));
 jest.mock('@/lib/drafts', () => ({ clearDraftsForResume: (...a: unknown[]) => mockClearDrafts(...a) }));
-jest.mock('@/lib/supabase', () => ({ assertConfigured: () => {}, supabase: {} }));
-jest.mock('../sources', () => ({ loadUserSkills: jest.fn() }));
+jest.mock('@/lib/supabase', () => jest.requireActual('@/lib/testing/fake-supabase'));
+jest.mock('../sources', () => ({ loadUserSkills: () => mockSkills() }));
 
 const row = (over: Partial<ResumeRow>): ResumeRow => ({
   id: 'main',
@@ -43,6 +48,42 @@ beforeEach(() => {
   [mockCreate, mockUpdate, mockRescore, mockClearDrafts].forEach((m) => m.mockReset());
   mockRescore.mockResolvedValue({ fit: null });
   mockClearDrafts.mockResolvedValue(undefined);
+});
+
+describe('loadTailorContext', () => {
+  const main = row({});
+  const copy = row({ id: 'copy-1', target_job_id: 'job-1', is_primary: false });
+  beforeEach(() => {
+    mockCanCreate.mockResolvedValue(true);
+    mockSkills.mockResolvedValue([{ name: 'SQL', category: null }]);
+    mockGet.mockReset().mockImplementation(async (id: string) => [main, copy].find((r) => r.id === id));
+  });
+
+  it('starts from the copy already made for this job, which can be saved even at the limit', async () => {
+    mockList.mockResolvedValue([main, copy]);
+    mockCanCreate.mockResolvedValue(false);
+    await expect(loadTailorContext('job-1')).resolves.toMatchObject({ detail: { job: { id: 'job-1' } }, source: { id: 'copy-1' }, copy: { id: 'copy-1' }, canSave: true, skillNames: ['SQL'] });
+    // Only the one it needs is downloaded.
+    expect(mockGet).toHaveBeenCalledTimes(1);
+  });
+
+  it('else from the main résumé, as long as there is room for a copy', async () => {
+    mockList.mockResolvedValue([main]);
+    await expect(loadTailorContext('job-1')).resolves.toMatchObject({ source: { id: 'main' }, copy: null, canSave: true });
+    mockCanCreate.mockResolvedValue(false);
+    await expect(loadTailorContext('job-1')).resolves.toMatchObject({ source: { id: 'main' }, canSave: false });
+  });
+
+  it('someone without a résumé has nothing to tailor', async () => {
+    mockList.mockResolvedValue([]);
+    await expect(loadTailorContext('job-1')).resolves.toMatchObject({ source: null, copy: null, canSave: false });
+  });
+
+  it('works without the skills, which only sharpen the suggestions', async () => {
+    mockList.mockResolvedValue([main]);
+    mockSkills.mockRejectedValue(new Error('Network request failed'));
+    await expect(loadTailorContext('job-1')).resolves.toMatchObject({ source: { id: 'main' }, skillNames: [] });
+  });
 });
 
 describe('saveTailoredResume', () => {

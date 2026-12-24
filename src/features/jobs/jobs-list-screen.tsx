@@ -11,6 +11,7 @@ import { announce } from '@/components/ui/announce';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { ErrorState } from '@/components/ui/error-state';
+import { RefreshFailed } from '@/components/ui/refresh-failed';
 import { haptic } from '@/components/ui/haptics';
 import { usePageEdges } from '@/components/ui/page-edges';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
@@ -113,7 +114,6 @@ export function JobsListScreen() {
   // A failed move (the list itself is fine).
   const [actionError, setActionError] = useState<string | null>(null);
   const loadError = jobs.error === undefined ? null : jobErrorText(jobs.error);
-  const error = actionError ?? loadError;
   const [query, setQuery] = useState('');
   const [stage, setStage] = useState<StageFilter>('all');
   const [view, setView] = useState<TrackerView>('list');
@@ -181,9 +181,9 @@ export function JobsListScreen() {
   return (
     <SafeAreaView style={[styles.flex, { backgroundColor: colors.background }]} edges={edges}>
       <BannerSlot style={[styles.content, styles.bannerBox]} />
-      {items === null && error ? (
+      {items === null && loadError ? (
         <View style={styles.content}>
-          <ErrorState title={t('list.loadFailed')} message={error} onRetry={retry} retrying={retrying} />
+          <ErrorState title={t('list.loadFailed')} message={loadError} onRetry={retry} retrying={retrying} />
         </View>
       ) : items === null ? (
         <View style={styles.content}>
@@ -191,14 +191,14 @@ export function JobsListScreen() {
         </View>
       ) : items.length === 0 ? (
         <View style={styles.content}>
-          {error ? <ErrorBanner message={error} onRetry={retry} /> : null}
+          <RefreshFailed lists={[jobs]} />
           <JobsEmpty />
         </View>
       ) : (
         <>
           <View style={[styles.content, styles.headerBox]}>
             <TrackerHeader query={query} onQuery={setQuery} view={view} onView={changeView} stage={stage} onStage={setStage} counts={counts} />
-            {error ? <ErrorBanner message={error} onRetry={retry} /> : null}
+            {actionError ? <ErrorBanner message={actionError} onRetry={retry} /> : <RefreshFailed lists={[jobs]} />}
           </View>
           {filtering && shown.length === 0 ? (
             <View style={styles.content}>

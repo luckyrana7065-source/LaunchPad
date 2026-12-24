@@ -2,6 +2,8 @@ import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useMemo, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { AppState } from 'react-native';
 import { isNetworkError } from '@/lib/errors';
+import { runQuery } from '@/lib/query';
+import { readSaved, setSavedOwner } from '@/lib/store/saved';
 import { isSupabaseConfigured, readStoredSession, supabase } from '@/lib/supabase';
 import { POLICY_VERSION } from '@/features/legal/version';
 import { devTrace } from '@/lib/dev-trace';
@@ -25,21 +27,19 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 const COLUMNS = 'id, full_name, email, email_verified, phone, phone_verified, auth_providers, onboarding_completed_at';
 
 async function fetchProfile(userId: string): Promise<Profile> {
-  let { data, error } = await supabase.from('profiles').select(`${COLUMNS}, policy_version`).eq('id', userId).maybeSingle();
-  // Database not yet migrated (no policy_version column): load the rest so the app still
-  // opens; the person is asked to agree, and agreeing works once the migration has run.
-  if (error?.code === '42703') {
-    const old = await supabase.from('profiles').select(COLUMNS).eq('id', userId).maybeSingle();
-    ({ error } = old);
-    data = old.data ? { ...old.data, policy_version: null } : null;
-  }
-  if (error) throw error;
-  if (!data) throw new Error('profile_missing');
-  return data as Profile;
+  const read = (columns: string) => runQuery<Partial<Profile> | null>(() => supabase.from('profiles').select(columns).eq('id', userId).maybeSingle());
+  const profile = await read(`${COLUMNS}, policy_version`).catch((err: { code?: string }) => {
+    // Database not yet migrated (no policy_version column): load the rest so the app still
+    // opens; the person is asked to agree, and agreeing works once the migration has run.
+    if (err.code === '42703') return read(COLUMNS);
+    throw err;
+  });
+  if (!profile) throw new Error('profile_missing');
+  return { policy_version: null, ...profile } as Profile;
 }
 
-const createStore = () =>
-  createAuthStore({
+function createStore() {
+  const store = createAuthStore({
     policyVersion: POLICY_VERSION,
     getSession: async () => {
       const { data, error } = await supabase.auth.getSession();
@@ -48,8 +48,12 @@ const createStore = () =>
     readStoredSession,
     fetchProfile,
     cache: { read: readProfileCache, write: writeProfileCache, clear: clearProfileCache },
+    readSaved,
     onForget: forgetPerson,
   });
+  store.subscribe(() => setSavedOwner(store.snapshot().session?.user.id ?? null));
+  return store;
+}
 
 /** Who is signed in and which part of the app they belong in. The rules are in auth-store.ts. */
 export function AuthProvider({ children }: { children: ReactNode }) {

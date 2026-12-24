@@ -1,5 +1,5 @@
 import type { SkillGap, StreakState } from '@contracts/sprint';
-import { indiaDay, jobMoments, levelFor, nextStep, skillForJob, openSprintToday, reasonFor, suggestedSkill, type NextStepInput } from './plan';
+import { indiaDay, jobMoments, levelFor, nextStep, skillForJob, openSprintToday, reasonFor, streakToday, suggestedSkill, type NextStepInput } from './plan';
 import type { JobListItem } from '@/features/jobs/types';
 import type { SprintHistoryItem } from './types';
 
@@ -35,6 +35,25 @@ describe('indiaDay', () => {
   it('rolls over at midnight in India, not UTC', () => {
     expect(indiaDay(new Date('2026-12-21T18:29:00Z'))).toBe('2026-12-21');
     expect(indiaDay(new Date('2026-12-21T18:30:00Z'))).toBe('2026-12-22');
+  });
+});
+
+describe('a streak saved earlier', () => {
+  const at = (day: string) => new Date(`${day}T06:00:00Z`);
+  const saved = streak({ current: 3, doneToday: true, lastDay: TODAY });
+
+  it('is still right the same day', () => {
+    expect(streakToday(saved, at(TODAY))).toBe(saved);
+  });
+  it('the next day still stands, with today’s sprint to do', () => {
+    expect(streakToday(saved, at('2026-12-23'))).toEqual({ ...saved, doneToday: false });
+  });
+  it('after a missed day only the server knows (a free day may have saved it)', () => {
+    expect(streakToday(saved, at('2026-12-24'))).toBeUndefined();
+  });
+  it('someone without one yet has none to lose', () => {
+    const none = streak({ current: 0, longest: 0, lastDay: null });
+    expect(streakToday(none, at(TODAY))).toBe(none);
   });
 });
 

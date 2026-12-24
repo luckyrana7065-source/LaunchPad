@@ -1,5 +1,4 @@
 import { Ionicons } from '@expo/vector-icons';
-import type { ResumeRow } from '@contracts/resume.ts';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, ZoomIn } from 'react-native-reanimated';
@@ -8,10 +7,11 @@ import { Text } from '@/components/ui/text';
 import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { ScoreBadge, scoreLevelKey } from '../components/score-badge';
+import type { ResumeListItem } from '../api';
 import { formatEdited } from '../format';
 
 type Props = {
-  row: ResumeRow;
+  row: ResumeListItem;
   index: number;
   /** The score is being worked out (no saved score yet): show a placeholder pill, not "ATS –". */
   scoring?: boolean;
@@ -27,7 +27,6 @@ export function ResumeCard({ row, index, scoring, onOpen, onMore }: Props) {
   const { colors } = useTheme();
   const { t } = useTranslation('resume');
   const template = t(`templates.${row.template}.label`);
-  const headline = row.content.headline || row.content.contact.fullName;
   const edited = formatEdited(row.updated_at);
   const label = t(row.is_primary ? 'card.a11yPrimary' : 'card.a11y', { title: row.title, template, edited });
   const score = scoring
@@ -61,9 +60,9 @@ export function ResumeCard({ row, index, scoring, onOpen, onMore }: Props) {
           <Text variant="button" numberOfLines={2}>
             {row.title}
           </Text>
-          {headline ? (
+          {row.headline ? (
             <Text variant="caption" muted numberOfLines={2}>
-              {headline}
+              {row.headline}
             </Text>
           ) : null}
           <View style={styles.meta}>

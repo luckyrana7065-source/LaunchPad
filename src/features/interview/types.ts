@@ -1,17 +1,16 @@
 import type { AnswerFeedback, InterviewDebrief, InterviewQuestion } from '@contracts/interview';
-
-export type SessionStatus = 'in_progress' | 'completed';
+import { z } from 'zod';
 
 /** One practice round in the history list. */
-export type SessionSummary = {
-  id: string;
-  roleTitle: string;
-  company: string | null;
-  status: SessionStatus;
-  overallScore: number | null;
-  questionCount: number;
-  createdAt: string;
-};
+export const SessionSummarySchema = z.object({
+  id: z.string(),
+  roleTitle: z.string(),
+  company: z.string().nullable(),
+  status: z.enum(['in_progress', 'completed']),
+  overallScore: z.number().nullable(),
+  createdAt: z.string(),
+});
+export type SessionSummary = z.infer<typeof SessionSummarySchema>;
 
 export type SavedAnswer = { index: number; answer: string; score: number; feedback: AnswerFeedback; attempts: number };
 

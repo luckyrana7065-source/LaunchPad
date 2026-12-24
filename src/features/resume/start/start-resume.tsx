@@ -9,9 +9,11 @@ import { Button } from '@/components/ui/button';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
+import { useResource } from '@/lib/store/use-resource';
 import { motion, spacing } from '@/theme/tokens';
 import type { AiMeta } from '@contracts/ai-feedback';
 import type { FeedbackTarget } from '@/features/ai-feedback/api';
+import { myGoal } from '@/features/career/api';
 import { AiError, structureResume } from '../ai-client';
 import { canCreateResume, createResume, DEFAULT_TITLE, isResumeLimitError, TITLE_MAX, toFriendlyResumeError, validateContent } from '../api';
 import { computeAtsScore } from '../ats-score';
@@ -19,7 +21,7 @@ import { AiWorking } from '../components/ai-working';
 import { Page } from '../components/page';
 import { ResumeLimitCard } from '../components/resume-limit-card';
 import { prefillFromProfile } from '../prefill';
-import { loadOnboarding, loadProfilePrefill, loadRoleTitle, loadTargetKeywords } from '../sources';
+import { loadProfilePrefill, loadTargetKeywords } from '../sources';
 import { PdfPickError } from './pdf-file';
 import { pickResumePdf } from './pick-pdf';
 import { ReadySummary } from './ready-summary';
@@ -32,7 +34,6 @@ type Source = 'profile' | 'pdf' | 'rough';
 type Step = 'choose' | 'rough' | 'working' | 'ready';
 /** `feedback` and `notes` let the person rate how the AI read their résumé (and share the notes if they choose). */
 type Created = { id: string; content: ResumeContent; warnings: string[]; source: Source; feedback?: FeedbackTarget; notes?: string };
-type Target = { roleId: string | null; roleTitle: string | null };
 
 /** Waiting-screen copy (translation keys) and roughly how long each source takes. */
 const WORKING = {
@@ -85,19 +86,12 @@ export function StartResume() {
   const [retry, setRetry] = useState<(() => void) | null>(null);
   const [created, setCreated] = useState<Created | null>(null);
   const [canCreate, setCanCreate] = useState(true);
-  const [target, setTarget] = useState<Target>({ roleId: null, roleTitle: null });
+  const { data: goal } = useResource(myGoal);
 
   useEffect(() => {
     let active = true;
     canCreateResume()
       .then((ok) => active && setCanCreate(ok))
-      .catch(() => {});
-    loadOnboarding()
-      .then(async (ob) => {
-        const roleId = ob?.target_role_id ?? null;
-        const roleTitle = await loadRoleTitle(roleId).catch(() => null);
-        if (active) setTarget({ roleId, roleTitle });
-      })
       .catch(() => {});
     return () => {
       active = false;
@@ -161,8 +155,8 @@ export function StartResume() {
     setSource('pdf');
     setStep('working');
     try {
-      const res = await structureResume({ kind: 'pdf', base64: picked.base64 }, target.roleTitle ?? undefined);
-      await save('pdf', res.resume, res.warnings, target.roleId, { meta: res.meta });
+      const res = await structureResume({ kind: 'pdf', base64: picked.base64 }, goal?.title ?? undefined);
+      await save('pdf', res.resume, res.warnings, goal?.roleId ?? null, { meta: res.meta });
     } catch (err) {
       fail('choose', err, startFromPdf);
     }
@@ -178,8 +172,8 @@ export function StartResume() {
     setSource('rough');
     setStep('working');
     try {
-      const res = await structureResume({ kind: 'rough', text: notes.trim() }, target.roleTitle ?? undefined);
-      await save('rough', res.resume, res.warnings, target.roleId, { meta: res.meta, notes: notes.trim() });
+      const res = await structureResume({ kind: 'rough', text: notes.trim() }, goal?.title ?? undefined);
+      await save('rough', res.resume, res.warnings, goal?.roleId ?? null, { meta: res.meta, notes: notes.trim() });
       await notesDraft.finish();
     } catch (err) {
       fail('rough', err, startFromNotes);

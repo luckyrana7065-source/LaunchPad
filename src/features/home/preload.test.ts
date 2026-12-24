@@ -1,21 +1,19 @@
+import { answerWith, argsOf, resetFake } from '@/lib/testing/fake-supabase';
 import { preloadHome } from './use-home-data';
 
-const mockLoads: string[] = [];
-const res = (name: string) => ({ load: () => (mockLoads.push(name), Promise.resolve([])) });
-jest.mock('@/features/jobs/api', () => ({ myJobs: res('jobs') }));
-jest.mock('@/features/resume/api', () => ({ myResumes: res('resumes') }));
-jest.mock('@/features/sprints/api', () => ({
-  myStreak: res('streak'),
-  mySkillGaps: res('gaps'),
-  myBadges: res('badges'),
-  mySprints: res('sprints'),
-  myDailyMinutes: res('daily'),
-}));
-jest.mock('@/lib/hooks/use-focus-load', () => ({ useFocusLoad: jest.fn() }));
-jest.mock('@/lib/store/use-resource', () => ({ useResource: jest.fn() }));
-jest.mock('@/features/career/api', () => ({ loadRoles: () => (mockLoads.push('roles'), Promise.resolve([])), loadTargetRoleId: jest.fn() }));
+jest.mock('@/lib/supabase', () => jest.requireActual('@/lib/testing/fake-supabase'));
+jest.mock('@/features/jobs/reminders', () => ({ syncAllReminders: jest.fn() }));
 
-it('finishing onboarding starts every load Home waits for, so Home opens ready', () => {
+it('finishing onboarding asks for everything Home shows, in one request', async () => {
+  resetFake();
+  const asked: string[][] = [];
+  answerWith((r) => {
+    if (r.on !== 'rpc:my_screen') return undefined;
+    const { parts } = argsOf(r, 'rpc')?.[0] as { parts: string[] };
+    asked.push([...parts].sort());
+    return { data: Object.fromEntries(parts.map((p) => [p, null])) };
+  });
   preloadHome();
-  expect(mockLoads.sort()).toEqual(['badges', 'daily', 'gaps', 'jobs', 'resumes', 'roles', 'sprints', 'streak']);
+  await new Promise((r) => setTimeout(r, 30));
+  expect(asked).toEqual([['badges', 'gaps', 'goal', 'jobs', 'resumes', 'sprints', 'streak']]);
 });

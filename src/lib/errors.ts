@@ -40,10 +40,15 @@ export function toFriendlyError(err: unknown): FriendlyError {
   return friendly({ key: 'generic', retryable: true });
 }
 
+/** A request that wasn't answered in time. Counts as a network error. */
+export function timeoutError(): Error {
+  return Object.assign(new Error('Network request timed out'), { name: 'TimeoutError' });
+}
+
 export function isNetworkError(err: unknown): boolean {
   const e = err as { name?: string; message?: string } | null;
   return (
     e?.name === 'AuthRetryableFetchError' ||
-    /network request failed|failed to fetch|networkerror|load failed|timeout|timed out/i.test(e?.message ?? '')
+    /network request failed|fetch failed|failed to fetch|networkerror|load failed|timeout|timed out/i.test(e?.message ?? '')
   );
 }

@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
 import { AppState, Platform } from 'react-native';
 import { tracedFetch } from './dev-trace';
+import { limitedFetch } from './request';
 import { secureSessionStorage } from './secure-session-storage';
 
 // The publishable key (formerly "anon key") is designed to be public: every
@@ -34,7 +35,10 @@ export const supabase: SupabaseClient = createClient(
       detectSessionInUrl: Platform.OS === 'web',
       flowType: 'pkce', // OAuth codes can't be intercepted and reused
     },
-    global: { fetch: tracedFetch((...args) => fetch(...args)) },
+    // Tries again only in retry.ts: together with supabase-js's own retries, one read made while
+    // offline was sent 12 times, and the person waited 22 seconds to hear about it.
+    db: { retry: false },
+    global: { fetch: limitedFetch(tracedFetch((...args) => fetch(...args))) },
   },
 );
 

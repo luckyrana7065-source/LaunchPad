@@ -31,7 +31,9 @@ export type AuthDeps = {
     write: (profile: Profile) => Promise<unknown>;
     clear: () => Promise<unknown>;
   };
-  /** The person signed out, or the server ended their session: forget what is in memory about them. */
+  /** Reads the copies of their lists on the phone; the function it gives puts them on screen. */
+  readSaved: (userId: string) => Promise<() => void>;
+  /** The person signed out, or the server ended their session: forget everything about them. */
   onForget: () => void;
 };
 
@@ -76,8 +78,10 @@ export function createAuthStore(deps: AuthDeps) {
   async function openFromPhone(): Promise<void> {
     const session = await deps.readStoredSession();
     if (!session) return;
-    const profile = await deps.cache.read(session);
+    const [profile, showSaved] = await Promise.all([deps.cache.read(session), deps.readSaved(session.user.id).catch(() => () => {})]);
     if (!profile || !isReady(profile) || !state.loading || events > 0) return;
+    // First, so the first screen opens with them instead of a placeholder.
+    showSaved();
     set({ session, profile, loading: false });
   }
 

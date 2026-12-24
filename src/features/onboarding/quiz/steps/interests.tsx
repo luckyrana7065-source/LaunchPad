@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -10,12 +10,13 @@ import { PictureTiles } from '@/components/ui/picture-tile';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import { loadRoles } from '@/features/career/api';
+import { roleCatalog } from '@/features/career/api';
 import { familyLabel } from '@/features/career/components/format';
 import { familyArt, groupByFamily } from '@/features/career/family-art';
 import { Sheet } from '@/features/resume/components/sheet';
 import { SkillPicker } from '@/features/skills/skill-picker';
 import { toFriendlyError } from '@/lib/errors';
+import { useResource } from '@/lib/store/use-resource';
 import { minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { InterestSwipeDeck } from '../../interest-swipe-deck';
@@ -94,13 +95,6 @@ export function ValuesStep({ answers, dispatch }: StepProps) {
   );
 }
 
-type RolesState =
-  | { status: 'loading' }
-  | { status: 'ready'; roles: Role[] }
-  /** No roles in the catalog yet. */
-  | { status: 'unavailable' }
-  | { status: 'error'; message: string };
-
 /** Chip widths for the loading placeholder. */
 const SKELETON_CHIPS = [120, 96, 140, 88, 112, 132, 100, 76];
 
@@ -116,26 +110,10 @@ export function RolesStep({ answers, dispatch }: StepProps) {
   const [family, setFamily] = useState<string | null>(null);
   /** The open sheet shows the form for their own role instead of the list. */
   const [adding, setAdding] = useState(false);
-  const [state, setState] = useState<RolesState>({ status: 'loading' });
   const [query, setQuery] = useState('');
-  const [attempt, setAttempt] = useState(0);
+  const { data: roles, error, loading, reload } = useResource(roleCatalog);
 
-  useEffect(() => {
-    let active = true;
-    loadRoles()
-      .then((roles) => active && setState(roles.length ? { status: 'ready', roles } : { status: 'unavailable' }))
-      .catch((e: unknown) => active && setState({ status: 'error', message: toFriendlyError(e).message }));
-    return () => {
-      active = false;
-    };
-  }, [attempt]);
-
-  const retry = () => {
-    setState({ status: 'loading' });
-    setAttempt((n) => n + 1);
-  };
-
-  if (state.status === 'loading') {
+  if (!roles && (loading || error === undefined)) {
     return (
       <Skeleton label={t('roles.loading')} testID="roles-skeleton">
         <View style={styles.chips}>
@@ -157,29 +135,30 @@ export function RolesStep({ answers, dispatch }: StepProps) {
     </Animated.View>
   );
 
-  if (state.status === 'error') {
+  if (!roles) {
     return (
       <View style={styles.section}>
-        <ErrorBanner message={state.message} onRetry={retry} />
+        <ErrorBanner message={toFriendlyError(error).message} onRetry={reload} />
         {unavailableNote}
       </View>
     );
   }
 
-  if (state.status === 'unavailable') return unavailableNote;
+  // No roles in the catalog yet.
+  if (roles.length === 0) return unavailableNote;
 
   const picked = answers.interestedRoleIds;
   const custom = answers.customRoles;
   const total = picked.length + custom.length;
   const full = total >= LIMITS.roles;
   const q = query.trim().toLowerCase();
-  const matches = q ? [...state.roles].sort((a, b) => a.title.localeCompare(b.title)).filter((r) => r.title.toLowerCase().includes(q) || r.family.toLowerCase().includes(q) || familyLabel(r.family).toLowerCase().includes(q)) : [];
-  const groups = groupByFamily(state.roles);
+  const matches = q ? [...roles].sort((a, b) => a.title.localeCompare(b.title)).filter((r) => r.title.toLowerCase().includes(q) || r.family.toLowerCase().includes(q) || familyLabel(r.family).toLowerCase().includes(q)) : [];
+  const groups = groupByFamily(roles);
   const open = groups.find((g) => g.family === family);
 
   // Offer their own words when what they typed isn't a role in the list.
   const typed = cleanCustomRole(query);
-  const catalogMatch = typed ? matchingCatalogRole(typed, state.roles) : undefined;
+  const catalogMatch = typed ? matchingCatalogRole(typed, roles) : undefined;
   const problem = typed && !catalogMatch ? customRoleProblem(typed, { customRoles: custom, interestedRoleIds: picked }) : null;
   const canAdd = typed.length > 0 && !catalogMatch && problem === null;
   const addOwn = () => {
@@ -222,7 +201,7 @@ export function RolesStep({ answers, dispatch }: StepProps) {
       {total > 0 ? (
         <ChipGroup label={t('roles.pickedA11y')}>
           {custom.map((name) => ownChip(name, 'role-own'))}
-          {state.roles
+          {roles
             .filter((r) => picked.includes(r.id))
             .map((r) => (
               <Chip key={r.id} label={r.title} selected onPress={() => dispatch({ type: 'toggleRole', id: r.id })} testID={`role-picked-${r.id}`} />
@@ -299,7 +278,7 @@ export function RolesStep({ answers, dispatch }: StepProps) {
         subtitle={adding ? undefined : t('roles.sheetSubtitle')}
       >
         {adding ? (
-          <AddRole answers={answers} roles={state.roles} dispatch={dispatch} onDone={() => setAdding(false)} />
+          <AddRole answers={answers} roles={roles} dispatch={dispatch} onDone={() => setAdding(false)} />
         ) : (
           <>
             <ScrollView style={{ maxHeight: height * SHEET_LIST }} contentContainerStyle={styles.sheetList}>

@@ -10,8 +10,8 @@ import { useAuth } from '@/auth/auth-provider';
 import { Art } from '@/components/ui/art';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { ErrorBanner } from '@/components/ui/error-banner';
 import { IconButton } from '@/components/ui/icon-button';
+import { RefreshFailed } from '@/components/ui/refresh-failed';
 import { Screen } from '@/components/ui/screen';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
@@ -88,7 +88,8 @@ export function HomeScreen() {
   const { t } = useTranslation();
   const { t: ti } = useTranslation('interview');
   const { t: ts } = useTranslation('sprints');
-  const { jobs, resumes, goal, error, loading, reload, streak, gaps, badges, sprints, dailyMinutes } = useHomeData();
+  const { jobs, resumes, goal, main, loading, streak, gaps, badges, sprints, dailyMinutes } = useHomeData();
+  const reload = () => main.forEach((list) => void list.reload());
   const summary = useMemo(() => summarize(jobs ?? [], resumes ?? []), [jobs, resumes]);
   const step = useMemo(() => {
     const history = sprints ?? [];
@@ -128,7 +129,7 @@ export function HomeScreen() {
         <HomeSkeleton />
       ) : (
         <>
-          {error ? <ErrorBanner message={t('home.loadFailed')} onRetry={reload} /> : null}
+          <RefreshFailed lists={main} />
 
           {/* The one thing most worth doing now. */}
           <Animated.View entering={FadeInDown.delay(motion.stagger * i++).duration(motion.base)}>
@@ -192,23 +193,27 @@ export function HomeScreen() {
           ) : null}
 
           <Section title={t('home.goal.label')} index={i++}>
-            <Card
-              padding="md"
-              onPress={() => router.navigate('/(app)/(tabs)/career')}
-              accessibilityLabel={goal ? `${t('home.goal.label')}: ${goal}` : t('home.goal.noneTitle')}
-              accessibilityHint={goal ? t('home.goal.see') : t('home.goal.noneBody')}
-              style={styles.row}
-              testID="home-goal"
-            >
-              <Art name="compass" size={ROW_ART} />
-              <View style={styles.cardText}>
-                <Text variant="button">{goal ?? t('home.goal.noneTitle')}</Text>
-                <Text variant="bodySmall" muted>
-                  {goal ? t('home.goal.see') : t('home.goal.noneBody')}
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={iconSize.md} color={colors.textMuted} />
-            </Card>
+            {goal === null ? (
+              <NotLoaded message={t('home.goal.unknown')} onRetry={reload} testID="home-goal-unknown" />
+            ) : (
+              <Card
+                padding="md"
+                onPress={() => router.navigate('/(app)/(tabs)/career')}
+                accessibilityLabel={goal.title ? `${t('home.goal.label')}: ${goal.title}` : t('home.goal.noneTitle')}
+                accessibilityHint={goal.title ? t('home.goal.see') : t('home.goal.noneBody')}
+                style={styles.row}
+                testID="home-goal"
+              >
+                <Art name="compass" size={ROW_ART} />
+                <View style={styles.cardText}>
+                  <Text variant="button">{goal.title ?? t('home.goal.noneTitle')}</Text>
+                  <Text variant="bodySmall" muted>
+                    {goal.title ? t('home.goal.see') : t('home.goal.noneBody')}
+                  </Text>
+                </View>
+                <Ionicons name="chevron-forward" size={iconSize.md} color={colors.textMuted} />
+              </Card>
+            )}
           </Section>
 
           <Animated.View entering={FadeInDown.delay(motion.stagger * i++).duration(motion.base)}>

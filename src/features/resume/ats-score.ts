@@ -37,8 +37,8 @@ export async function computeAtsScore(content: ResumeContent, target: Target, lo
  * list can show it and try again next time.
  */
 export async function backfillAtsScores(
-  rows: Pick<ResumeRow, 'id' | 'content' | 'ats_score' | 'target_role_id' | 'target_job_id'>[],
-  deps: { load: LoadKeywords; save: (id: string, score: number) => Promise<unknown> },
+  rows: Pick<ResumeRow, 'id' | 'ats_score' | 'target_role_id' | 'target_job_id'>[],
+  deps: { content: (id: string) => Promise<ResumeContent>; load: LoadKeywords; save: (id: string, score: number) => Promise<unknown> },
 ): Promise<Record<string, number>> {
   const cache = new Map<string, Promise<Pick<TargetKeywords, 'keywords'>>>();
   const load: LoadKeywords = (target) => {
@@ -55,7 +55,8 @@ export async function backfillAtsScores(
     rows
       .filter((r) => r.ats_score === null)
       .map(async (r) => {
-        const score = await computeAtsScore(r.content, { roleId: r.target_role_id, jobId: r.target_job_id }, load);
+        const content = await deps.content(r.id).catch(() => null);
+        const score = content && (await computeAtsScore(content, { roleId: r.target_role_id, jobId: r.target_job_id }, load));
         if (score === null) return;
         out[r.id] = score;
         await deps.save(r.id, score).catch(() => {});

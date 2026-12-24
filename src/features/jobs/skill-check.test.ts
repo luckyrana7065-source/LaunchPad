@@ -1,13 +1,12 @@
+import { createResource } from '@/lib/store/resource';
 import { addUntestableSkill, onSkillVerified, prepareSkillChecks, resetSkillCheckPrep, startSkillCheck, submitSkillCheck } from './skill-check';
 
 const mockInvoke = jest.fn();
 const mockAddSkill = jest.fn();
-const mockInvalidate = jest.fn();
 
 jest.mock('@/lib/functions', () => ({ invokeFunction: (...a: unknown[]) => mockInvoke(...a) }));
 jest.mock('@/lib/supabase', () => ({ assertConfigured: () => {} }));
 jest.mock('./api', () => ({ addMySkill: (name: string) => mockAddSkill(name) }));
-jest.mock('@/features/sprints/api', () => ({ mySkillGaps: { invalidate: () => mockInvalidate() } }));
 
 const result = (passed: boolean) => ({ score: passed ? 75 : 50, passed, correct: passed ? 6 : 4, total: 8, retryOn: passed ? null : '2026-12-24', results: [] });
 
@@ -26,17 +25,23 @@ describe('skill test', () => {
 
   it('tells listeners only when a skill is added', async () => {
     const heard: string[] = [];
+    // Stands for the skill gaps: worked out from the person's skills.
+    const gaps = jest.fn(async () => []);
+    const mine = createResource(gaps, { from: ['skills'] });
+    await mine.load();
     const stop = onSkillVerified((s) => heard.push(s));
     mockInvoke.mockResolvedValueOnce({ data: result(false), error: null });
     await submitSkillCheck('a1', 'SQL', [0, 1, 2, 3, 0, 1, 2, 3]);
     expect(heard).toEqual([]);
-    expect(mockInvalidate).not.toHaveBeenCalled();
+    await mine.load();
+    expect(gaps).toHaveBeenCalledTimes(1);
 
     mockInvoke.mockResolvedValueOnce({ data: result(true), error: null });
     await submitSkillCheck('a2', 'SQL', [0, 1, 2, 3, 0, 1, 2, 3]);
     expect(mockInvoke).toHaveBeenLastCalledWith('sprint-ai', expect.objectContaining({ body: { action: 'check_submit', attemptId: 'a2', answers: [0, 1, 2, 3, 0, 1, 2, 3] } }));
     expect(heard).toEqual(['SQL']);
-    expect(mockInvalidate).toHaveBeenCalledTimes(1);
+    await mine.load();
+    expect(gaps).toHaveBeenCalledTimes(2);
 
     // Opening a test already passed today counts too (the skill is on the list).
     mockInvoke.mockResolvedValueOnce({ data: { status: 'passed', skill: 'SQL' }, error: null });

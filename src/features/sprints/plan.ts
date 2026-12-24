@@ -10,6 +10,16 @@ export function indiaDay(now: Date = new Date()): string {
   return new Date(now.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
 }
 
+/**
+ * What a streak saved earlier means today: yesterday's still stands, but today's sprint isn't done.
+ * An older one may have been saved by the free day or broken: undefined until the server says.
+ */
+export function streakToday(streak: StreakState, now: Date = new Date()): StreakState | undefined {
+  const { lastDay } = streak;
+  if (!lastDay || lastDay === indiaDay(now)) return streak;
+  return lastDay === indiaDay(new Date(now.getTime() - 24 * 60 * 60 * 1000)) ? { ...streak, doneToday: false } : undefined;
+}
+
 export const DEFAULT_MINUTES: SprintMinutes = 10;
 
 /** The level the next sprint for this skill will be at (one above the highest finished). */

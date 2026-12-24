@@ -2,7 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import type { InterviewLength, QuestionCategory } from '@contracts/interview';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
@@ -14,27 +14,27 @@ import { Chip } from '@/components/ui/chip';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { haptic } from '@/components/ui/haptics';
 import { PictureTiles } from '@/components/ui/picture-tile';
+import { RefreshFailed } from '@/components/ui/refresh-failed';
 import { Screen } from '@/components/ui/screen';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { BannerSlot } from '@/features/banners/banner-slot';
-import { loadRoles, loadTargetRoleId } from '@/features/career/api';
+import { myGoal } from '@/features/career/api';
 import { myJobs } from '@/features/jobs/api';
 import { nextEventText } from '@/features/jobs/components/next-event';
 import { upcomingEvent } from '@/features/jobs/tracker';
 import type { JobListItem } from '@/features/jobs/types';
 import { track } from '@/lib/observability';
+import { isSettled } from '@/lib/store/resource';
+import { useResource } from '@/lib/store/use-resource';
 import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { listSessions, sessionsLeft, startInterview } from './api';
+import { myRoundsLeft, mySessions, startInterview } from './api';
 import { scoreTone } from './components/debrief-view';
 import { PracticeCards, StageRow, type PracticeCard } from './components/practice-cards';
 import { interviewErrorMessage } from './errors';
 import { practiceJobs, roundStages } from './practice';
 import { nextFreeAt } from './round';
-import type { SessionSummary } from './types';
-
-type HubData = { goal: string | null; jobs: JobListItem[]; sessions: SessionSummary[]; left: number | null };
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
@@ -46,50 +46,25 @@ export function InterviewHubScreen() {
   const { colors } = useTheme();
   const { t } = useTranslation(['interview', 'common']);
   const params = useLocalSearchParams<{ jobId?: string }>();
-  const [data, setData] = useState<HubData | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const goal = useResource(myGoal);
+  const saved = useResource(myJobs);
+  const history = useResource(mySessions);
+  const rounds = useResource(myRoundsLeft);
   // What the person tapped; until then, the job the tab was opened for (from a job's screen), else the goal.
   const [picked, setTarget] = useState<string | null>(null);
   const target: string = picked ?? params.jobId ?? 'goal';
   const [length, setLength] = useState<InterviewLength>(5);
   const [starting, setStarting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const active = useRef(true);
 
-  const load = useCallback(() => {
-    active.current = true;
-    Promise.allSettled([
-      Promise.all([loadTargetRoleId(), loadRoles()]).then(([id, roles]) => roles.find((r) => r.id === id)?.title ?? null),
-      myJobs.load(),
-      listSessions(),
-      sessionsLeft(),
-    ]).then(([goal, jobs, sessions, left]) => {
-      if (!active.current) return;
-      setLoadFailed(sessions.status === 'rejected');
-      setData({
-        goal: goal.status === 'fulfilled' ? goal.value : null,
-        jobs: jobs.status === 'fulfilled' ? practiceJobs(jobs.value, params.jobId) : [],
-        sessions: sessions.status === 'fulfilled' ? sessions.value : [],
-        left: left.status === 'fulfilled' ? left.value : null,
-      });
-    });
-  }, [params.jobId]);
+  // Each visit starts from where the tab was opened for, e.g. "Practise for this job".
+  useFocusEffect(useCallback(() => setTarget(null), []));
 
-  useFocusEffect(
-    useCallback(() => {
-      // Each visit starts from where the tab was opened for, e.g. "Practise for this job".
-      setTarget(null);
-      load();
-      return () => {
-        active.current = false;
-      };
-    }, [load]),
-  );
-
-  const jobs = data?.jobs ?? [];
-  const left = data?.left ?? null;
+  const jobs = useMemo(() => practiceJobs(saved.data ?? [], params.jobId), [saved.data, params.jobId]);
+  const sessions = history.data ?? [];
+  const left = rounds.data ?? null;
   const out = left === 0;
-  const nextFree = useMemo(() => (out && data ? nextFreeAt(data.sessions) : null), [out, data]);
+  const nextFree = out ? nextFreeAt(sessions) : null;
 
   const start = async () => {
     if (starting || out) return;
@@ -104,13 +79,13 @@ export function InterviewHubScreen() {
     } catch (e) {
       haptic.error();
       setError(interviewErrorMessage(e, 'start'));
-      load();
+      void rounds.reload();
     } finally {
       setStarting(false);
     }
   };
 
-  if (!data) {
+  if (![goal, saved, history].every(isSettled)) {
     return (
       <Screen>
         <BannerSlot />
@@ -127,8 +102,8 @@ export function InterviewHubScreen() {
 
   const goalCard: PracticeCard = {
     id: 'goal',
-    title: data.goal ?? t('hub.forGeneral'),
-    subtitle: data.goal ? t('hub.yourGoal') : null,
+    title: goal.data?.title ?? t('hub.forGeneral'),
+    subtitle: goal.data?.title ? t('hub.yourGoal') : null,
     note: t('hub.forGoalHint'),
     art: 'target',
     testID: 'interview-for-goal',
@@ -150,6 +125,7 @@ export function InterviewHubScreen() {
   return (
     <Screen>
       <BannerSlot />
+      <RefreshFailed lists={[goal, saved, history]} />
       <Animated.View entering={FadeInDown.duration(motion.base)}>
         <LinearGradient colors={colors.heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
           <View style={styles.heroText}>
@@ -233,15 +209,15 @@ export function InterviewHubScreen() {
         <Text variant="heading" accessibilityRole="header">
           {t('hub.historyTitle')}
         </Text>
-        {loadFailed ? <ErrorBanner message={t('hub.loadFailed')} onRetry={load} /> : null}
-        {data.sessions.length === 0 && !loadFailed ? (
+        {!history.data ? <ErrorBanner message={t('hub.loadFailed')} onRetry={history.reload} /> : null}
+        {history.data?.length === 0 ? (
           <Card tone="soft" padding="md">
             <Text variant="bodySmall" muted>
               {t('hub.historyEmpty')}
             </Text>
           </Card>
         ) : null}
-        {data.sessions.map((s, i) => {
+        {sessions.map((s, i) => {
           const status = s.status === 'completed' ? (s.overallScore != null ? t('feedback.scoreShort', { score: s.overallScore }) : t('debrief.title')) : t('hub.notFinished');
           return (
             <Animated.View key={s.id} entering={FadeInDown.delay(motion.stagger * Math.min(i, 6)).duration(motion.base)}>

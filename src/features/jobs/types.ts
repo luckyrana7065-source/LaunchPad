@@ -1,4 +1,5 @@
 import type { JobFitResult, JobSummary } from '@contracts/job';
+import { z } from 'zod';
 import { i18n } from '@/i18n';
 
 /** public.tracker_status, in pipeline order. */
@@ -11,27 +12,28 @@ export function trackerLabel(status: TrackerStatus): string {
 }
 
 /** One row in "Your jobs". */
-export type JobListItem = {
-  jobId: string;
-  title: string;
-  company: string | null;
-  location: string | null;
-  fitScore: number | null;
+export const JobListItemSchema = z.object({
+  jobId: z.string(),
+  title: z.string(),
+  company: z.string().nullable(),
+  location: z.string().nullable(),
+  fitScore: z.number().nullable(),
   /** The Job Fit formula the saved score came from (1 for scores saved before versions). */
-  fitVersion: number;
-  trackerStatus: TrackerStatus;
+  fitVersion: z.number(),
+  trackerStatus: z.enum(TRACKER_STATUSES),
   /** When the user added this job (ISO). */
-  addedAt: string;
-  appliedAt: string | null;
+  addedAt: z.string(),
+  appliedAt: z.string().nullable(),
   /** The follow-up reminder (ISO), if set. */
-  nextFollowupAt: string | null;
+  nextFollowupAt: z.string().nullable(),
   /** Interview times (ISO), oldest first. */
-  interviewDates: string[];
+  interviewDates: z.array(z.string()),
   /** The post's last day to apply (YYYY-MM-DD), when it states one. */
-  deadline: string | null;
+  deadline: z.string().nullable(),
   /** A résumé is linked as the one sent. */
-  hasAppliedResume: boolean;
-};
+  hasAppliedResume: z.boolean(),
+});
+export type JobListItem = z.infer<typeof JobListItemSchema>;
 
 /** The résumé sent with an application, frozen when it was linked. `id` is null-safe: the résumé may since be deleted. */
 export type AppliedResume = { id: string | null; title: string };

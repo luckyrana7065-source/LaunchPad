@@ -1,12 +1,11 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { answerWith, resetFake } from '@/lib/testing/fake-supabase';
 import { closeBanner, closedBanners, runningBanners } from './api';
 
-const mockLimit = jest.fn();
-jest.mock('@/lib/supabase', () => ({
-  supabase: { from: () => ({ select: () => ({ order: () => ({ limit: () => mockLimit() }) }) }) },
-}));
+jest.mock('@/lib/supabase', () => jest.requireActual('@/lib/testing/fake-supabase'));
 
 beforeEach(async () => {
+  resetFake();
   await AsyncStorage.clear();
   closedBanners.clear();
   runningBanners.clear();
@@ -21,7 +20,7 @@ it('a closed banner stays closed after the app restarts', async () => {
 });
 
 it('a database without the banners table leaves the app without a banner, nothing more', async () => {
-  mockLimit.mockResolvedValue({ data: null, error: { code: 'PGRST205', message: 'Could not find the table' } });
+  answerWith(({ on }) => (on === 'banners' ? { error: { code: 'PGRST205', message: 'Could not find the table' }, status: 404 } : undefined));
   await expect(runningBanners.load()).rejects.toBeTruthy();
   expect(runningBanners.snapshot().data).toBeUndefined();
 });

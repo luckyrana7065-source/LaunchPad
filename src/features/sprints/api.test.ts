@@ -1,35 +1,30 @@
+import { answerWith, requestsOn, resetFake } from '@/lib/testing/fake-supabase';
 import { clearSprintCaches, finishSprint, mySkillGaps, mySprints, myBadges, myStreak, parseStreak, peekOpenSprint, peekSprint, prepareSprint, startSprint, toGap } from './api';
 
 const mockInvoke = jest.fn();
-const mockRpc = jest.fn();
-const mockFrom = jest.fn();
 const mockClearDraft = jest.fn((_id: string) => Promise.resolve());
 
+jest.mock('@/lib/supabase', () => jest.requireActual('@/lib/testing/fake-supabase'));
 jest.mock('@/lib/functions', () => ({ invokeFunction: (...a: unknown[]) => mockInvoke(...a) }));
 jest.mock('@/lib/drafts', () => ({ clearSprintDraft: (id: string) => mockClearDraft(id) }));
 jest.mock('@/features/ai-feedback/api', () => ({ parseMeta: (m: unknown) => m }));
-jest.mock('@/lib/supabase', () => {
-  const table = (rows: unknown[]) => {
-    const b: Record<string, unknown> = {};
-    for (const m of ['select', 'order', 'limit', 'eq']) b[m] = () => b;
-    b.maybeSingle = () => Promise.resolve({ data: null, error: null });
-    b.then = (res: (v: unknown) => unknown) => Promise.resolve({ data: rows, error: null }).then(res);
-    return b;
-  };
-  return {
-    assertConfigured: () => {},
-    supabase: {
-      rpc: (name: string) => mockRpc(name),
-      from: (t: string) => table(mockFrom(t) ?? []),
-    },
-  };
-});
-
 const SQL = { id: 'sql', name: 'SQL' };
 const streak = { current: 3, longest: 5, doneToday: true, freezeAvailable: true, lastDay: '2026-12-22' };
 
+const gapRow = { skill_id: 'sql', name: 'SQL', from_goal: false, jobs: 1, weight: 1 };
+const sprintRow = { id: 's1', skill_id: 'sql', level: 2, minutes: 10, status: 'in_progress', day: '2026-12-22', skills: { name: 'SQL' } };
+/** Someone with a two-day streak, one skill gap and an open sprint for it. */
+const inTheMiddle = () =>
+  answerWith(({ on }) => {
+    if (on === 'rpc:my_streak') return { data: { ...streak, current: 2, doneToday: false } };
+    if (on === 'rpc:my_skill_gaps') return { data: [gapRow] };
+    return on === 'skill_sprints' ? { data: [sprintRow] } : undefined;
+  });
+
 beforeEach(() => {
+  resetFake();
   clearSprintCaches();
+  [myStreak, mySkillGaps, myBadges, mySprints].forEach((list) => list.clear());
   jest.clearAllMocks();
 });
 
@@ -53,7 +48,6 @@ describe('parsing', () => {
 
 describe('startSprint', () => {
   it('keeps the lesson in memory for its screen and lists it as today’s open sprint', async () => {
-    mockFrom.mockReturnValue([]);
     await mySprints.load();
     mockInvoke.mockResolvedValue({ data: { sprintId: 's1', skill: SQL, level: 0, minutes: 10, lesson: {}, resumed: false }, error: null });
     await startSprint({ skillId: 'sql', minutes: 10 });
@@ -70,8 +64,7 @@ describe('startSprint', () => {
 
 describe('finishSprint', () => {
   it('updates the streak, badges, gaps and history everywhere, and drops the task draft', async () => {
-    mockRpc.mockImplementation((name: string) => Promise.resolve({ data: name === 'my_streak' ? { ...streak, current: 2, doneToday: false } : [{ skill_id: 'sql', name: 'SQL', from_goal: false, jobs: 1, weight: 1 }], error: null }));
-    mockFrom.mockImplementation((t: string) => (t === 'skill_sprints' ? [{ id: 's1', skill_id: 'sql', level: 2, minutes: 10, status: 'in_progress', day: '2026-12-22', skills: { name: 'SQL' } }] : []));
+    inTheMiddle();
     await Promise.all([myStreak.load(), mySkillGaps.load(), myBadges.load(), mySprints.load()]);
 
     mockInvoke.mockResolvedValue({ data: { streak, badge: SQL, level: 2 }, error: null });
@@ -86,12 +79,14 @@ describe('finishSprint', () => {
   });
 
   it('without a badge, leaves badges and gaps as they were', async () => {
-    mockRpc.mockResolvedValue({ data: [], error: null });
-    mockFrom.mockReturnValue([]);
+    inTheMiddle();
     await Promise.all([myBadges.load(), mySkillGaps.load()]);
     mockInvoke.mockResolvedValue({ data: { streak, badge: null, level: 0 }, error: null });
     await finishSprint('s2', SQL, 5);
     expect(myBadges.snapshot().data).toEqual([]);
+    expect(mySkillGaps.snapshot().data).toHaveLength(1);
+    await mySkillGaps.load();
+    expect(requestsOn('rpc:my_skill_gaps')).toHaveLength(1);
   });
 });
 
@@ -99,7 +94,6 @@ describe('prepareSprint', () => {
   const started = { sprintId: 's9', skill: SQL, level: 0, minutes: 20, lesson: { title: 'SQL' }, resumed: false };
 
   it('writes the lesson once in the background, and Start waits for it instead of writing another', async () => {
-    mockFrom.mockReturnValue([]);
     let finishPrep: (v: unknown) => void = () => {};
     mockInvoke.mockImplementation((_fn: string, opts: { body: { action: string } }) =>
       opts.body.action === 'prepare' ? new Promise((r) => (finishPrep = r)) : Promise.resolve({ data: started, error: null }),

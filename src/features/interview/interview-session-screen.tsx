@@ -66,7 +66,7 @@ export function InterviewSessionScreen() {
   const { t } = useTranslation(['interview', 'common']);
   const [session, setSession] = useState<SessionDetail | null>(() => (id ? peekSession(id) : null));
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [index, setIndex] = useState(() => (session ? resumeIndex(session.questionCount, session.answers) : 0));
+  const [index, setIndex] = useState(() => (session ? resumeIndex(session.questions.length, session.answers) : 0));
   const [retrying, setRetrying] = useState(false);
   const [text, setText] = useState('');
   const [busy, setBusy] = useState<'feedback' | 'finish' | 'delete' | null>(null);
@@ -84,7 +84,7 @@ export function InterviewSessionScreen() {
         if (!s) return setLoadError(t('session.loadFailed'));
         setLoadError(null);
         setSession(s);
-        setIndex(resumeIndex(s.questionCount, s.answers));
+        setIndex(resumeIndex(s.questions.length, s.answers));
       })
       .catch(() => setLoadError(t('session.loadFailed')));
   }, [id, t]);
@@ -184,8 +184,7 @@ export function InterviewSessionScreen() {
       const res = await getFeedback(session.id, index, answer);
       haptic.success();
       track('interview_answered', { score: scoreBand(res.feedback.score) ?? 'low', attempt: res.attempt });
-      const entry: SavedAnswer = { index, answer, score: res.feedback.score, feedback: res.feedback, attempts: res.attempt };
-      setSession({ ...session, answers: [...session.answers.filter((a) => a.index !== index), entry] });
+      setSession({ ...session, answers: [...session.answers.filter((a) => a.index !== index), res.saved] });
       setFresh({ index, meta: res.meta, attemptsLeft: res.attemptsLeft });
       setRetrying(false);
       setRestored(false);

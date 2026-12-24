@@ -117,7 +117,9 @@ end $$;
 -- ---------------------------------------------------------------------------
 -- my_screen
 -- ---------------------------------------------------------------------------
-insert into public.onboarding_profiles (user_id, target_role_id, daily_minutes) select 'a1000000-0000-0000-0000-000000000001', id, 10 from public.roles order by id limit 1;
+insert into public.onboarding_profiles (user_id, target_role_id, daily_minutes, riasec_scores)
+  select 'a1000000-0000-0000-0000-000000000001', id, 10, '{"R":0.1,"I":0.9,"A":0.4,"S":0.2,"E":0.5,"C":0.3}' from public.roles order by id limit 1;
+insert into public.user_skills (user_id, skill_id) select 'a1000000-0000-0000-0000-000000000001', id from public.skills where slug = 'sql';
 insert into public.jobs (id, source, title, company_name, submitted_by, created_at) values
   ('b1000000-0000-0000-0000-000000000001', 'user_screenshot', 'Older job', 'Acme', 'a1000000-0000-0000-0000-000000000001', now() - interval '2 days'),
   ('b1000000-0000-0000-0000-000000000002', 'user_screenshot', 'Newer job', null, 'a1000000-0000-0000-0000-000000000001', now()),
@@ -141,18 +143,19 @@ set role authenticated;
 select set_config('request.jwt.claim.sub', 'a1000000-0000-0000-0000-000000000001', false);
 do $$
 declare
-  s jsonb := public.my_screen('{profile,goal,jobs,resumes,streak,gaps,badges,sprints,interviews,interviewsLeft,banners,catalog,somethingNewer}');
+  s jsonb := public.my_screen('{goal,fit,jobs,resumes,streak,gaps,badges,sprints,interviews,interviewsLeft,banners,catalog,somethingNewer}');
 begin
   assert (select array_agg(k order by k) from jsonb_object_keys(s) k)
-       = '{badges,banners,catalog,gaps,goal,interviews,interviewsLeft,jobs,profile,resumes,sprints,streak}', 'every known part and nothing else: ' || s::text;
-  assert s #>> '{profile,email}' = 'one@example.com' and s -> 'profile' ? 'policy_version', 'profile part';
-  assert (s #>> '{goal,daily_minutes}')::int = 10 and s #>> '{goal,target_role_id}' is not null, 'goal part';
+       = '{badges,banners,catalog,fit,gaps,goal,interviews,interviewsLeft,jobs,resumes,sprints,streak}', 'every known part and nothing else: ' || s::text;
+  assert (s #>> '{goal,daily_minutes}')::int = 10
+    and s #>> '{goal,roles,title}' = (select title from public.roles where id = s #>> '{goal,target_role_id}'), 'goal part: ' || (s -> 'goal')::text;
+  assert s #>> '{fit,answers,riasec_scores,I}' = '0.9' and s #> '{fit,skills}' = '[{"skills": {"slug": "sql"}}]', 'fit part: ' || (s -> 'fit')::text;
   assert jsonb_path_query_array(s, '$.jobs[*].jobs.title') = '["Newer job","Older job"]', 'jobs: own, newest first: ' || (s -> 'jobs')::text;
   assert s #>> '{jobs,1,fit_version}' = '3' and s #> '{jobs,0,fit_score}' = 'null', 'jobs: fit';
   assert s #> '{jobs,0,interview_dates}' = '[]' and s #> '{jobs,0}' ? 'applied_resume_id', 'jobs: tracker fields';
   assert jsonb_array_length(s -> 'resumes') = 1 and s #>> '{resumes,0,headline}' = 'Analyst' and s #>> '{resumes,0,full_name}' = 'One', 'resumes part';
   assert not (s #> '{resumes,0}') ? 'content' and s::text not like '%a long text%', 'a list must not carry whole résumés';
-  assert jsonb_array_length(s -> 'interviews') = 1 and (s #>> '{interviews,0,question_count}')::int = 2, 'interviews part';
+  assert jsonb_array_length(s -> 'interviews') = 1 and s #>> '{interviews,0,role_title}' = 'Analyst' and not (s #> '{interviews,0}') ? 'questions', 'interviews part';
   assert (s ->> 'interviewsLeft')::int = 2, 'rounds left';
   assert s #>> '{sprints,0,skills,name}' = 'SQL' and s #>> '{badges,0,skills,name}' = 'SQL', 'names of skills';
   assert jsonb_path_query_array(s, '$.banners[*].title') = '["On"]', 'only running banners';
@@ -165,9 +168,9 @@ end $$;
 select set_config('request.jwt.claim.sub', 'a1000000-0000-0000-0000-000000000003', false);
 do $$
 declare
-  s jsonb := public.my_screen('{goal,jobs,resumes,gaps,badges,sprints,interviews}');
+  s jsonb := public.my_screen('{goal,fit,jobs,resumes,gaps,badges,sprints,interviews}');
 begin
-  assert s = '{"goal":null,"jobs":[],"resumes":[],"gaps":[],"badges":[],"sprints":[],"interviews":[]}', 'a new person: ' || s::text;
+  assert s = '{"goal":null,"fit":{"answers":null,"skills":[]},"jobs":[],"resumes":[],"gaps":[],"badges":[],"sprints":[],"interviews":[]}', 'a new person: ' || s::text;
 end $$;
 select set_config('request.jwt.claim.sub', '', false);
 do $$ begin

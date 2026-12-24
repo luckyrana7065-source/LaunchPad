@@ -1,58 +1,126 @@
-import { clearRolesCache } from '@/features/career/api';
-import { clearJobCache } from '@/features/jobs/api';
+import fs from 'node:fs';
+import path from 'node:path';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { runningBanners } from '@/features/banners/api';
+import { myFitInput, myGoal } from '@/features/career/api';
+import { mySessions } from '@/features/interview/api';
+import { clearJobCache, myJobs, peekJobDetail, primeJobDetail } from '@/features/jobs/api';
+import { clearAllReminders } from '@/features/jobs/reminders';
+import type { UserJobDetail } from '@/features/jobs/types';
 import { myResumes } from '@/features/resume/api';
-import { clearSprintCaches } from '@/features/sprints/api';
-import { sendPhoneOtp, signOut } from './auth-actions';
+import { myBadges, mySkillGaps, mySprints, myStreak } from '@/features/sprints/api';
+import type { Resource } from '@/lib/store/resource';
+import { setSavedOwner } from '@/lib/store/saved';
+import { resetFake, supabase } from '@/lib/testing/fake-supabase';
+import { deleteAccount, forgetPerson, sendPhoneOtp, signOut } from './auth-actions';
 
 // jest hoists the mocks below above these imports.
-const mockSignOut = jest.fn();
-const mockSignInWithOtp = jest.fn();
-jest.mock('@/lib/supabase', () => ({
-  assertConfigured: () => {},
-  supabase: { auth: { signOut: (...a: unknown[]) => mockSignOut(...a), signInWithOtp: (...a: unknown[]) => mockSignInWithOtp(...a) } },
-}));
-jest.mock('@/features/jobs/reminders', () => ({ clearAllReminders: jest.fn(async () => {}) }));
-jest.mock('@/features/jobs/api', () => ({ clearJobCache: jest.fn() }));
-jest.mock('@/features/career/api', () => ({ clearRolesCache: jest.fn() }));
-jest.mock('@/features/resume/api', () => ({ myResumes: { clear: jest.fn() } }));
-jest.mock('@/features/sprints/api', () => ({ clearSprintCaches: jest.fn() }));
+const mockInvoke = jest.fn();
+jest.mock('@/lib/supabase', () => jest.requireActual('@/lib/testing/fake-supabase'));
+jest.mock('@/features/jobs/reminders', () => ({ clearAllReminders: jest.fn(async () => {}), syncAllReminders: jest.fn(async () => {}) }));
 jest.mock('expo-apple-authentication', () => ({}));
 jest.mock('expo-auth-session', () => ({ makeRedirectUri: () => 'launchpad://auth/callback' }));
 jest.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: () => {} }));
-jest.mock('@/lib/functions', () => ({ invokeFunction: jest.fn() }));
+jest.mock('@/lib/functions', () => ({ invokeFunction: (...a: unknown[]) => mockInvoke(...a) }));
 
+const signOutCall = jest.fn();
+const signInWithOtp = jest.fn();
+Object.assign(supabase.auth, { signOut: signOutCall, signInWithOtp });
 
-beforeEach(() => jest.clearAllMocks());
+/** Every list kept on the phone. A new one belongs here and in `lists` in auth-actions.ts. */
+const keptLists: Record<string, Resource<never>> = {
+  jobs: myJobs, resumes: myResumes, goal: myGoal, fit: myFitInput, streak: myStreak, gaps: mySkillGaps,
+  badges: myBadges, sprints: mySprints, interviews: mySessions, banners: runningBanners,
+} as never;
+const savedNames = async () => (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith('launchpad.saved.')).map((k) => k.split(':')[1]).sort();
+
+/** Someone who has used the whole app: every list in memory and on the phone. */
+async function usedApp() {
+  setSavedOwner('user-1');
+  await Promise.all(Object.values(keptLists).map((list) => list.load()));
+  primeJobDetail({ job: { id: 'job-1' } } as UserJobDetail);
+}
+async function expectNothingLeft() {
+  expect(Object.entries(keptLists).filter(([, list]) => list.snapshot().data !== undefined)).toEqual([]);
+  expect(peekJobDetail('job-1')).toBeNull();
+  expect(await savedNames()).toEqual([]);
+}
+
+beforeEach(async () => {
+  jest.clearAllMocks();
+  resetFake();
+  clearJobCache();
+  await AsyncStorage.clear();
+});
+
+it('knows every list the app keeps on the phone', () => {
+  const src = path.join(__dirname, '..');
+  const files = fs.readdirSync(src, { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f) && !f.includes('.test.'));
+  const names = files.flatMap((f) => [...fs.readFileSync(path.join(src, f), 'utf8').matchAll(/keepOnPhone\(\s*'(\w+)'/g)].map((m) => m[1]));
+  expect(names.sort()).toEqual(Object.keys(keptLists).sort());
+});
 
 describe('signOut', () => {
-  it('signs out on this phone when the server can’t be reached', async () => {
-    mockSignOut.mockResolvedValueOnce({ error: { name: 'AuthRetryableFetchError', status: 0 } }).mockResolvedValueOnce({ error: null });
+  it('leaves nothing of theirs in memory or on the phone', async () => {
+    await usedApp();
+    expect(await savedNames()).toEqual(Object.keys(keptLists).sort());
+    signOutCall.mockResolvedValue({ error: null });
     await signOut();
-    expect(mockSignOut).toHaveBeenNthCalledWith(2, { scope: 'local' });
-    expect(clearJobCache).toHaveBeenCalled();
-    expect(clearRolesCache).toHaveBeenCalled();
-    expect(myResumes.clear).toHaveBeenCalled();
-    expect(clearSprintCaches).toHaveBeenCalled();
+    await expectNothingLeft();
+    expect(clearAllReminders).toHaveBeenCalled();
+  });
+
+  it('signs out on this phone when the server can’t be reached', async () => {
+    await usedApp();
+    signOutCall.mockResolvedValueOnce({ error: { name: 'AuthRetryableFetchError', status: 0 } }).mockResolvedValueOnce({ error: null });
+    await signOut();
+    expect(signOutCall).toHaveBeenNthCalledWith(2, { scope: 'local' });
+    await expectNothingLeft();
   });
 
   it('does one call when the server answers', async () => {
-    mockSignOut.mockResolvedValue({ error: null });
+    signOutCall.mockResolvedValue({ error: null });
     await signOut();
-    expect(mockSignOut).toHaveBeenCalledTimes(1);
+    expect(signOutCall).toHaveBeenCalledTimes(1);
+  });
+});
+
+it('a session ended elsewhere leaves nothing behind either', async () => {
+  await usedApp();
+  forgetPerson();
+  await new Promise((r) => setTimeout(r, 0));
+  await expectNothingLeft();
+});
+
+describe('deleteAccount', () => {
+  it('removes everything from the phone once the account is gone', async () => {
+    await usedApp();
+    mockInvoke.mockResolvedValue({ data: {}, error: null });
+    signOutCall.mockResolvedValue({ error: null });
+    await deleteAccount();
+    await expectNothingLeft();
+  });
+
+  it('keeps everything when the account could not be deleted', async () => {
+    await usedApp();
+    mockInvoke.mockResolvedValue({ data: null, error: new Error('Network request failed') });
+    await expect(deleteAccount()).rejects.toThrow('Network');
+    expect(await savedNames()).toEqual(Object.keys(keptLists).sort());
+    expect(signOutCall).not.toHaveBeenCalled();
   });
 });
 
 describe('sendPhoneOtp', () => {
   it('retries a returned network error, then reports it', async () => {
     const err = Object.assign(new Error('Failed to fetch'), { name: 'AuthRetryableFetchError', status: 0 });
-    mockSignInWithOtp.mockResolvedValue({ error: err });
+    signInWithOtp.mockResolvedValue({ error: err });
     await expect(sendPhoneOtp('+919876543210')).rejects.toBe(err);
-    expect(mockSignInWithOtp.mock.calls.length).toBeGreaterThan(1);
+    expect(signInWithOtp.mock.calls.length).toBeGreaterThan(1);
   });
 
   it('does not retry a validation error', async () => {
-    mockSignInWithOtp.mockResolvedValue({ error: Object.assign(new Error('Invalid phone'), { status: 400 }) });
+    signInWithOtp.mockResolvedValue({ error: Object.assign(new Error('Invalid phone'), { status: 400 }) });
     await expect(sendPhoneOtp('+919876543210')).rejects.toThrow('Invalid phone');
-    expect(mockSignInWithOtp).toHaveBeenCalledTimes(1);
+    expect(signInWithOtp).toHaveBeenCalledTimes(1);
   });
 });

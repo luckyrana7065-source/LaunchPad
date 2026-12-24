@@ -14,6 +14,7 @@
  *   loads are shared, one hung load would otherwise keep every screen on its placeholder.
  */
 import { devTrace } from '../dev-trace';
+import { timeoutError } from '../errors';
 
 export type ResourceSnapshot<T> = {
   /** undefined until the first load succeeds. */
@@ -24,6 +25,9 @@ export type ResourceSnapshot<T> = {
   loading: boolean;
 };
 
+/** Loaded, or known to have failed: nothing more to wait for before showing a screen. */
+export const isSettled = ({ data, error }: Pick<ResourceSnapshot<unknown>, 'data' | 'error'>) => data !== undefined || error !== undefined;
+
 export type Resource<T> = {
   snapshot(): ResourceSnapshot<T>;
   /** Fresh data from memory, else loads. `force` always loads. Rejects when the load fails. */
@@ -33,23 +37,31 @@ export type Resource<T> = {
    * the change is applied to its answer too, so `fn` must give the same result when run twice.
    */
   update(fn: (prev: T) => T): void;
+  /** Puts back a value kept from before: shown at once, and the next `load` still goes to the server. */
+  restore(value: T): void;
   /** The next `load` goes to the server. */
   invalidate(): void;
   clear(): void;
   subscribe(listener: () => void): () => void;
 };
 
-export const DEFAULT_STALE_MS = 30_000;
+/** What other values are worked out from: the quiz answers, the career goal, the saved jobs, the person's skills. */
+export type Fact = 'answers' | 'goal' | 'jobs' | 'skills';
+const madeFrom = new Map<Fact, (() => void)[]>();
+
+/** One of these changed on this phone: everything worked out from it is asked for again at its next look. */
+export function factChanged(...facts: Fact[]): void {
+  for (const fact of facts) madeFrom.get(fact)?.forEach((invalidate) => invalidate());
+}
+
+/** Changes made on this phone show at once whatever this is; it only delays ones made elsewhere. */
+export const DEFAULT_STALE_MS = 5 * 60_000;
 /** Long enough for withRetry's three tries on a slow network. */
 export const DEFAULT_TIMEOUT_MS = 20_000;
 
-export function timeoutError(): Error {
-  return Object.assign(new Error('Network request timed out'), { name: 'TimeoutError' });
-}
-
 export function createResource<T>(
   fetcher: () => Promise<T>,
-  opts: { staleMs?: number; timeoutMs?: number; onLoaded?: (value: T) => void; now?: () => number; name?: string } = {},
+  opts: { staleMs?: number; timeoutMs?: number; onLoaded?: (value: T) => void; now?: () => number; name?: string; from?: Fact[] } = {},
 ): Resource<T> {
   const staleMs = opts.staleMs ?? DEFAULT_STALE_MS;
   const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
@@ -107,6 +119,12 @@ export function createResource<T>(
     return p;
   }
 
+  function invalidate() {
+    stale = true;
+    if (inFlight) invalidatedDuringLoad = true;
+  }
+  for (const fact of opts.from ?? []) madeFrom.set(fact, [...(madeFrom.get(fact) ?? []), invalidate]);
+
   return {
     snapshot: () => snap,
     load({ force = false } = {}) {
@@ -120,10 +138,10 @@ export function createResource<T>(
       if (snap.data === undefined) return;
       set({ data: fn(snap.data) });
     },
-    invalidate() {
-      stale = true;
-      if (inFlight) invalidatedDuringLoad = true;
+    restore(value) {
+      if (snap.data === undefined) set({ data: value });
     },
+    invalidate,
     clear() {
       generation++;
       inFlight = null;

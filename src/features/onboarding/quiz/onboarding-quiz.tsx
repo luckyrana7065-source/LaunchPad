@@ -1,4 +1,3 @@
-import { loadRoles } from '@/features/career/api';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -16,7 +15,9 @@ import { IconButton } from '@/components/ui/icon-button';
 import { KeyboardArea } from '@/components/ui/keyboard-area';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
+import { loadRoles } from '@/features/career/api';
 import { computeRiasecScores } from '@/features/career/fit';
+import { loadSkillCatalog } from '@/features/skills/catalog';
 import { toFriendlyError } from '@/lib/errors';
 import { maxContentWidth, minTouch, motion, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
@@ -91,6 +92,12 @@ export function OnboardingQuiz({
     });
     return () => sub.remove();
   }, [step, saving, ready, dispatch]);
+
+  // Fetched while they answer the first questions, so the skills and roles questions open filled in.
+  useEffect(() => {
+    loadSkillCatalog().catch(() => {});
+    loadRoles().catch(() => {});
+  }, []);
 
   // Answers already saved (quiz finished, app closed before picking a path): resume on career paths.
   useEffect(() => {

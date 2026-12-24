@@ -45,7 +45,6 @@ const career = {
     notNow: 'Not now',
     yesChoose: 'Yes, choose',
     choose: 'Choose this path',
-    fallbackTitle: 'This path',
     switchedTitle: 'Your goal is now {{title}}',
   },
   celebration: {

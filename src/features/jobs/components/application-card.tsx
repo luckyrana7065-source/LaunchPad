@@ -10,8 +10,7 @@ import { IconButton } from '@/components/ui/icon-button';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
-import type { ResumeRow } from '@contracts/resume';
-import { myResumes } from '@/features/resume/api';
+import { myResumes, type ResumeListItem } from '@/features/resume/api';
 import { Sheet } from '@/features/resume/components/sheet';
 import { track } from '@/lib/observability';
 import { iconSize, minTouch, radius, spacing } from '@/theme/tokens';
@@ -38,7 +37,7 @@ export function ApplicationCard({ detail, onChange, onError }: Props) {
   const [busy, setBusy] = useState(false);
   const [permission, setPermission] = useState<ReminderPermission | null>(null);
   const notes = useJobNotes(detail.job.id, detail.notes, onChange);
-  const [resumes, setResumes] = useState<ResumeRow[] | null>(null);
+  const [resumes, setResumes] = useState<ResumeListItem[] | null>(null);
   const applied = AFTER_APPLYING.includes(detail.trackerStatus) || !!detail.appliedAt;
   const now = new Date();
 

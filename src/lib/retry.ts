@@ -1,24 +1,37 @@
 import { isNetworkError } from './errors';
 
+// A server in trouble gets fewer and fewer second tries from each phone, so a million phones don't
+// keep it down: every busy answer costs a token, every good one earns a tenth of one back, and below
+// half nobody tries again by itself. A phone that is only offline never reached the server: it may.
+const TOKENS = 10;
+let tokens = TOKENS;
+
+/** For tests. */
+export function resetRetryBudget() {
+  tokens = TOKENS;
+}
+
+/** The longest wait before try number `i + 1`; the actual one is anywhere below it, so phones that failed together don't come back together. */
+const maxDelay = (baseMs: number, i: number) => baseMs * 2 ** i;
+
 /**
- * Retries only network/5xx failures with exponential backoff plus jitter
- * (400ms, 800ms, 1600ms ± 25%). Validation and auth errors fail immediately.
+ * Tries again when the connection or the server fails (three tries, up to 0.4 s and 0.8 s apart).
+ * Wrong requests, and signing in, fail at once. Only for reads, and for changes that are safe to send twice.
  */
 export async function withRetry<T>(fn: () => Promise<T>, attempts = 3, baseMs = 400): Promise<T> {
-  let lastErr: unknown;
-  for (let i = 0; i < attempts; i++) {
+  for (let i = 0; ; i++) {
     try {
-      return await fn();
+      const result = await fn();
+      tokens = Math.min(TOKENS, tokens + 0.1);
+      return result;
     } catch (err) {
-      lastErr = err;
-      const status = (err as { status?: number })?.status ?? 0;
-      const retryable = isNetworkError(err) || status >= 500;
-      if (!retryable || i === attempts - 1) throw err;
-      const delay = baseMs * 2 ** i * (0.75 + Math.random() * 0.5);
-      await new Promise((r) => setTimeout(r, delay));
+      const busy = ((err as { status?: number } | null)?.status ?? 0) >= 500;
+      if (busy) tokens = Math.max(0, tokens - 1);
+      const again = busy ? tokens > TOKENS / 2 : isNetworkError(err);
+      if (!again || i >= attempts - 1) throw err;
+      await new Promise((r) => setTimeout(r, Math.random() * maxDelay(baseMs, i)));
     }
   }
-  throw lastErr;
 }
 
 /**

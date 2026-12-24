@@ -1,69 +1,54 @@
-import { useCallback, useEffect, useState } from 'react';
+import { z } from 'zod';
 import { toFriendlyError } from '@/lib/errors';
-import { withRetry } from '@/lib/retry';
+import { runQuery } from '@/lib/query';
+import { createCatalog } from '@/lib/store/catalog';
+import { useResource } from '@/lib/store/use-resource';
 import { assertConfigured, supabase } from '@/lib/supabase';
-import { createCatalogLoader, parseSkillRows } from './catalog-loader';
 import type { SkillEntry } from './search';
 
 const PAGE_SIZE = 1000; // PostgREST's default max rows per request
+const COLUMNS = 'id, name, slug, category, aliases';
 
-async function fetchPage(from: number): Promise<SkillEntry[]> {
-  const { data, error, status } = await supabase
-    .from('skills')
-    .select('id, name, slug, category, aliases')
-    .eq('approved', true)
-    .order('name')
-    .range(from, from + PAGE_SIZE - 1);
-  if (error) throw Object.assign(new Error(error.message), { code: error.code, status });
-  return parseSkillRows(data);
-}
-
-async function fetchApprovedSkills(): Promise<SkillEntry[]> {
+async function fetchApprovedSkills(): Promise<unknown[]> {
   assertConfigured();
-  const all: SkillEntry[] = [];
+  const all: unknown[] = [];
   for (let from = 0; ; from += PAGE_SIZE) {
-    const page = await withRetry(() => fetchPage(from));
-    all.push(...page);
-    if (page.length < PAGE_SIZE) break;
+    const page = await runQuery(() => supabase.from('skills').select(COLUMNS).eq('approved', true).order('name').range(from, from + PAGE_SIZE - 1));
+    all.push(...(page ?? []));
+    if ((page ?? []).length < PAGE_SIZE) return all;
   }
-  return all;
 }
 
-/** App-wide, in-memory skill catalog: fetched once per session. */
-export const skillCatalog = createCatalogLoader(fetchApprovedSkills);
+const skillRowSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().trim().min(1),
+  slug: z.string().min(1),
+  category: z.string().nullish().transform((c) => c || null),
+  aliases: z.array(z.string()).nullish().transform((a) => (a ?? []).filter(Boolean)),
+});
 
-export function loadSkillCatalog(): Promise<SkillEntry[]> {
-  return skillCatalog.load();
+/** Keeps valid rows, drops malformed ones and duplicate slugs, so one bad row can't break the picker. */
+export function parseSkillRows(rows: unknown[]): SkillEntry[] {
+  const bySlug = new Map<string, SkillEntry>();
+  for (const row of rows) {
+    const { data } = skillRowSchema.safeParse(row);
+    if (data && !bySlug.has(data.slug)) bySlug.set(data.slug, data);
+  }
+  return [...bySlug.values()];
 }
 
-export type SkillCatalogState =
-  | { status: 'loading'; skills: SkillEntry[]; error: null }
-  | { status: 'ready'; skills: SkillEntry[]; error: null }
-  | { status: 'error'; skills: SkillEntry[]; error: string };
+/** Every approved skill, kept on the phone until the list changes. */
+const skillCatalog = createCatalog<SkillEntry>('skills', { columns: COLUMNS, fetch: fetchApprovedSkills, parse: parseSkillRows });
+export const loadSkillCatalog = () => skillCatalog.load();
 
-/** Loads the catalog once and exposes a retry for the offline state. */
-export function useSkillCatalog(): SkillCatalogState & { retry: () => void } {
-  const [state, setState] = useState<SkillCatalogState>(() => {
-    const cached = skillCatalog.peek();
-    return cached ? { status: 'ready', skills: cached, error: null } : { status: 'loading', skills: [], error: null };
-  });
-  const [attempt, setAttempt] = useState(0);
+const NONE: SkillEntry[] = [];
 
-  useEffect(() => {
-    let alive = true;
-    loadSkillCatalog().then(
-      (skills) => alive && setState({ status: 'ready', skills, error: null }),
-      (err: unknown) => alive && setState({ status: 'error', skills: [], error: toFriendlyError(err).message }),
-    );
-    return () => {
-      alive = false;
-    };
-  }, [attempt]);
+export type SkillCatalogState = { status: 'loading' | 'ready' | 'error'; skills: SkillEntry[]; error: string | null; retry: () => void };
 
-  const retry = useCallback(() => {
-    setState({ status: 'loading', skills: [], error: null });
-    setAttempt((n) => n + 1);
-  }, []);
-
-  return { ...state, retry };
+/** The skills to search, with a retry for when they aren't on the phone yet and can't be downloaded. */
+export function useSkillCatalog(): SkillCatalogState {
+  const { data, error, loading, reload } = useResource(skillCatalog);
+  if (data) return { status: 'ready', skills: data, error: null, retry: reload };
+  const failed = error !== undefined && !loading;
+  return { status: failed ? 'error' : 'loading', skills: NONE, error: failed ? toFriendlyError(error).message : null, retry: reload };
 }

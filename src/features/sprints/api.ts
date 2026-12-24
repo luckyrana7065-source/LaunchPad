@@ -8,15 +8,18 @@ import type {
   SprintTaskResponse,
   StreakState,
 } from '@contracts/sprint';
+import { z } from 'zod';
 import { parseMeta } from '@/features/ai-feedback/api';
 import { clearSprintDraft } from '@/lib/drafts';
 import { invokeFunction } from '@/lib/functions';
-import { withRetry } from '@/lib/retry';
-import { createResource } from '@/lib/store/resource';
+import { runQuery } from '@/lib/query';
+import { createResource, factChanged } from '@/lib/store/resource';
+import { keepOnPhone } from '@/lib/store/saved';
+import { screenPart } from '@/lib/store/screen';
 import { assertConfigured, supabase } from '@/lib/supabase';
 import { SprintError, toSprintError } from './errors';
-import { indiaDay } from './plan';
-import type { Badge, SprintHistoryItem } from './types';
+import { indiaDay, streakToday } from './plan';
+import { BadgeSchema, SkillGapSchema, SprintHistoryItemSchema, StreakSchema, type Badge, type SprintHistoryItem } from './types';
 
 /** Writing a lesson or judging a task takes 5-30 s; allow for a slow network on top. */
 const AI_TIMEOUT_MS = 90_000;
@@ -122,6 +125,7 @@ export async function finishSprint(sprintId: string, skill: { id: string; name: 
     myBadges.update((list) => (list.some((b) => b.skillId === badge.skillId) ? list : [badge, ...list]));
     // A badge adds the skill to the profile: it is no longer a gap.
     mySkillGaps.update((list) => list.filter((g) => g.skillId !== skill.id));
+    factChanged('skills');
   }
   mySprints.update((list) => {
     const before = list.find((s) => s.id === sprintId);
@@ -137,7 +141,6 @@ export async function finishSprint(sprintId: string, skill: { id: string; name: 
     return [done, ...list.filter((s) => s.id !== sprintId)];
   });
   mySprints.invalidate();
-  mySkillGaps.invalidate();
   return data;
 }
 
@@ -166,12 +169,8 @@ export function parseStreak(raw: unknown): StreakState {
 }
 
 async function loadStreak(): Promise<StreakState> {
-  assertConfigured();
-  return withRetry(async () => {
-    const { data, error } = await supabase.rpc('my_streak');
-    if (error) throw error;
-    return data ? parseStreak(data) : EMPTY_STREAK;
-  });
+  const raw = await screenPart('streak', () => runQuery<unknown>(() => supabase.rpc('my_streak')));
+  return raw ? parseStreak(raw) : EMPTY_STREAK;
 }
 
 type GapRow = {
@@ -190,12 +189,8 @@ export const toGap = (r: GapRow): SkillGap => ({
 });
 
 async function loadSkillGaps(): Promise<SkillGap[]> {
-  assertConfigured();
-  return withRetry(async () => {
-    const { data, error } = await supabase.rpc('my_skill_gaps');
-    if (error) throw error;
-    return ((data ?? []) as GapRow[]).map(toGap);
-  });
+  const rows = await screenPart('gaps', () => runQuery<GapRow[]>(() => supabase.rpc('my_skill_gaps')));
+  return (rows ?? []).map(toGap);
 }
 
 type BadgeRow = {
@@ -206,18 +201,9 @@ type BadgeRow = {
 const one = <T>(v: T | T[] | null): T | null => (Array.isArray(v) ? (v[0] ?? null) : v);
 
 async function loadBadges(): Promise<Badge[]> {
-  assertConfigured();
-  return withRetry(async () => {
-    const { data, error } = await supabase.from('skill_badges').select('skill_id, earned_at, skills(name)').order('earned_at', { ascending: false });
-    if (error) throw error;
-    return ((data ?? []) as BadgeRow[])
-      .map((r) => ({
-        skillId: r.skill_id,
-        name: one(r.skills)?.name ?? '',
-        earnedAt: r.earned_at,
-      }))
-      .filter((b) => b.name);
-  });
+  const readBadges = () => runQuery<BadgeRow[]>(() => supabase.from('skill_badges').select('skill_id, earned_at, skills(name)').order('earned_at', { ascending: false }));
+  const rows = await screenPart('badges', readBadges);
+  return (rows ?? []).map((r) => ({ skillId: r.skill_id, name: one(r.skills)?.name ?? '', earnedAt: r.earned_at })).filter((b) => b.name);
 }
 
 type SprintRow = {
@@ -232,46 +218,29 @@ type SprintRow = {
 const HISTORY_LIMIT = 100;
 
 async function loadSprints(): Promise<SprintHistoryItem[]> {
-  assertConfigured();
-  return withRetry(async () => {
-    const { data, error } = await supabase
-      .from('skill_sprints')
-      .select('id, skill_id, level, minutes, status, day, skills(name)')
-      .order('created_at', { ascending: false })
-      .limit(HISTORY_LIMIT);
-    if (error) throw error;
-    return ((data ?? []) as SprintRow[]).map((r) => ({
-      id: r.id,
-      skillId: r.skill_id,
-      skillName: one(r.skills)?.name ?? '',
-      level: r.level,
-      minutes: (r.minutes === 5 || r.minutes === 20 ? r.minutes : 10) as SprintMinutes,
-      completed: r.status === 'completed',
-      day: r.day,
-    }));
-  });
+  const readSprints = () =>
+    runQuery<SprintRow[]>(() =>
+      supabase.from('skill_sprints').select('id, skill_id, level, minutes, status, day, skills(name)').order('created_at', { ascending: false }).limit(HISTORY_LIMIT),
+    );
+  const rows = await screenPart('sprints', readSprints);
+  return (rows ?? []).map((r) => ({
+    id: r.id,
+    skillId: r.skill_id,
+    skillName: one(r.skills)?.name ?? '',
+    level: r.level,
+    minutes: r.minutes === 5 || r.minutes === 20 ? r.minutes : 10,
+    completed: r.status === 'completed',
+    day: r.day,
+  }));
 }
 
-/** The time a day the person chose in onboarding (5, 10 or 20 minutes); null if not set. */
-async function loadDailyMinutes(): Promise<SprintMinutes | null> {
-  assertConfigured();
-  const { data, error } = await supabase.from('onboarding_profiles').select('daily_minutes').maybeSingle();
-  if (error) throw error;
-  const m = (data as { daily_minutes?: number | null } | null)?.daily_minutes;
-  return m === 5 || m === 10 || m === 20 ? m : null;
-}
-
-export const myStreak = createResource(loadStreak);
-export const mySkillGaps = createResource(loadSkillGaps);
-export const myBadges = createResource(loadBadges);
-export const mySprints = createResource(loadSprints);
-export const myDailyMinutes = createResource(loadDailyMinutes, {
-  staleMs: 10 * 60_000,
-});
+export const myStreak = keepOnPhone('streak', createResource(loadStreak), StreakSchema, { asOfNow: streakToday });
+export const mySkillGaps = keepOnPhone('gaps', createResource(loadSkillGaps, { from: ['goal', 'jobs', 'skills'] }), z.array(SkillGapSchema));
+export const myBadges = keepOnPhone('badges', createResource(loadBadges), z.array(BadgeSchema));
+export const mySprints = keepOnPhone('sprints', createResource(loadSprints), z.array(SprintHistoryItemSchema));
 
 /** On sign-out. */
 export function clearSprintCaches() {
   open.clear();
   preparing.clear();
-  [myStreak, mySkillGaps, myBadges, mySprints, myDailyMinutes].forEach((r) => r.clear());
 }

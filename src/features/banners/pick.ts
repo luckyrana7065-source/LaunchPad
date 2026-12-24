@@ -1,15 +1,18 @@
+import { z } from 'zod';
+
 /** An advertisement or a coupon, written by the owner in the `banners` table (docs/banners.md). */
-export type Banner = {
-  id: string;
-  kind: 'ad' | 'offer';
-  title: string;
-  body: string | null;
-  sponsor: string | null;
-  code: string | null;
-  link: string | null;
-  starts_at: string;
-  priority: number;
-};
+export const BannerSchema = z.object({
+  id: z.string(),
+  kind: z.enum(['ad', 'offer']),
+  title: z.string(),
+  body: z.string().nullable(),
+  sponsor: z.string().nullable(),
+  code: z.string().nullable(),
+  link: z.string().nullable(),
+  starts_at: z.string(),
+  priority: z.number(),
+});
+export type Banner = z.infer<typeof BannerSchema>;
 
 /**
  * The one banner to show: not closed by this person, highest priority, then newest. The database

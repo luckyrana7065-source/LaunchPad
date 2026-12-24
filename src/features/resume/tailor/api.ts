@@ -3,9 +3,10 @@ import type { ResumeContent, ResumeRow } from '@contracts/resume.ts';
 import { getMyJob, peekJobDetail, rescoreJob } from '@/features/jobs/api';
 import type { UserJobDetail } from '@/features/jobs/types';
 import { clearDraftsForResume } from '@/lib/drafts';
-import { withRetry } from '@/lib/retry';
+import { runQuery } from '@/lib/query';
+import { requireUserId } from '@/lib/session';
 import { assertConfigured, supabase } from '@/lib/supabase';
-import { canCreateResume, createResume, listResumes, updateResume } from '../api';
+import { canCreateResume, createResume, getResume, myResumes, updateResume } from '../api';
 import { loadUserSkills } from '../sources';
 import { tailoredTitle } from './apply';
 
@@ -22,38 +23,35 @@ export type TailorContext = {
 };
 
 async function loadOnboardingFit(): Promise<OnboardingFitRow | null> {
-  const { data: session } = await supabase.auth.getSession();
-  const uid = session.session?.user.id;
-  if (!uid) return null;
-  return withRetry(async () => {
-    const { data, error } = await supabase
-      .from('onboarding_profiles')
-      .select('education_level, experience_level, preferred_city, open_to_relocate, remote_preferred')
-      .eq('user_id', uid)
-      .maybeSingle();
-    if (error) throw error;
-    return (data as OnboardingFitRow | null) ?? null;
-  });
+  const uid = await requireUserId();
+  return runQuery<OnboardingFitRow | null>(() =>
+    supabase.from('onboarding_profiles').select('education_level, experience_level, preferred_city, open_to_relocate, remote_preferred').eq('user_id', uid).maybeSingle(),
+  );
+}
+
+/** This job's tailored copy if there is one, else the main résumé (the list has it first), with its content. */
+async function loadSource(jobId: string): Promise<{ source: ResumeRow | null; copy: ResumeRow | null }> {
+  const list = await myResumes.load();
+  const item = list.find((r) => r.target_job_id === jobId) ?? list[0];
+  const source = item ? await getResume(item.id) : null;
+  return { source, copy: source?.target_job_id === jobId ? source : null };
 }
 
 /**
- * Everything the tailor screen needs, in one parallel round trip: the job, the user's résumés,
- * their skills and onboarding answers. Null `detail` means the job isn't on their list;
+ * Everything the tailor screen needs, read together: the job, the résumé to start from, the
+ * person's skills and onboarding answers. Null `detail` means the job isn't on their list;
  * null `source` means they have no résumé yet.
  */
 export async function loadTailorContext(jobId: string): Promise<Omit<TailorContext, 'detail' | 'source'> & { detail: UserJobDetail | null; source: ResumeRow | null }> {
   assertConfigured();
   const cached = peekJobDetail(jobId);
-  const [detail, resumes, skills, onboarding, roomForCopy] = await Promise.all([
-    cached ? Promise.resolve(cached) : getMyJob(jobId),
-    listResumes(),
+  const [detail, { source, copy }, skills, onboarding, roomForCopy] = await Promise.all([
+    cached ?? getMyJob(jobId),
+    loadSource(jobId),
     loadUserSkills().catch(() => []),
     loadOnboardingFit().catch(() => null),
     canCreateResume(),
   ]);
-  // listResumes is primary first, then most recently edited.
-  const copy = resumes.find((r) => r.target_job_id === jobId) ?? null;
-  const source = copy ?? resumes[0] ?? null;
   const canSave = copy !== null || (source !== null && roomForCopy);
   return { detail, source, copy, canSave, skillNames: skills.map((s) => s.name), onboarding };
 }

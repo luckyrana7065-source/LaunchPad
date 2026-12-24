@@ -10,7 +10,7 @@ import { Chip } from '@/components/ui/chip';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
-import type { CareerFitResult } from '@/features/onboarding/types';
+import type { CareerFitResult, Role } from '@/features/onboarding/types';
 import { iconSize, minTouch, motion, radius, spacing, typography } from '@/theme/tokens';
 import { shadow } from '@/theme/shadow';
 import { useTheme } from '@/theme/use-theme';
@@ -23,8 +23,7 @@ import { SkillChips } from './skill-chips';
 type Props = {
   result: CareerFitResult;
   rank: number; // 0-based
-  skillNames: Record<string, string>;
-  onChoose: (roleId: string) => void;
+  onChoose: (role: Role) => void;
   busy: boolean; // this card is saving
   error?: string | null; // why saving this card's choice failed
   disabled: boolean; // another card is saving
@@ -36,7 +35,7 @@ type Props = {
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-export function CareerCard({ result, rank, skillNames, onChoose, busy, error, disabled, enterDelay = 0, initiallyExpanded = false, current = false }: Props) {
+export function CareerCard({ result, rank, onChoose, busy, error, disabled, enterDelay = 0, initiallyExpanded = false, current = false }: Props) {
   const { colors } = useTheme();
   const { t } = useTranslation('career');
   const { role, score } = result;
@@ -47,7 +46,7 @@ export function CareerCard({ result, rank, skillNames, onChoose, busy, error, di
   const pressStyle = useAnimatedStyle(() => ({ transform: [{ scale: pressScale.value }] }));
   const chevronStyle = useAnimatedStyle(() => ({ transform: [{ rotate: `${chevron.value * 180}deg` }] }));
 
-  const name = (slug: string) => skillNames[slug] ?? humanizeSlug(slug);
+  const name = (slug: string) => role.skills.find((s) => s.skillSlug === slug)?.name ?? humanizeSlug(slug);
   const salary = formatLpa(role.salaryMinInr, role.salaryMaxInr);
   const top = rank === 0;
 
@@ -180,7 +179,7 @@ export function CareerCard({ result, rank, skillNames, onChoose, busy, error, di
                 <Button title={t('card.notNow')} variant="secondary" onPress={() => setConfirming(false)} disabled={busy} />
               </View>
               <View style={styles.flex}>
-                <Button title={t('card.yesChoose')} onPress={() => onChoose(role.id)} loading={busy} disabled={disabled} testID={`confirm-${role.id}`} />
+                <Button title={t('card.yesChoose')} onPress={() => onChoose(role)} loading={busy} disabled={disabled} testID={`confirm-${role.id}`} />
               </View>
             </View>
           </Animated.View>

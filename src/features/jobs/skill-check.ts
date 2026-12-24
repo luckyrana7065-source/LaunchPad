@@ -11,8 +11,8 @@ import {
   uniqueSkills,
 } from '@contracts/skill-check';
 import { toSprintError } from '@/features/sprints/errors';
-import { mySkillGaps } from '@/features/sprints/api';
 import { invokeFunction } from '@/lib/functions';
+import { factChanged } from '@/lib/store/resource';
 import { assertConfigured } from '@/lib/supabase';
 import { addMySkill } from './api';
 
@@ -41,7 +41,7 @@ export function onSkillVerified(listener: Listener): () => void {
 }
 
 function added(skill: string) {
-  mySkillGaps.invalidate();
+  factChanged('skills');
   for (const l of listeners) l(skill);
 }
 
