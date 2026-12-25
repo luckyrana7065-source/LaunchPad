@@ -34,7 +34,9 @@ const auth = {
   otp: {
     title: 'Enter the code',
     sentTo: 'We sent a 6-digit code to <bold>{{phone}}</bold>.',
+    sentToEmail: 'We sent a 6-digit code to <bold>{{email}}</bold>. It can take a minute; check your spam folder too.',
     changeNumber: 'Change number',
+    changeEmail: 'Use another email',
     verify: 'Verify',
     tooManyWrong: 'Too many wrong codes. Request a new code to try again.',
     resendIn: 'Resend code in {{time}}',
@@ -42,6 +44,9 @@ const auth = {
     resending: 'Sending a new code…',
   },
   email: {
+    title: 'What’s your email?',
+    subtitle: 'We’ll email you a 6-digit code to sign in. No password needed. New here? Your account is made when you sign in.',
+    sendCode: 'Send code',
     titleSignin: 'Welcome back',
     titleSignup: 'Create your account',
     subtitleSignin: 'Sign in with your email and password.',

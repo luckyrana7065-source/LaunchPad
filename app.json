@@ -1,14 +1,14 @@
 {
   "expo": {
     "name": "NaukriSwitch",
-    "slug": "launchpad",
+    "slug": "naukriswitch",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
-    "scheme": "launchpad",
+    "scheme": "naukriswitch",
     "userInterfaceStyle": "automatic",
     "ios": {
-      "bundleIdentifier": "app.launchpad.mobile",
+      "bundleIdentifier": "com.naukriswitch.app",
       "usesAppleSignIn": true,
       "supportsTablet": true,
       "infoPlist": {
@@ -23,7 +23,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "app.launchpad.mobile",
+      "package": "com.naukriswitch.app",
       "allowBackup": false,
       "blockedPermissions": [
         "android.permission.RECORD_AUDIO",

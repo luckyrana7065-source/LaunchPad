@@ -219,7 +219,6 @@ describe('launch', () => {
   it.each([
     ['new terms to agree to', { policy_version: 'old' }],
     ['onboarding not finished', { onboarding_completed_at: null }],
-    ['no verified mobile', { phone_verified: false }],
   ])('a copy with %s is never used to open the app', async (_, over) => {
     const slow = deferred<{ session: Session | null; unsure: boolean }>();
     const { store, stage } = setup({

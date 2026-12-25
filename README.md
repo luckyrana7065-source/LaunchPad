@@ -53,6 +53,6 @@ How the app holds up with a million people, and what to set before a launch: [do
 1. Create a free project at supabase.com (pick the region nearest your users, e.g. Mumbai).
 2. Apply migrations: `npx supabase link` then `npx supabase db push --remote`. If it fails with "already exists", the database was set up by hand: see which migrations it has with `npx supabase db query --remote --read-only --file supabase/check-applied.sql`, record those with `npx supabase migration repair --remote --status applied <versions>`, then push again.
 3. **Auth → Providers:** enable Phone (connect an SMS provider such as MSG91 or Twilio), Email, Google and Apple.
-4. **Auth → URL configuration:** add `launchpad://auth/callback` as a redirect URL.
+4. **Auth → URL configuration:** add `naukriswitch://auth/callback` as a redirect URL.
 5. Deploy functions: `npx supabase functions deploy employer-verify-email delete-account`, then set secrets:
    `npx supabase secrets set EMPLOYER_OTP_SECRET=<long random string> RESEND_API_KEY=<key> EMAIL_FROM="LaunchPad <verify@yourdomain>"`.

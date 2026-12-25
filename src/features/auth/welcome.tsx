@@ -8,7 +8,6 @@ import Animated, { FadeInDown, FadeInUp } from 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { LegalLinks } from '@/features/legal/legal-links';
-import { Divider } from '@/components/ui/divider';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { haptic } from '@/components/ui/haptics';
 import { Logo } from '@/components/ui/logo';
@@ -81,10 +80,10 @@ export function Welcome() {
         <Animated.View entering={FadeInUp.delay(motion.slow).duration(motion.slow)} style={styles.actions}>
           <ErrorBanner message={error?.message ?? null} onRetry={retry ? () => social(retry) : undefined} />
           <Button
-            title={t('welcome.continuePhone')}
-            onPress={() => router.push('/(auth)/phone')}
-            icon={<Ionicons name="phone-portrait-outline" size={iconSize.md} color={colors.primaryText} />}
-            testID="continue-phone"
+            title={t('welcome.continueEmail')}
+            onPress={() => router.push('/(auth)/email')}
+            icon={<Ionicons name="mail-outline" size={iconSize.md} color={colors.primaryText} />}
+            testID="continue-email"
           />
           <Button
             title={t('welcome.continueGoogle')}
@@ -104,8 +103,6 @@ export function Welcome() {
               icon={<AntDesign name="apple" size={iconSize.md} color={colors.text} />}
             />
           ) : null}
-          <Divider label={t('welcome.or')} />
-          <Button title={t('welcome.continueEmail')} variant="ghost" onPress={() => router.push('/(auth)/email')} />
           <Text variant="caption" muted center>
             {t('welcome.legal')}
           </Text>

@@ -11,13 +11,19 @@ export type Profile = {
   policy_version: string | null;
 };
 
+/**
+ * Whether every account must add a verified mobile number. Off for now (owner, 2026-12-25): people
+ * sign in with an email code, and SMS codes come back with MSG91 after launch. Turning it on sends
+ * everyone without a verified number to the (setup) phone screens again.
+ */
+export const PHONE_REQUIRED = false;
+
 export type AuthStage = 'loading' | 'load_failed' | 'signed_out' | 'needs_consent' | 'needs_phone' | 'needs_onboarding' | 'ready';
 
 /**
  * Where a user belongs right now. Everyone first agrees to the current privacy notice and
- * terms (asked again when they change). Every account must have a verified mobile
- * number, including Google, Apple and email sign-ups, so they're sent to
- * add one before they can use the app.
+ * terms (asked again when they change). While PHONE_REQUIRED is on, every account must also
+ * have a verified mobile number before they can use the app.
  */
 export function authStage(opts: {
   loading: boolean;
@@ -26,12 +32,14 @@ export function authStage(opts: {
   /** The profile couldn't be loaded, or not yet; without one the app shows a retry screen, not a blank one. */
   profileError?: boolean;
   policyVersion: string;
+  /** Defaults to PHONE_REQUIRED. */
+  phoneRequired?: boolean;
 }): AuthStage {
   if (opts.loading) return opts.profileError ? 'load_failed' : 'loading';
   if (!opts.hasSession) return 'signed_out';
   if (!opts.profile) return opts.profileError ? 'load_failed' : 'loading';
   if (opts.profile.policy_version !== opts.policyVersion) return 'needs_consent';
-  if (!opts.profile.phone || !opts.profile.phone_verified) return 'needs_phone';
+  if ((opts.phoneRequired ?? PHONE_REQUIRED) && (!opts.profile.phone || !opts.profile.phone_verified)) return 'needs_phone';
   if (!opts.profile.onboarding_completed_at) return 'needs_onboarding';
   return 'ready';
 }

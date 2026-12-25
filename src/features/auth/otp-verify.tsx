@@ -9,7 +9,7 @@ import { haptic } from '@/components/ui/haptics';
 import { OtpInput } from '@/components/ui/otp-input';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
-import { sendLinkPhoneOtp, sendPhoneOtp, verifyLinkPhoneOtp, verifyPhoneOtp } from '@/auth/auth-actions';
+import { sendEmailCode, sendLinkPhoneOtp, sendPhoneOtp, verifyEmailCode, verifyLinkPhoneOtp, verifyPhoneOtp } from '@/auth/auth-actions';
 import { useAuth } from '@/auth/auth-provider';
 import { isTemporary, toFriendlyError } from '@/lib/errors';
 import { formatPhoneForDisplay } from '@/lib/validation';
@@ -20,7 +20,12 @@ import { getSendLog, recordSend } from './send-log';
 
 const MAX_WRONG_TRIES = 5;
 
-export function OtpVerify({ mode, phone }: { mode: 'signin' | 'link'; phone: string }) {
+/** Entering a sign-in code: one sent by email (how people sign in), or by SMS (phone sign-in, or adding a number). */
+export function OtpVerify({ mode, phone = '', email }: { mode: 'signin' | 'link'; phone?: string; email?: string }) {
+  // The code's address: the send log and the resend pacing are kept per address.
+  const to = email ?? phone;
+  const send = () => (email ? sendEmailCode(email) : (mode === 'signin' ? sendPhoneOtp : sendLinkPhoneOtp)(phone));
+  const check = (value: string) => (email ? verifyEmailCode(email, value) : (mode === 'signin' ? verifyPhoneOtp : verifyLinkPhoneOtp)(phone, value));
   const { colors } = useTheme();
   const { refreshProfile } = useAuth();
   const { t } = useTranslation('auth');
@@ -30,12 +35,12 @@ export function OtpVerify({ mode, phone }: { mode: 'signin' | 'link'; phone: str
   const [resending, setResending] = useState(false);
   const [wrongTries, setWrongTries] = useState(0);
   const [shakeKey, setShakeKey] = useState(0);
-  const [wait, setWait] = useState(() => secondsUntilResend(getSendLog(phone)));
+  const [wait, setWait] = useState(() => secondsUntilResend(getSendLog(to)));
 
   useEffect(() => {
-    const timer = setInterval(() => setWait(secondsUntilResend(getSendLog(phone))), 1000);
+    const timer = setInterval(() => setWait(secondsUntilResend(getSendLog(to))), 1000);
     return () => clearInterval(timer);
-  }, [phone]);
+  }, [to]);
 
   const locked = wrongTries >= MAX_WRONG_TRIES;
 
@@ -62,7 +67,7 @@ export function OtpVerify({ mode, phone }: { mode: 'signin' | 'link'; phone: str
     setLoading(true);
     setError(null);
     try {
-      await (mode === 'signin' ? verifyPhoneOtp : verifyLinkPhoneOtp)(phone, value);
+      await check(value);
       haptic.success();
       setVerified(true);
     } catch (e) {
@@ -85,9 +90,9 @@ export function OtpVerify({ mode, phone }: { mode: 'signin' | 'link'; phone: str
     setError(null);
     setResending(true);
     try {
-      await (mode === 'signin' ? sendPhoneOtp : sendLinkPhoneOtp)(phone);
-      recordSend(phone);
-      setWait(secondsUntilResend(getSendLog(phone)));
+      await send();
+      recordSend(to);
+      setWait(secondsUntilResend(getSendLog(to)));
       setWrongTries(0);
       setCode('');
       haptic.success();
@@ -106,11 +111,15 @@ export function OtpVerify({ mode, phone }: { mode: 'signin' | 'link'; phone: str
           {t('otp.title')}
         </Text>
         <Text muted>
-          <Trans t={t} i18nKey="otp.sentTo" values={{ phone: formatPhoneForDisplay(phone) }} components={{ bold: <Text variant="label" /> }} />
+          {email ? (
+            <Trans t={t} i18nKey="otp.sentToEmail" values={{ email }} components={{ bold: <Text variant="label" /> }} />
+          ) : (
+            <Trans t={t} i18nKey="otp.sentTo" values={{ phone: formatPhoneForDisplay(phone) }} components={{ bold: <Text variant="label" /> }} />
+          )}
         </Text>
         <Pressable onPress={() => router.back()} accessibilityRole="link" hitSlop={LINK_SLOP} style={styles.link}>
           <Text variant="label" color={colors.primary}>
-            {t('otp.changeNumber')}
+            {t(email ? 'otp.changeEmail' : 'otp.changeNumber')}
           </Text>
         </Pressable>
       </Animated.View>

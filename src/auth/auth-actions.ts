@@ -23,7 +23,7 @@ import { clearSprintCaches, myBadges, mySkillGaps, mySprints, myStreak } from '@
 
 WebBrowser.maybeCompleteAuthSession();
 
-const redirectTo = makeRedirectUri({ scheme: 'launchpad', path: 'auth/callback' });
+const redirectTo = makeRedirectUri({ scheme: 'naukriswitch', path: 'auth/callback' });
 
 function fail(error: unknown): never {
   throw error;
@@ -55,7 +55,21 @@ export async function verifyLinkPhoneOtp(phoneE164: string, token: string) {
   if (error) fail(error);
 }
 
-// ---------- Email + password ----------
+// ---------- Email code (how people sign in) ----------
+
+/** Emails a 6-digit code. Creates the account on first use. */
+export async function sendEmailCode(email: string) {
+  assertConfigured();
+  await withRetry(async () => throwIfError(await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: redirectTo } })));
+}
+
+export async function verifyEmailCode(email: string, token: string) {
+  assertConfigured();
+  const { error } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
+  if (error) fail(error);
+}
+
+// ---------- Email + password (only the store reviewers' demo account) ----------
 
 export async function signUpWithEmail(email: string, password: string, fullName: string) {
   assertConfigured();

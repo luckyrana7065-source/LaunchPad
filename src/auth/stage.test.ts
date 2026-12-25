@@ -7,9 +7,10 @@ const base: Profile = {
 
 describe('authStage', () => {
   it('is signed_out without a session', () => expect(authStage({ loading: false, hasSession: false, profile: null, policyVersion: 'v2' })).toBe('signed_out'));
-  it('requires a verified phone for Google users', () => {
-    expect(authStage({ loading: false, hasSession: true, profile: { ...base, phone: null, phone_verified: false }, policyVersion: 'v2' })).toBe('needs_phone');
-    expect(authStage({ loading: false, hasSession: true, profile: { ...base, phone_verified: false }, policyVersion: 'v2' })).toBe('needs_phone');
+  it('requires a verified phone only while that is switched on', () => {
+    expect(authStage({ loading: false, hasSession: true, profile: { ...base, phone: null, phone_verified: false }, policyVersion: 'v2', phoneRequired: true })).toBe('needs_phone');
+    expect(authStage({ loading: false, hasSession: true, profile: { ...base, phone_verified: false }, policyVersion: 'v2', phoneRequired: true })).toBe('needs_phone');
+    expect(authStage({ loading: false, hasSession: true, profile: { ...base, phone: null, phone_verified: false }, policyVersion: 'v2' })).toBe('ready');
   });
   it('sends verified users without onboarding to the quiz', () =>
     expect(authStage({ loading: false, hasSession: true, profile: { ...base, onboarding_completed_at: null }, policyVersion: 'v2' })).toBe('needs_onboarding'));
