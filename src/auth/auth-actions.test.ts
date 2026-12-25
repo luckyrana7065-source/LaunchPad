@@ -12,7 +12,7 @@ import { myBadges, mySkillGaps, mySprints, myStreak } from '@/features/sprints/a
 import type { Resource } from '@/lib/store/resource';
 import { setSavedOwner } from '@/lib/store/saved';
 import { resetFake, supabase } from '@/lib/testing/fake-supabase';
-import { deleteAccount, forgetPerson, sendEmailCode, sendPhoneOtp, signOut, verifyEmailCode } from './auth-actions';
+import { deleteAccount, expoGoHint, forgetPerson, sendEmailCode, sendPhoneOtp, signOut, verifyEmailCode } from './auth-actions';
 
 // jest hoists the mocks below above these imports.
 const mockInvoke = jest.fn();
@@ -150,5 +150,27 @@ describe('email codes', () => {
   it('reports a wrong code', async () => {
     Object.assign(supabase.auth, { verifyOtp: jest.fn().mockResolvedValue({ error: Object.assign(new Error('Token has expired or is invalid'), { status: 403 }) }) });
     await expect(verifyEmailCode('asha@example.com', '000000')).rejects.toThrow('Token has expired or is invalid');
+  });
+});
+
+describe('Expo Go sign-in hint', () => {
+  it('says an IP address can never come back and to use a tunnel', () => {
+    const hint = expoGoHint('google', 'exp://192.168.1.5:8081/--/auth/callback');
+    expect(hint).toContain('never accepts');
+    expect(hint).toContain('npx expo start --tunnel');
+  });
+
+  it('asks for the exact tunnel address, which Supabase can accept', () => {
+    const hint = expoGoHint('google', 'exps://c-yourname-abc123.on.expo.app/--/auth/callback');
+    expect(hint).toContain('add this exact address');
+    expect(hint).not.toContain('--tunnel');
+  });
+
+  it('treats the phone itself (127.0.0.1) as reachable, since Supabase lets loopback through', () => {
+    expect(expoGoHint('google', 'exp://127.0.0.1:8081/--/auth/callback')).toContain('add this exact address');
+  });
+
+  it('says nothing outside Expo Go', () => {
+    expect(expoGoHint('google', 'naukriswitch://auth/callback')).toBeNull();
   });
 });

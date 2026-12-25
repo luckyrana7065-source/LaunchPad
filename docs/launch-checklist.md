@@ -89,6 +89,13 @@ red, send me a screenshot of the red step. Or in the terminal:
 
 **1.5 You. The app's return address.** Authentication → **URL Configuration** → Redirect URLs →
 **Add URL** → `naukriswitch://auth/callback` → Save. Keep the entries already there.
+To test Google sign-in in **Expo Go**, run `npx expo start --tunnel` and open the app from that QR
+code. Supabase never accepts an IP address as a return address (only 127.0.0.1), so Expo Go on Wi-Fi
+(`exp://192.168.…`) always finishes on the website. Tap Continue with Google once, then add the exact
+address from the `WARN [auth] Expo Go:` line in the Metro terminal, ending in `/--/auth/callback`
+(like `exps://c-yourname-abc123.on.expo.app/--/auth/callback`). The "Metro waiting on" address
+without that ending doesn't match.
+It stays the same on that computer. Don't add `exp://**`, which would accept anyone's Expo tunnel.
 
 **1.6 You. The code in the emails.** Authentication → **Emails** → **Templates**. Do this for
 **both** "Confirm signup" and "Magic Link": new people get the first, returning people the second.
