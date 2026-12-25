@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { FaqList, type Faq } from '@/components/faq';
+import { FeatureVisual, type FeatureVisualName } from '@/components/feature-visuals';
 import { Icon, type IconName } from '@/components/icon';
 import { LatestJobs } from '@/components/latest-jobs';
 import { PhoneMockup } from '@/components/phone-mockup';
@@ -30,35 +31,41 @@ const STEPS: { icon: IconName; title: string; body: string }[] = [
   },
 ];
 
-const FEATURES: { icon: IconName; title: string; body: string; tag?: string }[] = [
+const FEATURES: { icon: IconName; visual: FeatureVisualName; title: string; body: string; tag?: string }[] = [
   {
     icon: 'target',
+    visual: 'fit',
     title: 'Job Fit, on any job',
     body: 'Tap “Check your Job Fit” on a job here, or scan one from anywhere: one honest number for how well you match, and exactly why. The same résumé and the same job always give the same score.',
     tag: 'Our core',
   },
   {
     icon: 'resume',
+    visual: 'resume',
     title: 'ATS-ready résumé builder',
     body: 'Build a clean résumé that applicant tracking systems can read, see its ATS score as you type, and make a tailored copy for each job in a tap.',
   },
   {
     icon: 'mic',
+    visual: 'interview',
     title: 'Mock interviews for that job',
     body: 'Practise the questions this job is likely to ask, answer them in your own words, and get a scored debrief with the one thing to work on next.',
   },
   {
     icon: 'bolt',
+    visual: 'sprint',
     title: 'Daily skill sprints',
     body: 'Short daily lessons and checks for the skills your target jobs ask for and you don’t have yet, so your fit goes up week by week.',
   },
   {
     icon: 'board',
+    visual: 'tracker',
     title: 'Application tracker',
     body: 'Every job you’re chasing, from saved to offer, as a list or a board, with follow-up and interview reminders on your phone.',
   },
   {
     icon: 'compass',
+    visual: 'career',
     title: 'Career path finder',
     body: 'Not sure which role suits you? A short quiz suggests roles that match your interests and skills, and what to learn for each.',
   },
@@ -194,17 +201,20 @@ export default function HomePage() {
           <SectionHeading id="features-title" eyebrow="Everything in one app" title="Your whole job search, coached">
             Six tools that work together around the job you want, instead of six apps that don’t know about each other.
           </SectionHeading>
-          <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="mt-14 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map((f) => (
-              <article key={f.title} className="group rounded-xl border border-line bg-white p-7 shadow-card transition hover:border-brand-300 hover:shadow-lift">
-                <div className="flex items-center justify-between">
-                  <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 transition group-hover:bg-brand-600 group-hover:text-white">
-                    <Icon name={f.icon} className="size-6" />
-                  </span>
-                  {f.tag ? <span className="chip bg-spark/15 text-spark-ink">{f.tag}</span> : null}
+              <article key={f.title} className="group relative flex flex-col overflow-hidden rounded-xl border border-line bg-white shadow-card transition hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-lift">
+                <FeatureVisual name={f.visual} />
+                {f.tag ? <span className="chip absolute top-3 left-3 bg-spark text-white shadow-card">{f.tag}</span> : null}
+                <div className="p-7 pt-6">
+                  <h3 className="flex items-center gap-3 text-xl font-semibold">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700 transition group-hover:bg-brand-600 group-hover:text-white">
+                      <Icon name={f.icon} className="size-5" />
+                    </span>
+                    {f.title}
+                  </h3>
+                  <p className="mt-3 leading-relaxed text-muted">{f.body}</p>
                 </div>
-                <h3 className="mt-6 text-xl font-semibold">{f.title}</h3>
-                <p className="mt-3 leading-relaxed text-muted">{f.body}</p>
               </article>
             ))}
           </div>

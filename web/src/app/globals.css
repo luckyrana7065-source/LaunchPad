@@ -134,11 +134,127 @@
   @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
 }
 
+/*
+ * The feature pictures (components/feature-visuals.tsx). Each is an 8-second loop: every moving part
+ * goes from a hidden or empty state to its finished state, and its own timing function (a linear()
+ * set inline) says when in the loop that happens. The whole picture fades out at the end of the loop
+ * and starts again. Base styles are the finished picture, which is what Reduce Motion shows.
+ */
+@property --fx-n {
+  syntax: '<integer>';
+  inherits: false;
+  initial-value: 0;
+}
+
+.fx {
+  --fx-d: 8s;
+}
+.fx-scene {
+  animation: fx-scene var(--fx-d) linear infinite both;
+}
+.fx-up {
+  animation: fx-up var(--fx-d) linear infinite both;
+}
+.fx-pop {
+  animation: fx-pop var(--fx-d) linear infinite both;
+}
+.fx-grow {
+  transform-origin: left;
+  animation: fx-grow var(--fx-d) linear infinite both;
+}
+.fx-ring {
+  animation: fx-ring var(--fx-d) linear infinite both;
+}
+/* A number that counts from --fx-from to --fx-to. */
+.fx-count {
+  --fx-n: var(--fx-to);
+  counter-reset: fx-n var(--fx-n);
+  animation: fx-count var(--fx-d) linear infinite both;
+}
+.fx-count::before {
+  content: counter(fx-n);
+}
+/* A scan line that sweeps down a card --fx-scan-to tall, then waits below it, out of sight. */
+.fx-scan {
+  transform: translateY(var(--fx-scan-to));
+  animation: fx-scan var(--fx-d) linear infinite both;
+}
+/* A card that moves three columns to the right; --fx-step is the space between two columns' cards. */
+.fx-move {
+  transform: translateX(calc((100% + var(--fx-step)) * 3));
+  animation: fx-move var(--fx-d) linear infinite both;
+}
+.fx-needle {
+  transform: rotate(35deg);
+  animation: fx-needle var(--fx-d) linear infinite both;
+}
+/* Loops of their own, independent of the 8 seconds. */
+.fx-wave {
+  animation: fx-wave 0.8s ease-in-out infinite alternate;
+}
+.fx-flame {
+  transform-origin: 50% 90%;
+  animation: fx-flame 1.6s ease-in-out infinite;
+}
+/* Off screen (components/play-in-view.tsx), the pictures stand still. */
+.fx[data-offscreen] * {
+  animation-play-state: paused;
+}
+
+@keyframes fx-scene {
+  0%, 90% { opacity: 1; }
+  96%, 100% { opacity: 0; }
+}
+@keyframes fx-up {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fx-pop {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fx-grow {
+  from { transform: scaleX(var(--fx-from-s, 0)); }
+  to { transform: none; }
+}
+@keyframes fx-ring {
+  from { stroke-dashoffset: var(--ring-full); }
+  to { stroke-dashoffset: var(--ring-gap); }
+}
+@keyframes fx-count {
+  from { --fx-n: var(--fx-from, 0); }
+  to { --fx-n: var(--fx-to); }
+}
+@keyframes fx-scan {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(var(--fx-scan-to)); }
+}
+@keyframes fx-move {
+  from { transform: none; }
+  to { transform: translateX(calc((100% + var(--fx-step)) * 3)); }
+}
+@keyframes fx-needle {
+  from { transform: rotate(-150deg); }
+  to { transform: rotate(35deg); }
+}
+@keyframes fx-wave {
+  from { transform: scaleY(0.35); }
+  to { transform: none; }
+}
+@keyframes fx-flame {
+  0%, 100% { transform: rotate(-3deg) scale(1); }
+  50% { transform: rotate(3deg) scale(1.08, 0.94); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
+  }
+  /* The feature pictures stand still, finished, rather than jumping to the end of their loop. */
+  .fx *, .fx *::before {
+    animation: none !important;
   }
 }
