@@ -84,16 +84,29 @@ company: everything in Part 1 works that way.
 
 ### Reading employers' job links (AI)
 
-When an employer pastes a job link, the AI reads the posting. Today that AI runs through your own
-Claude plan on your computer (`docs/claude-bridge.md`), which is allowed only for your own use.
+When an employer pastes a job link, the AI reads the posting; the app's AI features (résumé, job
+scans, Job Fit, interviews) use the same connection. With the `ANTHROPIC_API_KEY` secret set, every
+AI call goes to Anthropic's API. Without it, calls go through your own Claude plan on your computer
+(`docs/claude-bridge.md`), which is allowed only for your own use.
 
 16. **You. Anthropic API account** at console.anthropic.com (an individual account is fine). Add a
-    card, set a **monthly spending limit** (start at $50) and an email alert. Each job link costs well
-    under ₹1 to read.
-17. **Claude. The API connection:** AI calls go to the API instead of your computer, with retries,
-    the cost of each call recorded, and a daily budget that stops AI before your limit. Then
-    **You:** `npx supabase secrets set ANTHROPIC_API_KEY=<your key>` (never paste it in chat).
-    Until this is done, you can post your own test jobs with the bridge running on your computer.
+    card, set a **monthly spending limit** (start at $50) and an email alert: at the limit the API
+    stops answering and the app shows "AI unavailable", so you never pay more than the limit. Each
+    job link costs well under ₹1 to read.
+17. **Done (Claude). The API connection** (`supabase/functions/_shared/claude-api.ts`): the same
+    models per feature as today, answers checked against each feature's format, one automatic retry
+    when the API is busy, system prompts cached to cut cost, and each call's cost recorded in
+    `public.ai_calls.cost_micros`. **You:** create an API key in the Console (API keys → Create key),
+    then on your computer, in the repository folder (never paste the key in chat):
+    ```bash
+    npx supabase secrets set ANTHROPIC_API_KEY=<your key> --project-ref trtxyknaszhrzqatddcr
+    ```
+    Then deploy the functions again (`npx supabase functions deploy --use-api`). It takes effect at
+    once; you can switch the bridge off. To see what AI costs, in the SQL editor:
+    ```sql
+    select feature, count(*), round(sum(cost_micros) / 1e6, 2) as usd
+    from public.ai_calls where created_at > now() - interval '1 day' group by 1 order by 3 desc;
+    ```
 
 ### Open the portal
 

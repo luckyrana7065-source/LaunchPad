@@ -1,6 +1,7 @@
 // Which Claude model each AI feature uses. One place, so a switch is a one-line change.
-// Pure (no Deno imports) so it is tested from both Deno and Jest. Calls run through the Claude
-// bridge on the owner's subscription (docs/claude-bridge.md).
+// Pure (no Deno imports) so it is tested from both Deno and Jest. Calls go to Anthropic's API when
+// the ANTHROPIC_API_KEY secret is set (claude-api.ts), else through the owner's Claude bridge
+// (docs/claude-bridge.md).
 //
 // Rule (ROADMAP decision 2): a feature moves to a cheaper model only after its test set shows that
 // model is as good: `npm run evals -- compare <feature> --with <model>` (docs/ai-tests.md).

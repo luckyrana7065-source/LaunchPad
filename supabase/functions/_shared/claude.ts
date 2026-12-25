@@ -1,17 +1,20 @@
-// Every AI call of the Edge Functions goes through here, and from here to the owner's Claude
-// bridge (claude-bridge.ts, tools/claude-bridge): the Claude Agent SDK on the owner's computer,
-// signed in with their Claude subscription. There is no API key and no direct API client.
+// Every AI call of the Edge Functions goes through here, and from here to Claude in one of two ways:
+// - Anthropic's API (claude-api.ts), when the ANTHROPIC_API_KEY secret is set: for the app's users.
+// - Otherwise the owner's Claude bridge (claude-bridge.ts, tools/claude-bridge): the Claude Agent SDK
+//   on the owner's computer, signed in with their Claude subscription, for the owner's own use.
 // - The model comes from models.ts, per feature.
-// - claudeJson: the answer must match a zod schema; the bridge asks for that JSON Schema and the
-//   answer is checked again here.
+// - claudeJson: the answer must match a zod schema; the API or the bridge asks for that JSON Schema
+//   and the answer is checked again here.
 // - claudeStream: plain text, streamed as it is written (the résumé summary).
 // - Refusals, truncation and bridge errors become HttpError codes the app understands; raw
 //   messages are logged, never returned to the client.
 // - While the AI can't be reached, calls are refused at once instead of each waiting two minutes.
-// - Without the CLAUDE_BRIDGE_URL and CLAUDE_BRIDGE_SECRET secrets, every call is "AI unavailable".
+// - With neither ANTHROPIC_API_KEY nor the CLAUDE_BRIDGE_URL and CLAUDE_BRIDGE_SECRET secrets,
+//   every call is "AI unavailable".
 import type { z } from 'zod';
 import { type Breaker, createBreaker } from './ai-breaker.ts';
 import { type AiCallOutcome, type AiCallRecord, recordAiCall } from './ai-calls.ts';
+import { apiConfig, apiTransport } from './claude-api.ts';
 import { promptVersion } from './contracts/ai-feedback.ts';
 import { type BridgeDone, bridgeConfig, BridgeFailure, bridgeJson, bridgeStream, httpErrorOf, jsonSchemaOf } from './claude-bridge.ts';
 import { HttpError } from './http.ts';
@@ -28,8 +31,10 @@ export type Effort = 'low' | 'medium' | 'high';
 /** One call as it goes to the bridge. maxTokens is each feature's expected size; the Agent SDK has no per-call cap. */
 export type ClaudeRequest = { model: ClaudeModel; system: string; content: ClaudeContent; effort: Effort; maxTokens: number; schema?: Record<string, unknown> };
 
-/** How calls reach the model: the bridge, or a fake in tests. Failures are BridgeFailure. */
+/** How calls reach the model: the API, the bridge, or a fake in tests. Failures are BridgeFailure. */
 export type ClaudeTransport = {
+  /** 'api' answers are billed per call (their cost is recorded); the bridge's are on a subscription. */
+  via?: 'api' | 'agent_sdk';
   json(req: ClaudeRequest & { schema: Record<string, unknown> }): Promise<{ output: unknown } & BridgeDone>;
   stream(req: ClaudeRequest, onText: (t: string) => void, signal?: AbortSignal): Promise<{ text: string } & BridgeDone>;
 };
@@ -40,25 +45,33 @@ const bodyOf = ({ maxTokens: _maxTokens, ...body }: ClaudeRequest) => body;
 function configured() {
   const cfg = bridgeConfig();
   if (!cfg) {
-    console.error(JSON.stringify({ bridge: 'not_configured', fix: 'set CLAUDE_BRIDGE_URL and CLAUDE_BRIDGE_SECRET (docs/claude-bridge.md)' }));
+    console.error(JSON.stringify({ bridge: 'not_configured', fix: 'set ANTHROPIC_API_KEY (docs/go-live.md), or CLAUDE_BRIDGE_URL and CLAUDE_BRIDGE_SECRET (docs/claude-bridge.md)' }));
     throw new BridgeFailure('unavailable');
   }
   return cfg;
 }
 
 const bridgeTransport: ClaudeTransport = {
+  via: 'agent_sdk',
   json: (req) => bridgeJson(configured(), { ...bodyOf(req), schema: req.schema }),
   stream: (req, onText, signal) => bridgeStream(configured(), bodyOf(req), onText, signal),
 };
 
-let transport: ClaudeTransport = bridgeTransport;
+let testTransport: ClaudeTransport | null = null;
+
+/** The API when its key is set, else the bridge; a test's fake wins. Read per call, so a new secret applies at once. */
+function transportNow(): ClaudeTransport {
+  if (testTransport) return testTransport;
+  const api = apiConfig();
+  return api ? apiTransport(api) : bridgeTransport;
+}
 
 /** Answers "busy" at once while the AI can't be reached (ai-breaker.ts). Every feature shares one AI, so one breaker. */
 let breaker: Breaker = createBreaker();
 
-/** For tests: swap in a fake transport; null goes back to the bridge. */
+/** For tests: swap in a fake transport; null goes back to the API or the bridge. */
 export function setClaudeTransportForTests(fake: ClaudeTransport | null) {
-  transport = fake ?? bridgeTransport;
+  testTransport = fake;
   breaker = createBreaker();
 }
 
@@ -104,11 +117,12 @@ function callRecorder(opts: { feature: string; userId?: string; callId?: string;
     });
 }
 
-/** The ai_calls fields from an answer. A subscription has no per-call bill, so the cost is 0. */
-function usageOf(feature: string, requested: ClaudeModel, done: BridgeDone) {
+/** The ai_calls fields from an answer. An API answer's cost is recorded; a subscription has no per-call bill, so 0. */
+function usageOf(feature: string, requested: ClaudeModel, done: BridgeDone, via: string) {
   breaker.answered();
   const fellBack = done.servedModel !== null && done.servedModel !== requested;
-  console.log(JSON.stringify({ feature, via: 'agent_sdk', model: done.servedModel, fell_back: fellBack, stop_reason: done.stopReason, ...done.usage }));
+  const costMicros = via === 'api' ? Math.round(done.costUsd * 1e6) : 0;
+  console.log(JSON.stringify({ feature, via, model: done.servedModel, fell_back: fellBack, stop_reason: done.stopReason, cost_micros: costMicros, ...done.usage }));
   return {
     servedModel: done.servedModel,
     fellBack,
@@ -117,16 +131,16 @@ function usageOf(feature: string, requested: ClaudeModel, done: BridgeDone) {
     outputTokens: done.usage.outputTokens,
     cacheReadTokens: done.usage.cacheReadTokens,
     cacheWriteTokens: done.usage.cacheWriteTokens,
-    costMicros: 0,
+    costMicros,
   };
 }
 
 /** Records a failed call and throws what the caller should see. Other errors are rethrown as they are. */
-function failed(err: unknown, feature: string, record: RecordFn): never {
+function failed(err: unknown, feature: string, record: RecordFn, via: string): never {
   if (!(err instanceof BridgeFailure)) throw err;
   if (err.code === 'unavailable') breaker.unreachable();
   else if (err.code !== 'cancelled') breaker.answered();
-  console.error(JSON.stringify({ feature, via: 'agent_sdk', bridge_error: err.code, status: err.status }));
+  console.error(JSON.stringify({ feature, via, bridge_error: err.code, status: err.status }));
   const outcome: AiCallOutcome =
     err.code === 'refusal' ? 'refusal' : err.code === 'truncated' ? 'truncated' : err.code === 'invalid_output' ? 'invalid_output' : err.code === 'bad_input' ? 'bad_input' : 'provider_error';
   record(outcome, { providerStatus: err.status, stopReason: err.code === 'cancelled' ? 'client_cancelled' : null });
@@ -138,6 +152,8 @@ export async function claudeJson<S extends z.ZodType>(opts: ClaudeJsonOptions<S>
   const model = modelFor(opts.feature);
   breaker.check();
   const record = callRecorder(opts, model);
+  const transport = transportNow();
+  const via = transport.via ?? 'agent_sdk';
   let answer;
   try {
     answer = await transport.json({
@@ -149,9 +165,9 @@ export async function claudeJson<S extends z.ZodType>(opts: ClaudeJsonOptions<S>
       schema: jsonSchemaOf(opts.schema),
     });
   } catch (err) {
-    failed(err, opts.feature, record);
+    failed(err, opts.feature, record, via);
   }
-  const usage = usageOf(opts.feature, model, answer);
+  const usage = usageOf(opts.feature, model, answer, via);
   // The schema is the contract: the answer is checked here whatever produced it.
   const parsed = opts.schema.safeParse(answer.output);
   record(parsed.success ? 'ok' : 'invalid_output', usage);
@@ -184,6 +200,8 @@ export async function claudeStream(opts: ClaudeStreamOptions): Promise<string> {
   const record = callRecorder(opts, model);
   if (opts.signal?.aborted) throw new AiCallCancelled();
   breaker.check();
+  const transport = transportNow();
+  const via = transport.via ?? 'agent_sdk';
   let answer;
   try {
     answer = await transport.stream(
@@ -194,10 +212,10 @@ export async function claudeStream(opts: ClaudeStreamOptions): Promise<string> {
       opts.signal,
     );
   } catch (err) {
-    if (opts.signal?.aborted) failed(new BridgeFailure('cancelled'), opts.feature, record);
-    failed(err, opts.feature, record);
+    if (opts.signal?.aborted) failed(new BridgeFailure('cancelled'), opts.feature, record, via);
+    failed(err, opts.feature, record, via);
   }
-  const usage = usageOf(opts.feature, model, answer);
+  const usage = usageOf(opts.feature, model, answer, via);
   if (!answer.text.trim()) {
     record('invalid_output', usage);
     throw new HttpError(502, 'ai_unavailable');

@@ -76,7 +76,7 @@
     "test": "jest",
     "test:db": "bash supabase/tests/run.sh",
     "test:functions": "cd supabase/functions && deno test --allow-env --allow-read=. --allow-net=127.0.0.1 --permit-no-files $(find . -name \"*.deno.test.ts\")",
-    "evals": "npx --yes deno@2 run --no-lock --config supabase/functions/deno.json --allow-env --allow-read=. --allow-write=eval-results --allow-net=127.0.0.1,localhost supabase/functions/_tools/evals/main.ts"
+    "evals": "npx --yes deno@2 run --no-lock --config supabase/functions/deno.json --allow-env --allow-read=. --allow-write=eval-results --allow-net=127.0.0.1,localhost,api.anthropic.com supabase/functions/_tools/evals/main.ts"
   },
   "private": true,
   "jest": {
