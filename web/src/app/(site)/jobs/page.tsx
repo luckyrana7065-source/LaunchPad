@@ -2,6 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { Icon } from '@/components/icon';
 import { JobBoard } from '@/components/job-board';
+import { toBoardJob } from '@/lib/jobs';
+import { liveJobs } from '@/lib/server-jobs';
+
+// Rendered once and served from the CDN; rebuilt in the background at most every 5 minutes.
+export const revalidate = 300;
 
 export const metadata: Metadata = {
   title: 'Open jobs from verified companies in India',
@@ -9,7 +14,8 @@ export const metadata: Metadata = {
   alternates: { canonical: '/jobs/' },
 };
 
-export default function JobsPage() {
+export default async function JobsPage() {
+  const jobs = (await liveJobs()).map(toBoardJob);
   return (
     <div className="container-x py-14">
       <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -30,7 +36,7 @@ export default function JobsPage() {
         </Link>
       </div>
       <div className="mt-10">
-        <JobBoard />
+        <JobBoard jobs={jobs} nowIso={new Date().toISOString()} />
       </div>
     </div>
   );

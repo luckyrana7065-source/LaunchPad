@@ -1,12 +1,12 @@
 # naukriswitch.com
 
-The NaukriSwitch website and employer portal: a static [Next.js](https://nextjs.org) site (every page is plain HTML, CSS and JavaScript, no server of its own).
+The NaukriSwitch website and employer portal: a [Next.js](https://nextjs.org) site served from Vercel's CDN. Pages are rendered once, cached at the edge and refreshed in the background every 5 minutes, so it stays fast with very many visitors at once and the database is barely touched ([`docs/website-scale.md`](../docs/website-scale.md)).
 
 | Page | What it is |
 |---|---|
 | `/` | Home: what NaukriSwitch does, how Job Fit is scored, open jobs, pricing, FAQ |
 | `/jobs/` | Job board: live jobs from verified companies, with search and filters |
-| `/jobs/view/?id=…` | One job, with Google JobPosting markup and Apply on the company's site |
+| `/jobs/<id>/` | One job, with Google JobPosting markup and Apply on the company's site |
 | `/employers/` | For employers: how posting works, FAQ |
 | `/employer/` | Employer portal: sign in, verify the company, add links, Publish |
 | `/employer/admin/` | Admins review new companies' jobs |
@@ -23,9 +23,9 @@ cp .env.example .env.local   # the Supabase URL and publishable key (the same as
 npm run dev                  # http://localhost:3000
 ```
 
-Checks (also run by CI): `npm run typecheck && npm run lint && npm test && npm run build`. The build writes the site to `out/`.
+Checks (also run by CI): `npm run typecheck && npm run lint && npm test && npm run build`. Built without Supabase settings, the pages show no jobs; with them, `npm run build && npm start` runs the production site locally.
 
-## Put it live on naukriswitch.com (Vercel, free plan is enough)
+## Put it live on naukriswitch.com (Vercel Pro: the free plan is for non-commercial sites)
 
 1. On vercel.com, **Add New → Project**, import this GitHub repository.
 2. **Root Directory:** `web`. Framework preset: Next.js (detected). Keep "Include files outside the root directory" on: the legal pages read the app's text.

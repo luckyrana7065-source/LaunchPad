@@ -74,7 +74,7 @@ export function PhoneMockup() {
       </div>
       <div aria-hidden className="absolute top-52 -right-4 hidden animate-float rounded-2xl border border-line bg-white px-3.5 py-2.5 shadow-card [animation-delay:1.5s] sm:block xl:-right-14">
         <p className="flex items-center gap-1 text-[0.65rem] font-medium text-muted">
-          <Icon name="bolt" className="size-3 text-spark-deep" /> Close the gap
+          <Icon name="bolt" className="size-3 text-spark-ink" /> Close the gap
         </p>
         <p className="text-sm font-semibold">Start a Tableau sprint</p>
       </div>

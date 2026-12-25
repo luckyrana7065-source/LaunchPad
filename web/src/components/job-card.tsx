@@ -1,13 +1,13 @@
 import Link from 'next/link';
 import { employmentLabel, formatDeadline, formatExperience, formatPosted, formatSalary, workModeLabel } from '@/lib/format';
-import { jobPath, type PublicJob } from '@/lib/jobs';
+import { jobPath, type BoardJob } from '@/lib/jobs';
 import { Icon } from './icon';
 
 /** One open job on the board: what it is, where, the pay and the skills it asks for. */
-export function JobCard({ job }: { job: PublicJob }) {
+export function JobCard({ job, now }: { job: BoardJob; now: Date }) {
   const salary = formatSalary(job);
   const facts = [workModeLabel(job.work_mode), employmentLabel(job.employment_type), formatExperience(job.experience_min, job.experience_max)].filter(Boolean);
-  const deadline = formatDeadline(job.deadline);
+  const deadline = formatDeadline(job.deadline, now);
   const skills = job.required_skills.slice(0, 4);
   return (
     <article className="card group relative flex h-full flex-col p-5 transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lift">
@@ -56,7 +56,7 @@ export function JobCard({ job }: { job: PublicJob }) {
         </ul>
       ) : null}
       <p className="mt-auto flex items-center justify-between pt-5 text-xs text-muted">
-        <span>{formatPosted(job.created_at)}</span>
+        <span>{formatPosted(job.created_at, now)}</span>
         {deadline ? <span className={deadline === 'Closes today' ? 'font-semibold text-warn' : ''}>{deadline}</span> : null}
       </p>
     </article>

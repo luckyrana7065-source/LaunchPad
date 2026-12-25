@@ -1,31 +1,12 @@
-'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { listPublicJobs } from '@/lib/jobs-api';
-import type { PublicJob } from '@/lib/jobs';
-import { isConfigured } from '@/lib/supabase';
+import { liveJobs } from '@/lib/server-jobs';
 import { Icon } from './icon';
 import { JobCard } from './job-card';
 
-/** The newest jobs verified companies posted, on the home page. Nothing posted yet: an invitation to employers. */
-export function LatestJobs() {
-  const [jobs, setJobs] = useState<PublicJob[] | null>(isConfigured ? null : []);
-  useEffect(() => {
-    if (!isConfigured) return;
-    listPublicJobs(6)
-      .then(setJobs)
-      .catch(() => setJobs([]));
-  }, []);
-
-  if (jobs === null) {
-    return (
-      <div className="mt-12 grid gap-5 md:grid-cols-3" aria-busy="true" aria-label="Loading open jobs">
-        {[0, 1, 2].map((i) => (
-          <div key={i} className="card h-52 animate-pulse bg-white/70" />
-        ))}
-      </div>
-    );
-  }
+/** The newest jobs verified companies posted, on the home page (rendered with the page, cached). Nothing posted yet: an invitation to employers. */
+export async function LatestJobs() {
+  const jobs = (await liveJobs()).slice(0, 6);
+  const now = new Date();
   if (jobs.length === 0) {
     return (
       <div className="card mx-auto mt-12 flex max-w-2xl flex-col items-center gap-4 p-8 text-center">
@@ -43,8 +24,8 @@ export function LatestJobs() {
   return (
     <>
       <div className="mt-12 grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-        {jobs.slice(0, 6).map((j) => (
-          <JobCard key={j.id} job={j} />
+        {jobs.map((j) => (
+          <JobCard key={j.id} job={j} now={now} />
         ))}
       </div>
       <div className="mt-10 text-center">

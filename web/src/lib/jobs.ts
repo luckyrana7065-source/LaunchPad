@@ -63,7 +63,7 @@ export const toPublicJobs = (rows: unknown): PublicJob[] =>
   (Array.isArray(rows) ? rows : []).map(toPublicJob).filter((j): j is PublicJob => j !== null);
 
 /** The page of one job on the site. */
-export const jobPath = (id: string) => `/jobs/view/?id=${encodeURIComponent(id)}`;
+export const jobPath = (id: string) => `/jobs/${encodeURIComponent(id)}/`;
 
 const SCHEMA_TYPE: Record<string, string> = {
   full_time: 'FULL_TIME',
@@ -123,7 +123,7 @@ export function jobPostingJsonLd(job: PublicJob, siteUrl: string): Record<string
   if (job.experience_min != null && job.experience_min > 0) {
     ld.experienceRequirements = { '@type': 'OccupationalExperienceRequirements', monthsOfExperience: Math.round(job.experience_min * 12) };
   }
-  const skills = [...job.required_skills, ...job.preferred_skills];
+  const skills = [...job.required_skills];
   if (skills.length) ld.skills = skills.join(', ');
   return ld;
 }
@@ -136,8 +136,19 @@ function escapeHtml(s: string): string {
 }
 
 /** Words to search a job by: title, company, place, skills, type. */
-export function searchText(job: PublicJob): string {
-  return [job.title, job.company_name, job.location, employmentLabel(job.employment_type), formatSalary(job), ...job.required_skills, ...job.preferred_skills]
+/** What a job card and the board's search need: the board sends only this to the browser. */
+export type BoardJob = Omit<PublicJob, 'description_text' | 'apply_url' | 'education' | 'preferred_skills'>;
+export function toBoardJob(job: PublicJob): BoardJob {
+  const card: Partial<PublicJob> = { ...job };
+  delete card.description_text;
+  delete card.apply_url;
+  delete card.education;
+  delete card.preferred_skills;
+  return card as BoardJob;
+}
+
+export function searchText(job: BoardJob): string {
+  return [job.title, job.company_name, job.location, employmentLabel(job.employment_type), formatSalary(job), ...job.required_skills]
     .filter(Boolean)
     .join(' ')
     .toLowerCase();

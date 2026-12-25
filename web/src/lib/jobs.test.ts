@@ -45,7 +45,7 @@ test('JobPosting markup has what Google needs, and only what the post says', () 
   assert.equal((ld.jobLocation as { address: { addressLocality: string } }).address.addressLocality, 'Pune');
   assert.deepEqual((ld.baseSalary as { value: unknown }).value, { '@type': 'QuantitativeValue', unitText: 'YEAR', minValue: 600000, maxValue: 900000 });
   assert.equal(ld.description, '<p>Build dashboards.</p><p>Work with &lt;sales&gt;.</p>');
-  assert.equal(ld.url, 'https://naukriswitch.com/jobs/view/?id=0b7c3c1e-1111-4222-8333-444455556666');
+  assert.equal(ld.url, 'https://naukriswitch.com/jobs/0b7c3c1e-1111-4222-8333-444455556666/');
 
   const bare = jobPostingJsonLd(toPublicJob({ ...row, salary_min: null, salary_max: null, location: null, deadline: null, work_mode: 'remote' })!, 'https://x');
   assert.equal(bare.baseSalary, undefined);

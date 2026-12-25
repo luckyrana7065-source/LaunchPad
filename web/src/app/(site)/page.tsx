@@ -7,6 +7,9 @@ import { SectionHeading } from '@/components/section-heading';
 import { StoreButtons } from '@/components/store-buttons';
 import { FREE_LIMITS, PRICES, PRO_LIMITS } from '@/lib/site';
 
+// Served from the CDN; rebuilt in the background at most every 5 minutes for the latest jobs.
+export const revalidate = 300;
+
 const SOURCES = ['LinkedIn', 'Naukri', 'Indeed', 'Instahyre', 'WhatsApp forwards', 'Company careers pages', 'Campus placement mails'];
 
 const STEPS: { icon: IconName; title: string; body: string }[] = [
@@ -198,7 +201,7 @@ export default function HomePage() {
                   <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 transition group-hover:bg-brand-600 group-hover:text-white">
                     <Icon name={f.icon} className="size-6" />
                   </span>
-                  {f.tag ? <span className="chip bg-spark/15 text-spark-deep">{f.tag}</span> : null}
+                  {f.tag ? <span className="chip bg-spark/15 text-spark-ink">{f.tag}</span> : null}
                 </div>
                 <h3 className="mt-6 text-xl font-semibold">{f.title}</h3>
                 <p className="mt-3 leading-relaxed text-muted">{f.body}</p>
@@ -242,7 +245,7 @@ export default function HomePage() {
                     </div>
                   </div>
                   <span className="w-16 text-right font-display text-lg font-semibold text-brand-700">{p.entry}%</span>
-                  <span className="w-16 text-right font-display text-lg font-semibold text-spark-deep">{p.senior}%</span>
+                  <span className="w-16 text-right font-display text-lg font-semibold text-spark-ink">{p.senior}%</span>
                 </li>
               ))}
             </ul>

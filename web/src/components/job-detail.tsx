@@ -1,57 +1,14 @@
-'use client';
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { errorCode, errorMessage } from '@/lib/errors';
 import { employmentLabel, formatDeadline, formatExperience, formatPosted, formatSalary, workModeLabel } from '@/lib/format';
-import { getPublicJob } from '@/lib/jobs-api';
 import { jobPostingJsonLd, jsonLdScript, type PublicJob } from '@/lib/jobs';
 import { SITE } from '@/lib/site';
-import { isConfigured } from '@/lib/supabase';
 import { Icon, type IconName } from './icon';
 import { StoreButtons } from './store-buttons';
 
-type Load = { state: 'loading' } | { state: 'ready'; job: PublicJob } | { state: 'missing' } | { state: 'error'; message: string };
-
-/** One job's page (/jobs/view/?id=…): the full post, its facts, Apply, and JobPosting markup for search. */
-export function JobView() {
-  const [load, setLoad] = useState<Load>(isConfigured ? { state: 'loading' } : { state: 'missing' });
-
-  useEffect(() => {
-    const id = new URLSearchParams(window.location.search).get('id') ?? '';
-    if (!isConfigured) return;
-    getPublicJob(id)
-      .then((job) => {
-        setLoad(job ? { state: 'ready', job } : { state: 'missing' });
-        if (job) document.title = `${job.title}${job.company_name ? ` at ${job.company_name}` : ''} | NaukriSwitch`;
-      })
-      .catch(async (e) => setLoad({ state: 'error', message: errorMessage(await errorCode(e)) }));
-  }, []);
-
-  if (load.state === 'loading') {
-    return (
-      <div className="space-y-4" aria-busy="true" aria-label="Loading the job">
-        <div className="h-10 w-2/3 animate-pulse rounded-xl bg-brand-50" />
-        <div className="h-5 w-1/3 animate-pulse rounded-lg bg-brand-50" />
-        <div className="card mt-8 h-72 animate-pulse" />
-      </div>
-    );
-  }
-  if (load.state !== 'ready') {
-    return (
-      <div className="card mx-auto flex max-w-xl flex-col items-center gap-3 p-10 text-center">
-        <Icon name="briefcase" className="size-8 text-brand-600" />
-        <h1 className="font-display text-2xl font-semibold">{load.state === 'error' ? 'We couldn’t load this job' : 'This job has closed'}</h1>
-        <p className="text-muted">{load.state === 'error' ? load.message : 'The company is no longer taking applications for it, or the link is wrong.'}</p>
-        <Link href="/jobs/" className="btn-primary mt-2">
-          See open jobs
-        </Link>
-      </div>
-    );
-  }
-
-  const { job } = load;
+/** One job's page: the full post, its facts, Apply, and JobPosting markup for search engines (in the HTML itself). */
+export function JobDetail({ job, now }: { job: PublicJob; now: Date }) {
   const salary = formatSalary(job);
-  const deadline = formatDeadline(job.deadline);
+  const deadline = formatDeadline(job.deadline, now);
   const facts: { icon: IconName; label: string; value: string | null }[] = [
     { icon: 'pin', label: 'Location', value: [job.location, workModeLabel(job.work_mode)].filter(Boolean).join(' · ') || null },
     { icon: 'rupee', label: 'Pay', value: salary },
@@ -77,7 +34,7 @@ export function JobView() {
               <span className="chip bg-good-soft text-good">
                 <Icon name="shield" className="size-3.5" /> Verified company
               </span>
-              <span className="text-sm">Posted {formatPosted(job.created_at).toLowerCase()}</span>
+              <span className="text-sm">Posted {formatPosted(job.created_at, now).toLowerCase()}</span>
             </p>
           </div>
         </div>
@@ -86,12 +43,12 @@ export function JobView() {
           {facts
             .filter((f) => f.value)
             .map((f) => (
-              <div key={f.label} className="flex gap-3">
-                <Icon name={f.icon} className="mt-0.5 size-5 shrink-0 text-brand-600" />
-                <div>
-                  <dt className="text-xs font-semibold tracking-wide text-muted uppercase">{f.label}</dt>
-                  <dd className="mt-0.5 font-medium text-ink">{f.value}</dd>
-                </div>
+              <div key={f.label}>
+                <dt className="flex items-center gap-3 text-xs font-semibold tracking-wide text-muted uppercase">
+                  <Icon name={f.icon} className="size-5 shrink-0 text-brand-600" />
+                  {f.label}
+                </dt>
+                <dd className="mt-0.5 pl-8 font-medium text-ink">{f.value}</dd>
               </div>
             ))}
         </dl>
