@@ -20,14 +20,14 @@ export function SiteHeader() {
       </a>
       <div className="container-x flex h-16 items-center justify-between gap-4">
         <Logo className="h-6 w-auto sm:h-7" />
-        <nav aria-label="Main" className="hidden items-center gap-1 lg:flex">
+        <nav aria-label="Main" className="hidden items-center gap-1 xl:flex">
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} className="rounded-full px-3 py-2 text-[0.95rem] font-medium text-ink-soft transition hover:bg-brand-50 hover:text-brand-700">
               {n.label}
             </Link>
           ))}
         </nav>
-        <div className="hidden items-center gap-2 lg:flex">
+        <div className="hidden items-center gap-2 xl:flex">
           <Link href="/employer/" className="btn-ghost min-h-10 px-4 text-sm">
             Employer login
           </Link>
@@ -35,7 +35,7 @@ export function SiteHeader() {
             Get the app
           </Link>
         </div>
-        <details className="group relative lg:hidden">
+        <details className="group relative xl:hidden">
           <summary className="flex size-11 cursor-pointer list-none items-center justify-center rounded-full border border-line bg-white [&::-webkit-details-marker]:hidden" aria-label="Menu">
             <Icon name="menu" className="size-5 group-open:hidden" />
             <Icon name="x" className="hidden size-5 group-open:block" />

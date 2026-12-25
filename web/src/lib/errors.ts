@@ -56,6 +56,8 @@ const MESSAGES: Record<string, string> = {
   payments_unavailable: 'The payment service didn’t answer. Nothing was charged. Please try again in a minute.',
   too_many_orders: 'Too many checkouts in a short time. Please wait a few minutes and try again.',
   not_paid: 'The payment didn’t go through, so nothing was charged. Please try again.',
+  not_completed: 'The payment isn’t complete yet. If money left your account, Pro turns on by itself within a few minutes; if it doesn’t, email us the payment reference.',
+  bad_phone: 'Please enter a 10-digit Indian mobile number.',
   bad_signature: 'We couldn’t confirm that payment. If money left your account, email us and we’ll sort it out.',
   bad_amount: 'We couldn’t confirm that payment. If money left your account, email us and we’ll sort it out.',
 };

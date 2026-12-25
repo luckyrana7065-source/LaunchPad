@@ -22,7 +22,7 @@ create table public.payments (
   user_id             uuid references auth.users (id) on delete set null,
   plan_id             text not null references public.plans (id),
   amount_paise        integer not null check (amount_paise > 0),
-  gateway             text not null default 'razorpay' check (gateway in ('razorpay')),
+  gateway             text not null default 'cashfree' check (gateway in ('cashfree', 'razorpay')),
   gateway_order_id    text not null unique check (char_length(gateway_order_id) <= 64),
   gateway_payment_id  text unique check (char_length(gateway_payment_id) <= 64),
   status              text not null default 'created' check (status in ('created', 'paid', 'refunded')),

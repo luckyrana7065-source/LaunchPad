@@ -48,7 +48,7 @@ const legal = {
         heading: 'What we collect',
         paragraphs: [
           'Account: your name, email and how you sign in.',
-          'Payments, if you buy Pro: the plan, the amount, the date and the payment’s reference. Never your card, bank or UPI details: our payment service handles those.',
+          'Payments, if you buy Pro: the plan, the amount, the date and the payment’s reference. Never your card, bank or UPI details: our payment service handles those. The mobile number you type at checkout goes to the payment service for that payment only; we don’t keep it.',
           'Career profile: your quiz answers, interests, skills, education, experience and the role you’re aiming for.',
           'Résumés: everything you write or upload into the résumé builder.',
           'Jobs: the job posts you scan and how your applications are going: stage, dates, interview times, your notes, and a copy of the résumé you sent. Screenshots are read and then deleted; we keep only the job details taken from them. Interview and follow-up reminders are set on your phone and are not sent to us.',
@@ -79,7 +79,7 @@ const legal = {
       {
         heading: 'Who processes data for us',
         paragraphs: [
-          'Supabase (database and sign-in, hosted in {{region}}), Anthropic (AI), Resend (sign-in code emails), Razorpay (payments, if you buy Pro), Sentry (crash reports, if on), PostHog in the EU (usage stats, if on), and Apple or Google (if you sign in with them).',
+          'Supabase (database and sign-in, hosted in {{region}}), Anthropic (AI), Resend (sign-in code emails), Cashfree Payments (payments, if you buy Pro), Sentry (crash reports, if on), PostHog in the EU (usage stats, if on), and Apple or Google (if you sign in with them).',
           'Some of them process data outside India (for example in the USA or EU). We only use providers bound by contracts to protect it.',
         ],
       },
@@ -161,7 +161,7 @@ const legal = {
         paragraphs: [
           'NaukriSwitch is free with daily limits on AI features. Pro is a pass for 1 month (₹499) or 6 months (₹2,499), bought once on the NaukriSwitch website. Prices include any tax due. Pro turns on as soon as the payment goes through, for the account you signed in with.',
           'A pass doesn’t renew by itself: nothing more is charged unless you buy again, and buying again adds the time on after your current Pro ends.',
-          'Refunds: ask within 7 days of paying and we refund that payment in full, once per person; a double charge is always refunded. Pro from a refunded payment ends. The full policy is on our website, under Payments and refunds.',
+          'Payments are final: we don’t refund a pass once it’s bought, including time you don’t use. If money left your account but Pro didn’t turn on, email us and we’ll turn it on. The full policy is on our website, under Payments and refunds. Nothing here limits a right you have under Indian law.',
         ],
       },
       {

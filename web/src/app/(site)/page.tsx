@@ -382,7 +382,7 @@ export default function HomePage() {
               <Link href="/pro/" className="btn mt-8 w-full bg-white text-brand-700 hover:bg-brand-50">
                 Get Pro
               </Link>
-              <p className="mt-3 text-center text-xs text-white/70">Paid once, no auto-renewal. Full refund within 7 days.</p>
+              <p className="mt-3 text-center text-xs text-white/70">Paid once on this website. No auto-renewal.</p>
             </div>
           </div>
         </div>

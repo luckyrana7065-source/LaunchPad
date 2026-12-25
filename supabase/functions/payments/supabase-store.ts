@@ -1,5 +1,6 @@
 // The payments tables, through the service role. Pro is turned on only by public.record_payment.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
+import type { GatewayName } from './gateway.ts';
 import type { PaymentsStore } from './handler.ts';
 
 export function supabaseStore(admin: SupabaseClient): PaymentsStore {
@@ -23,7 +24,7 @@ export function supabaseStore(admin: SupabaseClient): PaymentsStore {
     async saveOrder(row) {
       const { error } = await admin
         .from('payments')
-        .insert({ id: row.id, user_id: row.userId, plan_id: row.plan, amount_paise: row.amountPaise, gateway: 'razorpay', gateway_order_id: row.orderId });
+        .insert({ id: row.id, user_id: row.userId, plan_id: row.plan, amount_paise: row.amountPaise, gateway: row.gateway, gateway_order_id: row.orderId });
       if (error) throw error;
     },
     async recordPayment(orderId, paymentId, amountPaise) {
@@ -35,10 +36,10 @@ export function supabaseStore(admin: SupabaseClient): PaymentsStore {
       const { error } = await admin.rpc('record_refund', { payment_id: paymentId, refunded_paise: amountPaise });
       if (error) throw error;
     },
-    async orderOwner(orderId) {
-      const { data, error } = await admin.from('payments').select('user_id').eq('gateway_order_id', orderId).maybeSingle();
+    async orderInfo(orderId) {
+      const { data, error } = await admin.from('payments').select('user_id, gateway').eq('gateway_order_id', orderId).maybeSingle();
       if (error) throw error;
-      return (data?.user_id as string | null | undefined) ?? null;
+      return data ? { userId: (data.user_id as string | null) ?? null, gateway: data.gateway as GatewayName } : null;
     },
   };
 }

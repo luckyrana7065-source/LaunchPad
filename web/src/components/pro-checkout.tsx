@@ -131,28 +131,51 @@ function SignInWithCode() {
 function Buy({ email }: { email: string }) {
   const [plan, setPlan] = useState<MyPlan | null>(null);
   const [choice, setChoice] = useState<ProPlan>('pro_6_months');
-  const [busy, setBusy] = useState(false);
+  // Back from a bank page that took the whole tab (?order=…): that order is confirmed once.
+  const [returned] = useState(() => (typeof window === 'undefined' ? null : new URLSearchParams(window.location.search).get('order')));
+  const [busy, setBusy] = useState(returned !== null);
   const [error, setError] = useState<string | null>(null);
   const [paidUntil, setPaidUntil] = useState<string | null>(null);
+  const [phone, setPhone] = useState('');
 
   const load = useCallback(() => {
     myPlan().then(setPlan, async (e) => setError(errorMessage(await errorCode(e))));
   }, []);
   useEffect(load, [load]);
 
-  async function pay() {
+  useEffect(() => {
+    if (!returned) return;
+    window.history.replaceState(null, '', window.location.pathname);
+    confirmPayment({ orderId: returned })
+      .then(({ proUntil }) => setPaidUntil(proUntil))
+      .catch(async (e) => {
+        const code = await errorCode(e);
+        setError(code === 'not_paid' ? errorMessage('not_completed') : errorMessage(code));
+      })
+      .finally(() => setBusy(false));
+  }, [returned]);
+
+  async function pay(e: FormEvent) {
+    e.preventDefault();
     setBusy(true);
     setError(null);
     try {
       const chosen = PLANS.find((p) => p.id === choice)!;
-      const order = await startOrder(choice);
-      const paid = await payOrder(order, chosen.description);
-      if (!paid) return; // closed without paying
-      const { proUntil } = await confirmPayment(paid);
-      setPaidUntil(proUntil);
-      load();
-    } catch (e) {
-      setError(errorMessage(await errorCode(e)));
+      const order = await startOrder(choice, phone);
+      const done = await payOrder(order, chosen.description);
+      if (!done) return; // closed without paying
+      try {
+        const { proUntil } = await confirmPayment(done.proof);
+        setPaidUntil(proUntil);
+        load();
+      } catch (err) {
+        const code = await errorCode(err);
+        // Closed without paying: back to the plans, no alarm.
+        if (code === 'not_paid' && done.closed) return;
+        setError(errorMessage(code === 'not_paid' ? 'not_completed' : code));
+      }
+    } catch (err) {
+      setError(errorMessage(await errorCode(err)));
     } finally {
       setBusy(false);
     }
@@ -171,7 +194,7 @@ function Buy({ email }: { email: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <form onSubmit={pay} className="mx-auto max-w-2xl space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
         <span>
           Signed in as <span className="font-semibold text-ink">{email}</span>
@@ -197,17 +220,31 @@ function Buy({ email }: { email: string }) {
           </label>
         ))}
       </fieldset>
+      <label className="block">
+        <span className="text-sm font-semibold">Mobile number</span>
+        <input
+          type="tel"
+          required
+          autoComplete="tel-national"
+          inputMode="tel"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          placeholder="98765 43210"
+          className="field mt-1.5"
+        />
+        <span className="mt-1 block text-xs text-muted">The payment service needs it for this payment. We don’t keep it.</span>
+      </label>
       {error ? <Notice>{error}</Notice> : null}
-      <button type="button" onClick={pay} disabled={busy || plan === null} className="btn-primary min-h-12 w-full text-base">
+      <button type="submit" disabled={busy || plan === null} className="btn-primary min-h-12 w-full text-base">
         {busy ? <Spinner /> : <Icon name="lock" className="size-4" />} Pay ₹{PLANS.find((p) => p.id === choice)!.price.toLocaleString('en-IN')} securely
       </button>
       <p className="text-center text-xs leading-relaxed text-muted">
-        Paid once with UPI, card or net banking through Razorpay. It doesn’t renew by itself. Full refund if you ask within 7 days:{' '}
+        Paid once with UPI, card or net banking through Cashfree Payments. It doesn’t renew by itself, and payments are final:{' '}
         <Link href="/refunds/" className="font-semibold text-brand-700 hover:underline">
-          refund policy
+          payments policy
         </Link>
         . Questions: {SITE.email}
       </p>
-    </div>
+    </form>
   );
 }

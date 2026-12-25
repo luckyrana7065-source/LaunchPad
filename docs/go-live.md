@@ -126,8 +126,8 @@ closed or expired; jobs past their deadline close daily.
 
 ## Part 2: payments in the app (after Part 1)
 
-> **Changed on 25 December 2026.** Pro is now a pass (no auto-renewal) bought on the website
-> through Razorpay; the apps show Pro but don't sell it. Sign-in is by email code, so MSG91 waits
+> **Changed on 25–26 December 2026.** Pro is now a pass (no auto-renewal, no refunds) bought on the
+> website through Cashfree (Razorpay kept as a backup); the apps show Pro but don't sell it. Sign-in is by email code, so MSG91 waits
 > until after the first customers. App id, `eas.json` and launch checks are done. Follow
 > `docs/payments.md` and `docs/launch-checklist.md`; the table and steps below are the earlier plan,
 > kept for when in-app purchases come.
