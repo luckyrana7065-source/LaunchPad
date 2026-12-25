@@ -64,9 +64,12 @@ What the app does today, and what the owner still has to do before launch.
 
 ## Owner to-do before launch
 
-1. Fill in `src/features/legal/entity.ts`: company legal name, registered address, Grievance
-   Officer name and email, city for disputes, Supabase hosting region. Check the backup and reply
-   periods (30 days each in the draft).
+1. `src/features/legal/entity.ts` is filled in for now (2026-12-25): NaukriSwitch is run by its
+   founder as an individual, not yet a registered company; Grievance contact
+   luckyrana@naukriswitch.com; disputes "the courts of India"; hosting "an Amazon Web Services data
+   centre". Still to do: the exact Supabase region (Project Settings → General), and, once a company
+   is registered, its name and registered address (then bump the policy version). Check the backup
+   and reply periods (30 days each in the draft).
 2. Have a lawyer review `src/i18n/locales/en/legal.ts` (both documents and the consent text),
    including crash reports and usage stats being on by default (the switches start on) and the
    18+ age limit.

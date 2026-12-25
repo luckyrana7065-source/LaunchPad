@@ -40,7 +40,7 @@ const legal = {
       {
         heading: 'Who we are',
         paragraphs: [
-          'NaukriSwitch is run by {{company}}, {{address}} (“we”). Under India’s Digital Personal Data Protection Act, 2023, we are the Data Fiduciary for the personal data you give us.',
+          'NaukriSwitch (“we”) is run by {{operator}}. {{operatorNote}} Under India’s Digital Personal Data Protection Act, 2023, we are the Data Fiduciary for the personal data you give us.',
           'Questions or complaints: our Grievance Officer, {{officer}}, at {{email}}.',
         ],
       },
@@ -124,7 +124,7 @@ const legal = {
       {
         heading: 'About these terms',
         paragraphs: [
-          'These terms are an agreement between you and {{company}}, {{address}}, which runs NaukriSwitch. By using NaukriSwitch you agree to them.',
+          'These terms are an agreement between you and NaukriSwitch, which is run by {{operator}}. By using NaukriSwitch you agree to them. {{operatorNote}}',
         ],
       },
       {

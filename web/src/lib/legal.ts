@@ -2,6 +2,7 @@
 // company details from src/features/legal/entity.ts, so the website and the app never disagree.
 import legal from '../../../src/i18n/locales/en/legal.ts';
 import { LEGAL_ENTITY, LEGAL_PLACEHOLDERS_LEFT } from '../../../src/features/legal/entity.ts';
+import { LEGAL_REVIEWED } from '../../../src/features/legal/version.ts';
 
 export type LegalSection = { heading: string; paragraphs: readonly string[] };
 export type LegalDoc = { title: string; updated: string; draft: string | null; sections: LegalSection[] };
@@ -12,7 +13,8 @@ function doc(source: { title: string; sections: readonly LegalSection[] }): Lega
   return {
     title: source.title,
     updated: fill(legal.updated.replace('{{date}}', LEGAL_ENTITY.updated)),
-    draft: LEGAL_PLACEHOLDERS_LEFT ? legal.draftNote : null,
+    // Shown, as in the app, until a lawyer has reviewed the documents.
+    draft: LEGAL_PLACEHOLDERS_LEFT || !LEGAL_REVIEWED ? legal.draftNote : null,
     sections: source.sections.map((s) => ({ heading: fill(s.heading), paragraphs: s.paragraphs.map(fill) })),
   };
 }

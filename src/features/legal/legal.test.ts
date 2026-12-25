@@ -18,7 +18,8 @@ describe.each(['privacy', 'terms'] as const)('%s document', (doc) => {
   it('fills in every company detail', () => {
     const text = JSON.stringify(sections);
     expect(text).not.toContain('{{');
-    expect(text).toContain(LEGAL_ENTITY.company);
+    expect(text).toContain(LEGAL_ENTITY.operator);
+    expect(text).toContain(LEGAL_ENTITY.email);
   });
 });
 
