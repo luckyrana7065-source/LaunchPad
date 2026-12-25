@@ -88,7 +88,7 @@ is the same line. Or paste the report into a chat with Claude and ask for the ch
 ### Trying new instructions
 
 New instructions are tried before the app gets them. They wait in `supabase/functions/_tools/evals/drafts.ts`, and
-`--draft` gives them to the new side only:
+`--draft` gives them to the new side only. None are waiting now; with some for rewriting:
 
 ```bash
 npm run evals -- compare rewrite --draft

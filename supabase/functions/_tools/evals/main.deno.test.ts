@@ -25,6 +25,8 @@ type Script = {
 };
 
 const wordsOf = (a: Pick<Asked, 'system' | 'content'>) => JSON.stringify([a.system, a.content]);
+/** Something on trial for these tests, whether or not there is a real draft. */
+DRAFTS.resume_rewrite = `${REWRITE_SYSTEM}\nOn trial.`;
 /** Every case by the words it sends, so the stand-in knows what it is asked. */
 const known = new Map<string, SuiteCase>();
 for (const s of Object.values(SUITES)) for (const c of s.cases) {
