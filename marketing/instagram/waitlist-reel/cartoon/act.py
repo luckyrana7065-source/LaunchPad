@@ -42,6 +42,7 @@ MOOD = {  # mouth: smile open round wide; brows: up sad angry; eyes: big squint;
     'calm': (0.35, 0, 0, 0, 0.1, 0, 0, 0, 0, 0), 'smile': (0.85, 0, 0, 0.2, 0.25, 0, 0, 0.1, 0.1, 0), 'big': (1, 0.42, 0, 0.3, 0.6, 0, 0, 0.35, 0.1, -3),
     'sad': (-0.75, 0, 0, -0.2, 0.15, 1, 0, 0, 0.45, 7), 'worry': (-0.35, 0, 0, 0, 0.3, 0.8, 0, 0.2, 0, 2), 'shock': (-0.1, 0.55, 0.85, 0, 1.1, 0.3, 0, 1, 0, -4),
     'smug': (0.75, 0, 0, 0.1, 0.35, -0.2, 0.25, 0, 0.75, -3), 'deadpan': (-0.12, 0, 0, 0, -0.1, 0.1, 0, 0, 0.55, 0), 'bold': (0.5, 0, 0, 0.1, 0.0, -0.1, 0.55, 0.1, 0.15, -1),
+    'angry': (-0.45, 0.2, 0, 0.15, 0.1, 0, 1.0, 0.45, 0.1, 2),
     'plead': (0.15, 0.05, 0, 0, 0.7, 1.1, 0, 0.6, 0, 4), 'wow': (0.75, 0.4, 0.3, 0, 1, 0.1, 0, 0.8, 0, -5), 'sigh': (-0.4, 0.22, 0.7, 0, 0.3, 0.9, 0, -0.2, 0.9, 5),
 }
 ARM = {  # elbow, wrist, hand, turn of the hand (for the right side of the picture; mirrored for the left)
@@ -209,70 +210,83 @@ def sharma(i):
     return [P(205, 1130, 0.5, 8, depth=1.2, mood='smile', left='hip', look=[(0, (0, 0)), (3.4, (0.7, 0))]), C(880, 1130, 0.5, -8, depth=1.2, mood='big', right='wave', look=[(0, (0, 0)), (3.4, (-0.7, 0))]), B(540, 1195, 0.56, 0, mood='big', left='hip', right=[(0, 'wave'), (2.1, 'point')], talk=[(0, 3.4)])]
 
 
-def cast_of(reel, i):
+def jhooth(i):
     A = Actor
-    if reel == 'sharma':
-        return sharma(i)
-    if reel == 'jhooth':
-        hr = lambda **k: [A('hr4', 330, 985, 0.54, 6, 2.2, seed=1, **k.get('b', {})), A('hr5', 760, 985, 0.54, -6, 2.2, seed=2, **k.get('c', {})),
-                          A('hr1', 175, 1150, 0.56, 10, seed=3, **k.get('d', {})), A('hr2', 545, 1130, 0.58, 0, -0.5, seed=4, **k.get('e', {})), A('hr3', 910, 1150, 0.56, -10, seed=5, **k.get('f', {}))]
-        me = lambda **k: [A('aman', 540, 1160, 0.6, seed=6, **k)]
-        if i == 0:
-            s = [(0, 'smile'), (1.45, 'smug')]
-            L, R = [(0, (0, 0)), (1.5, (0.9, 0))], [(0, (0, 0)), (1.5, (-0.9, 0))]
-            return hr(b=dict(mood=s, look=L), c=dict(mood=s, look=R), d=dict(mood=s, look=L, right='rest'), e=dict(mood=s, left='rest', right=[(0, 'rest'), (0.2, 'rest')], moves=[('nod', 1.5, 2.3)]), f=dict(mood=s, look=R))
-        if i == 1:
-            k = dict(mood='big', talk=[(0, 1.9)])
-            return hr(b=k, c=k, d=dict(left=[(0, 'rest'), (0.05, 'wave')], moves=[('nod', 0.1, 1.2)], **k), e=dict(moves=[('nod', 0.2, 1.3)], **k), f=dict(right=[(0, 'rest'), (0.12, 'wave')], **k))
-        if i == 2:
-            return [A('aman', 540, 1140, 0.6, seed=6, mood=[(0, 'bold'), (1.35, 'worry'), (1.75, 'deadpan')], left='type', right='type', look=[(0, (0, -0.55)), (1.35, (0, 0.7)), (1.8, (0, 0))], talk=[(0, 3)], moves=[('nod', 0, 1.2)])]
-        if i == 3:
-            return me(mood=[(0, 'worry'), (1.35, 'sigh'), (2.05, 'sad'), (3.0, 'deadpan')], right='phone', phone=1, look=[(0, (0.1, -0.75)), (1.95, (0, 0.05)), (2.9, (0.5, 0)), (3.4, (0, 0))], talk=[(0, 1.3), (1.9, 3)], moves=[('sigh', 1.3, 2.3)])
-        if i == 4:
-            return [A('mummy', 290, 1130, 0.62, 16, seed=7, mood=[(0, 'calm'), (1.85, 'big'), (3.65, 'smug')], right=[(0, 'hip'), (1.8, 'present')], left='hip', look=[(0, (0.7, 0)), (3.2, (0.9, 0))], talk=[(1.85, 3.8)]),
-                    A('aman', 800, 1165, 0.58, -10, seed=6, mood=[(0, 'deadpan'), (2.15, 'shock'), (3.3, 'worry')], look=[(0, (0, 0)), (1.5, (-0.9, 0.05)), (3.0, (0.3, 0.6)), (3.5, (0, 0))], left='rest', right=[(0, 'phone'), (2.15, 'head')], talk=[(0, 1.75)], moves=[('shiver', 2.15, 2.9)])]
-        if i == 5:
-            return me(mood=[(0, 'bold'), (2.15, 'big')], left='hip', right=[(0, 'rest'), (0.35, 'stop'), (1.75, 'point')], talk=[(0, 3)], moves=[('shake', 0.75, 1.55), ('hop', 2.2, 2.55)])
-        if i == 6:
-            return me(mood=[(0, 'smile'), (1.6, 'calm'), (2.35, 'wow'), (3.2, 'big')], left=[(0, 'rest'), (3.15, 'fist')], right='phone', phone=1, look=[(0, (0.1, -0.5)), (0.9, (0, 0)), (1.75, (0, 0.85)), (3.3, (0, 0.1))], talk=[(0, 3.4)], moves=[('hop', 3.2, 3.55)])
-        if i == 7:
-            return me(mood=[(0, 'calm'), (0.6, 'worry'), (1.4, 'smile'), (2.7, 'big')], left=[(0, 'chin'), (1.35, 'hip')], right=[(0, 'rest'), (1.4, 'point'), (2.65, 'fist')], look=[(0, (0, 0.7)), (1.45, (0, 0)), (2.5, (0, 0.6)), (2.95, (0, 0))], talk=[(0, 2.7)], moves=[('hop', 2.7, 3.05)])
-        if i == 8:
-            return me(mood=[(0, 'smile'), (1.4, 'smug'), (2.8, 'big')], left=[(0, 'present'), (1.3, 'hip')], right=[(0, 'hip'), (1.3, 'point'), (2.75, 'fist')], look=[(0, (0, 0.6)), (0.5, (0, 0)), (1.7, (0, 0.75)), (2.8, (0, 0))], talk=[(0, 2.2)], moves=[('nod', 2.8, 3.3)])
-        if i == 9:
-            return me(mood=[(0, 'calm'), (1.2, 'smile'), (2.5, 'big')], left=[(0, 'chin'), (1.15, 'present')], right=[(0, 'hip'), (1.15, 'present')], look=[(0, (0.3, 0.7)), (1.0, (0, 0)), (1.8, (0, 0.6)), (2.6, (0, 0))], talk=[(0, 2.2)])
-        if i == 10:
-            hs = [(0, 'big'), (1.7, 'shock')]
-            return [A('hr4', 190, 1020, 0.5, 14, 1.6, seed=1, mood=hs, look=(0.5, -0.1), left=[(0, 'wave'), (1.7, 'head')]), A('hr1', 890, 1020, 0.5, -14, 1.6, seed=2, mood=hs, look=(-0.5, -0.1), right=[(0, 'wave'), (1.7, 'head')]),
-                    A('aman', 540, 1165, 0.62, seed=6, mood=[(0, 'smug'), (1.3, 'bold'), (2.2, 'big')], left='hip', right=[(0, 'rest'), (0.15, 'present'), (1.55, 'stop'), (2.25, 'fist')], talk=[(0, 2.4)], moves=[('shake', 1.6, 2.2), ('hop', 2.3, 2.7)])]
-        return [A('aman', 285, 1185, 0.56, 10, seed=6, mood='big', left='wave', right=[(0, 'rest'), (2.1, 'point')], talk=[(0, 3.3)], look=[(0, (0, 0)), (3.4, (0.6, 0))]),
-                A('mummy', 800, 1185, 0.56, -10, seed=7, mood=[(0, 'smile'), (3.2, 'big')], right='wave', left='hip', look=[(0, (-0.5, 0)), (1.2, (0, 0))])]
-    R = lambda **k: A('rohan', 270, 1150, 0.55, 6, seed=1, **k)
-    P = lambda **k: A('priya', 812, 1150, 0.55, -6, seed=5, **k)
+    me = lambda px=540, py=1160, sz=0.6, turn=0, **k: A('aman', px, py, sz, turn, seed=6, **k)
+    mum = lambda px, py, sz, turn=0, **k: A('mummy', px, py, sz, turn, seed=7, **k)
+    pa = lambda px, py, sz, turn=0, **k: A('papa', px, py, sz, turn, seed=8, **k)
     if i == 0:
-        return [R(mood=[(0, 'smile'), (1.15, 'big')], left=[(0, 'rest'), (1.1, 'wave')], look=[(0, (0.8, 0)), (0.7, (0, 0))]), P(mood=[(0, 'smile'), (2.15, 'big')], right=[(0, 'rest'), (2.1, 'wave')], look=[(0, (-0.8, 0)), (0.7, (0, 0))])]
+        return [me(540, 1150, 0.66, mood=[(0, 'big'), (1.2, 'bold'), (2.75, 'smug'), (4.1, 'smug')], left=[(0, 'hip'), (2.8, 'stop')], right=[(0, 'point'), (2.8, 'rest')], look=[(0, (0, 0)), (2.7, (0.9, 0.05)), (3.2, (-0.9, 0.05)), (3.75, (0, 0))], talk=[(0, 5)], moves=[('hop', 0.1, 0.5), ('nod', 1.2, 2.6)])]
     if i == 1:
-        return [R(mood=[(0, 'calm'), (0.6, 'worry')], left=[(0, 'rest'), (0.55, 'shrug')], look=[(0, (0, 0)), (1.4, (0.9, 0))]), P(mood=[(0, 'calm'), (1.35, 'smug')], right=[(0, 'rest'), (1.3, 'hip')], look=[(0, (0, 0)), (0.6, (-0.8, 0)), (1.4, (0, 0))], moves=[('nod', 1.4, 2.0)])]
+        k = dict(mood='big', talk=[(0, 1.9)])
+        return [A('hr4', 330, 985, 0.54, 6, 2.2, seed=1, **k), A('hr5', 760, 985, 0.54, -6, 2.2, seed=2, **k), A('hr1', 175, 1150, 0.56, 10, seed=3, left=[(0, 'rest'), (0.05, 'wave')], moves=[('nod', 0.1, 1.2)], **k),
+                A('hr2', 545, 1130, 0.58, 0, -0.5, seed=4, moves=[('nod', 0.2, 1.3)], **k), A('hr3', 910, 1150, 0.56, -10, seed=5, right=[(0, 'rest'), (0.12, 'wave')], **k)]
     if i == 2:
-        return [R(mood=[(0, 'bold'), (1.9, 'worry'), (3.2, 'sad')], right='phone', phone=1, look=[(0, (0.1, -0.7)), (2.0, (0, 0)), (3.3, (0.9, 0))], moves=[('shiver', 0.3, 1.8)]), P(mood=[(0, 'calm'), (2.6, 'smile'), (3.6, 'big')], left=[(0, 'rest'), (2.55, 'chin'), (3.55, 'hip')], right=[(0, 'hip'), (3.55, 'point')], look=[(0, (-0.7, 0)), (2.5, (0, 0.75)), (3.7, (0, 0))])]
+        return [me(mood=[(0, 'deadpan'), (1.65, 'worry'), (2.4, 'plead')], right='phone', phone=1, left=[(0, 'rest'), (1.65, 'shrug')], look=[(0, (0.1, -0.7)), (0.4, (0, 0)), (1.65, (-0.8, 0.2)), (2.05, (0.8, 0.2)), (2.5, (0, 0))], talk=[(0, 3.3)], moves=[('shake', 0.5, 1.4)])]
     if i == 3:
-        return [R(mood=[(0, 'calm'), (0.4, 'worry'), (1.55, 'deadpan'), (3.4, 'calm')], left=[(0, 'chin'), (2.0, 'shrug'), (3.3, 'rest')], look=[(0, (0, 0.6)), (1.4, (0, 0)), (2.3, (-0.8, 0.4)), (3.3, (0.9, 0))], talk=[(1.6, 3.05)], moves=[('sigh', 1.55, 2.3)]), P(mood=[(0, 'calm'), (2.0, 'deadpan'), (3.05, 'smile'), (4.6, 'big')], right=[(0, 'hip'), (3.05, 'point'), (4.6, 'fist')], look=[(0, (0, 0)), (1.8, (-0.9, 0)), (3.05, (0, 0))], moves=[('hop', 4.6, 4.95)])]
+        return [pa(400, 1100, 0.7, 6, mood=[(0, 'smile'), (1.0, 'big'), (2.1, 'smug')], left='hip', right=[(0, 'rest'), (0.1, 'present'), (2.05, 'fist')], look=[(0, (0.7, 0)), (1.0, (0, 0))], talk=[(0, 3)], moves=[('nod', 0.6, 2.0), ('hop', 2.2, 2.7)]),
+                me(860, 1190, 0.5, -10, mood=[(0, 'worry'), (1.6, 'deadpan')], left='rest', right='rest', look=[(0, (-0.8, 0)), (2.0, (0, 0))])]
     if i == 4:
-        return [R(mood=[(0, 'calm'), (1.4, 'smug'), (3.6, 'worry')], left=[(0, 'present'), (1.35, 'shrug'), (2.6, 'rest')], look=[(0, (0, 0.6)), (0.7, (0, 0)), (3.4, (0.9, 0.3))], moves=[('nod', 1.4, 2.1)]), P(mood=[(0, 'calm'), (2.65, 'smile'), (4.1, 'big')], right=[(0, 'rest'), (2.65, 'present'), (4.0, 'fist')], left=[(0, 'hip')], look=[(0, (-0.8, 0)), (2.65, (0, 0.6)), (3.3, (0, 0))])]
+        return [me(540, 1140, 0.6, mood=[(0, 'sigh'), (0.85, 'worry'), (2.55, 'plead')], left='type', right='type', look=[(0, (0, -0.5)), (0.85, (0, 0))], talk=[(0, 3.4)], moves=[('sigh', 0.0, 0.8), ('nod', 0.9, 2.3), ('shiver', 2.6, 3.2)])]
     if i == 5:
-        return [R(mood=[(0, 'calm'), (0.95, 'worry'), (2.4, 'plead'), (4.35, 'shock')], left=[(0, 'rest'), (1.1, 'head'), (2.5, 'shrug'), (4.4, 'rest')], look=[(0, (0, 0)), (1.2, (-0.7, 0.6)), (2.0, (0.4, 0.5)), (2.8, (0, 0)), (3.7, (-0.6, 0.6)), (4.5, (0.9, 0))], talk=[(1.2, 4.35)], moves=[('shiver', 1.0, 4.3)]), P(mood=[(0, 'calm'), (2.2, 'worry'), (4.4, 'smile'), (5.4, 'big')], right=[(0, 'rest'), (4.4, 'present'), (5.4, 'fist')], left='hip', look=[(0, (0, 0)), (1.6, (-0.9, 0)), (4.35, (0, 0))])]
+        return [pa(540, 1085, 0.84, 0, mood=[(0, 'big'), (1.55, 'smug')], left=[(0, 'hip')], right=[(0, 'rest'), (0.05, 'point')], look=(0, 0), talk=[(0, 1.8)], moves=[('nod', 0.2, 1.4)])]
     if i == 6:
-        return [R(mood=[(0, 'plead'), (2.5, 'wow')], left='heart', right='heart', look=[(0, (0.9, 0.05))], talk=[(0, 2.1)], moves=[('shiver', 0.3, 1.8)]), P(mood=[(0, 'calm'), (2.15, 'smug')], right=[(0, 'hip'), (2.1, 'point')], look=[(0, (-0.8, 0)), (2.7, (0, 0.2))], talk=[(2.15, 3.6)])]
-    return [R(mood='big', left='wave', look=[(0, (0, 0)), (3.6, (0.7, 0))]), P(mood='big', right='wave', left='hip', look=[(0, (0, 0)), (3.6, (-0.7, 0))])]
+        return [me(540, 1150, 0.64, mood=[(0, 'worry'), (0.05, 'angry'), (0.7, 'bold'), (1.7, 'big')], left=[(0, 'rest'), (0.05, 'fist'), (0.75, 'hip')], right=[(0, 'rest'), (0.05, 'fist'), (0.75, 'point')], look=(0, 0), talk=[(0, 2.6)], moves=[('shiver', 0.05, 0.6), ('hop', 1.7, 2.1)])]
+    if i == 7:
+        return [me(mood=[(0, 'smile'), (1.9, 'calm'), (2.1, 'wow'), (2.9, 'big')], left=[(0, 'rest'), (2.1, 'head'), (2.9, 'fist')], right='phone', phone=1, look=[(0, (0.1, -0.5)), (0.5, (0, 0)), (1.6, (0, 0.85)), (2.7, (0, 0.1))], talk=[(0, 3.9)], moves=[('hop', 2.6, 3.2)])]
+    if i == 8:
+        return [me(mood=[(0, 'calm'), (0.85, 'big'), (2.1, 'calm'), (2.9, 'big')], left=[(0, 'chin'), (0.85, 'hip')], right=[(0, 'rest'), (0.85, 'point'), (2.95, 'fist')], look=[(0, (0, 0.7)), (0.85, (0, 0)), (1.6, (0, 0.7)), (2.1, (0, 0)), (3.3, (0, 0.7)), (3.8, (0, 0))], talk=[(0, 4.2)], moves=[('nod', 0.9, 1.9), ('hop', 2.9, 3.3)])]
+    if i == 9:
+        return [mum(540, 1090, 0.8, 0, mood=[(0, 'calm'), (0.05, 'deadpan'), (1.0, 'bold')], left='hip', right=[(0, 'hip')], look=[(0, (-0.8, 0)), (0.5, (0, 0))], talk=[(0, 1.9)], moves=[('nod', 0.5, 1.3)])]
+    if i == 10:
+        return [me(540, 1150, 0.64, mood=[(0, 'big'), (0.55, 'worry'), (1.6, 'big'), (3.3, 'worry')], left=[(0, 'head'), (1.6, 'present')], right=[(0, 'rest'), (1.6, 'shrug')], look=[(0, (0.8, 0.2)), (0.7, (-0.8, 0.3)), (1.5, (0, 0)), (2.6, (0.8, 0)), (3.2, (0, 0))], talk=[(0, 3.6)], moves=[('shiver', 0, 0.5), ('nod', 1.6, 3.0)])]
+    if i == 11:
+        return [mum(540, 1080, 0.84, 0, mood=[(0, 'deadpan'), (0.02, 'angry')], left='hip', right=[(0, 'point'), (0.62, 'head'), (0.86, 'stop')], look=(0, 0), talk=[(0, 1.9)], moves=[('shake', 0.05, 0.6), ('nod', 0.85, 1.4)])]
+    return [me(285, 1185, 0.56, 10, mood=[(0, 'shock'), (1.05, 'big')], left=[(0, 'head'), (1.1, 'wave')], right=[(0, 'head'), (1.1, 'rest'), (3.1, 'point')], talk=[(0, 4.2)], look=[(0, (0.7, 0)), (0.9, (0, 0)), (4.3, (0.7, 0)), (5.1, (0, 0))], moves=[('shiver', 0, 0.9)]),
+            mum(800, 1185, 0.56, -10, mood=[(0, 'angry'), (1.2, 'smile'), (4.2, 'big')], right=[(0, 'point'), (1.2, 'hip'), (4.2, 'wave')], left='hip', look=[(0, (-0.7, 0)), (1.4, (0, 0)), (4.2, (-0.6, 0)), (5.0, (0, 0))], talk=[(4.2, 5.5)])]
 
 
-NIGHT = {('jhooth', 3), ('sharma', 5)}
+def dost(i):
+    A = Actor
+    R = lambda px=270, py=1150, sz=0.55, turn=6, **k: A('rohan', px, py, sz, turn, seed=1, **k)
+    P = lambda px=812, py=1150, sz=0.55, turn=-6, **k: A('priya', px, py, sz, turn, seed=5, **k)
+    if i == 0:
+        return [R(mood=[(0, 'calm'), (0.6, 'wow'), (3.3, 'smug')], left=[(0, 'rest'), (3.4, 'hip')], look=[(0, (0, 0)), (0.5, (0.9, 0)), (3.3, (0, 0))]), P(mood=[(0, 'big'), (3.2, 'smug')], right=[(0, 'wave'), (1.1, 'present'), (3.2, 'hip')], left='hip', look=[(0, (-0.9, 0)), (1.2, (0, 0)), (3.2, (-0.8, 0))], talk=[(0, 4.2)], moves=[('hop', 0.05, 0.6)])]
+    if i == 1:
+        return [R(mood=[(0, 'big'), (0.9, 'smug'), (2.05, 'big')], left=[(0, 'fist'), (0.95, 'hip')], right=[(0, 'rest'), (0.95, 'point')], look=[(0, (0, 0)), (0.9, (0.9, 0)), (2.1, (0, 0))], talk=[(0, 3.8)], moves=[('hop', 0.05, 0.6), ('nod', 2.1, 3.3)]), P(mood=[(0, 'shock'), (0.9, 'bold'), (2.9, 'smug')], right=[(0, 'hip'), (2.9, 'fist')], look=[(0, (-0.9, 0)), (3.0, (0, 0))])]
+    if i == 2:
+        return [R(mood=[(0, 'bold'), (0.6, 'big'), (2.5, 'smug'), (4.3, 'shock')], right='phone', phone=1, left=[(0, 'rest'), (0.5, 'fist'), (2.4, 'rest')], look=[(0, (0.1, -0.7)), (0.5, (0, 0)), (2.5, (0.9, 0))], talk=[(0, 2.35)], moves=[('nod', 0.6, 2.0)]),
+                P(mood=[(0, 'deadpan'), (2.4, 'smile'), (4.1, 'wow'), (4.8, 'big')], left=[(0, 'rest'), (2.35, 'present')], right=[(0, 'hip'), (4.2, 'fist')], look=[(0, (-0.9, 0)), (2.3, (0, 0)), (3.7, (0, 0.8)), (4.7, (0, 0))], talk=[(2.35, 5.8)], moves=[('hop', 4.4, 4.9)])]
+    if i == 3:
+        return [R(mood=[(0, 'sigh'), (0.75, 'deadpan'), (1.7, 'smug'), (4.2, 'deadpan')], left=[(0, 'head'), (0.8, 'chin'), (1.75, 'shrug'), (3.8, 'rest')], look=[(0, (0, 0.5)), (0.8, (0, 0)), (4.0, (0.9, 0))], talk=[(0, 3.95)], moves=[('sigh', 0, 0.9)]),
+                P(mood=[(0, 'calm'), (1.7, 'deadpan'), (3.95, 'smile'), (5.5, 'big')], right=[(0, 'hip'), (3.95, 'point'), (5.5, 'fist')], left='rest', look=[(0, (-0.9, 0)), (3.95, (0, 0))], talk=[(3.95, 6.2)], moves=[('hop', 5.5, 5.95)])]
+    if i == 4:
+        return [R(mood=[(0, 'smile'), (1.0, 'smug'), (2.2, 'big'), (3.4, 'worry')], left=[(0, 'present'), (1.05, 'hip'), (3.4, 'rest')], right=[(0, 'rest'), (1.1, 'fist'), (3.4, 'rest')], look=[(0, (0, 0.6)), (0.6, (0, 0)), (3.4, (0.9, 0.2))], talk=[(0, 3.3)], moves=[('nod', 1.1, 3.1)]),
+                P(mood=[(0, 'calm'), (1.2, 'worry'), (3.3, 'big'), (5.9, 'smug')], right=[(0, 'rest'), (3.7, 'present'), (6.0, 'point')], left=[(0, 'hip')], look=[(0, (-0.9, 0)), (3.8, (0, 0)), (4.8, (0, 0.6)), (5.5, (0, 0))], talk=[(3.3, 7)], moves=[('nod', 3.9, 5.4)])]
+    if i == 5:
+        return [R(540, 1130, 0.68, 0, mood=[(0, 'smile'), (1.0, 'shock'), (2.3, 'worry'), (5.6, 'plead')], left=[(0, 'rest'), (2.3, 'head'), (3.4, 'shrug'), (5.6, 'heart')], right=[(0, 'rest'), (3.4, 'shrug'), (5.6, 'heart')], look=[(0, (0, 0)), (2.3, (-0.8, 0.6)), (3.2, (0.7, 0.5)), (4.0, (0, 0)), (4.9, (0.6, -0.6)), (5.6, (0, 0))], talk=[(2.25, 6.45)], moves=[('shiver', 1.0, 5.5)])]
+    if i == 6:
+        return [P(540, 1130, 0.68, 0, mood=[(0, 'bold'), (1.6, 'big')], left='hip', right=[(0, 'rest'), (0.05, 'present'), (1.65, 'fist')], look=(0, 0), talk=[(0, 2.7)], moves=[('nod', 0.2, 1.5), ('hop', 1.75, 2.2)])]
+    if i == 7:
+        return [P(540, 1150, 0.62, 0, mood=[(0, 'wow'), (0.8, 'big')], right='phone', phone=1, left=[(0, 'head'), (0.7, 'fist')], look=[(0, (0, 0.7)), (0.6, (0, 0))], talk=[(0, 2)], moves=[('hop', 0.2, 1.9)])]
+    if i == 8:
+        return [R(mood=[(0, 'plead'), (3.3, 'shock'), (4.0, 'sad')], left='heart', right='heart', look=[(0, (0.9, 0.05)), (3.6, (0, 0))], talk=[(0, 2.8)], moves=[('shiver', 0.1, 2.6)]),
+                P(mood=[(0, 'calm'), (2.8, 'smug'), (3.65, 'big')], right=[(0, 'hip'), (2.8, 'stop'), (3.6, 'fist')], left='hip', look=[(0, (-0.8, 0)), (3.5, (0, 0))], talk=[(2.8, 4.7)], moves=[('hop', 3.65, 4.3)])]
+    return [R(mood=[(0, 'smile'), (3.1, 'big')], left=[(0, 'rest'), (3.15, 'wave')], right=[(0, 'rest'), (3.15, 'phone')], phone=1, look=[(0, (0.7, 0)), (1.2, (0, 0))], talk=[(3.2, 5)], moves=[('hop', 3.2, 4.2)]),
+            P(mood='big', right='wave', left='hip', look=[(0, (0, 0)), (3.3, (-0.8, 0)), (4.4, (0, 0))], talk=[(0, 3.15)])]
+
+
+def cast_of(reel, i):
+    return dict(sharma=sharma, jhooth=jhooth, dost=dost)[reel](i)
+
+
+NIGHT = {('jhooth', 2), ('sharma', 5)}
 
 
 def lights(reel, i):
     if (reel, i) in NIGHT:
         studio('#FFC58A', '#5F7DFF', '#7F9BFF', '#4456A8', 0.95, 0.95)
-    elif (reel, i) in {('jhooth', 11), ('dost', 7), ('sharma', 14)}:
+    elif (reel, i) in {('jhooth', 12), ('dost', 9), ('sharma', 14)}:
         studio('#FFE6CC', '#C3CCFF', '#FF9A62', '#8C8AE0', 0.9, 1.2)
     else:
         studio('#FFE8CE', '#C4D2FF', '#FFD0A0', '#A0ADE0', 0.65, 1.0)
@@ -302,7 +316,7 @@ def main():
             for c in cast:
                 c.build()
             lights(reel, i)
-            if (reel, i) == ('jhooth', 2):
+            if (reel, i) == ('jhooth', 4):
                 laptop()
             if (reel, i) == ('sharma', 0):
                 dinner()

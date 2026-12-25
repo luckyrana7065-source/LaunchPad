@@ -38,12 +38,14 @@ def room(bus, wet=0.35, d=2.2):  # a soft hall
     return bus + wet * out
 
 
-seq = lambda ns, gap, ins=kalimba: sum(np.pad(ins(m), (int(i * gap * SR), int((len(ns) - 1 - i) * gap * SR))) for i, m in enumerate(ns))
+seq = lambda ns, gap, ins=kalimba: sum(np.pad(ins(m), (i * int(gap * SR), (len(ns) - 1 - i) * int(gap * SR))) for i, m in enumerate(ns))
 FX = {
     'pop': sweep(300, 520, 0.12, 26) * np.exp(-tt(0.12) * 30) * 0.5,
     'click': band(click, 800, 4000) * 0.5,
     'whoosh': band(whoosh(0.5), 200, 1800) * 0.5,
     'chime': seq((79, 84), 0.09) * 0.42,
+    'thud': sweep(150, 52, 0.4, 24) * np.exp(-tt(0.4) * 9) * 0.8,
+    'tada': seq((72, 76, 79, 84), 0.075) * 0.38,
     'low': seq((60, 57), 0.24, piano) * 0.45,
     'bell': np.pad(kalimba(76, 1.4), (0, int(0.5 * SR))) * 0.8 + np.pad(kalimba(72, 1.4), (int(0.5 * SR), 0)) * 0.8,
     'buzz': np.sin(2 * np.pi * 155 * tt(0.7)) * (np.sin(2 * np.pi * 2.9 * tt(0.7)) > 0) * fade(0.7, 0.02, 0.1) * 0.22,
@@ -81,15 +83,20 @@ a, z = int(0.3 * SR), int(1.2 * SR)
 music[:a] *= np.linspace(0, 1, a)[:, None]
 music[-z:] *= np.linspace(1, 0, z)[:, None]
 music *= 0.05 / np.sqrt((music**2).mean())
+for q, z in ev.get('stop', []):  # the music stops dead for a punchline, then comes back
+    t = np.arange(N) / SR
+    music *= (1 - np.clip((t - q) / 0.05, 0, 1) * np.clip((z - t) / 0.15, 0, 1))[:, None]
 
 voice, duck = np.zeros(N), np.ones(N)
 if ev.get('voice'):
     raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', ev['voice'], '-af', 'highpass=f=80,acompressor=threshold=-20dB:ratio=3:attack=5:release=80', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     raw = np.frombuffer(raw, '<f4').astype(float)
     for src, d, at in ev['say']:
+        early = min(0.05, src, at)  # a little air on both sides, so no word starts or ends cut off
+        src, d, at = src - early, d + early + 0.12, at - early
         clip = raw[int(src * SR) : int((src + d) * SR)].copy()
-        f = min(int(0.012 * SR), len(clip) // 2)
-        clip[:f] *= np.linspace(0, 1, f); clip[-f:] *= np.linspace(1, 0, f)
+        f, g = int(0.02 * SR), int(0.09 * SR)
+        clip[:f] *= np.linspace(0, 1, f); clip[-g:] *= np.linspace(1, 0, g)
         loud = np.sqrt(np.convolve(clip**2, np.ones(2048) / 2048, 'same'))
         clip *= 0.26 / np.percentile(loud, 90)  # every speaker at the same level
         i = int(at * SR); clip = clip[: N - i]

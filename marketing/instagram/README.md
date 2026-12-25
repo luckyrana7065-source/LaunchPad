@@ -3,8 +3,8 @@
 | Folder | What | Size |
 |---|---|---|
 | `waitlist-poster` | Looping "launching soon" poster | 1080×1350, 10 s, plus a still |
-| `waitlist-reel` (`jhooth`) | Hinglish reel: "Job hunt ka sabse bada jhooth?" | 1080×1920, 41 s, with voice |
-| `waitlist-reel` (`dost`) | Hinglish reel: Rohan vs Priya, split screen | 1080×1920, 37 s, with voice |
+| `waitlist-reel` (`jhooth`) | Hinglish reel: "Job hunt ke 3 sabse bade jhooth" | 1080×1920, 43 s, with voice |
+| `waitlist-reel` (`dost`) | Hinglish reel: Rohan vs Priya, the bet | 1080×1920, 48 s, with voice |
 | `waitlist-reel` (`sharma`) | Hinglish story: Papa, Aman and Sharma ji ka beta | 1080×1920, 53 s, with voice |
 | `waitlist-reel` (`features`) | English reel: "STOP applying to every job" | 1080×1920, 34 s, with sound |
 
