@@ -72,6 +72,8 @@ export function OpenJobScreen() {
       toListedJob(id);
       return;
     }
+    // Already in the list (with its description): no query of its own. Opened from a link: read it.
+    if (job && attempt === 0) return;
     let active = true;
     readOpenJob(id)
       .then((j) => {

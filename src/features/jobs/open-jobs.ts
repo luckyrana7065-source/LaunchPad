@@ -13,13 +13,17 @@ import { runQuery } from '@/lib/query';
 import { createResource } from '@/lib/store/resource';
 import { assertConfigured, supabase } from '@/lib/supabase';
 import { JOB_COLUMNS, myJobs, rescoreJob, setTrackerStatus } from './api';
+import { feedUrl, readFeed } from './open-jobs-feed';
 import { toJobSummary } from './mappers';
 import type { TrackerStatus } from './types';
 
 /** The newest live jobs shown; more than a phone list needs, few enough to score on the phone. */
 export const OPEN_JOBS_LIMIT = 100;
 
-export async function listOpenJobs(): Promise<JobSummary[]> {
+const toSummaries = (rows: unknown[]) => rows.map(toJobSummary).filter((j): j is JobSummary => j !== null).slice(0, OPEN_JOBS_LIMIT);
+
+/** The database itself: for builds without a feed, and whenever the feed can't be read. */
+async function listFromDatabase(): Promise<JobSummary[]> {
   assertConfigured();
   const rows = await runQuery<unknown[]>(() =>
     supabase
@@ -31,7 +35,23 @@ export async function listOpenJobs(): Promise<JobSummary[]> {
       .order('created_at', { ascending: false })
       .limit(OPEN_JOBS_LIMIT),
   );
-  return (rows ?? []).map(toJobSummary).filter((j): j is JobSummary => j !== null);
+  return toSummaries(rows ?? []);
+}
+
+/**
+ * The newest live jobs. From the website's cached feed when this build has one (no database query
+ * however many people open Jobs), else, or if the feed fails, from the database.
+ */
+export async function listOpenJobs(): Promise<JobSummary[]> {
+  const url = feedUrl();
+  if (url) {
+    try {
+      return toSummaries(await readFeed(url));
+    } catch {
+      // The feed is down or unreachable: the database answers instead.
+    }
+  }
+  return listFromDatabase();
 }
 
 /** Live employer jobs, shared by every screen that shows them. */

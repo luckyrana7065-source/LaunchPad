@@ -236,6 +236,9 @@ begin
   assert exists (select 1 from public.public_job('f2000000-0000-0000-0000-00000000000f')), 'a live job missing from its own page';
   assert not exists (select 1 from public.public_jobs(200) where id = 'f1000000-0000-0000-0000-00000000000f'), 'an expired job on the job board';
   assert (select company_domain from public.public_job('f2000000-0000-0000-0000-00000000000f')) is not null, 'no company domain';
+  assert (select description_text from public.public_jobs(200)) is null, 'the board list carries descriptions';
+  assert (select description_text from public.public_jobs(200, true)) is not distinct from
+         (select description_text from public.public_job('f2000000-0000-0000-0000-00000000000f')), 'the app feed lost the description';
   begin perform 1 from public.jobs limit 1; raise exception 'BROKEN: anon read the jobs table';
   exception when insufficient_privilege then null; end;
 end $$;

@@ -13,6 +13,8 @@ import { type PublicJob, toPublicJobs } from './jobs.ts';
 export const REVALIDATE_SECONDS = 300;
 /** The most jobs the board lists (the newest); a real search index takes over past this. */
 export const BOARD_LIMIT = 500;
+/** The most jobs the app's feed carries: the app scores each on the phone. Matches the app's OPEN_JOBS_LIMIT. */
+export const FEED_LIMIT = 100;
 
 const URL_BASE = (process.env.NEXT_PUBLIC_SUPABASE_URL ?? '').replace(/\/$/, '');
 const KEY = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
@@ -49,6 +51,10 @@ async function read<T>(empty: T, fn: () => Promise<T>): Promise<T> {
 
 /** The newest live jobs, without descriptions (small enough to cache whole). */
 export const liveJobs = (max = BOARD_LIMIT): Promise<PublicJob[]> => read([], async () => toPublicJobs(await rpc('public_jobs', { max_jobs: String(max) })).slice(0, max));
+
+/** The newest live jobs with descriptions, for the app's feed (Job Fit reads the post's text). */
+export const feedJobs = (): Promise<PublicJob[]> =>
+  read([], async () => toPublicJobs(await rpc('public_jobs', { max_jobs: String(FEED_LIMIT), with_description: 'true' })).slice(0, FEED_LIMIT));
 
 /**
  * One live job with its description, or null. An id that isn't on the cached list is answered

@@ -1,6 +1,6 @@
 # The website at a million users
 
-Goal (owner, 2026-12-25): naukriswitch.com and the employer portal stay fast and up with 1 million users, 100,000 of them at once.
+Goal (owner, 2026-12-25): naukriswitch.com, the employer portal and the app's Open jobs stay fast and up with 1 million users, 100,000 of them at once.
 
 ## How it is built for that
 
@@ -35,9 +35,19 @@ On one 4-core test machine, with no CDN in front and the load tester on the same
 ## Limits to know
 
 - The board lists the newest 500 jobs (`BOARD_LIMIT`). Past a few thousand live jobs, search should move to a search index with paging; the page design doesn't change.
-- A new or closed job shows up on the site within about 5 minutes. In the app it shows at once.
+- A new or closed job shows up on the site and in the app within about 5 minutes. Saving a job that closed in that time says it's no longer open.
 - `public_jobs` can be called directly with the public key, bypassing the site. It is cheap (an index, at most 1,000 short rows, no descriptions), but if it is ever abused, add a rate limit in front of it or turn on Supabase's network restrictions.
 
-## Next step for the app (not done yet)
+## The app's Open jobs
 
-The app's Open jobs tab asks the database directly: one query per person every 5 minutes or more. At 100,000 people at once, it could read the same cached job list the website uses instead, so that tab also costs the database next to nothing.
+The app reads the same cached list as the website, from `naukriswitch.com/api/open-jobs/` (the newest 100 live jobs, with descriptions, because Job Fit reads the post's text). It is rebuilt at most every 5 minutes and served from the CDN, so **100,000 people opening Jobs at once make no database query**.
+
+- The phone keeps the last feed. Each refresh first reads `…/api/open-jobs/version/` (70 bytes) and downloads the feed again only when the jobs changed.
+- Opening a job from the list needs no query of its own; its description came with the feed. A job opened from a link is read from the database, as before.
+- If the feed is down, slow (over 8 s) or in a shape the app doesn't know, the app reads the database directly, so the list never empties.
+- Switched on by `EXPO_PUBLIC_JOBS_FEED_URL` in the app's build settings, only for builds that use the same Supabase project as the live site. Without it (development), the app reads the database as before.
+- Saving or applying still goes to the database: that is the person's own data, one small write per action.
+
+Measured (2026-12-25, same test machine): about 46,000 feed and version requests under 1,000 connections at once, no errors, **0** database queries. The app's own feed code, run against the running site, loaded 100 jobs with descriptions, scored them, and on its second load fetched only the version.
+
+**Data.** A feed of 100 real job posts is about 100 KB compressed (an estimate: the test's posts were repetitive and compressed to 8 KB). Phones download it only when jobs changed, so a person who opens Jobs several times a day downloads it once or twice. With 300,000 people a day that is roughly 1.5–2 TB a month across the site and the app, above Vercel Pro's included 1 TB; the extra costs about $0.15 per GB. Reading from Supabase directly would send the same data, at its own egress price, and add the database load.

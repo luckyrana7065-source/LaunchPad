@@ -3,7 +3,7 @@ import { afterEach, test } from 'node:test';
 
 process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://demo.supabase.co';
 process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_test';
-const { liveJob, liveJobs } = await import('./server-jobs.ts');
+const { feedJobs, liveJob, liveJobs } = await import('./server-jobs.ts');
 
 const ID = '0b7c3c1e-1111-4222-8333-444455556666';
 const row = { id: ID, title: 'Data Analyst', company_name: 'Acme', created_at: '2026-12-20T10:00:00Z', apply_url: 'https://acme.example/jobs/1', required_skills: ['SQL'] };
@@ -53,4 +53,11 @@ test('while building, an unreachable database means no jobs yet, not a failed bu
   process.env.NEXT_PHASE = 'phase-production-build';
   answer(() => new Response('down', { status: 503 }));
   assert.deepEqual(await liveJobs(), []);
+});
+
+test("the app's feed asks for the newest 100 with descriptions", async () => {
+  answer(() => Response.json([{ ...row, description_text: 'Full post' }]));
+  const jobs = await feedJobs();
+  assert.equal(jobs[0].description_text, 'Full post');
+  assert.match(calls[0], /\/rpc\/public_jobs\?max_jobs=100&with_description=true$/);
 });

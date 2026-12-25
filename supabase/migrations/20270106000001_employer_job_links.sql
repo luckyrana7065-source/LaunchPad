@@ -309,20 +309,22 @@ grant execute on function public.save_public_job(uuid) to authenticated;
 -- not, so search engines can list them too. Only what the post itself says: never who added it,
 -- the company's id, or anything about candidates.
 -- ---------------------------------------------------------------------------
--- The list leaves out the description (the job's own page has it), so it stays small enough for the
--- website to cache whole: the site asks for it once every few minutes, however many people visit.
-create or replace function public.public_jobs(max_jobs int default 500)
+-- The website's board leaves out descriptions (each job's page has it), so the list stays small
+-- enough to cache whole. The app's feed asks for them (with_description), because Job Fit reads the
+-- post's text. Either way the site asks once every few minutes, however many people visit.
+create or replace function public.public_jobs(max_jobs int default 500, with_description boolean default false)
 returns table (
   id uuid, title text, company_name text, location text, work_mode public.work_mode, employment_type text,
   required_skills text[], preferred_skills text[], experience_min numeric, experience_max numeric, education text,
   salary_min numeric, salary_max numeric, salary_currency char(3), salary_period text,
-  apply_url text, deadline date, created_at timestamptz, company_domain citext
+  apply_url text, deadline date, created_at timestamptz, company_domain citext, description_text text
 )
 language sql stable security definer set search_path = public as $$
   select j.id, j.title, j.company_name, j.location, j.work_mode, j.employment_type,
          j.required_skills, j.preferred_skills, j.experience_min, j.experience_max, j.education,
          j.salary_min, j.salary_max, j.salary_currency, j.salary_period,
-         j.apply_url, j.deadline, j.created_at, o.website_domain
+         j.apply_url, j.deadline, j.created_at, o.website_domain,
+         case when with_description then j.description_text end
     from public.jobs j
     join public.organizations o on o.id = j.organization_id
    where j.source = 'employer_posted' and j.status = 'active' and j.is_public
@@ -330,8 +332,8 @@ language sql stable security definer set search_path = public as $$
    order by j.created_at desc
    limit least(greatest(coalesce(max_jobs, 500), 1), 1000)
 $$;
-revoke all on function public.public_jobs(int) from public;
-grant execute on function public.public_jobs(int) to anon, authenticated;
+revoke all on function public.public_jobs(int, boolean) from public;
+grant execute on function public.public_jobs(int, boolean) to anon, authenticated;
 
 create or replace function public.public_job(job uuid)
 returns table (
