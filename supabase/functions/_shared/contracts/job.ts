@@ -155,6 +155,8 @@ export const JobRescoreRequestSchema = z.object({
   jobIds: z.array(z.string().uuid()).min(1).max(RESCORE_MAX_JOBS).optional(),
   /** Score against this résumé (e.g. a tailored copy); defaults to the job's tailored copy, else the main résumé. */
   resumeId: z.string().uuid().optional(),
+  /** "Check your Job Fit" on an open job not on the person's list yet: put it there first. */
+  open: z.boolean().optional(),
 });
 export type JobRescoreRequest = z.infer<typeof JobRescoreRequestSchema>;
 export type JobRescoreResponse = {

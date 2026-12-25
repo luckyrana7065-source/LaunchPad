@@ -3,7 +3,7 @@ import type { ExtractedJob } from '../_shared/contracts/job.ts';
 import { HttpError } from '../_shared/http.ts';
 import { extracted } from '../job-from-screenshot/testing.ts';
 import type { PageResult } from './fetch-page.ts';
-import { type Company, createHandler, type EmployerJob, type EmployerJobsStore, type LinkError, type LinkRow, LINKS_PER_RUN } from './handler.ts';
+import { type Company, createHandler, type EmployerJob, type EmployerJobsStore, type LinkError, type LinkRow, CHECKS_PER_RUN, LINKS_PER_RUN } from './handler.ts';
 
 const EMPLOYER = '11111111-1111-4111-8111-111111111111';
 const ADMIN = '22222222-2222-4222-8222-222222222222';
@@ -33,9 +33,15 @@ class FakeStore implements EmployerJobsStore {
     for (const l of claimed) l.status = 'processing';
     return Promise.resolve(claimed.map((l) => ({ ...l })));
   }
+  /** Links checked in this round (the database marks them when claimed). */
+  checked = new Set<string>();
+  private due = () => this.links.filter((l) => l.status === 'done' && !this.checked.has(l.id) && this.jobs.find((j) => j.id === l.job_id)?.status === 'active');
   claimChecks(max: number) {
-    return Promise.resolve(this.links.filter((l) => l.status === 'done' && this.jobs.find((j) => j.id === l.job_id)?.status === 'active').slice(0, max));
+    const claimed = this.due().slice(0, max);
+    for (const l of claimed) this.checked.add(l.id);
+    return Promise.resolve(claimed);
   }
+  countDueChecks = () => Promise.resolve(this.due().length);
   countWaiting = (orgId: string | null) => Promise.resolve(this.links.filter((l) => ['waiting', 'processing'].includes(l.status) && (!orgId || l.org_id === orgId)).length);
   saveJob(link: LinkRow, job: EmployerJob, status: 'active' | 'pending_review') {
     const existing = this.jobs.find((j) => j.id === link.job_id);
@@ -68,7 +74,7 @@ class FakeStore implements EmployerJobsStore {
 const LONG = 'You will build dashboards in SQL and Power BI for our sales team. '.repeat(6);
 const page = (body: string): PageResult => ({ kind: 'ok', html: `<html><body><main>${body}</main></body></html>`, url: 'https://x' });
 
-function setup(opts: { pages?: Record<string, PageResult>; extract?: (text: string) => ExtractedJob | Promise<ExtractedJob> } = {}) {
+function setup(opts: { pages?: Record<string, PageResult | (() => PageResult)>; extract?: (text: string) => ExtractedJob | Promise<ExtractedJob> } = {}) {
   const store = new FakeStore();
   const read: string[] = [];
   const fetched: string[] = [];
@@ -82,7 +88,8 @@ function setup(opts: { pages?: Record<string, PageResult>; extract?: (text: stri
     store,
     fetchPage: (url) => {
       fetched.push(url);
-      return Promise.resolve(opts.pages?.[url] ?? page(`<h1>Data Analyst</h1><p>${LONG}</p>`));
+      const answer = opts.pages?.[url];
+      return Promise.resolve((typeof answer === 'function' ? answer() : answer) ?? page(`<h1>Data Analyst</h1><p>${LONG}</p>`));
     },
     extract: async (text) => {
       read.push(text);
@@ -222,4 +229,84 @@ Deno.test('the daily check closes live jobs whose page is gone or expired, and n
   const res = await call(handler, { action: 'check' }, { 'x-cron-secret': SECRET });
   assertEquals(res.json.closed, 2);
   assertEquals(store.jobs.map((j) => j.status), ['closed', 'active', 'closed', 'active']);
+});
+
+// ---- The daily check (05:00 IST) ---------------------------------------------------------------
+
+async function liveJobs(urls: string[], pages: Record<string, PageResult | (() => PageResult)>, extra: Partial<Link> = {}) {
+  const ctx = setup({ pages });
+  ctx.store.review = false;
+  for (const u of urls) ctx.store.add(u, extra);
+  while ((await call(ctx.handler, { action: 'process' }, as(ADMIN))).json.remaining > 0);
+  assertEquals(ctx.store.jobs.filter((j) => j.status === 'active').length, urls.length);
+  ctx.store.checked.clear();
+  return ctx;
+}
+const check = (handler: (r: Request) => Promise<Response>) => call(handler, { action: 'check' }, { 'x-cron-secret': SECRET });
+const said = (text: string): PageResult => page(`<main><h1>Data Analyst</h1><p>${text}</p></main>`);
+
+Deno.test('check: a page that says the job is closed, in the usual words, closes it', async () => {
+  const pages: Record<string, PageResult> = {};
+  const { store, handler } = await liveJobs(['https://a.in/filled', 'https://a.in/notaccepting', 'https://a.in/open'], pages);
+  Object.assign(pages, {
+    'https://a.in/filled': said('Sorry, this position has been filled.'),
+    'https://a.in/notaccepting': said('This job is no longer accepting applications. See our other openings.'),
+    'https://a.in/open': said(LONG),
+  });
+  const res = await check(handler);
+  assertEquals(res.json.closed, 2);
+  assertEquals(store.jobs.map((j) => j.status), ['closed', 'closed', 'active']);
+});
+
+Deno.test('check: live posting data wins over closed-sounding words elsewhere on the page', async () => {
+  const pages: Record<string, PageResult> = {};
+  const { store, handler } = await liveJobs(['https://a.in/live'], pages);
+  pages['https://a.in/live'] = page(
+    `<script type="application/ld+json">{"@type":"JobPosting","title":"Data Analyst","validThrough":"2027-12-31"}</script><main>Other roles: this position has been filled.</main>`,
+  );
+  assertEquals((await check(handler)).json.closed, 0);
+  assertEquals(store.jobs[0].status, 'active');
+});
+
+Deno.test('check: a link that now lands on the careers home closes the job', async () => {
+  const pages: Record<string, PageResult> = {};
+  const { store, handler } = await liveJobs(['https://acme.in/careers/data-analyst-123', 'https://acme.in/careers/still-here'], pages);
+  pages['https://acme.in/careers/data-analyst-123'] = { kind: 'ok', url: 'https://acme.in/careers', html: `<main>${LONG}</main>` };
+  pages['https://acme.in/careers/still-here'] = { kind: 'ok', url: 'https://acme.in/careers/still-here', html: `<main>${LONG}</main>` };
+  assertEquals((await check(handler)).json.closed, 1);
+  assertEquals(store.jobs.map((j) => j.status), ['closed', 'active']);
+});
+
+Deno.test('check: closed only when a second look agrees (a passing error page keeps it open)', async () => {
+  let looks = 0;
+  let checking = false;
+  const flaky = (): PageResult => (checking && ++looks === 1 ? { kind: 'error', reason: 'gone' } : page(`<main>${LONG}</main>`));
+  const { store, handler } = await liveJobs(['https://a.in/flaky'], { 'https://a.in/flaky': flaky });
+  checking = true;
+  assertEquals((await check(handler)).json.closed, 0);
+  assertEquals(looks, 2);
+  assertEquals(store.jobs[0].status, 'active');
+});
+
+Deno.test('check: a site that blocks reading closes only when its page is gone', async () => {
+  const pages: Record<string, PageResult> = {};
+  const urls = ['https://www.linkedin.com/jobs/view/1', 'https://www.linkedin.com/jobs/view/2'];
+  const { store, handler } = await liveJobs(urls, pages, { pasted_text: `Data Analyst at Acme. ${LONG}` });
+  pages[urls[0]] = said('Sign in. No longer accepting applications.');
+  pages[urls[1]] = { kind: 'error', reason: 'gone' };
+  assertEquals((await check(handler)).json.closed, 1);
+  assertEquals(store.jobs.map((j) => j.status), ['active', 'closed']);
+});
+
+Deno.test('check: down or blocked pages stay open; remaining counts jobs still due this round', async () => {
+  const pages: Record<string, PageResult> = {};
+  const urls = Array.from({ length: CHECKS_PER_RUN + 5 }, (_, i) => `https://a.in/j${i}`);
+  const { store, handler } = await liveJobs(urls, pages);
+  pages[urls[0]] = { kind: 'error', reason: 'unreachable' };
+  pages[urls[1]] = { kind: 'error', reason: 'blocked' };
+  const first = await check(handler);
+  assertEquals([first.json.closed, first.json.remaining], [0, 5]);
+  const second = await check(handler);
+  assertEquals(second.json.remaining, 0);
+  assertEquals(store.jobs.every((j) => j.status === 'active'), true);
 });

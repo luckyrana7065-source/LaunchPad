@@ -12,6 +12,7 @@ function job(id: string, over: Partial<JobListItem> = {}): JobListItem {
     location: null,
     fitScore: 60,
     fitVersion: 2,
+    fitUnlocked: true,
     trackerStatus: 'saved',
     addedAt: '2026-12-01T10:00:00Z',
     appliedAt: null,

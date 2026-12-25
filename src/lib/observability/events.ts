@@ -45,6 +45,8 @@ export const ANALYTICS_EVENTS = {
   open_job_applied: z.object({}),
   /** An open job was saved to the person's list without applying. */
   open_job_saved: z.object({}),
+  /** "Check your Job Fit" on an open job: the outcome only (no job or score details beyond the band). */
+  job_fit_checked: z.object({ result: z.enum(['scored', 'no_profile', 'quota', 'failed']), fit: band.nullable() }),
   /** A mock interview round was started: its length and whether it was for a saved job. */
   interview_started: z.object({ length: z.union([z.literal(3), z.literal(5)]), forJob: z.boolean() }),
   /** Feedback on one answer: its score band and which try it was. */

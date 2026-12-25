@@ -1,10 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { JobSummary } from '@contracts/job';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeIn } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorBanner } from '@/components/ui/error-banner';
@@ -13,25 +12,21 @@ import { haptic } from '@/components/ui/haptics';
 import { Screen } from '@/components/ui/screen';
 import { Skeleton, SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
-import { FitRing } from '@/features/career/components/fit-ring';
 import { toFriendlyError } from '@/lib/errors';
 import { track } from '@/lib/observability';
 import { runQuery } from '@/lib/query';
 import { assertConfigured, supabase } from '@/lib/supabase';
-import { iconSize, motion, spacing } from '@/theme/tokens';
+import { useResource } from '@/lib/store/use-resource';
+import { iconSize, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { JOB_COLUMNS } from './api';
 import { CollapsibleText } from './components/collapsible-text';
-import { JobFitBreakdown } from './components/job-fit-breakdown';
 import { JobHeader } from './components/job-header';
-import { KnockoutList } from './components/knockout-list';
 import { SectionCard } from './components/section-card';
 import { SkillChipGroup } from './components/skill-chip-group';
-import { fitColor } from './components/tones';
-import { closeMatches, onlyListedSkills } from './fit-copy';
-import { fitVerdict } from './format';
 import { toJobSummary } from './mappers';
-import { type FitBasis, fitOpenJobs, listedStatus, loadFitBasis, openJobs, saveOpenJob } from './open-jobs';
+import { checksLeft, fitChecks, listedStatus, openJobs, saveOpenJob } from './open-jobs';
+import { useCheckFit } from './use-check-fit';
 import { useOpenJobApply } from './use-open-job-apply';
 
 type Load = 'loading' | 'ready' | 'missing' | 'error';
@@ -49,9 +44,9 @@ async function readOpenJob(id: string): Promise<JobSummary | null> {
 const toListedJob = (id: string) => router.replace({ pathname: '/(app)/jobs/[id]', params: { id } });
 
 /**
- * A job an employer posted on NaukriSwitch: the person's Job Fit and why, the skills, the post.
- * Apply opens the employer's own page; Save puts it on their list. Once it's on their list, its
- * page there is the one shown.
+ * A job an employer posted on NaukriSwitch: what it asks for and the post, with "Check your Job
+ * Fit" (one of the day's checks). Apply opens the employer's own page; Save puts it on their list.
+ * Once it's on their list, its page there is the one shown, with the fit once checked.
  */
 export function OpenJobScreen() {
   const params = useLocalSearchParams<{ id: string }>();
@@ -60,11 +55,12 @@ export function OpenJobScreen() {
   const { t } = useTranslation('jobs');
   const [job, setJob] = useState<JobSummary | null>(() => openJobs.snapshot().data?.find((j) => j.id === id) ?? null);
   const [load, setLoad] = useState<Load>(() => (job ? 'ready' : 'loading'));
-  const [basis, setBasis] = useState<FitBasis | null>(null);
+  const checks = useResource(fitChecks);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const { apply, sheet } = useOpenJobApply({ onError: setError, onApplied: toListedJob });
+  const { check, checking, sheets } = useCheckFit({ onError: setError });
 
   useEffect(() => {
     // Already on their list: show it there, with their status and notes.
@@ -95,19 +91,13 @@ export function OpenJobScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, attempt]);
 
-  // Read again on each visit: the résumé or skills may have changed since.
+  // Checks used elsewhere (a scan) since the last visit.
   useFocusEffect(
     useCallback(() => {
-      let active = true;
-      loadFitBasis().then((b) => active && setBasis(b));
-      return () => {
-        active = false;
-      };
+      fitChecks.load().catch(() => null);
     }, []),
   );
-
-  const fit = useMemo(() => (job && basis ? fitOpenJobs([job], basis)[0].fit : null), [job, basis]);
-  const verdict = fit ? fitVerdict(fit.score) : null;
+  const left = checksLeft(checks.data);
 
   async function save() {
     if (!job) return;
@@ -179,43 +169,20 @@ export function OpenJobScreen() {
         <JobHeader job={job} still />
         <ErrorBanner message={error} />
 
-        {fit ? (
-          <SectionCard index={1}>
-            <View style={styles.fitTop} accessible accessibilityLabel={t('detail.fitA11y', { score: fit.score, title: verdict?.title ?? '', body: verdict?.body ?? '' })}>
-              <FitRing key={fit.score} score={fit.score} size={168} thickness={13} delay={200} />
-              <Animated.View entering={FadeIn.duration(motion.base)} style={styles.verdict}>
-                <Text variant="heading" center color={fitColor(fit.score, colors)}>
-                  {verdict?.title}
-                </Text>
-                <Text muted center>
-                  {verdict?.body}
-                </Text>
-              </Animated.View>
-            </View>
-            <KnockoutList knockouts={fit.knockouts} />
-          </SectionCard>
-        ) : basis ? (
-          <SectionCard index={1} title={t('detail.noFitTitle')} subtitle={t('detail.noFitSubtitle')}>
-            <Button title={t('detail.buildResume')} onPress={() => router.push('/(app)/resume/new')} />
-          </SectionCard>
-        ) : null}
+        <SectionCard index={1} title={t('open.fitCardTitle')} subtitle={left === null ? t('open.fitCardBodyUnknown') : left === 0 ? t('open.fitCardNone') : t('open.fitCardBody', { count: left })}>
+          <Button
+            title={t('open.checkFit')}
+            onPress={() => check(job.id)}
+            loading={checking === job.id}
+            disabled={left === 0}
+            accessibilityHint={t('open.checkFitHint')}
+            icon={<Ionicons name="speedometer-outline" size={iconSize.md} color={left === 0 ? colors.textMuted : colors.primaryText} />}
+            testID="open-job-check"
+          />
+        </SectionCard>
 
-        {fit ? (
-          <SectionCard index={2} title={t('detail.whyTitle')} subtitle={t('detail.whySubtitle')}>
-            <JobFitBreakdown fit={fit} job={job} />
-          </SectionCard>
-        ) : null}
-
-        {fit && (fit.matchedSkills.length > 0 || fit.missingRequiredSkills.length > 0 || fit.missingPreferredSkills.length > 0) ? (
-          <SectionCard index={3} title={t('detail.skillsTitle')}>
-            <SkillChipGroup title={t('detail.youHave')} names={fit.matchedSkills} tone="match" />
-            <SkillChipGroup title={t('detail.missingMust')} hint={t('detail.missingMustHint')} names={fit.missingRequiredSkills} tone="missing" />
-            <SkillChipGroup title={t('detail.niceToHave')} hint={t('detail.niceToHaveHint')} names={fit.missingPreferredSkills} tone="bonus" />
-            <SkillChipGroup title={t('detail.closeMatch')} hint={t('detail.closeMatchHint')} names={closeMatches(fit)} tone="bonus" />
-            <SkillChipGroup title={t('detail.onlyListed')} hint={t('detail.onlyListedHint')} names={onlyListedSkills(fit)} tone="match" />
-          </SectionCard>
-        ) : !fit && (job.required_skills.length > 0 || job.preferred_skills.length > 0) ? (
-          <SectionCard index={3} title={t('detail.skillsTheyWant')}>
+        {job.required_skills.length > 0 || job.preferred_skills.length > 0 ? (
+          <SectionCard index={2} title={t('detail.skillsTheyWant')}>
             <SkillChipGroup title={t('detail.mustHave')} names={job.required_skills} tone="missing" />
             <SkillChipGroup title={t('detail.niceToHave')} names={job.preferred_skills} tone="bonus" />
           </SectionCard>
@@ -238,13 +205,12 @@ export function OpenJobScreen() {
         </Text>
       </Screen>
       {sheet}
+      {sheets}
     </>
   );
 }
 
 const styles = StyleSheet.create({
   footer: { gap: spacing.sm },
-  fitTop: { alignItems: 'center', gap: spacing.lg },
-  verdict: { alignItems: 'center', gap: spacing.xs },
   footnote: { paddingHorizontal: spacing.lg },
 });

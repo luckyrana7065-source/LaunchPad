@@ -1,6 +1,6 @@
 import { assert, assertEquals, assertFalse, assertStringIncludes } from 'jsr:@std/assert@1';
 import { fetchPage, MAX_PAGE_BYTES } from './fetch-page.ts';
-import { fetchableUrl, findJobPostings, htmlToText, needsPostingText, pagePosting, postingDeadline, postingExpired, postingText } from './page.ts';
+import { fetchableUrl, findJobPostings, htmlToText, needsPostingText, pagePosting, pageSaysClosed, postingDeadline, postingExpired, postingText, redirectedAway } from './page.ts';
 
 Deno.test('only public https links are fetched', () => {
   for (const ok of ['https://careers.acme.in/jobs/12', 'https://boards.greenhouse.io/acme/jobs/1?gh_src=x', 'https://jobs.lever.co/acme/abc']) {
@@ -119,4 +119,25 @@ Deno.test('fetchPage says why a page could not be read', async () => {
   const thrown = await fetchPage('https://acme.in/j', (() => Promise.reject(new TypeError('dns'))) as typeof fetch);
   assertEquals(thrown, { kind: 'error', reason: 'unreachable' });
   assertEquals(await fetchPage('http://acme.in/j', fakeFetch({})), { kind: 'error', reason: 'unreachable' });
+});
+
+Deno.test('pageSaysClosed: closed wording, expiry, and live posting data', () => {
+  assertEquals(pageSaysClosed('<main><p>We’re sorry, this job is no longer available.</p></main>', '2027-01-10'), true);
+  assertEquals(pageSaysClosed('<main><p>APPLICATIONS ARE CLOSED</p></main>', '2027-01-10'), true);
+  assertEquals(pageSaysClosed('<main><p>Data Analyst. Apply now.</p></main>', '2027-01-10'), false);
+  const live = '<script type="application/ld+json">{"@type":"JobPosting","validThrough":"2027-02-01"}</script><main>Position has been filled</main>';
+  assertEquals(pageSaysClosed(live, '2027-01-10'), false);
+  assertEquals(pageSaysClosed(live, '2027-02-02'), true);
+});
+
+Deno.test('redirectedAway: a job link that lands on the careers home or job search', () => {
+  assertEquals(redirectedAway('https://acme.in/careers/123-data-analyst', 'https://acme.in/careers'), true);
+  assertEquals(redirectedAway('https://acme.in/careers/123-data-analyst', 'https://acme.in/en/careers/'), true);
+  assertEquals(redirectedAway('https://jobs.acme.in/job/123', 'https://jobs.acme.in/'), true);
+  assertEquals(redirectedAway('https://acme.in/careers/123', 'https://acme.in/careers/123'), false);
+  assertEquals(redirectedAway('https://acme.in/careers/123', 'https://acme.in/careers/123-data-analyst'), false);
+  assertEquals(redirectedAway('https://acme.in/careers', 'https://acme.in/careers'), false);
+  assertEquals(redirectedAway('https://boards.example/acme?job=123', 'https://boards.example/acme'), false);
+  assertEquals(redirectedAway('https://acme.in/careers/123', 'https://login.example.com/'), false);
+  assertEquals(redirectedAway('https://www.acme.in/careers/123', 'https://acme.in/careers'), true);
 });

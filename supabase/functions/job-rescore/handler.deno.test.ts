@@ -8,7 +8,7 @@ import { createRescoreHandler } from './handler.ts';
 function setup() {
   const store = new FakeStore();
   const job = store.addJob({ fingerprint: 'fp', title: 'Data Analyst', required_skills: ['SQL'] });
-  store.userJobs.push({ user_id: USER, job_id: job.id, fit_score: 10, fit_breakdown: null, tracker_status: 'applied' });
+  store.userJobs.push({ user_id: USER, job_id: job.id, fit_score: 10, fit_breakdown: null, tracker_status: 'applied', fit_unlocked_at: '2026-12-01T00:00:00Z' });
   const logs: LogEntry[] = [];
   const handler = createRescoreHandler({ authenticate, store, now: () => new Date('2026-12-18T00:00:00Z'), log: (e) => logs.push(e) });
   return { store, job, handler, logs };
@@ -96,7 +96,7 @@ Deno.test('rescore: without a résumé id, scores against the job’s tailored c
 Deno.test('rescore: many jobs in one request, each against its own résumé, saved in one go', async () => {
   const { handler, store, job, logs } = setup();
   const second = store.addJob({ fingerprint: 'fp2', title: 'Accountant', required_skills: ['Tally'] });
-  store.userJobs.push({ user_id: USER, job_id: second.id, fit_score: 5, fit_breakdown: null, tracker_status: 'interviewing' });
+  store.userJobs.push({ user_id: USER, job_id: second.id, fit_score: 5, fit_breakdown: null, tracker_status: 'interviewing', fit_unlocked_at: '2026-12-01T00:00:00Z' });
   const theirs = store.addJob({ fingerprint: 'fp3', title: 'Not mine' });
   store.userJobs.push({ user_id: OTHER_USER, job_id: theirs.id, fit_score: null, fit_breakdown: null, tracker_status: 'saved' });
   const copy = (id: string, skill: string, updated_at: string) => ({
@@ -140,4 +140,81 @@ Deno.test('rescore: none of the jobs left on the list is an empty answer; too ma
   assertEquals(store.saves, 0);
   assertEquals((await call(handler, post({ jobId: gone, jobIds: Array(RESCORE_MAX_JOBS + 1).fill(gone) }))).status, 400);
   assertEquals((await call(handler, post({ jobId: gone, jobIds: Array(RESCORE_MAX_JOBS).fill(gone) }))).status, 200, 'the most jobs fit in the size limit');
+});
+
+// ---- Job Fit checks: one from the daily scan quota per job not unlocked yet -------------------
+
+function openJob(store: FakeStore) {
+  const j = store.addJob({ fingerprint: null, title: 'SQL Analyst', required_skills: ['SQL'] });
+  const stored = store.jobs.find((x) => x.id === j.id)!;
+  stored.source = 'employer_posted';
+  return j;
+}
+
+Deno.test('check: an open job takes one check, goes on the list, and is free after that', async () => {
+  const { handler, store } = setup();
+  store.skills[USER] = ['SQL'];
+  const job = openJob(store);
+  const first = await call(handler, post({ jobId: job.id, open: true }));
+  assertEquals(first.status, 200);
+  assert(first.json.fit !== null);
+  assertEquals(store.consumed, 1);
+  const link = store.userJobs.find((u) => u.user_id === USER && u.job_id === job.id)!;
+  assertEquals(link.tracker_status, 'saved');
+  assert(link.fit_unlocked_at);
+  assertEquals((await call(handler, post({ jobId: job.id }))).status, 200);
+  assertEquals(store.consumed, 1, 're-check charged');
+});
+
+Deno.test('check: a saved job without a fit takes a check too (saving gives no free fit)', async () => {
+  const { handler, store } = setup();
+  store.skills[USER] = ['SQL'];
+  const job = openJob(store);
+  store.userJobs.push({ user_id: USER, job_id: job.id, fit_score: null, fit_breakdown: null, tracker_status: 'applied' });
+  assertEquals((await call(handler, post({ jobId: job.id }))).status, 200);
+  assertEquals(store.consumed, 1);
+});
+
+Deno.test('check: no checks left today → 429, and the job is not put on the list', async () => {
+  const { handler, store } = setup();
+  store.skills[USER] = ['SQL'];
+  store.quotaLeft = 0;
+  const job = openJob(store);
+  const r = await call(handler, post({ jobId: job.id, open: true }));
+  assertEquals(r.status, 429);
+  assertEquals(r.json.error, 'quota_exceeded');
+  assertEquals(store.userJobs.some((u) => u.job_id === job.id), false);
+});
+
+Deno.test('check: with nothing to score against, no check is taken and nothing is saved', async () => {
+  const { handler, store } = setup();
+  const job = openJob(store);
+  const r = await call(handler, post({ jobId: job.id, open: true }));
+  assertEquals(r.json, { fit: null });
+  assertEquals(store.consumed, 0);
+  assertEquals(store.userJobs.some((u) => u.job_id === job.id), false);
+});
+
+Deno.test('check: a job that is not open, or someone else\'s, can\'t be checked', async () => {
+  const { handler, store } = setup();
+  store.skills[USER] = ['SQL'];
+  const closed = openJob(store);
+  store.closedJobs.add(closed.id);
+  assertEquals((await call(handler, post({ jobId: closed.id, open: true }))).status, 404);
+  const own = store.addJob({ fingerprint: 'theirs', title: 'Their job' });
+  store.userJobs.push({ user_id: OTHER_USER, job_id: own.id, fit_score: null, fit_breakdown: null, tracker_status: 'saved' });
+  assertEquals((await call(handler, post({ jobId: own.id, open: true }))).status, 404);
+  assertEquals(store.consumed, 0);
+});
+
+Deno.test('check: a list re-check scores only unlocked jobs and never takes a check', async () => {
+  const { handler, store, job } = setup();
+  store.skills[USER] = ['SQL'];
+  const locked = openJob(store);
+  store.userJobs.push({ user_id: USER, job_id: locked.id, fit_score: null, fit_breakdown: null, tracker_status: 'saved' });
+  const r = await call(handler, post({ jobId: job.id, jobIds: [locked.id] }));
+  assertEquals(r.status, 200);
+  assertEquals(r.json.fits.map((f: { jobId: string }) => f.jobId), [job.id]);
+  assertEquals(store.consumed, 0);
+  assertEquals(store.userJobs.find((u) => u.job_id === locked.id)!.fit_score, null);
 });

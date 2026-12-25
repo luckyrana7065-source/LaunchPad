@@ -1,8 +1,7 @@
 import type { JobSummary } from '@contracts/job';
-import { EMPTY_RESUME } from '@contracts/resume.ts';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { answerWith, argsOf, requestsOn, resetFake } from '@/lib/testing/fake-supabase';
-import { fitOpenJobs, listOpenJobs, openJobs } from './open-jobs';
+import { checkOpenJobFit, checksLeft, listOpenJobs, loadFitChecks, openJobs, saveOpenJob } from './open-jobs';
 
 jest.mock('@/lib/supabase', () => jest.requireActual('@/lib/testing/fake-supabase'));
 jest.mock('@/lib/functions', () => ({ invokeFunction: jest.fn() }));
@@ -132,21 +131,46 @@ describe('listOpenJobs with the website feed', () => {
   });
 });
 
-describe('fitOpenJobs', () => {
-  const sql = job('sql', { title: 'SQL Analyst', required_skills: ['SQL'], created_at: '2027-01-01T00:00:00Z' });
-  const java = job('java', { title: 'Java Developer', required_skills: ['Java', 'Spring Boot', 'Kafka'], created_at: '2027-01-05T00:00:00Z' });
-  const basis = { resume: EMPTY_RESUME, skillNames: ['SQL', 'MS Excel'], onboarding: null };
+describe('Job Fit checks', () => {
+  const invoke = () => jest.requireMock('@/lib/functions').invokeFunction as jest.Mock;
+  const quotaError = () => ({ name: 'FunctionsHttpError', context: { status: 429, clone: () => ({ json: async () => ({ error: 'quota_exceeded' }) }), json: async () => ({ error: 'quota_exceeded' }) } });
 
-  it('scores every job for the person and puts the best fit first', () => {
-    const [first, second] = fitOpenJobs([java, sql], basis, new Date('2027-01-10'));
-    expect(first.job.id).toBe('sql');
-    expect(first.fit!.score).toBeGreaterThan(second.fit!.score);
-    expect(first.fit!.matchedSkills).toContain('SQL');
+  beforeEach(() => {
+    invoke().mockReset();
+    answerWith(({ on }) => (on === 'user_jobs' ? ({ data: [], error: null } as never) : undefined));
   });
 
-  it('with nothing known about the person yet, shows the newest first and no scores', () => {
-    const list = fitOpenJobs([sql, java], null);
-    expect(list.map((i) => i.job.id)).toEqual(['java', 'sql']);
-    expect(list.every((i) => i.fit === null)).toBe(true);
+  it('a check goes to the server as an open job and the lists are read again', async () => {
+    invoke().mockResolvedValue({ data: { fit: { score: 72, components: {}, matchedSkills: [], missingRequiredSkills: [], missingPreferredSkills: [], knockouts: [] } }, error: null });
+    const fit = await checkOpenJobFit('job-1');
+    expect(fit?.score).toBe(72);
+    expect(invoke()).toHaveBeenCalledWith('job-rescore', expect.objectContaining({ body: { jobId: 'job-1', open: true } }));
+    expect(requestsOn('user_jobs').length).toBeGreaterThan(0);
+  });
+
+  it('no checks left today comes back as quota_exceeded', async () => {
+    invoke().mockResolvedValue({ data: null, error: quotaError() });
+    await expect(checkOpenJobFit('job-1')).rejects.toMatchObject({ code: 'quota_exceeded' });
+  });
+
+  it('nothing to score against yet: no fit, and the caller asks for a résumé', async () => {
+    invoke().mockResolvedValue({ data: { fit: null }, error: null });
+    expect(await checkOpenJobFit('job-1')).toBeNull();
+  });
+
+  it('saving an open job never works out its fit (that would be a free check)', async () => {
+    answerWith(() => ({ data: null, error: null }) as never);
+    await saveOpenJob('job-1');
+    expect(requestsOn('rpc:save_public_job')).toHaveLength(1);
+    expect(invoke()).not.toHaveBeenCalled();
+  });
+
+  it('reads today’s checks used and allowed', async () => {
+    answerWith(({ on }) => (on === 'rpc:my_fit_checks' ? ({ data: [{ used: 1, daily_limit: 3 }], error: null } as never) : undefined));
+    const checks = await loadFitChecks();
+    expect(checks).toEqual({ used: 1, limit: 3 });
+    expect(checksLeft(checks)).toBe(2);
+    expect(checksLeft({ used: 5, limit: 3 })).toBe(0);
+    expect(checksLeft(undefined)).toBeNull();
   });
 });

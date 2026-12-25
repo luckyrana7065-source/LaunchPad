@@ -1,6 +1,6 @@
 # Employer portal and open jobs
 
-Employers post jobs on NaukriSwitch by pasting links to them. Candidates see those jobs on the app's Jobs page with their Job Fit, and Apply opens the employer's own page.
+Employers post jobs on NaukriSwitch by pasting links to them. Candidates see those jobs on the app's Jobs page, check their Job Fit on any of them in a tap, and Apply opens the employer's own page.
 
 ## The whole path
 
@@ -14,9 +14,9 @@ Employers post jobs on NaukriSwitch by pasting links to them. Candidates see tho
    - The job is saved with the company's verified name and the employer's link as Apply. A job past its deadline is not published.
 5. **Review.** A company's jobs wait for an admin (`/employer/admin`) while the company `jobs_need_review` and the `employer_job_review` flag is on. "Trust company" publishes its waiting jobs and lets later ones go live straight away.
 6. **Live.** Live jobs show:
-   - in the app: on the Jobs page (Open jobs) for every candidate, within about 5 minutes (the app reads the website's cached feed, `docs/website-scale.md`), with their Job Fit worked out on the phone from their main résumé, skills and onboarding answers, using the same shared code as the server (`computeJobFit`). Best fit first. Apply opens the employer's page; on return the app asks "Did you apply?", and yes puts the job on My jobs as Applied (`save_public_job`, then the fit is saved by `job-rescore` as for every job).
+   - in the app: on the Jobs page (Open jobs) for every candidate, within about 5 minutes (the app reads the website's cached feed, `docs/website-scale.md`), newest first. No Job Fit is worked out until the person taps “Check your Job Fit”: the server scores it (`job-rescore` with `open: true`) and it uses one of the day's Job Fit checks, shared with scans (free 3 a day, Pro 50; `unlock_job_fit`). The job then goes on their list with its fit. Apply opens the employer's page; on return the app asks "Did you apply?", and yes puts the job on My jobs as Applied (`save_public_job`, then the fit is saved by `job-rescore` as for every job).
    - on the website: the job board at `naukriswitch.com/jobs/` (search, work mode, experience, city) and a page per job with Google JobPosting markup, read through `public_jobs` / `public_job`, which return only the post's own details.
-7. **Closing.** The employer can mark a job filled (it leaves both lists; people who saved it see it closed) or remove the link. Jobs close by themselves the day after their deadline (`close_expired_employer_jobs`, daily). The hourly schedule also checks live jobs' pages (action `check`, each at most once a day) and closes those whose page is gone or says the job is closed.
+7. **Closing.** The employer can mark a job filled (it leaves both lists; people who saved it see it closed) or remove the link. Jobs close by themselves the day after their deadline (`close_expired_employer_jobs`, daily). **The daily job check (05:00 IST).** Every day at 05:00 India time every live job becomes due, and Supabase Cron calls the function (action `check`) each minute until all are checked (migration `20270107000002_daily_job_check.sql`; up to 4 calls a minute, each reading 40 pages, 8 at a time: about 9,600 jobs an hour). A job is closed when its page is gone (404/410), its JobPosting data has expired, the page says it is closed ("no longer accepting applications", "position has been filled" and similar, `CLOSED_PHRASES` in `page.ts`), or its link now lands on the same site's careers home. Each is looked at twice before closing; a page that is down, slow or blocks robots stays open. Jobs added with pasted text (LinkedIn, Naukri…) close only when their page is gone. Closing removes the job from the app's Open jobs and the website within 5 minutes (their caches); people who saved or applied keep it on My jobs, marked closed. The hourly GitHub workflow checks anything still due after the Cron window.
 
 Links left waiting are published by the hourly schedule (`.github/workflows/employer-jobs.yml`), so nothing is stuck if the employer closes the tab.
 
@@ -45,5 +45,11 @@ Only their company's links and jobs. Nothing about candidates: not who viewed, s
 4. **Email sign-in:** in Supabase, Auth → Providers → Email on. In Auth → Email Templates → Magic Link, include the code: `<p>Your code: {{ .Token }}</p>` (the link keeps working too). Auth → URL Configuration: Site URL `https://naukriswitch.com`, and add `https://naukriswitch.com/employer/` to the redirect URLs.
 5. **Sending email from your domain:** verify `naukriswitch.com` in Resend (DNS records), and set Supabase Auth → SMTP to Resend so sign-in emails come from `@naukriswitch.com`, not Supabase's shared sender (which allows only a few emails an hour).
 6. **You as admin:** in the SQL editor, `insert into public.admins (user_id) select id from auth.users where email = 'you@naukriswitch.com';` (after signing in once on the portal).
-7. **Cron:** if the migration printed "Closing expired employer jobs not scheduled", switch on Cron under Integrations in the Supabase dashboard, then run the migration's `do $$ … cron.schedule … $$` block again in the SQL editor (it closes expired jobs daily).
-8. **Website:** see `web/README.md`.
+7. **Cron:** if the migration printed "Closing expired employer jobs not scheduled" or "Daily job check not scheduled", switch on **Cron** and **pg_net** under Integrations in the Supabase dashboard, then run each migration's `do $$ … cron.schedule … $$` block again in the SQL editor.
+8. **Vault secrets for the daily check** (SQL editor, once):
+   ```sql
+   select vault.create_secret('https://<project-ref>.supabase.co', 'project_url');
+   select vault.create_secret('<the EMPLOYER_JOBS_CRON_SECRET value>', 'employer_jobs_cron_secret');
+   ```
+   Check it with `select public.run_job_checks();` (returns how many calls it made; 0 with nothing due).
+9. **Website:** see `web/README.md`.

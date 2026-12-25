@@ -1,7 +1,8 @@
 name: Employer jobs (hourly)
 
-# Publishes employer job links nobody published from the portal, and once a day closes live jobs
-# whose page is gone. Optional: the portal's "Publish to app" button does the same at once.
+# Publishes employer job links nobody published from the portal. Backup for the daily job check:
+# Supabase Cron checks every live job from 05:00 IST (migration 20270107000002); this checks any
+# still due after that. Optional: the portal's "Publish to app" button publishes at once.
 # Needs (Settings → Secrets and variables → Actions):
 #   secret   EMPLOYER_JOBS_CRON_SECRET  the same long random value as the Edge Function secret
 #   variable SUPABASE_PROJECT_REF       already set for "Deploy Edge Functions"
@@ -38,6 +39,8 @@ jobs:
             out=$(call '{"action":"process"}'); echo "$out"
             echo "$out" | grep -q '"remaining":0' && break
           done
-          # Check live jobs are still open: each run checks up to 60 (20 a call), each job at most
-          # once a day, so up to 1,440 live jobs are each checked daily.
-          for i in 1 2 3; do call '{"action":"check"}'; echo; done
+          # Live jobs not checked yet today (from 05:00 IST): up to 40 a call, while any are left.
+          for i in $(seq 1 5); do
+            out=$(call '{"action":"check"}'); echo "$out"
+            echo "$out" | grep -q '"remaining":0' && break
+          done

@@ -208,3 +208,70 @@ export function pagePosting(html: string): { text: string; posting: JobPosting |
   const main = html.match(/<main\b[\s\S]*?<\/main>/i)?.[0] ?? html.match(/<body\b[\s\S]*<\/body>/i)?.[0] ?? html;
   return { text: htmlToText(main), posting };
 }
+
+// ---------------------------------------------------------------------------
+// The daily check: is a live job's page still open?
+// ---------------------------------------------------------------------------
+
+/** What careers sites and hiring tools write on a job that has closed (matched in lower case). */
+export const CLOSED_PHRASES = [
+  'no longer accepting applications',
+  'no longer accepting applicants',
+  'not accepting applications',
+  'job is no longer available',
+  'position is no longer available',
+  'posting is no longer available',
+  'role is no longer available',
+  'job you are looking for is no longer',
+  'job you’re looking for is no longer',
+  'this job has expired',
+  'job posting has expired',
+  'this posting has expired',
+  'this job is closed',
+  'this job posting is closed',
+  'this position is closed',
+  'this position has been filled',
+  'position has been filled',
+  'job has been filled',
+  'this job has been removed',
+  'job has been closed',
+  'applications are closed',
+  'applications have closed',
+  'requisition is no longer active',
+  'this job is no longer open',
+  'this position is no longer open',
+] as const;
+
+/**
+ * The page says the job is closed: its JobPosting data says it expired, or, with no live posting
+ * data, its text says so. A page whose posting data is live is open, whatever else it says.
+ */
+export function pageSaysClosed(html: string, today: string): boolean {
+  const posting = findJobPostings(html)[0] ?? null;
+  if (posting) return postingExpired(posting, today);
+  const main = html.match(/<main\b[\s\S]*?<\/main>/i)?.[0] ?? html.match(/<body\b[\s\S]*<\/body>/i)?.[0] ?? html;
+  const text = htmlToText(main).toLowerCase().replace(/[‘’]/g, "'");
+  return CLOSED_PHRASES.some((p) => text.includes(p.replace(/[‘’]/g, "'")));
+}
+
+/** Pages a closed job's link often sends people to instead: the careers home or job search. */
+const LANDING_PATHS = new Set(['', '/', '/careers', '/career', '/jobs', '/job', '/openings', '/vacancies', '/careers/jobs', '/join-us', '/work-with-us', '/search', '/jobs/search']);
+
+const landingPath = (u: URL) => u.pathname.toLowerCase().replace(/\/(index\.html?)?$/, '').replace(/^\/[a-z]{2}(-[a-z]{2})?(?=\/)/, '') || '/';
+
+const site = (u: URL) => u.hostname.toLowerCase().replace(/^www\./, '');
+
+/**
+ * The job's own link now lands on the same site's careers home or job search: the posting was
+ * taken down. Another site (a sign-in page, a link shortener) proves nothing.
+ */
+export function redirectedAway(link: string, finalUrl: string): boolean {
+  try {
+    const [from, to] = [new URL(link), new URL(finalUrl)];
+    if (site(from) !== site(to)) return false;
+    const toPath = landingPath(to);
+    return !LANDING_PATHS.has(landingPath(from)) && (LANDING_PATHS.has(toPath) || toPath === '/') && (from.pathname !== to.pathname || from.search !== to.search);
+  } catch {
+    return false;
+  }
+}

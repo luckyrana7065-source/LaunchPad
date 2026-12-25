@@ -17,7 +17,7 @@ import { runningBanners } from '@/features/banners/api';
 import { myFitInput, myGoal } from '@/features/career/api';
 import { clearInterviewCaches, myRoundsLeft, mySessions } from '@/features/interview/api';
 import { clearJobCache, myJobs } from '@/features/jobs/api';
-import { openJobs } from '@/features/jobs/open-jobs';
+import { fitChecks, openJobs } from '@/features/jobs/open-jobs';
 import { myResumes } from '@/features/resume/api';
 import { clearSprintCaches, myBadges, mySkillGaps, mySprints, myStreak } from '@/features/sprints/api';
 
@@ -179,7 +179,7 @@ export async function deleteAccount() {
  * Everything the app holds about the signed-in person. Naming the lists here also loads the files
  * they are in, so every list kept on the phone is known before the copies are read at launch.
  */
-const lists = [myJobs, openJobs, myResumes, myGoal, myFitInput, myStreak, mySkillGaps, myBadges, mySprints, mySessions, myRoundsLeft, runningBanners];
+const lists = [myJobs, openJobs, fitChecks, myResumes, myGoal, myFitInput, myStreak, mySkillGaps, myBadges, mySprints, mySessions, myRoundsLeft, runningBanners];
 
 /** Nothing of theirs may show for whoever signs in next, or stay behind on the phone. */
 export async function forgetLists() {

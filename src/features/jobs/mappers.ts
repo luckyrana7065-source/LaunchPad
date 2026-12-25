@@ -70,6 +70,7 @@ export function mapUserJobRow(row: unknown): JobListItem | null {
     company: str(job.company_name)?.trim() ?? null,
     location: str(job.location)?.trim() ?? null,
     fitScore: toFitScore(row.fit_score),
+    fitUnlocked: row.fit_unlocked_at != null,
     fitVersion: Number(row.fit_version) || 1,
     trackerStatus: toTrackerStatus(row.tracker_status),
     addedAt: str(row.created_at) ?? str(job.created_at) ?? '',
@@ -200,6 +201,7 @@ export function mapUserJobDetail(row: unknown): UserJobDetail | null {
   return {
     job,
     fit: parseFit(row.fit_breakdown),
+    fitUnlocked: row.fit_unlocked_at != null,
     trackerStatus: toTrackerStatus(row.tracker_status),
     appliedAt: str(row.applied_at),
     nextFollowupAt: str(row.next_followup_at),

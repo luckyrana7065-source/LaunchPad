@@ -103,15 +103,30 @@ export function supabaseStore(admin: SupabaseClient): Store {
       return (data as { jobs?: unknown }[]).flatMap((row) => row.jobs ?? []).map((job) => toJobSummary(job as Record<string, unknown>));
     },
 
-    async saveFits(userId, fits) {
+    async saveFits(userId, fits, opts) {
       // Only these columns are written, so an existing link keeps its tracker fields.
+      const unlockedAt = opts?.unlock ? { fit_unlocked_at: new Date().toISOString() } : {};
       const { error } = await admin
         .from('user_jobs')
         .upsert(
-          fits.map(({ jobId, fit }) => ({ user_id: userId, job_id: jobId, fit_score: fitScoreColumn(fit), fit_breakdown: fit })),
+          fits.map(({ jobId, fit }) => ({ user_id: userId, job_id: jobId, fit_score: fitScoreColumn(fit), fit_breakdown: fit, ...unlockedAt })),
           { onConflict: 'user_id,job_id' },
         );
       if (error) throw error;
+    },
+
+    async unlockFit(userId, jobId, linkOpen) {
+      const { data, error } = await admin.rpc('unlock_job_fit', { uid: userId, job: jobId, link_open: linkOpen });
+      if (error) throw error;
+      if (data === 'already' || data === 'unlocked' || data === 'quota' || data === 'not_found') return data;
+      throw new Error(`unlock_job_fit answered ${String(data)}`);
+    },
+
+    async unlockedJobIds(userId, jobIds) {
+      if (!jobIds.length) return new Set<string>();
+      const { data, error } = await admin.from('user_jobs').select('job_id').eq('user_id', userId).in('job_id', jobIds).not('fit_unlocked_at', 'is', null);
+      if (error) throw error;
+      return new Set((data ?? []).map((r) => (r as { job_id: string }).job_id));
     },
 
     async findResume(userId, resumeId) {

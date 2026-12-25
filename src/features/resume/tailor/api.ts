@@ -1,7 +1,7 @@
 import type { TailorResponse } from '@contracts/ai-api.ts';
 import type { OnboardingFitRow } from '@contracts/candidate.ts';
 import type { ResumeContent, ResumeRow } from '@contracts/resume.ts';
-import { getMyJob, peekJobDetail, rescoreJob } from '@/features/jobs/api';
+import { getMyJob, isFitUnlocked, peekJobDetail, rescoreJob } from '@/features/jobs/api';
 import type { UserJobDetail } from '@/features/jobs/types';
 import { clearDraftsForResume } from '@/lib/drafts';
 import { keepAnswers } from '@/lib/kept-answers';
@@ -91,7 +91,8 @@ export async function saveTailoredResume(args: {
     });
     id = row.id;
   }
-  // Best effort: the job screen offers "Re-check fit" if this fails.
-  await rescoreJob(job.id, id).catch(() => {});
+  // Best effort: the job screen offers "Re-check fit" if this fails. A job whose fit isn't
+  // unlocked yet is left for the person to check: tailoring never spends a Job Fit check.
+  if (isFitUnlocked(job.id)) await rescoreJob(job.id, id).catch(() => {});
   return id;
 }

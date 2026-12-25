@@ -7,7 +7,7 @@ import { BridgeFailure } from '../_shared/claude-bridge.ts';
 import { HttpError } from '../_shared/http.ts';
 import { isSharedRow } from './fingerprint.ts';
 import type { NormalizedJob } from './normalize.ts';
-import type { JobInsert, OnboardingFitRow, ResumeFitRow, Store } from './store.ts';
+import type { FitUnlock, JobInsert, OnboardingFitRow, ResumeFitRow, Store } from './store.ts';
 
 export const USER = '11111111-1111-4111-8111-111111111111';
 export const OTHER_USER = '22222222-2222-4222-8222-222222222222';
@@ -87,7 +87,7 @@ export function installFakeClaude(
 // ---------------------------------------------------------------------------
 
 type StoredJob = JobSummary & { fingerprint: string | null; source: string; submitted_by: string | null };
-type UserJob = { user_id: string; job_id: string; fit_score: number | null; fit_breakdown: JobFitResult | null; tracker_status: string };
+type UserJob = { user_id: string; job_id: string; fit_score: number | null; fit_breakdown: JobFitResult | null; tracker_status: string; fit_unlocked_at?: string | null };
 
 export class FakeStore implements Store {
   jobs: StoredJob[] = [];
@@ -96,6 +96,8 @@ export class FakeStore implements Store {
   skills: Record<string, string[]> = {};
   onboarding: Record<string, OnboardingFitRow> = {};
   quotaLeft = 3;
+  /** Jobs that are no longer live (employer jobs a check can't put on a list). */
+  closedJobs = new Set<string>();
   consumed = 0;
   refunded = 0;
   inserts = 0;
@@ -189,16 +191,35 @@ export class FakeStore implements Store {
     return Promise.resolve(this.jobs.filter((j) => linked.includes(j.id)).map((j) => this.summary(j)));
   }
 
-  saveFits(userId: string, fits: { jobId: string; fit: JobFitResult | null }[]) {
+  saveFits(userId: string, fits: { jobId: string; fit: JobFitResult | null }[], opts?: { unlock?: boolean }) {
     this.saves++;
     if (this.failUpsert) return Promise.reject(new Error('db down'));
     for (const { jobId, fit } of fits) {
       const existing = this.userJobs.find((u) => u.user_id === userId && u.job_id === jobId);
       const fit_score = fit ? Math.round(fit.score) : null;
-      if (existing) Object.assign(existing, { fit_score, fit_breakdown: fit });
-      else this.userJobs.push({ user_id: userId, job_id: jobId, fit_score, fit_breakdown: fit, tracker_status: 'saved' });
+      const unlocked = opts?.unlock ? { fit_unlocked_at: '2026-12-18T00:00:00Z' } : {};
+      if (existing) Object.assign(existing, { fit_score, fit_breakdown: fit, ...unlocked });
+      else this.userJobs.push({ user_id: userId, job_id: jobId, fit_score, fit_breakdown: fit, tracker_status: 'saved', ...unlocked });
     }
     return Promise.resolve();
+  }
+
+  /** The same rules as public.unlock_job_fit. */
+  async unlockFit(userId: string, jobId: string, linkOpen: boolean): Promise<FitUnlock> {
+    const link = this.userJobs.find((u) => u.user_id === userId && u.job_id === jobId);
+    if (link?.fit_unlocked_at) return 'already';
+    if (!link) {
+      const job = this.jobs.find((j) => j.id === jobId);
+      if (!linkOpen || !job || job.source !== 'employer_posted' || this.closedJobs.has(jobId)) return 'not_found';
+    }
+    if (!(await this.consume(userId, 'job_screenshot'))) return 'quota';
+    if (link) link.fit_unlocked_at = '2026-12-18T00:00:00Z';
+    else this.userJobs.push({ user_id: userId, job_id: jobId, fit_score: null, fit_breakdown: null, tracker_status: 'saved', fit_unlocked_at: '2026-12-18T00:00:00Z' });
+    return 'unlocked';
+  }
+
+  unlockedJobIds(userId: string, jobIds: string[]) {
+    return Promise.resolve(new Set(this.userJobs.filter((u) => u.user_id === userId && jobIds.includes(u.job_id) && u.fit_unlocked_at).map((u) => u.job_id)));
   }
 
   findResume(userId: string, resumeId?: string) {

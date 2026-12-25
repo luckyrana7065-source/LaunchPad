@@ -22,6 +22,7 @@ describe('job list mapping', () => {
       location: 'Pune',
       fitScore: 72,
       fitVersion: 1,
+      fitUnlocked: false,
       trackerStatus: 'applied',
       addedAt: '2026-12-10T10:00:00Z',
       appliedAt: null,

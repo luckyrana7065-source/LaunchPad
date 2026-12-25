@@ -60,6 +60,12 @@ export function supabaseStore(admin: SupabaseClient): EmployerJobsStore {
       return rows(data);
     },
 
+    async countDueChecks() {
+      const { data, error } = await admin.rpc('job_checks_due');
+      if (error) throw error;
+      return Number(data) || 0;
+    },
+
     async countWaiting(orgId) {
       let query = admin.from('employer_job_links').select('id', { count: 'exact', head: true }).in('status', ['waiting', 'processing']);
       if (orgId) query = query.eq('org_id', orgId);

@@ -22,6 +22,8 @@ jest.mock('@/features/jobs/api', () => ({
   getMyJob: async (id: string) => ({ job: { id } }),
   peekJobDetail: () => null,
   rescoreJob: (...a: unknown[]) => mockRescore(...a),
+  // These jobs were scanned: re-checking a tailored copy's fit is free.
+  isFitUnlocked: () => true,
 }));
 jest.mock('@/lib/drafts', () => ({ clearDraftsForResume: (...a: unknown[]) => mockClearDrafts(...a) }));
 jest.mock('@/lib/supabase', () => jest.requireActual('@/lib/testing/fake-supabase'));

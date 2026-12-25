@@ -42,12 +42,13 @@ export async function scoreAndLink<J extends JobFitJob & { id: string }>(
   userId: string,
   jobs: J[],
   candidateFor: (jobId: string) => CandidateFitInput | null,
+  opts?: { unlock?: boolean },
 ): Promise<{ jobId: string; fit: JobFitResult | null }[]> {
   const fits = jobs.map((job) => {
     const candidate = candidateFor(job.id);
     return { jobId: job.id, fit: candidate ? computeJobFit(job, candidate) : null };
   });
-  if (fits.length) await store.saveFits(userId, fits);
+  if (fits.length) await store.saveFits(userId, fits, opts);
   return fits;
 }
 

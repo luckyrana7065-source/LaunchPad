@@ -155,8 +155,14 @@ export function JobDetailScreen() {
     setError(null);
     try {
       const before = detail.fit?.score ?? null;
+      const wasLocked = !detail.fitUnlocked;
       const { fit } = await rescoreJob(id);
-      setDetail((d) => (d ? { ...d, fit } : d));
+      // A first check with nothing to score against uses nothing and leaves the job locked.
+      if (wasLocked && !fit) {
+        setError(t('open.noProfileBody'));
+        return;
+      }
+      setDetail((d) => (d ? { ...d, fit, fitUnlocked: true } : d));
       setDelta(before != null && fit ? fit.score - before : null);
       haptic.success();
       track('job_rechecked', { fit: scoreBand(fit?.score) });
@@ -210,11 +216,12 @@ export function JobDetailScreen() {
   function haveSkill(name: string) {
     router.push({ pathname: '/(app)/skill-check', params: { skill: name } });
   }
-  const recheckRef = useRef(recheck);
+  // A skill just verified: re-check free, but only a fit already unlocked (never spend a check unasked).
+  const recheckRef = useRef<(() => Promise<void>) | null>(null);
   useEffect(() => {
-    recheckRef.current = recheck;
+    recheckRef.current = detail?.fitUnlocked ? recheck : null;
   });
-  useEffect(() => onSkillVerified(() => void recheckRef.current()), []);
+  useEffect(() => onSkillVerified(() => void recheckRef.current?.()), []);
   // Write the tests for the missing skills (must-haves first) while the person reads the job.
   const gapNames = gapSkills(detail?.fit ?? null)
     .map((s) => s.name)
@@ -345,6 +352,17 @@ export function JobDetailScreen() {
             </View>
             <KnockoutList knockouts={fit.knockouts} />
             <Button title={t('detail.recheck')} variant="secondary" onPress={recheck} loading={rescoring} icon={<Ionicons name="refresh" size={iconSize.sm} color={colors.text} />} />
+          </SectionCard>
+        ) : !detail.fitUnlocked ? (
+          <SectionCard index={1} title={t('detail.noFitTitle')} subtitle={t('detail.lockedFitSubtitle')}>
+            <Button
+              title={t('open.checkFit')}
+              onPress={recheck}
+              loading={rescoring}
+              accessibilityHint={t('open.checkFitHint')}
+              icon={<Ionicons name="speedometer-outline" size={iconSize.md} color={colors.primaryText} />}
+              testID="job-check-fit"
+            />
           </SectionCard>
         ) : (
           <SectionCard index={1} title={t('detail.noFitTitle')} subtitle={t('detail.noFitSubtitle')}>

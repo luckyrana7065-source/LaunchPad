@@ -46,7 +46,7 @@ describe('friendlyJobError', () => {
     expect(friendlyJobError('network', 'text')).toEqual(friendlyJobError('network'));
   });
   it('explains the daily quota', () => {
-    expect(friendlyJobError('quota_exceeded').message).toBe('You’ve used today’s 3 free job matches – they reset tomorrow. Pro gives you 50 a day.');
+    expect(friendlyJobError('quota_exceeded').message).toBe('You’ve used today’s 3 free Job Fit checks (scanning a job uses one too). They reset at midnight. Pro gives you 50 a day.');
   });
   it('offers other screenshots when it was not a job post', () => {
     expect(friendlyJobError('not_a_job_posting').action).toBe('pick_other');

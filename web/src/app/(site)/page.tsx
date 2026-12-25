@@ -33,8 +33,8 @@ const STEPS: { icon: IconName; title: string; body: string }[] = [
 const FEATURES: { icon: IconName; title: string; body: string; tag?: string }[] = [
   {
     icon: 'target',
-    title: 'Job Fit for every job',
-    body: 'One honest number for how well you match a job, and exactly why. The same résumé and the same job always give the same score.',
+    title: 'Job Fit, on any job',
+    body: 'Tap “Check your Job Fit” on a job here, or scan one from anywhere: one honest number for how well you match, and exactly why. The same résumé and the same job always give the same score.',
     tag: 'Our core',
   },
   {
@@ -88,7 +88,7 @@ const COMPARE: { row: string; us: boolean; builders: boolean; portals: boolean }
 const FAQS: Faq[] = [
   {
     q: 'Is NaukriSwitch free?',
-    a: `Yes, to start. The free plan includes Job Fit on every job posted on NaukriSwitch, ${FREE_LIMITS.scansPerDay} job scans a day, ${FREE_LIMITS.resumes} résumés, ${FREE_LIMITS.interviewRoundsPerWeek} mock interview rounds a week, skill sprints and the tracker. Pro, for heavier job searches, is coming soon at ₹${PRICES.proMonthly} a month.`,
+    a: `Yes, to start. The free plan includes ${FREE_LIMITS.fitChecksPerDay} Job Fit checks a day (checking a job posted here or scanning one from anywhere each use one), ${FREE_LIMITS.resumes} résumés, ${FREE_LIMITS.interviewRoundsPerWeek} mock interview rounds a week, skill sprints and the tracker. Pro, for heavier job searches, is coming soon at ₹${PRICES.proMonthly} a month.`,
   },
   {
     q: 'Which jobs can I check my fit for?',
@@ -259,8 +259,8 @@ export default function HomePage() {
       {/* Open jobs */}
       <section className="border-y border-line bg-[linear-gradient(180deg,#eef0ff,transparent)] py-24" aria-labelledby="jobs-title">
         <div className="container-x">
-          <SectionHeading id="jobs-title" eyebrow="Open jobs" title="Jobs from verified companies, with your fit on each">
-            Every company is verified by its work email. In the app, each job shows your Job Fit, and Apply takes you straight to the company’s own page: no middlemen, no spam.
+          <SectionHeading id="jobs-title" eyebrow="Open jobs" title="Jobs from verified companies, and your fit in a tap">
+            Every company is verified by its work email. In the app, check your Job Fit on any of them, and Apply takes you straight to the company’s own page: no middlemen, no spam.
           </SectionHeading>
           <LatestJobs />
         </div>
@@ -348,8 +348,7 @@ export default function HomePage() {
               <p className="mt-1 text-sm text-muted">Forever, no card needed</p>
               <ul className="mt-8 space-y-3">
                 {[
-                  'Job Fit on every job posted here',
-                  `${FREE_LIMITS.scansPerDay} job scans a day`,
+                  `${FREE_LIMITS.fitChecksPerDay} Job Fit checks a day, scans included`,
                   `${FREE_LIMITS.resumes} résumés with ATS score and tailoring`,
                   `${FREE_LIMITS.interviewRoundsPerWeek} mock interview rounds a week`,
                   'Daily skill sprints',
@@ -375,7 +374,7 @@ export default function HomePage() {
                 or ₹{PRICES.proSixMonths.toLocaleString('en-IN')} for 6 months (save ₹{(PRICES.proMonthly * 6 - PRICES.proSixMonths).toLocaleString('en-IN')})
               </p>
               <ul className="mt-8 space-y-3">
-                {['Everything in Free', 'More job scans every day', `Up to ${PRO_LIMITS.resumes} résumés`, `Up to ${PRO_LIMITS.interviewRoundsPerWeek} mock interview rounds a week`, 'For an active, high-volume job search'].map((t) => (
+                {['Everything in Free', '50 Job Fit checks a day', `Up to ${PRO_LIMITS.resumes} résumés`, `Up to ${PRO_LIMITS.interviewRoundsPerWeek} mock interview rounds a week`, 'For an active, high-volume job search'].map((t) => (
                   <li key={t} className="flex gap-3">
                     <Icon name="check" className="mt-0.5 size-5 shrink-0 text-lilac" /> {t}
                   </li>

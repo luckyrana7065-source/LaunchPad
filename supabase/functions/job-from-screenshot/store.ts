@@ -38,9 +38,21 @@ export interface JobStore {
   findLinkedJob(userId: string, jobId: string): Promise<JobSummary | null>;
   /** Those of these jobs the user is linked to. */
   findLinkedJobs(userId: string, jobIds: string[]): Promise<JobSummary[]>;
-  /** Creates or updates the user's links to these jobs. Only fit columns change on an existing link. */
-  saveFits(userId: string, fits: { jobId: string; fit: JobFitResult | null }[]): Promise<void>;
+  /**
+   * Creates or updates the user's links to these jobs. Only fit columns change on an existing link.
+   * `unlock`: the person paid for these fits (a scan), so later re-checks are free.
+   */
+  saveFits(userId: string, fits: { jobId: string; fit: JobFitResult | null }[], opts?: { unlock?: boolean }): Promise<void>;
+  /**
+   * Takes one Job Fit check (the daily scan quota) for this job, at most once per job.
+   * `linkOpen` puts a live public job on the person's list first.
+   */
+  unlockFit(userId: string, jobId: string, linkOpen: boolean): Promise<FitUnlock>;
+  /** Those of these jobs whose fit the person has unlocked (scanned or checked). */
+  unlockedJobIds(userId: string, jobIds: string[]): Promise<Set<string>>;
 }
+
+export type FitUnlock = 'already' | 'unlocked' | 'quota' | 'not_found';
 
 export interface CandidateStore {
   /** That résumé if it belongs to the user. Without an id: the primary résumé, else the most recently updated. */

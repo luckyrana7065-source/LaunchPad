@@ -15,46 +15,48 @@ import { maxContentWidth, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { myJobs } from './api';
 import { OpenJobRow } from './components/open-job-row';
-import { type FitBasis, fitOpenJobs, loadFitBasis, openJobs } from './open-jobs';
-import type { TrackerStatus } from './types';
+import { checksLeft, fitChecks, openJobs } from './open-jobs';
+import type { JobListItem } from './types';
+import { useCheckFit } from './use-check-fit';
 import { useOpenJobApply } from './use-open-job-apply';
 
-/** Jobs employers posted on NaukriSwitch, best fit for this person first. */
+/**
+ * Jobs employers posted on NaukriSwitch, newest first. No Job Fit until the person checks a job
+ * (one of the day's checks); then its score shows here, from their list.
+ */
 export function OpenJobsPanel() {
   const { colors } = useTheme();
   const { t } = useTranslation('jobs');
   const list = useResource(openJobs);
   const mine = useResource(myJobs);
-  const [basis, setBasis] = useState<FitBasis | null>(null);
+  const checks = useResource(fitChecks);
   const [refreshing, setRefreshing] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { apply, sheet } = useOpenJobApply({ onError: setError });
+  const { check, checking, sheets } = useCheckFit({ onError: setError });
 
-  // The résumé, skills or answers may have changed since the last visit.
+  // Checks used elsewhere (a scan) since the last visit.
   useFocusEffect(
     useCallback(() => {
-      let active = true;
-      loadFitBasis().then((b) => active && setBasis(b));
-      return () => {
-        active = false;
-      };
+      fitChecks.load().catch(() => null);
     }, []),
   );
 
-  const items = useMemo(() => (list.data ? fitOpenJobs(list.data, basis) : null), [list.data, basis]);
-  const statusOf = useMemo(() => new Map<string, TrackerStatus>((mine.data ?? []).map((j) => [j.jobId, j.trackerStatus])), [mine.data]);
+  const items = list.data ?? null;
+  const listedOf = useMemo(() => new Map<string, JobListItem>((mine.data ?? []).map((j) => [j.jobId, j])), [mine.data]);
   const loadError = list.error === undefined ? null : toFriendlyError(list.error).message;
+  const left = checksLeft(checks.data);
 
   async function refresh() {
     setRefreshing(true);
     setError(null);
-    await Promise.all([list.reload(), loadFitBasis().then(setBasis)]);
+    await Promise.all([list.reload(), fitChecks.load({ force: true }).catch(() => null)]);
     setRefreshing(false);
   }
 
   const open = (jobId: string) =>
-    statusOf.has(jobId) ? router.push({ pathname: '/(app)/jobs/[id]', params: { id: jobId } }) : router.push({ pathname: '/(app)/jobs/open/[id]', params: { id: jobId } });
+    listedOf.has(jobId) ? router.push({ pathname: '/(app)/jobs/[id]', params: { id: jobId } }) : router.push({ pathname: '/(app)/jobs/open/[id]', params: { id: jobId } });
 
   if (items === null && loadError) {
     return (
@@ -103,30 +105,38 @@ export function OpenJobsPanel() {
     <>
       <FlashList
         data={items}
-        keyExtractor={(i) => i.job.id}
-        renderItem={({ item, index }) => (
-          <OpenJobRow
-            job={item.job}
-            fit={item.fit?.score ?? null}
-            listed={statusOf.get(item.job.id) ?? null}
-            index={index}
-            onPress={() => open(item.job.id)}
-            onApply={() => apply(item.job)}
-          />
-        )}
+        keyExtractor={(job) => job.id}
+        extraData={checking}
+        renderItem={({ item, index }) => {
+          const listed = listedOf.get(item.id);
+          return (
+            <OpenJobRow
+              job={item}
+              fit={listed?.fitUnlocked ? listed.fitScore : null}
+              listed={listed?.trackerStatus ?? null}
+              index={index}
+              checking={checking === item.id}
+              onPress={() => open(item.id)}
+              onCheck={() => check(item.id)}
+              onApply={() => apply(item)}
+            />
+          );
+        }}
         contentContainerStyle={styles.list}
         ItemSeparatorComponent={Separator}
         ListHeaderComponent={
           <View style={styles.header}>
             {error ? <ErrorBanner message={error} /> : <RefreshFailed lists={[list]} />}
             <Text variant="caption" muted>
-              {basis?.resume || basis?.skillNames.length ? t('open.countByFit', { count: items.length }) : t('open.countNewest', { count: items.length })}
+              {t('open.countNewest', { count: items.length })}
+              {left === null ? '' : ` · ${left === 0 ? t('open.checksNone') : t('open.checksLeft', { count: left })}`}
             </Text>
           </View>
         }
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]} />}
       />
       {sheet}
+      {sheets}
     </>
   );
 }

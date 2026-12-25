@@ -29,8 +29,8 @@ export default async function JobsPage() {
             <Icon name="target" className="size-5" />
           </span>
           <span className="text-sm">
-            <span className="block font-semibold text-ink">See your Job Fit for each job</span>
-            <span className="text-muted">In the app, best fit first, with what you’re missing.</span>
+            <span className="block font-semibold text-ink">Check your Job Fit on any job</span>
+            <span className="text-muted">In the app: your score, what you’re missing and why.</span>
           </span>
           <Icon name="arrow" className="size-4 shrink-0 text-brand-700 transition group-hover:translate-x-0.5" />
         </Link>

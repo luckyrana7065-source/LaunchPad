@@ -1,7 +1,8 @@
 // POST { action: "process", orgId }  An employer publishes their company's waiting links.
 // POST { action: "process" }         An admin (or the hourly schedule) publishes every company's.
-// POST { action: "check" }           An admin (or the schedule) closes live jobs whose page is gone.
-//   → { processed, published, failed, remaining, closed }
+// POST { action: "check" }           The daily check (05:00 IST, Supabase Cron) or an admin: closes live
+//                                    jobs whose page is gone, closed or expired.
+//   → { processed, published, failed, remaining, closed }   (check: remaining = jobs still due today)
 //
 // Each link is read once: the posting's text if the employer gave it, else its page (the
 // posting's structured data when it has some, else the page's text). The AI job reader turns that
@@ -15,12 +16,14 @@ import { errorResponse, HttpError, json, preflight, readJsonBody } from '../_sha
 import { groundJob } from '../job-from-screenshot/ground.ts';
 import { type NormalizedJob, normalizeJob } from '../job-from-screenshot/normalize.ts';
 import type { PageResult } from './fetch-page.ts';
-import { MIN_POSTING_CHARS, needsPostingText, pagePosting, postingDeadline, postingExpired } from './page.ts';
+import { MIN_POSTING_CHARS, needsPostingText, pagePosting, pageSaysClosed, postingDeadline, postingExpired, redirectedAway } from './page.ts';
 
 /** Links read per request, and at the same time: an AI reading takes 5-15 seconds. */
 export const LINKS_PER_RUN = 6;
 export const AT_ONCE = 3;
-export const CHECKS_PER_RUN = 20;
+/** Live jobs a check call reads, and at the same time (a page takes up to 12 seconds). */
+export const CHECKS_PER_RUN = 40;
+export const CHECKS_AT_ONCE = 8;
 
 export type LinkError = 'unreachable' | 'blocked' | 'not_a_job_posting' | 'expired' | 'too_large' | 'ai_unavailable' | 'internal_error';
 
@@ -46,6 +49,8 @@ export interface EmployerJobsStore {
   findCompany(orgId: string): Promise<Company | null>;
   claimLinks(orgId: string | null, max: number): Promise<LinkRow[]>;
   claimChecks(max: number): Promise<LinkRow[]>;
+  /** Live jobs not checked yet in today's round (from 05:00 IST). */
+  countDueChecks(): Promise<number>;
   countWaiting(orgId: string | null): Promise<number>;
   /** Makes the link's job, or updates it when the link already has one. Returns its id. */
   saveJob(link: LinkRow, job: EmployerJob, status: 'active' | 'pending_review'): Promise<string>;
@@ -92,7 +97,8 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
         response = json(await processLinks(orgId, entry));
       } else if (action === 'check') {
         if (caller.kind === 'employer') throw new HttpError(403, 'not_admin');
-        response = json({ processed: 0, published: 0, failed: 0, remaining: 0, closed: await checkLive(entry) });
+        const closed = await checkLive(entry);
+        response = json({ processed: 0, published: 0, failed: 0, remaining: await deps.store.countDueChecks(), closed });
       } else {
         throw new HttpError(400, 'bad_request');
       }
@@ -175,25 +181,47 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
     }
   }
 
+  /**
+   * Is the job's page still open? Closed only when it plainly isn't: the page is gone (404/410), or
+   * says the job is closed or expired, or the link now lands on the careers home. A page that can't
+   * be reached right now (down, slow, blocked) stays open. Sites that block reading (the employer
+   * pasted the text) close only when the page is gone.
+   */
+  async function pageClosed(link: LinkRow, today: string): Promise<boolean> {
+    const page = await deps.fetchPage(link.url);
+    if (page.kind === 'error') return page.reason === 'gone';
+    if (link.pasted_text || needsPostingText(link.url)) return false;
+    return pageSaysClosed(page.html, today) || redirectedAway(link.url, page.url);
+  }
+
   async function checkLive(entry: Record<string, string | number | boolean | null>): Promise<number> {
-    const links = await deps.store.claimChecks(CHECKS_PER_RUN);
-    const today = now().toISOString().slice(0, 10);
+    const links = (await deps.store.claimChecks(CHECKS_PER_RUN)).filter((l) => l.job_id);
+    const today = indiaToday(now());
     let closed = 0;
-    for (const link of links) {
-      if (!link.job_id) continue;
-      const page = await deps.fetchPage(link.url);
-      const gone = page.kind === 'error' ? page.reason === 'gone' : (() => {
-        const { posting } = pagePosting(page.html);
-        return posting !== null && postingExpired(posting, today);
-      })();
-      if (gone) {
-        await deps.store.closeJob(link.job_id);
-        closed++;
+    let next = 0;
+    async function worker() {
+      while (next < links.length) {
+        const link = links[next++];
+        try {
+          // Looked at twice: a page that says "closed" once may be a passing error page.
+          if ((await pageClosed(link, today)) && (await pageClosed(link, today))) {
+            await deps.store.closeJob(link.job_id!);
+            closed++;
+          }
+        } catch (err) {
+          console.error(JSON.stringify({ fn: 'employer-jobs', check_error: err instanceof Error ? err.name : typeof err }));
+        }
       }
     }
+    await Promise.all(Array.from({ length: Math.min(CHECKS_AT_ONCE, links.length) }, worker));
     Object.assign(entry, { checked: links.length, closed });
     return closed;
   }
+}
+
+/** Today's date in India (YYYY-MM-DD): deadlines are India dates. */
+function indiaToday(at: Date): string {
+  return new Date(at.getTime() + 330 * 60_000).toISOString().slice(0, 10);
 }
 
 function timingSafeEqual(a: string, b: string): boolean {

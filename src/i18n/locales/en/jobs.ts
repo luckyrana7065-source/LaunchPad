@@ -3,8 +3,8 @@ const jobs = {
   // Errors from scanning, matching and loading jobs (src/features/jobs/errors.ts).
   errors: {
     quota: {
-      title: 'That’s today’s matches',
-      message: 'You’ve used today’s 3 free job matches – they reset tomorrow. Pro gives you 50 a day.',
+      title: 'No Job Fit checks left today',
+      message: 'You’ve used today’s 3 free Job Fit checks (scanning a job uses one too). They reset at midnight. Pro gives you 50 a day.',
     },
     notAJob: {
       title: 'That doesn’t look like a job post',
@@ -16,15 +16,15 @@ const jobs = {
     },
     unreadableText: {
       title: 'We couldn’t read that',
-      message: 'Try pasting only the job post, without the rest of the page. This didn’t use up a free match.',
+      message: 'Try pasting only the job post, without the rest of the page. This didn’t use up a Job Fit check.',
     },
     textUnsupported: {
       title: 'We couldn’t read pasted text just now',
-      message: 'Please use a screenshot of the post instead. This didn’t use up a free match.',
+      message: 'Please use a screenshot of the post instead. This didn’t use up a Job Fit check.',
     },
     unreadable: {
       title: 'We couldn’t read that',
-      message: 'The screenshot may be blurry, cut off or in a format we can’t open. Try a clearer screenshot. This didn’t use up a free match.',
+      message: 'The screenshot may be blurry, cut off or in a format we can’t open. Try a clearer screenshot. This didn’t use up a Job Fit check.',
     },
     tooLarge: {
       title: 'That image is too big',
@@ -32,7 +32,7 @@ const jobs = {
     },
     aiUnavailable: {
       title: 'Our job reader is busy',
-      message: 'It’s not you – the AI is overloaded right now. Please try again in a minute. This didn’t use up a free match.',
+      message: 'It’s not you – the AI is overloaded right now. Please try again in a minute. This didn’t use up a Job Fit check.',
     },
     network: {
       title: 'You seem to be offline',
@@ -56,7 +56,7 @@ const jobs = {
     },
     internal: {
       title: 'Something went wrong',
-      message: 'That’s on us. Please try again. This didn’t use up a free match.',
+      message: 'That’s on us. Please try again. This didn’t use up a Job Fit check.',
     },
     openApplyFailed: 'We couldn’t open the application page. Please try again.',
     openLearnFailed: 'We couldn’t open the lessons. Please try again.',
@@ -156,16 +156,31 @@ const jobs = {
   },
   // Jobs employers posted on NaukriSwitch.
   open: {
-    countByFit_one: '{{count}} open job · best fit first',
-    countByFit_other: '{{count}} open jobs · best fit first',
     countNewest_one: '{{count}} open job · newest first',
     countNewest_other: '{{count}} open jobs · newest first',
+    checksLeft_one: '{{count}} Job Fit check left today',
+    checksLeft_other: '{{count}} Job Fit checks left today',
+    checksNone: 'No Job Fit checks left today · they reset at midnight',
+    checkFit: 'Check your Job Fit',
+    checkFitA11y: 'Check your Job Fit for {{title}}',
+    checkFitHint: 'Uses one of today’s Job Fit checks, then shows your score and why',
+    fitCardTitle: 'How well do you fit?',
+    fitCardBody_one: 'See your score, what you’re missing and why. Uses 1 Job Fit check: you have {{count}} left today (scanning a job uses one too).',
+    fitCardBody_other: 'See your score, what you’re missing and why. Uses 1 Job Fit check: you have {{count}} left today (scanning a job uses one too).',
+    fitCardBodyUnknown: 'See your score, what you’re missing and why. Uses 1 of today’s Job Fit checks (scanning a job uses one too).',
+    fitCardNone: 'You’ve used today’s Job Fit checks. They reset at midnight; you can still apply or save the job.',
+    noProfileTitle: 'Add your résumé first',
+    noProfileBody: 'Job Fit compares the job with your résumé and skills. Add them, then check again. This didn’t use a Job Fit check.',
+    noProfileAction: 'Build my résumé',
+    notNow: 'Not now',
+    ok: 'OK',
     listLoadingA11y: 'Loading open jobs',
     listFailed: 'We couldn’t load open jobs',
     emptyTitle: 'No open jobs yet',
     emptyBody: 'Companies are adding jobs to NaukriSwitch. Until then, scan any job you find on LinkedIn, Naukri or WhatsApp to see how well you fit.',
     rowA11y: '{{title}}, {{where}}. Job Fit {{fit}}.',
-    rowHint: 'Shows your fit and the full job post',
+    rowA11yNoFit: '{{title}}, {{where}}.',
+    rowHint: 'Shows the full job post',
     apply: 'Apply',
     applyA11y: 'Apply for {{title}} on the company’s site',
     applyHint: 'Opens the company’s own application page',
@@ -177,7 +192,7 @@ const jobs = {
     goneTitle: 'This job has closed',
     goneBody: 'The company is no longer taking applications for it.',
     backToJobs: 'Back to jobs',
-    footnote: 'Posted by a verified company on NaukriSwitch. You apply on the company’s own site; your Job Fit is worked out on your phone from your résumé and skills.',
+    footnote: 'Posted by a verified company on NaukriSwitch. You apply on the company’s own site. Job Fit compares the post with your résumé and skills.',
   },
   board: {
     columnA11y: '{{stage}}, {{count}} jobs',
@@ -279,6 +294,7 @@ const jobs = {
     recheck: 'Re-check fit',
     noFitTitle: 'See your fit for this job',
     noFitSubtitle: 'Add your résumé or skills and we’ll score how well you match.',
+    lockedFitSubtitle: 'See your score, what you’re missing and why. Uses 1 of today’s Job Fit checks (scanning a job uses one too).',
     buildResume: 'Build my résumé',
     askApplied: 'Did you apply?',
     markApplied: 'Yes, mark applied',

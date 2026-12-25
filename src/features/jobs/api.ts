@@ -30,10 +30,10 @@ import {
 } from './types';
 
 const LIST_COLUMNS =
-  'job_id, fit_score, fit_version:fit_breakdown->>formulaVersion, tracker_status, created_at, applied_at, next_followup_at, interview_dates, applied_resume_id, jobs(id, title, company_name, location, deadline, created_at)';
+  'job_id, fit_score, fit_version:fit_breakdown->>formulaVersion, fit_unlocked_at, tracker_status, created_at, applied_at, next_followup_at, interview_dates, applied_resume_id, jobs(id, title, company_name, location, deadline, created_at)';
 
 /** Everything on the application except the frozen résumé content (loaded only to view it). */
-const DETAIL_COLUMNS = 'fit_breakdown, tracker_status, applied_at, next_followup_at, interview_dates, notes, applied_resume_id, applied_resume_title';
+const DETAIL_COLUMNS = 'fit_breakdown, fit_unlocked_at, tracker_status, applied_at, next_followup_at, interview_dates, notes, applied_resume_id, applied_resume_title';
 
 export const JOB_COLUMNS =
   'id, title, company_name, location, work_mode, employment_type, required_skills, preferred_skills, experience_min, experience_max, education, salary_min, salary_max, salary_currency, salary_period, description_text, apply_url, deadline, created_at';
@@ -108,6 +108,8 @@ export async function scanJob(post: JobPostInput, opts: { resumeId?: string; sig
     primeJobDetail({
       job: data.job,
       fit: parseFit(data.fit),
+      // A scan pays for the fit.
+      fitUnlocked: true,
       trackerStatus: (previous ?? listed)?.trackerStatus ?? 'saved',
       appliedAt: (previous ?? listed)?.appliedAt ?? null,
       nextFollowupAt: (previous ?? listed)?.nextFollowupAt ?? null,
@@ -127,17 +129,22 @@ export async function scanJob(post: JobPostInput, opts: { resumeId?: string; sig
 
 function applyFit(jobId: string, fit: JobFitResult | null) {
   const cached = detailCache.get(jobId);
-  if (cached) primeJobDetail({ ...cached, fit });
+  // A fit the server worked out is one the person has unlocked (scanned, checked, or free re-check).
+  if (cached) primeJobDetail({ ...cached, fit, fitUnlocked: true });
   changed(jobId);
-  patchListItem(jobId, { fitScore: fit?.score ?? null, ...(fit ? { fitVersion: fit.formulaVersion } : {}) });
+  patchListItem(jobId, { fitScore: fit?.score ?? null, fitUnlocked: true, ...(fit ? { fitVersion: fit.formulaVersion } : {}) });
 }
 
-/** Recomputes Job Fit against the user's current résumé and skills. No AI, no quota. */
-export async function rescoreJob(jobId: string, resumeId?: string): Promise<{ fit: JobFitResult | null }> {
+/**
+ * Works out Job Fit against the user's current résumé and skills (no AI). Free for a job whose fit
+ * they unlocked (scanned or checked); otherwise it uses one Job Fit check (the daily scan quota) and
+ * fails with quota_exceeded when none are left. `open`: an open job not on their list yet.
+ */
+export async function rescoreJob(jobId: string, resumeId?: string, opts: { open?: boolean } = {}): Promise<{ fit: JobFitResult | null }> {
   try {
     assertConfigured();
     const { data, error } = await invokeFunction<JobRescoreResponse>('job-rescore', {
-      body: { jobId, ...(resumeId ? { resumeId } : {}) },
+      body: { jobId, ...(resumeId ? { resumeId } : {}), ...(opts.open ? { open: true } : {}) },
       timeout: RESCORE_TIMEOUT_MS,
     });
     if (error) throw error;
@@ -204,6 +211,11 @@ async function refreshOldScores(rows: JobListItem[]): Promise<void> {
 }
 
 /** Changes one job in the shared list (if it's loaded). */
+/** True when the person has unlocked this job's fit (so re-checking it is free). Unknown jobs: false. */
+export function isFitUnlocked(jobId: string): boolean {
+  return detailCache.get(jobId)?.fitUnlocked ?? myJobs.snapshot().data?.find((j) => j.jobId === jobId)?.fitUnlocked ?? false;
+}
+
 function patchListItem(jobId: string, fields: Partial<JobListItem>) {
   myJobs.update((list) => list.map((j) => (j.jobId === jobId ? { ...j, ...fields } : j)));
 }

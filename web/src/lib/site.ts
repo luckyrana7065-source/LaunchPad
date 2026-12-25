@@ -15,5 +15,6 @@ export const SITE = {
 export const PRICES = { proMonthly: 499, proSixMonths: 2499 } as const;
 
 /** Free-plan limits, as the app enforces them (supabase/functions/_shared/contracts). */
-export const FREE_LIMITS = { scansPerDay: 3, resumes: 3, interviewRoundsPerWeek: 3 } as const;
+/** Free plan: Job Fit checks a day (checking an open job or scanning a job each use one), résumés, mock interview rounds a week. */
+export const FREE_LIMITS = { fitChecksPerDay: 3, resumes: 3, interviewRoundsPerWeek: 3 } as const;
 export const PRO_LIMITS = { resumes: 20, interviewRoundsPerWeek: 30 } as const;
