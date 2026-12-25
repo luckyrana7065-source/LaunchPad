@@ -112,8 +112,16 @@ async function oauth(provider: 'google' | 'apple'): Promise<boolean> {
   });
   if (error) fail(error);
   // Development only: the exact address Supabase must allow (Auth > URL Configuration > Redirect URLs).
-  // If it isn't allowed, Supabase silently sends the browser to its Site URL instead.
-  if (__DEV__) console.warn(`[auth] ${provider} sign-in returns to: ${new URL(data.url).searchParams.get('redirect_to') ?? redirectTo}`);
+  // If it isn't allowed, Supabase silently sends the browser to its Site URL (the website) instead.
+  // Expo Go can't use the app's own naukriswitch:// address, so it comes back on exp://<computer>:8081.
+  if (__DEV__) {
+    const returnTo = new URL(data.url).searchParams.get('redirect_to') ?? redirectTo;
+    console.warn(
+      /^exps?:\/\//.test(returnTo)
+        ? `[auth] Expo Go: ${provider} sign-in returns to ${returnTo}. If it ends on the website, add exp://192.168.*.*/--/auth/callback (or this exact address) in Supabase: Authentication > URL Configuration > Redirect URLs.`
+        : `[auth] ${provider} sign-in returns to: ${returnTo}`,
+    );
+  }
   const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
   if (result.type !== 'success') return false;
 

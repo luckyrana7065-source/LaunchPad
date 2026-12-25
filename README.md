@@ -53,6 +53,6 @@ How the app holds up with a million people, and what to set before a launch: [do
 1. Create a free project at supabase.com (pick the region nearest your users, e.g. Mumbai).
 2. Apply migrations: `npx supabase link` then `npx supabase db push --remote`. If it fails with "already exists", the database was set up by hand: see which migrations it has with `npx supabase db query --remote --read-only --file supabase/check-applied.sql`, record those with `npx supabase migration repair --remote --status applied <versions>`, then push again.
 3. **Auth → Providers:** enable Phone (connect an SMS provider such as MSG91 or Twilio), Email, Google and Apple.
-4. **Auth → URL configuration:** add `naukriswitch://auth/callback` as a redirect URL.
+4. **Auth → URL configuration:** add `naukriswitch://auth/callback` as a redirect URL. To sign in with Google or Apple while running the app in Expo Go, also add `exp://192.168.*.*/--/auth/callback`: Expo Go comes back on `exp://<your computer's address>:8081/--/auth/callback`, and without this entry the sign-in ends on the website. If your computer's address starts with 10. or 172., add that form instead (the app prints the exact address in the Metro terminal when you tap Continue with Google).
 5. Deploy functions: `npx supabase functions deploy employer-verify-email delete-account`, then set secrets:
    `npx supabase secrets set EMPLOYER_OTP_SECRET=<long random string> RESEND_API_KEY=<key> EMAIL_FROM="LaunchPad <verify@yourdomain>"`.

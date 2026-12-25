@@ -89,6 +89,9 @@ red, send me a screenshot of the red step. Or in the terminal:
 
 **1.5 You. The app's return address.** Authentication → **URL Configuration** → Redirect URLs →
 **Add URL** → `naukriswitch://auth/callback` → Save. Keep the entries already there.
+To test Google sign-in in **Expo Go**, also add `exp://192.168.*.*/--/auth/callback`. Expo Go can't
+use the app's own address, and without this entry Google sign-in finishes on the website instead of
+the app.
 
 **1.6 You. The code in the emails.** Authentication → **Emails** → **Templates**. Do this for
 **both** "Confirm signup" and "Magic Link": new people get the first, returning people the second.
