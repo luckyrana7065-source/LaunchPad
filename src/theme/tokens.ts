@@ -271,6 +271,8 @@ export const motion = {
   spin: 800,
   /** Count-up of a score or ring fill. */
   countUp: 700,
+  /** A quiz answer's picture drawing itself in, once, as the question opens. */
+  scene: 900,
   /** Half a cycle of a picture that floats. */
   drift: 1800,
   /** A cloud passing the rocket, top to bottom. */

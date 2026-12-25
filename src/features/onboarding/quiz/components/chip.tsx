@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { PRESSED_SCALE, pressTiming } from '@/components/ui/calm-motion';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
 import { minTouch, motion, radius, spacing } from '@/theme/tokens';
@@ -39,8 +40,8 @@ export function Chip({ label, selected, onPress, role = 'checkbox', disabled, te
       accessibilityLabel={label}
       accessibilityState={{ checked: selected, disabled: !!disabled }}
       disabled={disabled}
-      onPressIn={() => scale.set(withSpring(0.94, motion.pressSpring))}
-      onPressOut={() => scale.set(withSpring(1, motion.pressSpring))}
+      onPressIn={() => scale.set(withTiming(PRESSED_SCALE, pressTiming))}
+      onPressOut={() => scale.set(withTiming(1, pressTiming))}
       onPress={() => {
         haptic.tap();
         onPress();

@@ -1,16 +1,10 @@
 import type { ArtName } from '@/components/ui/art-images';
-import type { CurrentStatus, EducationLevel, ExperienceLevel, InterestCardId, ResumeSource, WorkValue } from '../types';
+import type { ExperienceLevel, InterestCardId, ResumeSource, WorkValue } from '../types';
 
-/** The picture on each answer. Typed by the answer ids, so a new answer can't be added without one. */
-export const STATUS_ART: Record<CurrentStatus, ArtName> = {
-  school_student: 'backpack',
-  college_student: 'gradcap',
-  recent_graduate: 'diploma',
-  working_switching: 'briefcase',
-  job_seeking: 'magnifier',
-};
-
-export const EDUCATION_ART: Record<EducationLevel, ArtName> = { 1: 'books', 2: 'diploma', 3: 'gradcap', 4: 'capbooks', 5: 'medal' };
+/**
+ * The picture on each answer. Typed by the answer ids, so a new answer can't be added without one.
+ * "Which describes you" and "Highest education" draw theirs instead: components/quiz-scenes.tsx.
+ */
 
 /** One plant that grows with experience. */
 export const EXPERIENCE_ART: Record<ExperienceLevel, ArtName> = { none: 'plant0', internship: 'plant1', lt_1: 'plant2', y1_3: 'plant3', y3_plus: 'plant4' };
