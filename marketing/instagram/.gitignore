@@ -1,2 +1,3 @@
 # Rendered videos and images: make them again with render.js
 out/
+__pycache__/
