@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const { execFileSync, spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const REELS = { features: ['reel.html', 1.48], jhooth: ['hinglish.html?reel=jhooth', 2.6], dost: ['hinglish.html?reel=dost', 3.8], sharma: ['hinglish.html?reel=sharma', 1.6] };
+const REELS = { features: ['reel.html', 1.48], jhooth: ['hinglish.html?reel=jhooth', 2.6], dost: ['hinglish.html?reel=dost', 3.8], sharma: ['hinglish.html?reel=sharma', 2.7] };
 const FPS = 30, WORKERS = 4, out = path.join(__dirname, 'out');
 const args = process.argv.slice(2), times = args.map(Number).filter((n) => !Number.isNaN(n));
 const names = args.filter((a) => REELS[a]);
@@ -39,7 +39,7 @@ async function render(browser, name) {
     return;
   }
   const pages = await Promise.all(Array.from({ length: WORKERS }, open));
-  const info = await pages[0].evaluate(() => ({ dur: window.DUR, events: window.EVENTS, hush: window.HUSH, blue: window.BLUE, stop: window.STOP, say: window.SAY }));
+  const info = await pages[0].evaluate(() => ({ dur: window.DUR, events: window.EVENTS, hush: window.HUSH, blue: window.BLUE, stop: window.STOP, peak: window.PEAK, say: window.SAY }));
   if (env) info.voice = voice;
   const total = Math.round(info.dur * FPS), wav = path.join(out, `${name}.wav`), json = path.join(out, `${name}.json`);
   fs.writeFileSync(json, JSON.stringify(info));

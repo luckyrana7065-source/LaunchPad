@@ -184,6 +184,8 @@ window.EVENTS = TL.flatMap((s) => s.sfx.map(([t, n, g]) => [s.a + t, n, g]));
 window.SAY = TL.flatMap((s) => s.say);
 // The sad stretch of the family story, for the music
 window.BLUE = NAME === 'sharma' ? [[0, TL[6].a]] : [];
+// Matches how loud the three reels sound
+window.PEAK = NAME === 'sharma' ? 0.86 : 0.7;
 // Where the music stops for a joke
 window.STOP = TL.filter((s) => s.stop).map((s) => [s.a + s.stop[0], s.a + s.stop[1]]);
 window.HUSH = TL.filter((s) => s.hush).map((s) => [s.a, s.a + s.d]);

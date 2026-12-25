@@ -108,4 +108,4 @@ if ev.get('voice'):
     duck = np.interp(np.arange(N), np.arange(len(slow)) * 100, slow)
 under = lambda low: (low + (1 - low) * duck)[:, None]
 bed = music * under(0.5) + fx * 0.55 * under(0.6)
-save(sys.argv[2], (bed + voice[:, None]) * 0.8, 0.7) if ev.get('voice') else save(sys.argv[2], bed)
+save(sys.argv[2], (bed + voice[:, None]) * 0.8, ev.get('peak', 0.7)) if ev.get('voice') else save(sys.argv[2], bed)
