@@ -23,7 +23,7 @@ import { toFriendlyError } from '@/lib/errors';
 import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { forgetJobDetail, getMyJob, myJobs, peekJobDetail, peekScanMeta, removeMyJob, rescoreJob, setTrackerStatus } from './api';
-import { CollapsibleText } from './components/collapsible-text';
+import { JobDescription } from './components/job-description';
 import { JobFitBreakdown } from './components/job-fit-breakdown';
 import { JobHeader, titleOf } from './components/job-header';
 import { KnockoutList } from './components/knockout-list';
@@ -469,7 +469,7 @@ export function JobDetailScreen() {
 
         {job.description_text ? (
           <SectionCard index={6} title={t('detail.description')}>
-            <CollapsibleText text={job.description_text} />
+            <JobDescription text={job.description_text} title={job.title} />
           </SectionCard>
         ) : null}
 

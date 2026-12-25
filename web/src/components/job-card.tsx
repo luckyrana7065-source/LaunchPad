@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { employmentLabel, formatDeadline, formatExperience, formatPosted, formatSalary, workModeLabel } from '@/lib/format';
 import { jobPath, type BoardJob } from '@/lib/jobs';
+import { CompanyMark } from './company-mark';
 import { Icon } from './icon';
 
 /** One open job on the board: what it is, where, the pay and the skills it asks for. */
@@ -10,14 +11,12 @@ export function JobCard({ job, now }: { job: BoardJob; now: Date }) {
   const deadline = formatDeadline(job.deadline, now);
   const skills = job.required_skills.slice(0, 4);
   return (
-    <article className="card group relative flex h-full flex-col p-5 transition hover:-translate-y-0.5 hover:border-brand-200 hover:shadow-lift">
+    <article className="card group relative flex h-full flex-col p-5 transition hover:border-brand-300 hover:shadow-lift">
       <div className="flex items-start gap-3">
-        <div aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-50 font-display text-lg font-bold text-brand-700">
-          {(job.company_name ?? job.title).charAt(0).toUpperCase()}
-        </div>
+        <CompanyMark name={job.company_name ?? job.company_domain ?? job.title} />
         <div className="min-w-0 flex-1">
-          <h3 className="font-display text-lg leading-snug font-semibold text-ink">
-            <Link href={jobPath(job.id)} className="after:absolute after:inset-0 after:rounded-2xl focus:outline-none">
+          <h3 className="text-[1.05rem] leading-snug font-semibold text-brand-600 group-hover:underline">
+            <Link href={jobPath(job.id)} className="after:absolute after:inset-0 after:rounded-xl focus:outline-none">
               {job.title}
             </Link>
           </h3>

@@ -121,16 +121,16 @@ export default function HomePage() {
     <>
       {/* Hero */}
       <section className="relative overflow-hidden">
-        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60rem_30rem_at_80%_-10%,rgb(199_203_255/0.55),transparent),radial-gradient(40rem_24rem_at_-10%_10%,rgb(255_122_69/0.12),transparent)]" />
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(60rem_30rem_at_80%_-10%,rgb(180_213_247/0.55),transparent),radial-gradient(40rem_24rem_at_-10%_10%,rgb(255_122_69/0.12),transparent)]" />
         <div className="container-x grid items-center gap-14 pt-14 pb-20 md:pt-20 lg:grid-cols-[1.1fr_1fr] lg:pb-28">
           <div className="min-w-0 animate-rise">
             <p className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white/80 px-3 py-1.5 text-sm font-medium text-brand-700">
               <span className="size-2 rounded-full bg-spark-deep" /> Made for India’s job seekers
             </p>
-            <h1 className="mt-6 text-[2.6rem] leading-[1.05] font-extrabold text-ink sm:text-6xl lg:text-[4.2rem]">
+            <h1 className="mt-6 text-4xl leading-[1.1] font-bold text-ink sm:text-5xl lg:text-[3.4rem]">
               Know your fit <span className="text-brand-600">before</span> you apply.
             </h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted sm:text-xl">
+            <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
               NaukriSwitch reads any job post, from a LinkedIn screenshot to a WhatsApp forward, and shows how well you match, what’s missing and how to close the gap. Then it tailors your résumé, rehearses the interview and tracks every application.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
@@ -178,7 +178,7 @@ export default function HomePage() {
           {STEPS.map((s, i) => (
             <li key={s.title} className="card relative p-7">
               <span className="absolute top-6 right-6 font-display text-5xl font-extrabold text-brand-50">{i + 1}</span>
-              <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-[0_10px_20px_-10px_rgb(67_56_202/0.8)]">
+              <span className="flex size-12 items-center justify-center rounded-xl bg-brand-600 text-white shadow-[0_10px_20px_-10px_rgb(10_102_194/0.8)]">
                 <Icon name={s.icon} className="size-6" />
               </span>
               <h3 className="mt-6 text-xl font-semibold">{s.title}</h3>
@@ -196,7 +196,7 @@ export default function HomePage() {
           </SectionHeading>
           <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {FEATURES.map((f) => (
-              <article key={f.title} className="group rounded-2xl border border-line bg-paper p-7 transition hover:border-brand-200 hover:bg-white hover:shadow-card">
+              <article key={f.title} className="group rounded-xl border border-line bg-white p-7 shadow-card transition hover:border-brand-300 hover:shadow-lift">
                 <div className="flex items-center justify-between">
                   <span className="flex size-12 items-center justify-center rounded-2xl bg-brand-50 text-brand-700 transition group-hover:bg-brand-600 group-hover:text-white">
                     <Icon name={f.icon} className="size-6" />
@@ -257,7 +257,7 @@ export default function HomePage() {
       </section>
 
       {/* Open jobs */}
-      <section className="border-y border-line bg-[linear-gradient(180deg,#eef0ff,transparent)] py-24" aria-labelledby="jobs-title">
+      <section className="border-y border-line bg-[linear-gradient(180deg,#eaf3fc,transparent)] py-24" aria-labelledby="jobs-title">
         <div className="container-x">
           <SectionHeading id="jobs-title" eyebrow="Open jobs" title="Open jobs, and your fit in a tap">
             Jobs from verified companies, and openings NaukriSwitch found on company careers sites, each marked. In the app, check your Job Fit on any of them, and Apply takes you straight to the company’s own page: no middlemen, no spam.
@@ -310,13 +310,13 @@ export default function HomePage() {
 
       {/* Employers band */}
       <section className="container-x pb-24" aria-labelledby="hiring-title">
-        <div className="relative overflow-hidden rounded-[2rem] bg-ink px-8 py-14 text-white sm:px-14">
+        <div className="bg-hero relative overflow-hidden rounded-2xl px-8 py-14 text-white sm:px-14">
           <div aria-hidden className="absolute -top-24 -right-16 size-80 rounded-full bg-brand-600/50 blur-3xl" />
           <div aria-hidden className="absolute -bottom-24 left-1/3 size-64 rounded-full bg-spark/25 blur-3xl" />
           <div className="relative grid items-center gap-10 lg:grid-cols-[1.4fr_1fr]">
             <div>
               <p className="text-sm font-semibold tracking-wide text-lilac uppercase">For employers</p>
-              <h2 id="hiring-title" className="mt-3 text-3xl font-bold sm:text-4xl">
+              <h2 id="hiring-title" className="mt-3 text-2xl font-bold sm:text-3xl">
                 Hiring? Post jobs free by pasting a link.
               </h2>
               <p className="mt-4 max-w-xl text-lg leading-relaxed text-white/75">
@@ -342,9 +342,9 @@ export default function HomePage() {
             Prices in rupees, with no hidden fees and no auto-applying to hundreds of jobs on your behalf.
           </SectionHeading>
           <div className="mx-auto mt-14 grid max-w-4xl gap-6 md:grid-cols-2">
-            <div className="rounded-3xl border border-line bg-paper p-8">
+            <div className="rounded-2xl border border-line bg-white p-8 shadow-card">
               <h3 className="text-xl font-semibold">Free</h3>
-              <p className="mt-4 font-display text-5xl font-bold">₹0</p>
+              <p className="mt-4 font-display text-4xl font-bold">₹0</p>
               <p className="mt-1 text-sm text-muted">Forever, no card needed</p>
               <ul className="mt-8 space-y-3">
                 {[
@@ -363,9 +363,9 @@ export default function HomePage() {
                 Get started free
               </Link>
             </div>
-            <div className="relative rounded-3xl bg-brand-600 p-8 text-white shadow-lift">
+            <div className="relative rounded-2xl bg-brand-600 p-8 text-white shadow-lift">
               <h3 className="text-xl font-semibold">Pro</h3>
-              <p className="mt-4 font-display text-5xl font-bold">
+              <p className="mt-4 font-display text-4xl font-bold">
                 ₹{PRICES.proMonthly}
                 <span className="text-lg font-medium text-white/70"> / month</span>
               </p>
@@ -396,10 +396,10 @@ export default function HomePage() {
 
       {/* Download */}
       <section id="download" className="container-x pb-24" aria-labelledby="download-title">
-        <div className="relative overflow-hidden rounded-[2rem] border border-brand-200 bg-[linear-gradient(135deg,#eef0ff,#ffffff_60%,#fff4ee)] px-8 py-14 text-center sm:px-14">
+        <div className="relative overflow-hidden rounded-2xl border border-brand-200 bg-[linear-gradient(135deg,#eaf3fc,#ffffff_60%,#fff4ee)] px-8 py-14 text-center sm:px-14">
           {/* eslint-disable-next-line @next/next/no-img-element -- an SVG needs no resizing */}
           <img src="/favicon.svg" alt="" width={64} height={64} className="mx-auto size-16 rounded-2xl" />
-          <h2 id="download-title" className="mx-auto mt-6 max-w-2xl text-3xl font-bold sm:text-4xl">
+          <h2 id="download-title" className="mx-auto mt-6 max-w-2xl text-2xl font-bold sm:text-3xl">
             Your next job starts with knowing where you stand.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-lg text-muted">NaukriSwitch for Android and iPhone. Free to start.</p>

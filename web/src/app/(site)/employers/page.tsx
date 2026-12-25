@@ -59,13 +59,13 @@ const FAQS: Faq[] = [
 export default function EmployersPage() {
   return (
     <>
-      <section className="relative overflow-hidden bg-ink text-white">
+      <section className="bg-hero relative overflow-hidden text-white">
         <div aria-hidden className="absolute -top-32 right-0 size-[36rem] rounded-full bg-brand-600/40 blur-3xl" />
         <div aria-hidden className="absolute bottom-0 -left-20 size-80 rounded-full bg-spark/20 blur-3xl" />
         <div className="container-x relative grid items-center gap-14 py-20 lg:grid-cols-[1.2fr_1fr] lg:py-28">
           <div className="min-w-0 animate-rise">
             <p className="text-sm font-semibold tracking-wide text-lilac uppercase">NaukriSwitch for employers</p>
-            <h1 className="mt-4 text-[2.5rem] leading-[1.06] font-extrabold sm:text-6xl">Post your jobs in a minute. Free.</h1>
+            <h1 className="mt-4 text-4xl leading-[1.1] font-bold sm:text-5xl">Post your jobs in a minute. Free.</h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/75 sm:text-xl">
               Paste the links of jobs on your careers page. We publish them where job seekers check their fit, and send every applicant to your own site.
             </p>
@@ -127,7 +127,7 @@ export default function EmployersPage() {
           <SectionHeading id="why" eyebrow="Why post here" title="Applicants who know they fit" />
           <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {BENEFITS.map((b) => (
-              <div key={b.title} className="rounded-2xl border border-line bg-paper p-7">
+              <div key={b.title} className="rounded-xl border border-line bg-white p-7 shadow-card">
                 <span className="flex size-11 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
                   <Icon name={b.icon} className="size-5" />
                 </span>

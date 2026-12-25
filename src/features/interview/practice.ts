@@ -18,7 +18,7 @@ export function practiceJobs(jobs: JobListItem[], wantedId?: string): JobListIte
 }
 
 /** The company's initials and steady colour, shared with every company mark in the app. */
-export { colorIndex, initials } from '@/components/ui/company-mark';
+export { colorIndex, initials } from '@/lib/initials';
 
 /** What a round is made of, in the order it is asked. Read from the same plan the server writes questions to. */
 export function roundStages(length: InterviewLength): { category: QuestionCategory; count: number }[] {

@@ -20,7 +20,7 @@ import { ScoreBadge } from '@/features/resume/components/score-badge';
 import { formatEdited } from '@/features/resume/format';
 import { withoutEmoji } from '@/lib/without-emoji';
 import type { ArtName } from '@/components/ui/art-images';
-import { initials } from '@/components/ui/company-mark';
+import { initials } from '@/lib/initials';
 import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { BadgeList } from '@/features/sprints/components/badge-list';

@@ -248,7 +248,7 @@ export function Dashboard({ company }: { company: Company }) {
               type="button"
               onClick={() => setFilter(f.id)}
               aria-pressed={filter === f.id}
-              className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${filter === f.id ? 'bg-ink text-white' : 'border border-line bg-white text-ink-soft hover:border-brand-200'}`}
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${filter === f.id ? 'bg-brand-600 text-white' : 'border border-line bg-white text-ink-soft hover:border-brand-200'}`}
             >
               {f.label}
             </button>

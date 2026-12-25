@@ -20,7 +20,7 @@ import { useResource } from '@/lib/store/use-resource';
 import { iconSize, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { JOB_COLUMNS } from './api';
-import { CollapsibleText } from './components/collapsible-text';
+import { JobDescription } from './components/job-description';
 import { JobHeader } from './components/job-header';
 import { SectionCard } from './components/section-card';
 import { SkillChipGroup } from './components/skill-chip-group';
@@ -196,7 +196,7 @@ export function OpenJobScreen() {
 
         {job.description_text ? (
           <SectionCard index={4} title={t('detail.description')}>
-            <CollapsibleText text={job.description_text} />
+            <JobDescription text={job.description_text} title={job.title} />
           </SectionCard>
         ) : null}
 

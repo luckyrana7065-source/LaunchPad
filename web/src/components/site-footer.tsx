@@ -35,7 +35,7 @@ const COLUMNS = [
 
 export function SiteFooter() {
   return (
-    <footer className="bg-ink text-white/80">
+    <footer className="bg-night text-white/80">
       <div className="container-x grid gap-12 py-16 md:grid-cols-[1.3fr_2fr]">
         <div className="max-w-sm space-y-4">
           <Logo dark />

@@ -18,7 +18,7 @@ export function LegalPage({ doc, extra = [], other }: { doc: LegalDoc; extra?: L
         </div>
       </nav>
       <article className="max-w-3xl">
-        <h1 className="text-4xl font-bold">{doc.title}</h1>
+        <h1 className="text-3xl font-bold">{doc.title}</h1>
         <p className="mt-3 text-muted">{doc.updated}</p>
         {doc.draft ? <p className="mt-4 rounded-xl bg-warn-soft px-4 py-3 text-sm font-medium text-warn">{doc.draft}</p> : null}
         {sections.map((s) => (

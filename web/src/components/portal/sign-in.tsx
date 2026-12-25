@@ -52,7 +52,7 @@ export function SignIn() {
     <div className="mx-auto grid max-w-5xl items-center gap-12 lg:grid-cols-2">
       <div>
         <p className="eyebrow">Employer portal</p>
-        <h1 className="mt-3 text-4xl font-bold">Post your jobs on NaukriSwitch</h1>
+        <h1 className="mt-3 text-3xl font-bold">Post your jobs on NaukriSwitch</h1>
         <p className="mt-4 text-lg text-muted">Sign in with your work email. Paste your job links, press Publish, and they’re live in the app and on our job board.</p>
         <ul className="mt-6 space-y-3 text-ink-soft">
           {['Free, with no limit on views or applicants', 'Applicants apply on your own careers page', 'Only verified companies can post'].map((t) => (

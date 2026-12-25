@@ -22,7 +22,7 @@ export default function DeleteAccountPage() {
     <div className="container-x py-14">
       <article className="max-w-3xl">
         <p className="eyebrow">NaukriSwitch</p>
-        <h1 className="mt-3 text-4xl font-bold">Delete your NaukriSwitch account</h1>
+        <h1 className="mt-3 text-3xl font-bold">Delete your NaukriSwitch account</h1>
         <p className="mt-4 text-lg text-muted">
           You can delete your account and everything in it at any time. It’s free, and you don’t need to give a reason.
         </p>

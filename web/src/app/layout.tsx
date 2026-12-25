@@ -1,14 +1,13 @@
 import './globals.css';
-import { Inter, Outfit } from 'next/font/google';
+import { Inter } from 'next/font/google';
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import { jsonLdScript } from '@/lib/jobs';
 import { SITE } from '@/lib/site';
 
-// Fonts are downloaded at build time and served from naukriswitch.com itself: no request to Google,
+// One font, Inter, as in the app. Fonts are downloaded at build time and served from naukriswitch.com itself: no request to Google,
 // only the Latin letters, preloaded, with a size-matched fallback so text doesn't jump when they arrive.
 const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
-const outfit = Outfit({ subsets: ['latin'], display: 'swap', variable: '--font-outfit' });
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE.url),
@@ -38,7 +37,7 @@ export const metadata: Metadata = {
   formatDetection: { telephone: false },
 };
 
-export const viewport: Viewport = { themeColor: '#4338CA', width: 'device-width', initialScale: 1 };
+export const viewport: Viewport = { themeColor: '#0A66C2', width: 'device-width', initialScale: 1 };
 
 const ORGANIZATION = {
   '@context': 'https://schema.org',
@@ -50,7 +49,7 @@ const ORGANIZATION = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en-IN" className={`${inter.variable} ${outfit.variable}`}>
+    <html lang="en-IN" className={inter.variable}>
       <body className="min-h-dvh">
         {children}
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(ORGANIZATION) }} />

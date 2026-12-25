@@ -1,37 +1,44 @@
 @import 'tailwindcss' source('../'); /* only web/src: the app's files are not the site's */
 
-/* NaukriSwitch brand (assets/brand/naukriswitch/README.md): indigo, ink, orange, lilac; Outfit. */
+/*
+ * The same look as the app (src/theme/tokens.ts): a professional blue on a warm paper background
+ * with white cards, near-black text, orange only for small highlights. Inter for all text, as in
+ * the app. The logo keeps the brand kit's own colours (assets/brand/naukriswitch).
+ */
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-display: var(--font-outfit), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
 
-  --color-brand-50: #eef0ff;
-  --color-brand-100: #e0e3ff;
-  --color-brand-200: #c7cbff;
-  --color-brand-300: #a5abfc;
-  --color-brand-400: #8187f6;
-  --color-brand-500: #6366f1;
-  --color-brand-600: #4338ca;
-  --color-brand-700: #3730a3;
-  --color-brand-800: #312e81;
-  --color-ink: #1e1b4b;
-  --color-ink-soft: #3f3d6b;
-  --color-lilac: #c7cbff;
+  --color-brand-50: #eaf3fc;
+  --color-brand-100: #d3e6fa;
+  --color-brand-200: #b4d5f7;
+  --color-brand-300: #8cc2f5;
+  --color-brand-400: #5aa9f5;
+  --color-brand-500: #378fe9;
+  --color-brand-600: #0a66c2;
+  --color-brand-700: #0a4f9c;
+  --color-brand-800: #004182;
+  /* Deep blue for dark bands (the footer, the employer panels): the app's hero colours. */
+  --color-night: #0b2e5c;
+  --color-ink: #191919;
+  --color-ink-soft: #404040;
+  /* Light text on the dark blue bands. */
+  --color-lilac: #e3effc;
   --color-spark: #ff7a45;
   --color-spark-ink: #c2410c;
   --color-spark-deep: #ea580c;
-  --color-paper: #fafaff;
-  --color-line: #e7e8f5;
-  --color-muted: #5b5d7a;
-  --color-good: #15803d;
-  --color-good-soft: #dcfce7;
-  --color-warn: #b45309;
-  --color-warn-soft: #fef3c7;
-  --color-bad: #b91c1c;
-  --color-bad-soft: #fee2e2;
+  --color-paper: #f4f2ee;
+  --color-line: #e0dfdc;
+  --color-muted: #5f5f5f;
+  --color-good: #057642;
+  --color-good-soft: #e7f5ec;
+  --color-warn: #915907;
+  --color-warn-soft: #fdf4e3;
+  --color-bad: #cc1016;
+  --color-bad-soft: #fdeded;
 
-  --shadow-card: 0 1px 2px rgb(30 27 75 / 0.04), 0 8px 24px -12px rgb(30 27 75 / 0.12);
-  --shadow-lift: 0 2px 4px rgb(30 27 75 / 0.05), 0 24px 48px -20px rgb(67 56 202 / 0.35);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.05), 0 6px 20px -10px rgb(0 0 0 / 0.1);
+  --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.06), 0 20px 40px -20px rgb(10 102 194 / 0.35);
 
   --animate-rise: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
   --animate-ring: ring 1.6s cubic-bezier(0.3, 0.7, 0.2, 1) 0.4s both;
@@ -83,16 +90,18 @@
   @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[0.95rem] font-semibold transition duration-150 select-none disabled:cursor-not-allowed disabled:opacity-60;
 }
 
+/* As in the app: a blue gradient pill with a soft blue shadow. */
 @utility btn-primary {
-  @apply btn bg-brand-600 text-white shadow-[0_8px_20px_-8px_rgb(67_56_202/0.7)] hover:bg-brand-700 active:scale-[0.98];
+  @apply btn bg-brand-600 bg-[linear-gradient(135deg,#1a73cf,#0a5aae)] text-white shadow-[0_2px_4px_rgb(10_102_194/0.18),0_8px_20px_-6px_rgb(10_102_194/0.45)] hover:bg-brand-700 hover:bg-none active:scale-[0.98];
 }
 
 @utility btn-spark {
   @apply btn bg-spark text-ink shadow-[0_8px_20px_-8px_rgb(234_88_12/0.6)] hover:bg-[#ff6a2f] active:scale-[0.98];
 }
 
+/* The app's secondary button: a blue outline. */
 @utility btn-ghost {
-  @apply btn border border-line bg-white text-ink hover:border-brand-300 hover:bg-brand-50 active:scale-[0.98];
+  @apply btn border border-brand-600 bg-white text-brand-600 hover:border-brand-700 hover:bg-brand-50 hover:text-brand-700 active:scale-[0.98];
 }
 
 @utility btn-on-dark {
@@ -100,15 +109,21 @@
 }
 
 @utility card {
-  @apply rounded-2xl border border-line bg-white shadow-card;
+  @apply rounded-xl border border-line bg-white shadow-card;
+}
+
+/* The dark blue bands: deep navy into the brand blue, like the app's hero card. White text reads on all of it. */
+@utility bg-hero {
+  background-color: var(--color-night);
+  background-image: linear-gradient(135deg, var(--color-night), var(--color-brand-700) 60%, var(--color-brand-600));
 }
 
 @utility eyebrow {
-  @apply text-sm font-semibold tracking-wide text-brand-600 uppercase;
+  @apply text-xs font-bold tracking-wider text-brand-700 uppercase;
 }
 
 @utility field {
-  @apply block w-full rounded-xl border border-line bg-white px-4 py-3 text-base text-ink placeholder:text-muted/70 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 focus:outline-none;
+  @apply block w-full rounded-lg border border-line bg-white px-4 py-3 text-base text-ink placeholder:text-muted/70 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 focus:outline-none;
 }
 
 @utility chip {

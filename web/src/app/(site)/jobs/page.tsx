@@ -21,7 +21,7 @@ export default async function JobsPage() {
       <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-2xl">
           <p className="eyebrow">Open jobs</p>
-          <h1 className="mt-3 text-4xl font-bold sm:text-5xl">Open jobs</h1>
+          <h1 className="mt-3 text-3xl font-bold sm:text-4xl">Open jobs</h1>
           <p className="mt-4 text-lg text-muted">Jobs posted by verified companies, and openings NaukriSwitch found on company careers sites. Either way, you apply on the company’s own site.</p>
         </div>
         <Link href="/#download" className="group flex max-w-md items-center gap-4 rounded-2xl border border-brand-200 bg-brand-50 p-4 transition hover:bg-brand-100">

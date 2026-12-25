@@ -6,11 +6,11 @@ const FULL = 2 * Math.PI * R;
 /** The Job Fit ring, as in the app: it fills to the score once, on load (not with reduced motion). */
 export function FitRing({ score, size = 132, label = 'Job Fit' }: { score: number; size?: number; label?: string }) {
   const gap = FULL * (1 - score / 100);
-  const color = score >= 75 ? '#15803d' : score >= 55 ? '#4338ca' : score >= 35 ? '#b45309' : '#b91c1c';
+  const color = score >= 75 ? '#057642' : score >= 55 ? '#0a66c2' : score >= 35 ? '#915907' : '#cc1016';
   return (
     <div className="relative" style={{ width: size, height: size }} role="img" aria-label={`${label} ${score}%`}>
       <svg viewBox="0 0 120 120" className="size-full -rotate-90" aria-hidden>
-        <circle cx="60" cy="60" r={R} fill="none" stroke="#eef0ff" strokeWidth="11" />
+        <circle cx="60" cy="60" r={R} fill="none" stroke="#eaf3fc" strokeWidth="11" />
         <circle
           cx="60"
           cy="60"

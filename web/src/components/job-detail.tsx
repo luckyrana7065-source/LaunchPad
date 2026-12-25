@@ -2,7 +2,9 @@ import Link from 'next/link';
 import { employmentLabel, formatDeadline, formatExperience, formatPosted, formatSalary, workModeLabel } from '@/lib/format';
 import { jobPostingJsonLd, jsonLdScript, type PublicJob } from '@/lib/jobs';
 import { SITE } from '@/lib/site';
+import { CompanyMark } from './company-mark';
 import { Icon, type IconName } from './icon';
+import { JobDescription } from './job-description';
 import { StoreButtons } from './store-buttons';
 
 /** One job's page: the full post, its facts, Apply, and JobPosting markup for search engines (in the HTML itself). */
@@ -24,11 +26,9 @@ export function JobDetail({ job, now }: { job: PublicJob; now: Date }) {
           <Icon name="arrow" className="size-4 rotate-180" /> All open jobs
         </Link>
         <div className="mt-6 flex items-start gap-4">
-          <div aria-hidden className="flex size-14 shrink-0 items-center justify-center rounded-2xl bg-brand-50 font-display text-2xl font-bold text-brand-700">
-            {(job.company_name ?? job.title).charAt(0).toUpperCase()}
-          </div>
+          <CompanyMark name={job.company_name ?? job.company_domain ?? job.title} size="lg" />
           <div>
-            <h1 className="text-3xl leading-tight font-bold sm:text-4xl">{job.title}</h1>
+            <h1 className="text-2xl leading-tight font-bold sm:text-3xl">{job.title}</h1>
             <p className="mt-2 flex flex-wrap items-center gap-x-2 text-muted">
               <span className="font-semibold text-ink-soft">{job.company_name ?? job.company_domain}</span>
               {job.found_by_naukriswitch ? (
@@ -96,7 +96,9 @@ export function JobDetail({ job, now }: { job: PublicJob; now: Date }) {
             <h2 id="about" className="text-xl font-semibold">
               About the job
             </h2>
-            <div className="mt-4 space-y-4 leading-relaxed whitespace-pre-line text-ink-soft">{job.description_text}</div>
+            <div className="card mt-4 p-6 sm:p-8">
+              <JobDescription text={job.description_text} title={job.title} />
+            </div>
           </section>
         ) : null}
       </article>
@@ -115,7 +117,7 @@ export function JobDetail({ job, now }: { job: PublicJob; now: Date }) {
               {job.found_by_naukriswitch ? ' NaukriSwitch found this job on the company’s careers site; the company didn’t post it here.' : null}
             </p>
           </div>
-          <div className="rounded-2xl bg-ink p-6 text-white">
+          <div className="bg-hero rounded-xl p-6 text-white">
             <p className="flex items-center gap-2 font-display text-lg font-semibold">
               <Icon name="target" className="size-5 text-spark" /> What’s your fit?
             </p>

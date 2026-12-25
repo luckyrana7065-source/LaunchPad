@@ -21,7 +21,7 @@ export default function ProPage() {
     <div className="container-x py-14">
       <div className="mx-auto max-w-2xl text-center">
         <p className="eyebrow">NaukriSwitch Pro</p>
-        <h1 className="mt-3 text-4xl font-bold sm:text-5xl">More of everything, for an active job search</h1>
+        <h1 className="mt-3 text-3xl font-bold sm:text-4xl">More of everything, for an active job search</h1>
         <ul className="mx-auto mt-8 max-w-md space-y-3 text-left">
           {PERKS.map((p) => (
             <li key={p} className="flex gap-3 text-ink-soft">

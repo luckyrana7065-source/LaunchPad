@@ -15,7 +15,7 @@ const BARS = [
 export function PhoneMockup() {
   return (
     <div className="relative mx-auto w-full max-w-[22rem]" role="img" aria-label="The NaukriSwitch app showing an 86% Job Fit for a Data Analyst job, with the skills you have and the one you're missing">
-      <div aria-hidden className="absolute -inset-10 -z-10 rounded-[3rem] bg-[radial-gradient(closest-side,rgb(129_135_246/0.45),transparent)] blur-2xl" />
+      <div aria-hidden className="absolute -inset-10 -z-10 rounded-[3rem] bg-[radial-gradient(closest-side,rgb(90_169_245/0.4),transparent)] blur-2xl" />
       <div aria-hidden className="relative rounded-[2.6rem] border border-ink/10 bg-ink p-2.5 shadow-lift">
         <div className="overflow-hidden rounded-[2.1rem] bg-paper">
           <div className="flex items-center justify-between px-6 pt-3 pb-1 text-[0.7rem] font-semibold text-ink">

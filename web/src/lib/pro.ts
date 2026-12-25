@@ -96,7 +96,7 @@ export async function payOrder(order: Order, description: string): Promise<{ pro
       name: 'NaukriSwitch',
       description,
       prefill: { ...(order.email ? { email: order.email } : {}), ...(order.phone ? { contact: order.phone } : {}) },
-      theme: { color: '#4F46E5' },
+      theme: { color: '#0A66C2' },
       modal: { ondismiss: () => resolve(null) },
       handler: (r: RazorpayResult) => resolve({ proof: { orderId: r.razorpay_order_id, paymentId: r.razorpay_payment_id, signature: r.razorpay_signature }, closed: false }),
     }).open();
