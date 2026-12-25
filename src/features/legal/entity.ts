@@ -13,7 +13,7 @@ export const LEGAL_ENTITY = {
   officer: 'the founder of NaukriSwitch',
   email: 'luckyrana@naukriswitch.com',
   city: 'India',
-  region: 'an Amazon Web Services data centre',
+  region: 'Mumbai, India',
   backupDays: '30',
   replyDays: '30',
   /** Matches the database default for shared AI examples. */
