@@ -5,11 +5,25 @@
 | `waitlist-poster` | Looping "launching soon" poster | 1080×1350, 10 s, plus a still |
 | `waitlist-reel` (`jhooth`) | Hinglish reel: "Job hunt ka sabse bada jhooth?" | 1080×1920, 41 s, with voice |
 | `waitlist-reel` (`dost`) | Hinglish reel: Rohan vs Priya, split screen | 1080×1920, 37 s, with voice |
+| `waitlist-reel` (`sharma`) | Hinglish story: Papa, Aman and Sharma ji ka beta | 1080×1920, 53 s, with voice |
 | `waitlist-reel` (`features`) | English reel: "STOP applying to every job" | 1080×1920, 34 s, with sound |
 
 Open the `.html` in a browser to preview it. `node render.js` writes the finished files to
-`out/` (not in git); in `waitlist-reel`, name the reels you want: `node render.js jhooth dost features`.
+`out/` (not in git); in `waitlist-reel`, name the reels you want: `node render.js jhooth dost sharma features`.
 It needs Playwright, ffmpeg and, for the reels' sound, Python 3 with numpy.
+
+The people in the Hinglish reels are 3D cartoons, built and rendered by the scripts in `waitlist-reel/cartoon/` with
+Blender's Python module (`pip install bpy`, Python 3.11). Their pictures are not in git, so render them before the reels
+(about an hour a reel on 4 cores; finished pictures are skipped on a second run):
+
+```bash
+node cartoon/beats.js out/beats.json
+python cartoon/sets.py "$PWD/out/frames/sets" 0.65 office night day living messy tidy stage dining door
+python cartoon/act.py out/beats.json "$PWD/out/frames" jhooth
+```
+
+`cast.py` holds how each person looks, and `act.py` what they do in each beat. Changing `VOICE` or a beat's length means
+rendering that beat again. `sharma` also needs `out/frames/sets/chintu.png`, a square crop of his face from beat 12.
 
 The Hinglish reels have a recorded voiceover in `waitlist-reel/voice/` (AI voices, made with vidIQ). `VOICE` in
 `hinglish.html` lines each beat up with it: new recordings need new times there. Delete an `.mp3` and its `VOICE`

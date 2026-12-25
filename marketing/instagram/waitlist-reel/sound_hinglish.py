@@ -1,61 +1,86 @@
-"""Soundtrack for hinglish.html: a light, bouncy plucked tune with hand-drum rhythm, and the
-effects the page lists in window.EVENTS. Usage: python3 sound_hinglish.py events.json out.wav"""
+"""Soundtrack for hinglish.html: the voices up front, with a quiet, soothing bed under them (soft piano, warm pad,
+a little kalimba, no drums) and a few gentle effects. Usage: python3 sound_hinglish.py events.json out.wav"""
 import json, subprocess, sys
 import numpy as np
 from synth import *
 
 ev = json.load(open(sys.argv[1]))
 N = int(SR * ev['dur'])
-mix, music = np.zeros((N, 2)), np.zeros((N, 2))
+fx, music = np.zeros((N, 2)), np.zeros((N, 2))
+fade = lambda d, a, r: np.minimum(1, tt(d) / a) * np.minimum(1, (d - tt(d)) / r)
 
 
-def pluck(f, d=0.5):  # a struck string (Karplus-Strong)
-    n, k = int(SR * d), int(SR / f)
-    y = np.empty(n)
-    buf = band(rng.uniform(-1, 1, max(k, 8)), 80, 5000)
-    for i in range(0, n, k):
-        m = min(k, n - i)
-        y[i : i + m] = buf[:m]
-        buf = 0.496 * (buf + np.roll(buf, 1))
-    return y * np.minimum(1, (n - np.arange(n)) / 600)
+def piano(m, d=2.6):  # felt piano: few overtones, a soft hammer
+    f, t = hz(m), tt(d)
+    y = sum(a * np.sin(2 * np.pi * f * k * (1 + 0.0004 * k * k) * t) * np.exp(-t * (1.1 + 0.9 * k)) for k, a in ((1, 1), (2, 0.32), (3, 0.10), (4, 0.03)))
+    return y * fade(d, 0.012, 0.4)
 
 
-dha = sweep(190, 78, 0.3, 26) * np.exp(-tt(0.3) * 10)
-na = sweep(620, 410, 0.12, 50) * np.exp(-tt(0.12) * 34) + 0.3 * band(rng.normal(size=int(SR * 0.12)), 1500, 6000) * np.exp(-tt(0.12) * 60)
-boing = np.sin(2 * np.pi * np.cumsum(260 + 130 * np.sin(2 * np.pi * 13 * tt(0.45)) * np.exp(-tt(0.45) * 5)) / SR) * np.exp(-tt(0.45) * 6)
-arp = lambda ms, gap, d=0.8: sum(np.pad(ding(hz(m)), (int(i * gap * SR), int((len(ms) - 1 - i) * gap * SR))) for i, m in enumerate(ms))
+def kalimba(m, d=1.4):
+    f, t = hz(m), tt(d)
+    return (np.sin(2 * np.pi * f * t) * np.exp(-t * 4) + 0.18 * np.sin(2 * np.pi * f * 5.4 * t) * np.exp(-t * 22)) * fade(d, 0.004, 0.3)
+
+
+def pad(m, d):
+    t = tt(d)
+    y = sum(np.sin(2 * np.pi * hz(m) * x * t + p) + 0.25 * np.sin(4 * np.pi * hz(m) * x * t + p) for x, p in ((0.998, 0), (1.002, 1.3)))
+    return y * fade(d, 1.1, 1.3) * (0.9 + 0.1 * np.sin(2 * np.pi * 0.2 * t))
+
+
+def room(bus, wet=0.35, d=2.2):  # a soft hall
+    n = int(SR * d)
+    size = 1 << (len(bus) + n).bit_length()  # a power of two keeps this fast
+    out = np.zeros_like(bus)
+    for c in (0, 1):
+        ir = band(rng.normal(size=n), 150, 3200) * np.exp(-tt(d) * 3.2)
+        ir /= np.sqrt((ir**2).sum())
+        out[:, c] = np.fft.irfft(np.fft.rfft(bus[:, c], size) * np.fft.rfft(ir, size), size)[: len(bus)]
+    return bus + wet * out
+
+
+seq = lambda ns, gap, ins=kalimba: sum(np.pad(ins(m), (int(i * gap * SR), int((len(ns) - 1 - i) * gap * SR))) for i, m in enumerate(ns))
 FX = {
-    'boom': boom, 'pop': pop * 1.3, 'click': click, 'boing': boing * 0.6, 'whoosh': whoosh(0.38), 'swipe': whoosh(0.22) * 1.2,
-    'shutter': np.concatenate([click, np.zeros(int(SR * 0.03)), click * 0.8]), 'scan': sweep(300, 1300, 1.1, 1.6) * np.sin(np.pi * tt(1.1) / 1.1) * 0.16,
-    'ding': ding(hz(84)) * 0.4, 'win': arp((76, 79, 84, 88), 0.07) * 0.3, 'pluckup': arp((72, 76, 79), 0.06) * 0.3, 'wrong': np.concatenate([buzz[: int(SR * 0.12)], np.zeros(int(SR * 0.05)), buzz]) * 0.35,
-    'sad': np.concatenate([saw(hz(m), d, 1100) * np.minimum(1, (d - tt(d)) / 0.06) for m, d in ((62, 0.26), (61, 0.26), (60, 0.6))]) * 0.4,
-    'cricket': np.sin(2 * np.pi * 4300 * tt(0.36)) * (np.sin(2 * np.pi * 26 * tt(0.36)) > 0) * np.sin(np.pi * tt(0.36) / 0.36) * 0.35,
-    'cheer': band(rng.normal(size=int(SR * 1.2)), 700, 3800) * np.sin(np.pi * tt(1.2) / 1.2),
+    'pop': sweep(300, 520, 0.12, 26) * np.exp(-tt(0.12) * 30) * 0.5,
+    'click': band(click, 800, 4000) * 0.5,
+    'whoosh': band(whoosh(0.5), 200, 1800) * 0.5,
+    'chime': seq((79, 84), 0.09) * 0.42,
+    'low': seq((60, 57), 0.24, piano) * 0.45,
+    'bell': np.pad(kalimba(76, 1.4), (0, int(0.5 * SR))) * 0.8 + np.pad(kalimba(72, 1.4), (int(0.5 * SR), 0)) * 0.8,
+    'buzz': np.sin(2 * np.pi * 155 * tt(0.7)) * (np.sin(2 * np.pi * 2.9 * tt(0.7)) > 0) * fade(0.7, 0.02, 0.1) * 0.22,
 }
 for at, name, gain in ev['events']:
-    put(mix, at, FX[name], gain)
+    put(fx, at, FX[name], gain)
 
-BEAT = 60 / 116
-CH = [(60, 64, 67, 72), (57, 60, 64, 69), (53, 57, 60, 65), (55, 59, 62, 67)]
-TUNE = [2, None, 3, 2, None, 1, 2, None, 0, 1, None, 2, 1, None, 0, None]
-hush = [tuple(h) for h in ev['hush']]  # the awkward silences: no music under them
-for k in range(int(ev['dur'] / (BEAT / 2))):
-    at = k * BEAT / 2
-    if any(a <= at < b for a, b in hush):
-        continue
-    ch, s = CH[(k // 8) % 4], k % 8
-    put(music, at, pluck(hz(ch[0] - 24), 0.45), 0.9 if s in (0, 3, 6) else 0)
-    if s % 2:
-        for m in ch[1:]:
-            put(music, at + (m % 3) * 0.004, pluck(hz(m), 0.22), 0.3, 0.25)
-    n = TUNE[k % 16]
-    if n is not None:
-        put(music, at, pluck(hz(ch[n] + 12), 0.5), 0.5, -0.2)
-    put(music, at, dha, {0: 0.8, 3: 0.45, 4: 0.7}.get(s, 0))
-    put(music, at, na, {2: 0.4, 5: 0.25, 6: 0.42, 7: 0.22}.get(s, 0))
-    put(music, at, hat, 0.09, 0.3)
-end = int(0.5 * SR)
-music[-end:] *= np.linspace(1, 0, end)[:, None]
+# Music: 72 beats a minute. The low stretches move to minor chords.
+BEAT = 60 / 72
+WARM = [(48, 64, 67, 71), (45, 60, 64, 67), (41, 60, 64, 69), (43, 59, 62, 69)]
+BLUE = [(45, 60, 64, 71), (41, 57, 60, 64), (38, 57, 60, 65), (40, 56, 59, 62)]
+TUNE = [76, None, 79, 76, None, 74, 72, None, 74, None, 76, 72, None, 71, None, None]
+quiet = [tuple(h) for h in ev['hush']]
+blue = [tuple(h) for h in ev.get('blue', [])]
+within = lambda at, zones: any(a <= at < b for a, b in zones)
+for bar in range(int(ev['dur'] / (4 * BEAT)) + 1):
+    t0 = bar * 4 * BEAT
+    low = within(t0 + BEAT, blue)
+    ch = (BLUE if low else WARM)[bar % 4]
+    for m in ch:
+        put(music, max(0, t0 - 0.4), pad(m, 4 * BEAT + 1.6), 0.05 if m > 50 else 0.09, 0.3 if m % 2 else -0.3)
+    for k in range(8):
+        at = t0 + k * BEAT / 2
+        if within(at, quiet) or at > ev['dur'] - 0.4:
+            continue
+        put(music, at + rng.uniform(0, 0.012), piano(ch[[0, 2, 3, 1, 2, 3, 1, 2][k]] + (0 if k == 0 else 0)), 0.30 if k == 0 else 0.15, [0, 0.2, -0.2, 0.1][k % 4])
+        n = TUNE[(bar * 8 + k) % 16]
+        if n and bar % 4 != 3 and not low:
+            put(music, at, kalimba(n), 0.11, -0.25)
+music = room(music)
+fx = room(fx, 0.18, 1.2)
+for c in (0, 1):
+    music[:, c] = band(music[:, c], 40, 3800)
+a, z = int(0.3 * SR), int(1.2 * SR)
+music[:a] *= np.linspace(0, 1, a)[:, None]
+music[-z:] *= np.linspace(1, 0, z)[:, None]
+music *= 0.05 / np.sqrt((music**2).mean())
 
 voice, duck = np.zeros(N), np.ones(N)
 if ev.get('voice'):
@@ -70,12 +95,10 @@ if ev.get('voice'):
         i = int(at * SR); clip = clip[: N - i]
         voice[i : i + len(clip)] += clip
         on = np.where(loud > 0.12 * loud.max())[0]
-        duck[i + on[0] : min(N, i + on[-1])] = 0
-    w = int(0.16 * SR)  # music and effects step back while someone speaks
-    duck = np.convolve(np.pad(duck, w, 'edge'), np.hanning(w) / np.hanning(w).sum(), 'same')[w:-w]
+        duck[max(0, i + on[0] - int(0.1 * SR)) : min(N, i + on[-1])] = 0
+    w = 168  # the bed sinks slowly while someone speaks, and rises slowly after (0.35 s, worked out 480 times a second)
+    slow = np.convolve(np.pad(duck[::100], w, 'edge'), np.hanning(w) / np.hanning(w).sum(), 'same')[w:-w]
+    duck = np.interp(np.arange(N), np.arange(len(slow)) * 100, slow)
 under = lambda low: (low + (1 - low) * duck)[:, None]
-bed = music * 0.5 * under(0.3) + mix * 0.75 * under(0.5)
-if ev.get('voice'):
-    save(sys.argv[2], (bed + voice[:, None]) * 0.8, 0.7)
-else:
-    save(sys.argv[2], bed)
+bed = music * under(0.5) + fx * 0.55 * under(0.6)
+save(sys.argv[2], (bed + voice[:, None]) * 0.8, 0.7) if ev.get('voice') else save(sys.argv[2], bed)

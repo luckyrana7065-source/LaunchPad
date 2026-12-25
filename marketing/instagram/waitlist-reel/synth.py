@@ -20,10 +20,11 @@ def sweep(f0, f1, d, k=1.0):
 
 
 def band(sig, lo, hi):
-    f = np.fft.rfft(sig)
-    q = np.fft.rfftfreq(len(sig), 1 / SR)
+    n = 1 << (len(sig) - 1).bit_length()  # a power of two: other lengths can take minutes
+    f = np.fft.rfft(sig, n)
+    q = np.fft.rfftfreq(n, 1 / SR)
     f *= 1 / (1 + (lo / np.maximum(q, 1)) ** 4) / (1 + (q / hi) ** 4)
-    return np.fft.irfft(f, len(sig))
+    return np.fft.irfft(f, n)[: len(sig)]
 
 
 kick = sweep(170, 46, 0.32, 32) * np.exp(-tt(0.32) * 11)
