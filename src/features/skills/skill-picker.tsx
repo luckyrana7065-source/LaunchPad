@@ -1,7 +1,7 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react';
 import { Trans, useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeOut } from 'react-native-reanimated';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { haptic } from '@/components/ui/haptics';
@@ -14,6 +14,7 @@ import { useTheme } from '@/theme/use-theme';
 import { useSkillCatalog } from './catalog';
 import { cleanSkillName, validateCustomSkill } from './custom-skill';
 import { didYouMean, MatchTier, searchSkills, suggestSkills, type SkillEntry } from './search';
+import { easeOut, settle } from '@/components/ui/calm-motion';
 
 export type PickedSkill = { slug: string; name: string; custom: boolean };
 
@@ -124,7 +125,7 @@ export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillP
   return (
     <View style={styles.wrap}>
       {value.length > 0 ? (
-        <Animated.View layout={LinearTransition.springify().damping(motion.spring.damping)} style={styles.chips}>
+        <Animated.View layout={settle} style={styles.chips}>
           {value.map((s) => (
             <SelectedChip key={s.slug} skill={s} onRemove={() => remove(s.slug)} />
           ))}
@@ -281,14 +282,17 @@ export function SkillPicker({ value, onChange, suggestFamily, max = 30 }: SkillP
   );
 }
 
+/** A skill just added: it fades in while its neighbours slide over (settle), no zoom. */
+const chipIn = FadeIn.duration(motion.base).easing(easeOut);
+
 function SelectedChip({ skill, onRemove }: { skill: PickedSkill; onRemove: () => void }) {
   const { colors } = useTheme();
   const { t } = useTranslation('onboarding');
   return (
     <Animated.View
-      entering={ZoomIn.springify().damping(motion.spring.damping).stiffness(motion.spring.stiffness)}
+      entering={chipIn}
       exiting={FadeOut.duration(motion.fast)}
-      layout={LinearTransition.springify().damping(motion.spring.damping)}
+      layout={settle}
     >
       <Pressable
         onPress={onRemove}

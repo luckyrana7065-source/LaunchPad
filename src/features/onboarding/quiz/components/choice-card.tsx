@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSpring, withTiming, ZoomIn } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { Art } from '@/components/ui/art';
 import type { ArtName } from '@/components/ui/art-images';
+import { markIn, PRESSED_SCALE, pressTiming, riseIn } from '@/components/ui/calm-motion';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
 import { iconSize, motion, radius, spacing } from '@/theme/tokens';
@@ -46,22 +47,22 @@ export function ChoiceCard({ label, description, art, selected, onPress, role = 
   const square = role === 'checkbox';
 
   return (
-    <Animated.View entering={FadeInDown.delay(index * motion.stagger).duration(motion.slow)}>
+    <Animated.View entering={riseIn(index)}>
       <AnimatedPressable
         testID={testID}
         accessibilityRole={role}
         accessibilityLabel={description ? `${label}. ${description}` : label}
         accessibilityState={{ checked: selected, disabled: !!disabled }}
         disabled={disabled}
-        onPressIn={() => scale.set(withSpring(0.98, motion.pressSpring))}
-        onPressOut={() => scale.set(withSpring(1, motion.pressSpring))}
+        onPressIn={() => scale.set(withTiming(PRESSED_SCALE, pressTiming))}
+        onPressOut={() => scale.set(withTiming(1, pressTiming))}
         onPress={() => {
           haptic.tap();
           onPress();
         }}
         style={[styles.card, { opacity: disabled ? 0.5 : 1 }, animated]}
       >
-        {art ? <Art name={art} size={ART} hop={selected} /> : null}
+        {art ? <Art name={art} size={ART} /> : null}
         <View style={styles.texts}>
           <Text variant="button">{label}</Text>
           {description ? (
@@ -79,7 +80,7 @@ export function ChoiceCard({ label, description, art, selected, onPress, role = 
           ]}
         >
           {selected ? (
-            <Animated.View entering={ZoomIn.duration(motion.fast)}>
+            <Animated.View entering={markIn}>
               {badge ? (
                 <Text variant="label" color={colors.primaryText} maxFontSizeMultiplier={1}>
                   {badge}
