@@ -118,7 +118,7 @@ async function oauth(provider: 'google' | 'apple'): Promise<boolean> {
     const returnTo = new URL(data.url).searchParams.get('redirect_to') ?? redirectTo;
     console.warn(
       /^exps?:\/\//.test(returnTo)
-        ? `[auth] Expo Go: ${provider} sign-in returns to ${returnTo}. If it ends on the website, add exp://192.168.*.*/--/auth/callback (or this exact address) in Supabase: Authentication > URL Configuration > Redirect URLs.`
+        ? `[auth] Expo Go: ${provider} sign-in returns to ${returnTo}. If it ends on the website, add this exact address in Supabase: Authentication > URL Configuration > Redirect URLs. Wildcards such as exp://** don't cover an IP address.`
         : `[auth] ${provider} sign-in returns to: ${returnTo}`,
     );
   }
