@@ -6,16 +6,24 @@ const { chromium } = require('playwright');
 const { execFileSync, spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const REELS = { features: ['reel.html', 1.48], jhooth: ['hinglish.html?reel=jhooth', 1], dost: ['hinglish.html?reel=dost', 2.3] };
+const REELS = { features: ['reel.html', 1.48], jhooth: ['hinglish.html?reel=jhooth', 1], dost: ['hinglish.html?reel=dost', 2.8] };
 const FPS = 30, WORKERS = 4, out = path.join(__dirname, 'out');
 const args = process.argv.slice(2), times = args.map(Number).filter((n) => !Number.isNaN(n));
 const names = args.filter((a) => REELS[a]);
 
+// How loud the voiceover is, 30 times a second, from 0 to 1.
+function loudness(file) {
+  const pcm = execFileSync('ffmpeg', ['-loglevel', 'error', '-i', file, '-ac', '1', '-ar', '24000', '-f', 'f32le', '-'], { maxBuffer: 1 << 28 }), n = 800, env = [];
+  for (let i = 0; i + n * 4 <= pcm.length; i += n * 4) { let sum = 0; for (let k = 0; k < n; k++) sum += pcm.readFloatLE(i + k * 4) ** 2; env.push(Math.sqrt(sum / n)); }
+  const top = [...env].sort((a, b) => a - b)[Math.floor(env.length * 0.97)];
+  return env.map((v) => Math.round(Math.min(1, v / top) * 100) / 100);
+}
 async function render(browser, name) {
-  const [file, cover] = REELS[name];
+  const [file, cover] = REELS[name], voice = path.join(__dirname, 'voice', `${name}.mp3`), env = fs.existsSync(voice) ? loudness(voice) : null;
   const open = async () => {
     const page = await browser.newPage({ viewport: { width: 1080, height: 1920 } });
     page.on('pageerror', (e) => { throw e; });
+    if (env) await page.addInitScript((e) => { window.ENV = e; }, env);
     await page.goto(`file://${__dirname}/${file}`, { waitUntil: 'networkidle' });
     // Hidden text never asks for its font, so ask for it here.
     if (!(await page.evaluate(async () => (await document.fonts.load('900 40px Inter', 'Aé✓')).length))) throw new Error('Inter did not load');
@@ -31,7 +39,8 @@ async function render(browser, name) {
     return;
   }
   const pages = await Promise.all(Array.from({ length: WORKERS }, open));
-  const info = await pages[0].evaluate(() => ({ dur: window.DUR, events: window.EVENTS, hush: window.HUSH }));
+  const info = await pages[0].evaluate(() => ({ dur: window.DUR, events: window.EVENTS, hush: window.HUSH, say: window.SAY }));
+  if (env) info.voice = voice;
   const total = Math.round(info.dur * FPS), wav = path.join(out, `${name}.wav`), json = path.join(out, `${name}.json`);
   fs.writeFileSync(json, JSON.stringify(info));
   execFileSync('python3', info.events ? [path.join(__dirname, 'sound_hinglish.py'), json, wav] : [path.join(__dirname, 'sound.py'), wav]);

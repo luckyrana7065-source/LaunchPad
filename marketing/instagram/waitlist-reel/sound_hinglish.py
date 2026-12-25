@@ -1,6 +1,6 @@
 """Soundtrack for hinglish.html: a light, bouncy plucked tune with hand-drum rhythm, and the
 effects the page lists in window.EVENTS. Usage: python3 sound_hinglish.py events.json out.wav"""
-import json, sys
+import json, subprocess, sys
 import numpy as np
 from synth import *
 
@@ -56,4 +56,26 @@ for k in range(int(ev['dur'] / (BEAT / 2))):
     put(music, at, hat, 0.09, 0.3)
 end = int(0.5 * SR)
 music[-end:] *= np.linspace(1, 0, end)[:, None]
-save(sys.argv[2], music * 0.5 + mix * 0.75)
+
+voice, duck = np.zeros(N), np.ones(N)
+if ev.get('voice'):
+    raw = subprocess.run(['ffmpeg', '-loglevel', 'error', '-i', ev['voice'], '-af', 'highpass=f=80,acompressor=threshold=-20dB:ratio=3:attack=5:release=80', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    raw = np.frombuffer(raw, '<f4').astype(float)
+    for src, d, at in ev['say']:
+        clip = raw[int(src * SR) : int((src + d) * SR)].copy()
+        f = min(int(0.012 * SR), len(clip) // 2)
+        clip[:f] *= np.linspace(0, 1, f); clip[-f:] *= np.linspace(1, 0, f)
+        loud = np.sqrt(np.convolve(clip**2, np.ones(2048) / 2048, 'same'))
+        clip *= 0.26 / np.percentile(loud, 90)  # every speaker at the same level
+        i = int(at * SR); clip = clip[: N - i]
+        voice[i : i + len(clip)] += clip
+        on = np.where(loud > 0.12 * loud.max())[0]
+        duck[i + on[0] : min(N, i + on[-1])] = 0
+    w = int(0.16 * SR)  # music and effects step back while someone speaks
+    duck = np.convolve(np.pad(duck, w, 'edge'), np.hanning(w) / np.hanning(w).sum(), 'same')[w:-w]
+under = lambda low: (low + (1 - low) * duck)[:, None]
+bed = music * 0.5 * under(0.3) + mix * 0.75 * under(0.5)
+if ev.get('voice'):
+    save(sys.argv[2], (bed + voice[:, None]) * 0.8, 0.7)
+else:
+    save(sys.argv[2], bed)

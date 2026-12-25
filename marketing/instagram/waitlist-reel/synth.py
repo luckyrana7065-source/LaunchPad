@@ -59,9 +59,9 @@ def hz(m):
     return 440 * 2 ** ((m - 69) / 12)
 
 
-def save(path, y):
+def save(path, y, peak=0.89):
     y = np.tanh(y * 1.1)
-    y *= 0.89 / np.abs(y).max()
+    y *= peak / np.abs(y).max()
     with wave.open(path, 'wb') as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
         w.writeframes((y * 32767).astype('<i2').tobytes())
