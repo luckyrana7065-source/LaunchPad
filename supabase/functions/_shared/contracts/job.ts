@@ -124,6 +124,8 @@ export type JobSummary = {
   id: string;
   title: string;
   company_name: string | null;
+  /** An open job NaukriSwitch found on the company's careers site (the company didn't post it). */
+  found_by_naukriswitch?: boolean;
   location: string | null;
   work_mode: (typeof WORK_MODES)[number];
   employment_type: (typeof EMPLOYMENT_TYPES)[number] | null;

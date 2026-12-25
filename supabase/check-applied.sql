@@ -41,7 +41,8 @@ with facts as (
     ('20270105000001', 'scale', to_regprocedure('public.my_screen(text[])') is not null and to_regprocedure('public.run_upkeep(integer)') is not null),
     ('20270106000001', 'employer_job_links', to_regclass('public.employer_job_links') is not null and to_regprocedure('public.save_public_job(uuid)') is not null),
     ('20270107000001', 'job_fit_checks', to_regprocedure('public.unlock_job_fit(uuid,uuid,boolean)') is not null),
-    ('20270107000002', 'daily_job_check', to_regprocedure('public.run_job_checks()') is not null)
+    ('20270107000002', 'daily_job_check', to_regprocedure('public.run_job_checks()') is not null),
+    ('20270108000001', 'found_jobs', exists (select 1 from pg_attribute where attrelid = 'public.jobs'::regclass and attname = 'found_by_naukriswitch'))
   ) as v
 )
 select version, name, case when coalesce(found, false) then 'yes' else 'MISSING' end as applied from checks order by version;

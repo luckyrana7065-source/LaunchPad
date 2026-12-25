@@ -1,6 +1,9 @@
 import { employmentLabel, formatSalary } from './format.ts';
 
-/** A live job an employer posted, as the website's job board shows it (public.public_jobs). */
+/**
+ * A live job, as the website's job board shows it (public.public_jobs): posted by a verified
+ * company, or found by NaukriSwitch on the company's own careers site (found_by_naukriswitch).
+ */
 export type PublicJob = {
   id: string;
   title: string;
@@ -22,6 +25,7 @@ export type PublicJob = {
   deadline: string | null;
   created_at: string;
   company_domain: string | null;
+  found_by_naukriswitch: boolean;
 };
 
 const num = (v: unknown): number | null => (v == null || v === '' ? null : Number.isFinite(Number(v)) ? Number(v) : null);
@@ -56,6 +60,7 @@ export function toPublicJob(row: unknown): PublicJob | null {
     deadline: str(r.deadline),
     created_at: str(r.created_at) ?? new Date(0).toISOString(),
     company_domain: str(r.company_domain),
+    found_by_naukriswitch: r.found_by_naukriswitch === true,
   };
 }
 

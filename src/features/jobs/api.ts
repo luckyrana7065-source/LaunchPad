@@ -36,7 +36,7 @@ const LIST_COLUMNS =
 const DETAIL_COLUMNS = 'fit_breakdown, fit_unlocked_at, tracker_status, applied_at, next_followup_at, interview_dates, notes, applied_resume_id, applied_resume_title';
 
 export const JOB_COLUMNS =
-  'id, title, company_name, location, work_mode, employment_type, required_skills, preferred_skills, experience_min, experience_max, education, salary_min, salary_max, salary_currency, salary_period, description_text, apply_url, deadline, created_at';
+  'id, title, company_name, found_by_naukriswitch, location, work_mode, employment_type, required_skills, preferred_skills, experience_min, experience_max, education, salary_min, salary_max, salary_currency, salary_period, description_text, apply_url, deadline, created_at';
 
 /** Reading screenshots takes 10-30 s; allow for a slow network on top. */
 const SCAN_TIMEOUT_MS = 120_000;

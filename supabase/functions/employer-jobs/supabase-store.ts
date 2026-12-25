@@ -43,9 +43,9 @@ export function supabaseStore(admin: SupabaseClient): EmployerJobsStore {
     reviewOn: () => flag('employer_job_review'),
 
     async findCompany(orgId) {
-      const { data, error } = await admin.from('organizations').select('id, name, jobs_need_review').eq('id', orgId).maybeSingle();
+      const { data, error } = await admin.from('organizations').select('id, name, jobs_need_review, finds_jobs').eq('id', orgId).maybeSingle();
       if (error) throw error;
-      return data ? { id: data.id as string, name: data.name as string, jobsNeedReview: data.jobs_need_review !== false } : null;
+      return data ? { id: data.id as string, name: data.name as string, jobsNeedReview: data.jobs_need_review !== false, findsJobs: data.finds_jobs === true } : null;
     },
 
     async claimLinks(orgId, max) {

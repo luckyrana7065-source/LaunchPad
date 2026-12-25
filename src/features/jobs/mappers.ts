@@ -99,6 +99,7 @@ export function toJobSummary(v: unknown): JobSummary | null {
     id,
     title: str(job.title)?.trim() ?? i18n.t('jobs:format.untitled'),
     company_name: str(job.company_name),
+    ...(job.found_by_naukriswitch === true ? { found_by_naukriswitch: true } : {}),
     location: str(job.location),
     work_mode: oneOf(job.work_mode, WORK_MODES, 'unknown'),
     employment_type: job.employment_type == null ? null : oneOf(job.employment_type, EMPLOYMENT_TYPES, 'unknown'),

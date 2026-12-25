@@ -3,7 +3,7 @@ import { liveJobs } from '@/lib/server-jobs';
 import { Icon } from './icon';
 import { JobCard } from './job-card';
 
-/** The newest jobs verified companies posted, on the home page (rendered with the page, cached). Nothing posted yet: an invitation to employers. */
+/** The newest live jobs (posted by verified companies, or found by NaukriSwitch), on the home page (rendered with the page, cached). Nothing posted yet: an invitation to employers. */
 export async function LatestJobs() {
   const jobs = (await liveJobs()).slice(0, 6);
   const now = new Date();

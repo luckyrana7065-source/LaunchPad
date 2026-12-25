@@ -17,6 +17,7 @@ import { groundJob } from '../job-from-screenshot/ground.ts';
 import { type NormalizedJob, normalizeJob } from '../job-from-screenshot/normalize.ts';
 import type { PageResult } from './fetch-page.ts';
 import { MIN_POSTING_CHARS, needsPostingText, pagePosting, pageSaysClosed, postingDeadline, postingExpired, redirectedAway } from './page.ts';
+import { companyFromUrl } from './company.ts';
 
 /** Links read per request, and at the same time: an AI reading takes 5-15 seconds. */
 export const LINKS_PER_RUN = 6;
@@ -36,9 +37,10 @@ export type LinkRow = {
   submitted_by: string | null;
 };
 
-export type Company = { id: string; name: string; jobsNeedReview: boolean };
+/** findsJobs: NaukriSwitch's own account, which adds jobs it found at other companies. */
+export type Company = { id: string; name: string; jobsNeedReview: boolean; findsJobs: boolean };
 
-export type EmployerJob = NormalizedJob & { company_name: string; apply_url: string };
+export type EmployerJob = NormalizedJob & { apply_url: string; found_by_naukriswitch: boolean };
 
 export interface EmployerJobsStore {
   /** True when the person is a member of this verified company and the portal is on. */
@@ -166,8 +168,10 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
       const normalized = groundJob(normalizeJob(extracted, now()));
       const job: EmployerJob = {
         ...normalized,
-        // The verified company's own name, and the employer's own link to apply on.
-        company_name: company.name,
+        // The verified company's own name, and the employer's own link to apply on. A job NaukriSwitch
+        // found is the other company's: the name its posting gives, else the one in its link.
+        company_name: company.findsJobs ? (normalized.company_name ?? companyFromUrl(link.url)) : company.name,
+        found_by_naukriswitch: company.findsJobs,
         apply_url: link.url,
         deadline: deadline ?? normalized.deadline,
       };

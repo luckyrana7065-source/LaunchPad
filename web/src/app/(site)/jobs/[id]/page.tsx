@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const company = job.company_name ?? job.company_domain ?? '';
   const facts = [job.location, formatSalary(job)].filter(Boolean).join(' · ');
   const title = `${job.title}${company ? ` at ${company}` : ''}${job.location ? `, ${job.location}` : ''}`;
-  const description = `${job.title}${company ? ` at ${company}` : ''}${facts ? ` (${facts})` : ''}. A verified company on NaukriSwitch: see what it asks for, check your Job Fit, and apply on the company’s own site.`;
+  const description = `${job.title}${company ? ` at ${company}` : ''}${facts ? ` (${facts})` : ''}. ${job.found_by_naukriswitch ? 'Found by NaukriSwitch' : 'A verified company on NaukriSwitch'}: see what it asks for, check your Job Fit, and apply on the company’s own site.`;
   return { title, description, alternates: { canonical: jobPath(job.id) }, openGraph: { title, description, url: jobPath(job.id) } };
 }
 

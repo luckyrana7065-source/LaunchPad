@@ -9,8 +9,8 @@ import { liveJobs } from '@/lib/server-jobs';
 export const revalidate = 300;
 
 export const metadata: Metadata = {
-  title: 'Open jobs from verified companies in India',
-  description: 'Browse jobs posted by verified companies on NaukriSwitch. See your Job Fit for each one in the app, then apply on the company’s own site.',
+  title: 'Open jobs in India, with your Job Fit',
+  description: 'Browse jobs posted by verified companies, and openings NaukriSwitch found on company careers sites. See your Job Fit for each one in the app, then apply on the company’s own site.',
   alternates: { canonical: '/jobs/' },
 };
 
@@ -21,8 +21,8 @@ export default async function JobsPage() {
       <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div className="max-w-2xl">
           <p className="eyebrow">Open jobs</p>
-          <h1 className="mt-3 text-4xl font-bold sm:text-5xl">Jobs from verified companies</h1>
-          <p className="mt-4 text-lg text-muted">Every employer here proved they work at the company. You apply on their own site.</p>
+          <h1 className="mt-3 text-4xl font-bold sm:text-5xl">Open jobs</h1>
+          <p className="mt-4 text-lg text-muted">Jobs posted by verified companies, and openings NaukriSwitch found on company careers sites. Either way, you apply on the company’s own site.</p>
         </div>
         <Link href="/#download" className="group flex max-w-md items-center gap-4 rounded-2xl border border-brand-200 bg-brand-50 p-4 transition hover:bg-brand-100">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-brand-600 text-white">

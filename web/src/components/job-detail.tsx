@@ -31,9 +31,15 @@ export function JobDetail({ job, now }: { job: PublicJob; now: Date }) {
             <h1 className="text-3xl leading-tight font-bold sm:text-4xl">{job.title}</h1>
             <p className="mt-2 flex flex-wrap items-center gap-x-2 text-muted">
               <span className="font-semibold text-ink-soft">{job.company_name ?? job.company_domain}</span>
-              <span className="chip bg-good-soft text-good">
-                <Icon name="shield" className="size-3.5" /> Verified company
-              </span>
+              {job.found_by_naukriswitch ? (
+                <span className="chip bg-brand-50 text-brand-700" title="NaukriSwitch found this job on the company’s own careers site. The company didn’t post it here.">
+                  <Icon name="search" className="size-3.5" /> Found by NaukriSwitch
+                </span>
+              ) : (
+                <span className="chip bg-good-soft text-good">
+                  <Icon name="shield" className="size-3.5" /> Verified company
+                </span>
+              )}
               <span className="text-sm">Posted {formatPosted(job.created_at, now).toLowerCase()}</span>
             </p>
           </div>
@@ -104,7 +110,10 @@ export function JobDetail({ job, now }: { job: PublicJob; now: Date }) {
                 Apply on company site <Icon name="external" className="size-4" />
               </a>
             ) : null}
-            <p className="mt-3 text-xs leading-relaxed text-muted">You’ll apply on {job.company_domain ? `the company’s own site (${job.company_domain})` : 'the company’s own site'}. NaukriSwitch never charges candidates to apply.</p>
+            <p className="mt-3 text-xs leading-relaxed text-muted">
+              You’ll apply on {job.company_domain ? `the company’s own site (${job.company_domain})` : 'the company’s own site'}. NaukriSwitch never charges candidates to apply.
+              {job.found_by_naukriswitch ? ' NaukriSwitch found this job on the company’s careers site; the company didn’t post it here.' : null}
+            </p>
           </div>
           <div className="rounded-2xl bg-ink p-6 text-white">
             <p className="flex items-center gap-2 font-display text-lg font-semibold">

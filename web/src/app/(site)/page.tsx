@@ -81,7 +81,7 @@ const COMPARE: { row: string; us: boolean; builders: boolean; portals: boolean }
   { row: 'Mock interview for that exact job', us: true, builders: false, portals: false },
   { row: 'Daily lessons for the skills you’re missing', us: true, builders: false, portals: false },
   { row: 'Tracker with follow-up and interview reminders', us: true, builders: false, portals: false },
-  { row: 'Jobs from verified companies, applied for on their own site', us: true, builders: false, portals: true },
+  { row: 'Open jobs, applied for on the company’s own site', us: true, builders: false, portals: true },
   { row: 'Made for Indian hiring: LPA salaries, notice periods, freshers and switchers', us: true, builders: false, portals: true },
 ];
 
@@ -92,7 +92,7 @@ const FAQS: Faq[] = [
   },
   {
     q: 'Which jobs can I check my fit for?',
-    a: 'Any job you find. Take a screenshot of a post on LinkedIn, Naukri, Indeed or a careers page, or paste its text or a WhatsApp forward. Jobs that verified companies post on NaukriSwitch show your fit straight away, with no scan needed.',
+    a: 'Any job you find. Take a screenshot of a post on LinkedIn, Naukri, Indeed or a careers page, or paste its text or a WhatsApp forward. Jobs listed on NaukriSwitch need no scan: check your Job Fit on them in a tap.',
   },
   {
     q: 'How is Job Fit worked out? Is it just AI guessing?',
@@ -112,7 +112,7 @@ const FAQS: Faq[] = [
   },
   {
     q: 'Who can post jobs on NaukriSwitch?',
-    a: 'Only verified companies. An employer signs in with an email at the company’s own domain, and new jobs are checked before they go live. See the page for employers.',
+    a: 'Only verified companies. An employer signs in with an email at the company’s own domain, and new jobs are checked before they go live. NaukriSwitch also lists openings it found on company careers sites, marked “Found by NaukriSwitch”. See the page for employers.',
   },
 ];
 
@@ -259,8 +259,8 @@ export default function HomePage() {
       {/* Open jobs */}
       <section className="border-y border-line bg-[linear-gradient(180deg,#eef0ff,transparent)] py-24" aria-labelledby="jobs-title">
         <div className="container-x">
-          <SectionHeading id="jobs-title" eyebrow="Open jobs" title="Jobs from verified companies, and your fit in a tap">
-            Every company is verified by its work email. In the app, check your Job Fit on any of them, and Apply takes you straight to the company’s own page: no middlemen, no spam.
+          <SectionHeading id="jobs-title" eyebrow="Open jobs" title="Open jobs, and your fit in a tap">
+            Jobs from verified companies, and openings NaukriSwitch found on company careers sites, each marked. In the app, check your Job Fit on any of them, and Apply takes you straight to the company’s own page: no middlemen, no spam.
           </SectionHeading>
           <LatestJobs />
         </div>

@@ -65,6 +65,11 @@ export function OpenJobRow({ job, fit, listed, index, checking, onPress, onCheck
                 {where}
               </Text>
             ) : null}
+            {job.found_by_naukriswitch ? (
+              <Text variant="caption" color={colors.primary} numberOfLines={1}>
+                {t('open.foundBy')}
+              </Text>
+            ) : null}
             {facts ? (
               <Text variant="caption" muted numberOfLines={1}>
                 {facts}

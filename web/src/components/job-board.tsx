@@ -53,7 +53,7 @@ function setFilters(next: Record<string, string>) {
 }
 
 /**
- * The job board: every live job from verified companies (rendered with the page, from the cache),
+ * The job board: every live job, from verified companies or found by NaukriSwitch (rendered with the page, from the cache),
  * searched and filtered in the browser, so typing never waits for a server.
  */
 export function JobBoard({ jobs, nowIso }: { jobs: BoardJob[]; nowIso: string }) {

@@ -193,6 +193,8 @@ const jobs = {
     goneBody: 'The company is no longer taking applications for it.',
     backToJobs: 'Back to jobs',
     footnote: 'Posted by a verified company on NaukriSwitch. You apply on the company’s own site. Job Fit compares the post with your résumé and skills.',
+    footnoteFound: 'Found by NaukriSwitch on the company’s own careers site: the company didn’t post it here. You apply on the company’s own site. Job Fit compares the post with your résumé and skills.',
+    foundBy: 'Found by NaukriSwitch',
   },
   board: {
     columnA11y: '{{stage}}, {{count}} jobs',

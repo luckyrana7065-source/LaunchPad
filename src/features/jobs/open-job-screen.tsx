@@ -201,7 +201,7 @@ export function OpenJobScreen() {
         ) : null}
 
         <Text variant="caption" muted center style={styles.footnote}>
-          {t('open.footnote')}
+          {t(job.found_by_naukriswitch ? 'open.footnoteFound' : 'open.footnote')}
         </Text>
       </Screen>
       {sheet}

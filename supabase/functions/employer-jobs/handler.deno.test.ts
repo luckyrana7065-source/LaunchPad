@@ -10,6 +10,7 @@ const ADMIN = '22222222-2222-4222-8222-222222222222';
 const STRANGER = '33333333-3333-4333-8333-333333333333';
 const ACME = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const GLOBEX = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+const NAUKRISWITCH = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const SECRET = 'a-very-long-schedule-secret-0123456789';
 const NOW = new Date('2027-01-10T06:00:00Z');
 
@@ -20,8 +21,9 @@ class FakeStore implements EmployerJobsStore {
   links: Link[] = [];
   jobs: Job[] = [];
   companies: Company[] = [
-    { id: ACME, name: 'Acme Analytics Pvt Ltd', jobsNeedReview: true },
-    { id: GLOBEX, name: 'Globex', jobsNeedReview: false },
+    { id: ACME, name: 'Acme Analytics Pvt Ltd', jobsNeedReview: true, findsJobs: false },
+    { id: GLOBEX, name: 'Globex', jobsNeedReview: false, findsJobs: false },
+    { id: NAUKRISWITCH, name: 'Naukri Switch', jobsNeedReview: false, findsJobs: true },
   ];
   review = true;
   isMember = (userId: string, orgId: string) => Promise.resolve(userId === EMPLOYER && orgId === ACME);
@@ -122,6 +124,30 @@ Deno.test('an employer publishes their own company\'s links, with their company\
   assertEquals(link.status, 'done');
   // Globex's link waits for Globex.
   assertEquals(store.links[1].status, 'waiting');
+});
+
+Deno.test('a job NaukriSwitch found shows under the company it belongs to, marked found', async () => {
+  const { store, handler } = setup({ extract: () => extracted({ companyName: 'EPAM Systems' }) });
+  store.add('https://careers.epam.com/en/vacancy/1', { org_id: NAUKRISWITCH });
+  await call(handler, { action: 'process' }, as(ADMIN));
+  const [job] = store.jobs;
+  assertEquals(job.company_name, 'EPAM Systems');
+  assertEquals(job.found_by_naukriswitch, true);
+  assertEquals(job.apply_url, 'https://careers.epam.com/en/vacancy/1');
+});
+
+Deno.test('a found posting that names no company takes the name in its link', async () => {
+  const { store, handler } = setup({ extract: () => extracted({ companyName: null }) });
+  store.add('https://www.google.com/about/careers/applications/jobs/results/1', { org_id: NAUKRISWITCH });
+  await call(handler, { action: 'process' }, as(ADMIN));
+  assertEquals(store.jobs[0].company_name, 'Google');
+});
+
+Deno.test('an employer\'s own job is never marked found', async () => {
+  const { store, handler } = setup();
+  store.add('https://careers.acme.in/jobs/7');
+  await call(handler, { action: 'process', orgId: ACME }, as(EMPLOYER));
+  assertEquals(store.jobs[0].found_by_naukriswitch, false);
 });
 
 Deno.test('a trusted company, or review switched off, goes live at once', async () => {

@@ -14,6 +14,7 @@ psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/scale_test.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/employer_test.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/fit_checks_test.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/daily_check_test.sql
+psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/found_jobs_test.sql
 DB="$DB" bash tests/concurrency_test.sh
 # With every migration applied, check-applied.sql must find them all (add a line for each new one).
 found=$(psql -XAt -v ON_ERROR_STOP=1 -d "$DB" -f check-applied.sql)
