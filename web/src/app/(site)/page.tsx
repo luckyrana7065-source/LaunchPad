@@ -364,7 +364,6 @@ export default function HomePage() {
               </Link>
             </div>
             <div className="relative rounded-3xl bg-brand-600 p-8 text-white shadow-lift">
-              <span className="absolute top-8 right-8 chip bg-white/15 text-white">Coming soon</span>
               <h3 className="text-xl font-semibold">Pro</h3>
               <p className="mt-4 font-display text-5xl font-bold">
                 ₹{PRICES.proMonthly}
@@ -380,9 +379,10 @@ export default function HomePage() {
                   </li>
                 ))}
               </ul>
-              <Link href="#download" className="btn mt-8 w-full bg-white text-brand-700 hover:bg-brand-50">
-                Start free, upgrade later
+              <Link href="/pro/" className="btn mt-8 w-full bg-white text-brand-700 hover:bg-brand-50">
+                Get Pro
               </Link>
+              <p className="mt-3 text-center text-xs text-white/70">Paid once, no auto-renewal. Full refund within 7 days.</p>
             </div>
           </div>
         </div>

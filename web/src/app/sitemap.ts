@@ -14,6 +14,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ['/privacy/', 0.3],
     ['/terms/', 0.3],
     ['/delete-account/', 0.3],
+    ['/pro/', 0.6],
+    ['/refunds/', 0.3],
   ];
   const jobs = await liveJobs().catch(() => []);
   return [

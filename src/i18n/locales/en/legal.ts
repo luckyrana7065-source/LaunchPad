@@ -48,6 +48,7 @@ const legal = {
         heading: 'What we collect',
         paragraphs: [
           'Account: your name, email and how you sign in.',
+          'Payments, if you buy Pro: the plan, the amount, the date and the payment’s reference. Never your card, bank or UPI details: our payment service handles those.',
           'Career profile: your quiz answers, interests, skills, education, experience and the role you’re aiming for.',
           'Résumés: everything you write or upload into the résumé builder.',
           'Jobs: the job posts you scan and how your applications are going: stage, dates, interview times, your notes, and a copy of the résumé you sent. Screenshots are read and then deleted; we keep only the job details taken from them. Interview and follow-up reminders are set on your phone and are not sent to us.',
@@ -78,7 +79,7 @@ const legal = {
       {
         heading: 'Who processes data for us',
         paragraphs: [
-          'Supabase (database and sign-in, hosted in {{region}}), Anthropic (AI), Resend (sign-in code emails), Sentry (crash reports, if on), PostHog in the EU (usage stats, if on), and Apple or Google (if you sign in with them or pay through their store).',
+          'Supabase (database and sign-in, hosted in {{region}}), Anthropic (AI), Resend (sign-in code emails), Razorpay (payments, if you buy Pro), Sentry (crash reports, if on), PostHog in the EU (usage stats, if on), and Apple or Google (if you sign in with them).',
           'Some of them process data outside India (for example in the USA or EU). We only use providers bound by contracts to protect it.',
         ],
       },
@@ -87,6 +88,7 @@ const legal = {
         paragraphs: [
           'We keep your data while you have an account. When you delete your account, your data is erased straight away from our live systems and from backups within {{backupDays}} days.',
           'Records of AI use and AI feedback are kept without anything linking them to you, so they no longer identify you. Shared examples are deleted with your account.',
+          'Payment records (plan, amount, date, reference) are kept without anything linking them to you, as tax law requires.',
           'Notes and résumé changes that haven’t reached our servers yet (for example while you’re offline) are kept on your phone, for your account only, so they aren’t lost. They are deleted once saved, after 30 days, or when you delete your account.',
         ],
       },
@@ -157,8 +159,9 @@ const legal = {
       {
         heading: 'Free and Pro plans',
         paragraphs: [
-          'NaukriSwitch is free with daily limits on AI features. When Pro is available, it costs ₹499 a month or ₹2,499 for 6 months, paid and renewed through the App Store or Google Play.',
-          'You can cancel any time in your store account; Pro then stays on until the end of the period you paid for. Refunds follow the store’s rules.',
+          'NaukriSwitch is free with daily limits on AI features. Pro is a pass for 1 month (₹499) or 6 months (₹2,499), bought once on the NaukriSwitch website. Prices include any tax due. Pro turns on as soon as the payment goes through, for the account you signed in with.',
+          'A pass doesn’t renew by itself: nothing more is charged unless you buy again, and buying again adds the time on after your current Pro ends.',
+          'Refunds: ask within 7 days of paying and we refund that payment in full, once per person; a double charge is always refunded. Pro from a refunded payment ends. The full policy is on our website, under Payments and refunds.',
         ],
       },
       {

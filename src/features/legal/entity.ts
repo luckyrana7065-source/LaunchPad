@@ -18,7 +18,7 @@ export const LEGAL_ENTITY = {
   replyDays: '30',
   /** Matches the database default for shared AI examples. */
   exampleDays: String(FEEDBACK_EXAMPLE_RETENTION_DAYS),
-  updated: '25 December 2026',
+  updated: '26 December 2026',
 } as const;
 
 /** True while any detail above is still a [placeholder]. */

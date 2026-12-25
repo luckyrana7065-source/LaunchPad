@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import { useState } from 'react';
+import { router, useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { deleteAccount, signOut } from '@/auth/auth-actions';
@@ -12,6 +12,7 @@ import { haptic } from '@/components/ui/haptics';
 import { Screen } from '@/components/ui/screen';
 import { Text } from '@/components/ui/text';
 import { toFriendlyError } from '@/lib/errors';
+import { formatPlanDate, loadMyPlan, type MyPlan } from '@/lib/my-plan';
 import { formatPhoneForDisplay } from '@/lib/validation';
 import { downloadMyData } from '@/features/legal/api';
 import { LegalLinks } from '@/features/legal/legal-links';
@@ -29,6 +30,13 @@ export default function Settings() {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  const [plan, setPlan] = useState<MyPlan | null>(null);
+  // Read again each time Settings opens: Pro bought on the website shows without restarting.
+  useFocusEffect(
+    useCallback(() => {
+      loadMyPlan().then(setPlan, () => {});
+    }, []),
+  );
 
   function fail(e: unknown, retry: () => void) {
     haptic.error();
@@ -71,6 +79,7 @@ export default function Settings() {
           value={profile?.email ?? t('account.notAdded')}
           verified={!!profile?.email && !!profile.email_verified}
         />
+        {plan ? <Row label={t('account.plan')} value={plan.pro && plan.proUntil ? t('account.planPro', { date: formatPlanDate(plan.proUntil) }) : plan.pro ? 'Pro' : t('account.planFree')} /> : null}
       </Card>
       <CareerCard />
       <PrivacyCard />

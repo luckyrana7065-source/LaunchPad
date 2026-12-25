@@ -20,6 +20,8 @@ export async function errorCode(err: unknown): Promise<string> {
   // A database function raises its reason as the message ("rate_limited", "invalid_link", ...).
   if (typeof e.message === 'string' && /^[a-z_]{3,40}$/.test(e.message)) return e.message;
   if (e.code === 'otp_expired') return 'code_expired';
+  // An email code asked for an address with no account, where sign-up isn't allowed (Pro on the website).
+  if (e.code === 'otp_disabled' || /Signups not allowed/i.test(e.message ?? '')) return 'no_account';
   if (e.code === 'over_email_send_rate_limit' || e.status === 429) return 'rate_limited';
   if (e.code === 'email_address_invalid' || e.code === 'validation_failed') return 'invalid_email';
   return 'internal_error';
@@ -49,6 +51,13 @@ const MESSAGES: Record<string, string> = {
   text_too_long: 'The pasted text is too long. Paste only the job post (up to 20,000 characters).',
   not_admin: 'Only NaukriSwitch admins can do that.',
   not_pending: 'That job was already reviewed.',
+  no_account: 'No NaukriSwitch account uses this email. Sign up in the app first, then buy Pro here with the same email.',
+  payments_off: 'Pro can’t be bought just yet. Please check back soon.',
+  payments_unavailable: 'The payment service didn’t answer. Nothing was charged. Please try again in a minute.',
+  too_many_orders: 'Too many checkouts in a short time. Please wait a few minutes and try again.',
+  not_paid: 'The payment didn’t go through, so nothing was charged. Please try again.',
+  bad_signature: 'We couldn’t confirm that payment. If money left your account, email us and we’ll sort it out.',
+  bad_amount: 'We couldn’t confirm that payment. If money left your account, email us and we’ll sort it out.',
 };
 
 export const errorMessage = (code: string) => MESSAGES[code] ?? MESSAGES.internal_error;

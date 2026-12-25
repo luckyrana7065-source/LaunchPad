@@ -5,7 +5,6 @@ import { clearDraftsForResume } from '@/lib/drafts';
 import { toFriendlyError, type FriendlyError } from '@/lib/errors';
 import { dataOf, isMissingFunction, runQuery } from '@/lib/query';
 import { requireUserId } from '@/lib/session';
-import { proPriceParams } from '@/lib/pro-plan';
 import { createResource } from '@/lib/store/resource';
 import { keepOnPhone } from '@/lib/store/saved';
 import { screenPart } from '@/lib/store/screen';
@@ -27,7 +26,7 @@ export const DEFAULT_TITLE = 'My résumé';
 
 /** "You can keep 3 résumés on the free plan…": the real free limit, and Pro as coming soon (it can't be bought yet). */
 export function resumeLimitMessage(): string {
-  return i18n.t('resume:errors.limit', { limit: FREE_RESUME_LIMIT, proLimit: PRO_RESUME_LIMIT, ...proPriceParams() });
+  return i18n.t('resume:errors.limit', { limit: FREE_RESUME_LIMIT, proLimit: PRO_RESUME_LIMIT });
 }
 
 function validationError(message: string): Error {

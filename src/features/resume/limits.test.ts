@@ -25,11 +25,9 @@ it('matches the résumé limits the database enforces', () => {
   expect(PRO_RESUME_LIMIT).toBe(RESUME_LIMITS.pro);
 });
 
-it('states the free limit and Pro as coming soon, with its price', () => {
+it('states the free limit and what Pro allows, without selling it (store rules)', () => {
   const msg = resumeLimitMessage();
   expect(msg).toContain(`${RESUME_LIMITS.free} résumés`);
-  expect(msg).toContain('₹499/month');
-  expect(msg).toContain('₹2,499 for 6 months');
-  expect(msg).toMatch(/coming soon/i);
-  expect(msg).not.toMatch(/upgrade/i);
+  expect(msg).toContain(`Pro members can keep up to ${RESUME_LIMITS.pro}`);
+  expect(msg).not.toMatch(/₹|upgrade|buy|website|naukriswitch\.com/i);
 });

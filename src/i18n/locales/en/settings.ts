@@ -7,6 +7,9 @@ const settings = {
     email: 'Email',
     notAdded: 'Not added',
     verified: 'Verified',
+    plan: 'Plan',
+    planFree: 'Free',
+    planPro: 'Pro until {{date}}',
   },
   career: {
     title: 'Career',

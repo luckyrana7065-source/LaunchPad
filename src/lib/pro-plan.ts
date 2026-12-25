@@ -1,9 +1,11 @@
 /**
- * Pro plan facts the app states in its copy (DECISIONS: ₹499 a month or ₹2,499 for 6 months).
- * Pro can't be bought yet, so screens say "coming soon" and never link to a paywall.
+ * Pro plan facts (DECISIONS: ₹499 for a month or ₹2,499 for 6 months). Pro is bought on the
+ * website (naukriswitch.com/pro); the app shows what Pro allows but never links to buying it or
+ * sells it (App Store and Google Play rules), so PRO_SOLD_IN_APP stays false until in-app
+ * purchases exist.
  */
 export const PRO_PRICE_INR = { monthly: 499, sixMonths: 2499 } as const;
-export const PRO_AVAILABLE = false;
+export const PRO_SOLD_IN_APP = false;
 
 /** Rupees with Indian digit grouping: 1999 → "₹1,999", 150000 → "₹1,50,000". */
 export function formatInr(amount: number): string {

@@ -86,7 +86,7 @@ describe('resume_limit', () => {
     expect(isResumeLimitError(err)).toBe(true);
     expect(toFriendlyResumeError(err)).toEqual({ message: resumeLimitMessage(), retryable: false });
     expect(resumeLimitMessage()).toBe(
-      'You can keep 3 résumés on the free plan. Delete an old one to make room. Pro (₹499/month or ₹2,499 for 6 months) will let you keep up to 20. It’s coming soon.',
+      'You can keep 3 résumés on the free plan. Delete an old one to make room. Pro members can keep up to 20.',
     );
   });
 });

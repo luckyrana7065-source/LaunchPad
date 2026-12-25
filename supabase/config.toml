@@ -36,3 +36,9 @@ import_map = "./functions/deno.json"
 [functions.employer-jobs]
 verify_jwt = false
 import_map = "./functions/deno.json"
+
+# Signs in its callers itself: people with their token (order, confirm), the payment gateway's
+# webhook with its signature (no user token). docs/payments.md.
+[functions.payments]
+verify_jwt = false
+import_map = "./functions/deno.json"

@@ -44,8 +44,7 @@ const resume = {
   limitCard: {
     title: 'Your {{limit}} free résumés are all in use',
     body: 'To start a new one, delete a résumé you don’t need any more.',
-    pro: 'Pro ({{monthly}}/month or {{sixMonths}} for 6 months) will let you keep up to {{proLimit}}.',
-    soon: 'Coming soon',
+    pro: 'Pro members can keep up to {{proLimit}}.',
     action: 'Delete an old résumé',
   },
   pickDelete: {
@@ -518,7 +517,7 @@ const resume = {
     },
   },
   errors: {
-    limit: 'You can keep {{limit}} résumés on the free plan. Delete an old one to make room. Pro ({{monthly}}/month or {{sixMonths}} for 6 months) will let you keep up to {{proLimit}}. It’s coming soon.',
+    limit: 'You can keep {{limit}} résumés on the free plan. Delete an old one to make room. Pro members can keep up to {{proLimit}}.',
     validation: 'Some of your résumé details are too long or in the wrong format. Please check and try again.',
     notFound: 'We couldn’t find that résumé. It may have been deleted.',
   },

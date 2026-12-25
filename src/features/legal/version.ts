@@ -4,7 +4,7 @@
  * everyone is then asked to agree again.
  */
 // A label, not a date shown to anyone (the documents show LEGAL_ENTITY.updated).
-export const POLICY_VERSION = '2026-12-25';
+export const POLICY_VERSION = '2026-12-26';
 
 /** False until a lawyer has reviewed the drafts; the documents then show a "draft" note. */
 export const LEGAL_REVIEWED = false;
