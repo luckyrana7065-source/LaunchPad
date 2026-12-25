@@ -95,9 +95,9 @@ Goal: résumé → match → tailor → apply → track feels effortless and tru
 - ✅ A "Prove it" retake gets a quiz the person hasn't answered (up to 5 versions per skill and length, shared between people).
 
 ## Phase 5: launch
-- **Payments.** RevenueCat paywall: value first, a trial, restore purchases, failed-payment handling, no dark patterns.
+- **Payments.** Razorpay on the website and, next to Google Play billing, in the Android app; Apple In-App Purchase on iPhone (`docs/go-live.md`, step 22). Paywall: value first, a trial, restore purchases, failed-payment handling, no dark patterns.
 - **Checks.** Security review (RLS, function auth, rate limits, secrets), performance (cold start under 2.5 s on a low-end Android), and accessibility (screen-reader labels, 44 pt targets, AA contrast, dynamic type).
-- **Store and launch.** Store listings, screenshots and privacy labels. MSG91 SMS with DLT registration.
+- **Store and launch.** Store listings, screenshots and privacy labels. MSG91 SMS with DLT registration. The full order of steps: `docs/go-live.md`.
 
 ## Phase 6: employers (after Phases 3 and 4, about year 2)
 
