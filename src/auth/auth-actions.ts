@@ -111,13 +111,18 @@ async function oauth(provider: 'google' | 'apple'): Promise<boolean> {
     options: { redirectTo, skipBrowserRedirect: true },
   });
   if (error) fail(error);
-  // Development only: the exact address Supabase must allow (Auth > URL Configuration > Redirect URLs).
-  // If it isn't allowed, Supabase silently sends the browser to its Site URL (the website) instead.
-  // In Expo Go it is Expo Go's own exp://<computer>:8081/--/auth/callback, not naukriswitch://, and it
-  // changes with the computer's address on the Wi-Fi.
+  // Development only: where the browser will come back to, and why it might not. Supabase sends the
+  // browser to its Site URL (the website) when the address isn't allowed (Auth > URL Configuration >
+  // Redirect URLs). It never allows an address with an IP number in it, except 127.0.0.1, whatever
+  // that list says: Expo Go on the Wi-Fi uses exactly that (exp://192.168.x.x:8081/--/auth/callback).
   if (__DEV__) {
     const back = new URL(data.url).searchParams.get('redirect_to') ?? redirectTo;
-    console.warn(`[auth] ${provider} sign-in returns to: ${back}\nIf the browser opens naukriswitch.com instead of the app, add this exact address in Supabase → Authentication → URL Configuration → Redirect URLs.`);
+    const usesIp = /^[a-z][a-z0-9+.-]*:\/\/(?!127\.)\d{1,3}(\.\d{1,3}){3}(:\d+)?(\/|$)/i.test(back);
+    console.warn(
+      usesIp
+        ? `[auth] ${provider} sign-in can't come back to Expo Go here: its address (${back}) has your computer's IP number in it, and Supabase never accepts those, so it will open naukriswitch.com. In Expo Go, sign in with the email code; test ${provider} in a test build (docs/launch-checklist.md, Stage 7).`
+        : `[auth] ${provider} sign-in returns to: ${back}\nIf the browser opens naukriswitch.com instead of the app, add this exact address in Supabase → Authentication → URL Configuration → Redirect URLs.`,
+    );
   }
   const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
   if (result.type !== 'success') return false;
