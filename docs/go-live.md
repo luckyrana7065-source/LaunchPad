@@ -19,7 +19,7 @@ code changes in this repository. Nothing has been switched on or paid for yet.
 
 | Where | How | What you keep of ₹499 (₹423 after 18% GST) |
 |---|---|---|
-| **Website** naukriswitch.com/pro | Razorpay Subscriptions (UPI Autopay, cards) | about ₹414 (Razorpay about 2%, check your plan) |
+| **Website** naukriswitch.com/pro | Razorpay Subscriptions (UPI Autopay, cards) | about ₹410 (Razorpay 2% + about 1% for Subscriptions; check your rate card, and ask for a lower rate: you'll be above ₹5 lakh a month) |
 | **Android app** | Google Play billing **and** Razorpay side by side; the person picks (Google's user choice billing, India) | Play: about ₹359 (15% fee). Razorpay: about ₹370 (Google still takes 11%, plus Razorpay's fee) |
 | **iPhone app** | Apple In-App Purchase only (Apple's rule for digital subscriptions in India) | about ₹359 (15% in Apple's small business programme) |
 
@@ -144,9 +144,9 @@ Assumes 70% of people use the AI (35,000, of whom 7,500 Pro), as in `docs/ai-at-
 | Vercel Pro | about ₹1,900 |
 | Sentry, PostHog, Resend | ₹0–15,000 (PostHog free if 1 phone in 10 sends) |
 | SMS codes (MSG91) | about ₹11,000 once for 50,000 sign-ups, then a few thousand a month |
-| Razorpay | about 2% of what's paid through it |
+| Razorpay | about 3% of what's paid through Subscriptions (2% + about 1%), plus GST on the fee |
 | Store fees | 15% of Play and Apple sales (11% on Razorpay in the Android app) |
-| **Pro income after GST and fees** | **about ₹27–31 lakh** (7,500 × ₹359–414) |
+| **Pro income after GST and fees** | **about ₹27–31 lakh** (7,500 × ₹359–410) |
 
 ## What runs by itself once live
 
