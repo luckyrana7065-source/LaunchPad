@@ -12,6 +12,8 @@ The form asks for three things:
 
 Respondents don't need a Google account.
 
+The form's link is https://forms.gle/ktTN37K6RAmbeGSV8. The website's **Join the waitlist** button, in the download section of naukriswitch.com, opens it (`waitlistUrl` in `web/src/lib/site.ts`).
+
 ## Spreadsheet
 
 | Tab | What it holds |

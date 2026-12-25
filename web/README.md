@@ -29,7 +29,7 @@ Checks (also run by CI): `npm run typecheck && npm run lint && npm test && npm r
 
 1. On vercel.com, **Add New → Project**, import this GitHub repository.
 2. **Root Directory:** `web`. Framework preset: Next.js (detected). Keep "Include files outside the root directory" on: the legal pages read the app's text.
-3. **Environment Variables:** `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (as in the app's `.env`). Later, `NEXT_PUBLIC_PLAY_STORE_URL` and `NEXT_PUBLIC_APP_STORE_URL` turn the "Coming soon" store badges into links.
+3. **Environment Variables:** `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` (as in the app's `.env`). Later, `NEXT_PUBLIC_PLAY_STORE_URL` and `NEXT_PUBLIC_APP_STORE_URL` turn the "Coming soon" store badges into links. Until both are set, the home page's download section also shows **Join the waitlist**, which opens the waitlist Google Form (`waitlistUrl` in `src/lib/site.ts`; how the form works: [`../tools/waitlist-form`](../tools/waitlist-form/README.md)).
 4. **Deploy.** Then **Settings → Domains**: add `naukriswitch.com` and `www.naukriswitch.com`, and at your domain registrar set the DNS records Vercel shows (an `A` record for the root and a `CNAME` for `www`).
 5. In Supabase, Auth → URL Configuration: Site URL `https://naukriswitch.com`, redirect URL `https://naukriswitch.com/employer/`.
 

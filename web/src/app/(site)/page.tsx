@@ -5,7 +5,7 @@ import { LatestJobs } from '@/components/latest-jobs';
 import { PhoneMockup } from '@/components/phone-mockup';
 import { SectionHeading } from '@/components/section-heading';
 import { StoreButtons } from '@/components/store-buttons';
-import { FREE_LIMITS, PRICES, PRO_LIMITS } from '@/lib/site';
+import { FREE_LIMITS, PRICES, PRO_LIMITS, SHOW_WAITLIST, SITE } from '@/lib/site';
 
 // Served from the CDN; rebuilt in the background at most every 5 minutes for the latest jobs.
 export const revalidate = 300;
@@ -403,6 +403,16 @@ export default function HomePage() {
             Your next job starts with knowing where you stand.
           </h2>
           <p className="mx-auto mt-4 max-w-xl text-lg text-muted">NaukriSwitch for Android and iPhone. Free to start.</p>
+          {SHOW_WAITLIST && (
+            <div className="mt-8">
+              <a href={SITE.waitlistUrl} target="_blank" rel="noopener" className="btn-primary min-h-12 px-6 text-base">
+                Join the waitlist <Icon name="arrow" className="size-4" />
+              </a>
+              <p className="mx-auto mt-3 max-w-md text-sm text-muted">
+                We’ll email you the day it’s out. Tick the beta box on the form to try it before everyone else.
+              </p>
+            </div>
+          )}
           <StoreButtons className="mt-8 justify-center" />
         </div>
       </section>
