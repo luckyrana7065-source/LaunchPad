@@ -5,7 +5,9 @@ In two parts, each in order. **You** marks what only you can do (your accounts, 
 company: everything in Part 1 works that way.
 
 - **Part 1: the website and the employer portal** (naukriswitch.com): about one weekend.
-- **Part 2: payments in the app** (Razorpay, Google Play, Apple), after the app is in the stores.
+- **Part 2: the app and payments.** Updated 25 December 2026: Pro is sold on the website as a pass
+  (`docs/payments.md`). The steps for the stores and the launch are in **`docs/launch-checklist.md`**,
+  which replaces steps 20–32 below where they differ.
 
 ---
 
@@ -75,8 +77,8 @@ company: everything in Part 1 works that way.
     - Email Templates → Magic Link: add `<p>Your code: {{ .Token }}</p>`
     - URL Configuration: Site URL `https://naukriswitch.com`; Redirect URLs: add
       `https://naukriswitch.com/employer/`
-14. **You. Mailboxes** people will write to: `hello@`, `employers@` and the grievance email, through
-    your email host or your registrar's free forwarding.
+14. **You. Mailbox** people will write to: `admin@naukriswitch.com` (the one address on the site,
+    the portal and the legal pages), through your email host or your registrar's free forwarding.
 15. **You. Make yourself admin.** Sign in once at naukriswitch.com/employer, then in the SQL editor:
     ```sql
     insert into public.admins (user_id) select id from auth.users where email = '<your email>';
@@ -123,6 +125,12 @@ closed or expired; jobs past their deadline close daily.
 ---
 
 ## Part 2: payments in the app (after Part 1)
+
+> **Changed on 25 December 2026.** Pro is now a pass (no auto-renewal) bought on the website
+> through Razorpay; the apps show Pro but don't sell it. Sign-in is by email code, so MSG91 waits
+> until after the first customers. App id, `eas.json` and launch checks are done. Follow
+> `docs/payments.md` and `docs/launch-checklist.md`; the table and steps below are the earlier plan,
+> kept for when in-app purchases come.
 
 Payments come once the app is in the stores, so this part starts with the app.
 
