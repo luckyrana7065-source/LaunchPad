@@ -4,13 +4,12 @@ import { useEffect, useMemo, type ReactNode } from 'react';
 import { BannerSlot } from '@/features/banners/banner-slot';
 import { devTrace } from '@/lib/dev-trace';
 import { useTranslation } from 'react-i18next';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { useAuth } from '@/auth/auth-provider';
 import { Art } from '@/components/ui/art';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { IconButton } from '@/components/ui/icon-button';
 import { RefreshFailed } from '@/components/ui/refresh-failed';
 import { Screen } from '@/components/ui/screen';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
@@ -20,12 +19,14 @@ import { NextEvent, nextEventText } from '@/features/jobs/components/next-event'
 import { ScoreBadge } from '@/features/resume/components/score-badge';
 import { formatEdited } from '@/features/resume/format';
 import { withoutEmoji } from '@/lib/without-emoji';
-import { iconSize, minTouch, motion, spacing } from '@/theme/tokens';
+import type { ArtName } from '@/components/ui/art-images';
+import { initials } from '@/components/ui/company-mark';
+import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { BadgeList } from '@/features/sprints/components/badge-list';
 import { StreakCard } from '@/features/sprints/components/streak-card';
 import { DEFAULT_MINUTES, jobMoments, nextStep, openSprintToday, suggestedSkill } from '@/features/sprints/plan';
-import { NextStepCard } from './next-step-card';
+import { NextStepCard, type HeroStat } from './next-step-card';
 import { summarize } from './summary';
 import { useHomeData } from './use-home-data';
 
@@ -53,12 +54,50 @@ function Section({ title, link, onLink, children, index }: { title: string; link
   );
 }
 
+/** One of Home's four shortcuts: a 3D picture on a soft tile, and a short name. */
+function QuickAction({ art, label, hint, onPress, testID }: { art: ArtName; label: string; hint: string; onPress: () => void; testID: string }) {
+  const { colors } = useTheme();
+  return (
+    <Card tone="raised" padding="md" onPress={onPress} accessibilityLabel={label} accessibilityHint={hint} style={styles.quick} testID={testID}>
+      <View style={[styles.quickArt, { backgroundColor: colors.primarySoft }]}>
+        <Art name={art} size={QUICK_ART} />
+      </View>
+      <Text variant="label" center numberOfLines={2}>
+        {label}
+      </Text>
+    </Card>
+  );
+}
+
+/** The person's initials in a circle: their account, and the way to Settings. */
+function Avatar({ name, label, onPress }: { name: string | undefined; label: string; onPress: () => void }) {
+  const { colors } = useTheme();
+  const letters = initials(name ?? '');
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      style={({ pressed }) => [styles.avatar, { backgroundColor: colors.primarySoft, borderColor: colors.surface, opacity: pressed ? 0.8 : 1 }]}
+      testID="home-settings"
+    >
+      {letters ? (
+        <Text variant="label" color={colors.primary}>
+          {letters}
+        </Text>
+      ) : (
+        <Ionicons name="person" size={iconSize.md} color={colors.primary} />
+      )}
+    </Pressable>
+  );
+}
+
 function HomeSkeleton() {
   const { t } = useTranslation();
   return (
     <Skeleton label={t('home.loadingA11y')} testID="home-loading">
-      <SkeletonBlock height={96} />
-      <SkeletonBlock height={72} />
+      <SkeletonBlock height={200} />
+      <SkeletonBlock height={104} />
       <SkeletonBlock width="50%" height={spacing.xl} />
       <SkeletonBlock height={88} />
       <SkeletonBlock width="50%" height={spacing.xl} />
@@ -108,6 +147,23 @@ export function HomeScreen() {
   const first = profile?.full_name?.split(' ')[0];
   const greeting = first ? t('home.greeting', { name: first }) : t('home.greetingNoName');
   const { upNext, counts, recent, mainResume, resumeCount } = summary;
+  const { fontScale } = useWindowDimensions();
+  // Four across normally; two by two once large text would squeeze the names.
+  const quickRows = fontScale > 1.3 ? 2 : 1;
+  const heroStats: HeroStat[] =
+    counts.jobs > 0 || (streak?.current ?? 0) > 0
+      ? [
+          { value: streak?.current ?? 0, label: t('home.stats.streak') },
+          { value: counts.applied, label: t('home.stats.applied') },
+          { value: counts.interviews, label: t('home.stats.interviews') },
+        ]
+      : [];
+  const quick = [
+    { art: 'phone', label: t('home.quick.scan'), hint: t('home.scan.body'), onPress: () => router.push('/(app)/jobs/scan'), testID: 'home-scan' },
+    { art: 'document', label: t('home.quick.resumes'), hint: t('home.quick.resumesHint'), onPress: () => router.navigate('/(app)/(tabs)/resume'), testID: 'home-resumes' },
+    { art: 'mic', label: t('home.quick.interview'), hint: ti('home.body'), onPress: () => router.navigate('/(app)/(tabs)/interview'), testID: 'home-interview' },
+    { art: 'bolt', label: t('home.quick.sprint'), hint: t('home.quick.sprintHint'), onPress: () => router.push('/(app)/sprint'), testID: 'home-sprint' },
+  ] as const;
   let i = 0;
 
   return (
@@ -122,7 +178,7 @@ export function HomeScreen() {
             {t('home.subtitle')}
           </Text>
         </View>
-        <IconButton icon="settings-outline" accessibilityLabel={t('home.settings')} onPress={() => router.push('/(app)/settings')} />
+        <Avatar name={profile?.full_name ?? undefined} label={t('home.settings')} onPress={() => router.push('/(app)/settings')} />
       </View>
 
       {loading ? (
@@ -133,31 +189,23 @@ export function HomeScreen() {
 
           {/* The one thing most worth doing now. */}
           <Animated.View entering={FadeInDown.delay(motion.stagger * i++).duration(motion.base)}>
-            <NextStepCard step={step} />
+            <NextStepCard
+              step={step}
+              stats={heroStats}
+              onStats={() => router.navigate('/(app)/(tabs)/jobs')}
+              statsLabel={t('home.stats.a11y', counts)}
+            />
           </Animated.View>
 
-          {/* The main action of the app, always one tap away (unless it's the next step already). */}
-          {step.kind !== 'scan' ? (
-            <Animated.View entering={FadeInDown.delay(motion.stagger * i++).duration(motion.base)}>
-              <Card
-                padding="md"
-                onPress={() => router.push('/(app)/jobs/scan')}
-                accessibilityLabel={t('home.scan.title')}
-                accessibilityHint={t('home.scan.body')}
-                style={styles.row}
-                testID="home-scan"
-              >
-                <Art name="phone" size={ROW_ART} />
-                <View style={styles.cardText}>
-                  <Text variant="button">{t('home.scan.title')}</Text>
-                  <Text variant="bodySmall" muted>
-                    {t('home.scan.body')}
-                  </Text>
+          <Section title={t('home.quick.title')} index={i++}>
+            <View style={styles.quickGrid}>
+              {quick.map((q) => (
+                <View key={q.testID} style={quickRows === 2 ? styles.quickHalf : styles.quickQuarter}>
+                  <QuickAction art={q.art} label={q.label} hint={q.hint} onPress={q.onPress} testID={q.testID} />
                 </View>
-                <Ionicons name="chevron-forward" size={iconSize.md} color={colors.textMuted} />
-              </Card>
-            </Animated.View>
-          ) : null}
+              ))}
+            </View>
+          </Section>
 
           {streak ? (
             <Section title={ts('hub.title')} link={ts('hub.start')} onLink={() => router.push('/(app)/sprint')} index={i++}>
@@ -215,45 +263,6 @@ export function HomeScreen() {
               </Card>
             )}
           </Section>
-
-          <Animated.View entering={FadeInDown.delay(motion.stagger * i++).duration(motion.base)}>
-            <Card
-              padding="md"
-              onPress={() => router.navigate('/(app)/(tabs)/interview')}
-              accessibilityLabel={ti('home.title')}
-              accessibilityHint={ti('home.body')}
-              style={styles.row}
-              testID="home-interview"
-            >
-              <Art name="mic" size={ROW_ART} />
-              <View style={styles.cardText}>
-                <Text variant="button">{ti('home.title')}</Text>
-                <Text variant="bodySmall" muted>
-                  {ti('home.body')}
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={iconSize.md} color={colors.textMuted} />
-            </Card>
-          </Animated.View>
-
-          {counts.jobs > 0 ? (
-            <Section title={t('home.stats.title')} index={i++}>
-              <Card padding="md" onPress={() => router.navigate('/(app)/(tabs)/jobs')} accessibilityLabel={t('home.stats.a11y', counts)} testID="home-stats">
-                <View style={styles.stats}>
-                  {(counts.offers > 0 ? (['jobs', 'applied', 'interviews', 'offers'] as const) : (['jobs', 'applied', 'interviews'] as const)).map((k, n) => (
-                    <View key={k} style={[styles.stat, n > 0 && { borderLeftColor: colors.border, borderLeftWidth: StyleSheet.hairlineWidth }]}>
-                      <Text variant="metricSmall" center>
-                        {counts[k]}
-                      </Text>
-                      <Text variant="caption" muted center>
-                        {t(`home.stats.${k}`)}
-                      </Text>
-                    </View>
-                  ))}
-                </View>
-              </Card>
-            </Section>
-          ) : null}
 
           <Section
             title={t('home.resume.title')}
@@ -325,7 +334,11 @@ export function HomeScreen() {
 }
 
 /** The picture on the left of a card. */
-const ROW_ART = 56;
+const ROW_ART = 48;
+/** The picture on a quick action, and its tile. */
+const QUICK_ART = 40;
+const QUICK_TILE = 52;
+const AVATAR = 44;
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
@@ -335,7 +348,11 @@ const styles = StyleSheet.create({
   link: { minHeight: minTouch, justifyContent: 'center' },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg },
   cardText: { flex: 1, gap: spacing.xs },
-  stats: { flexDirection: 'row' },
-  stat: { flex: 1, gap: spacing.xs, paddingVertical: spacing.xs },
+  avatar: { width: AVATAR, height: AVATAR, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', borderWidth: 2 },
+  quickGrid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -spacing.xs, rowGap: spacing.sm },
+  quickQuarter: { width: '25%', paddingHorizontal: spacing.xs },
+  quickHalf: { width: '50%', paddingHorizontal: spacing.xs },
+  quick: { alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.xs, flexGrow: 1 },
+  quickArt: { width: QUICK_TILE, height: QUICK_TILE, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center' },
   empty: { gap: spacing.lg },
 });

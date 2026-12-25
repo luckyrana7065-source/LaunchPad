@@ -8,6 +8,13 @@ a screenshot.
 Never paste a secret key or password into the chat. Keys go straight into Supabase, as each step
 says.
 
+## Where you are (updated 26 December)
+
+- [x] Stage 0: new code merged and the website updated
+- [x] 1.1 Database updated (`db push`), and 1.2 checked: all three updates are live
+- [x] 1.3 Server functions deployed
+- [ ] **Next: 1.4 Sign-in methods.** Continue from here.
+
 ## Start these on day 1: they take days of waiting
 
 | What | Waiting time | Step |

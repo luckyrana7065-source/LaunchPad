@@ -83,6 +83,15 @@ const common = {
     subtitle: 'Here’s your job search at a glance.',
     settings: 'Settings',
     loadingA11y: 'Loading your home',
+    quick: {
+      title: 'Quick actions',
+      scan: 'Scan a job',
+      resumes: 'Résumés',
+      interview: 'Mock interview',
+      sprint: 'Skill sprint',
+      resumesHint: 'Build, score and tailor your résumés.',
+      sprintHint: 'A short daily lesson, quiz and task.',
+    },
     scan: {
       title: 'Match a job post',
       body: 'Screenshot it or paste the text to see your fit %, what matches and what’s missing.',
@@ -103,6 +112,7 @@ const common = {
       applied: 'Applied',
       interviews: 'Interviews',
       offers: 'Offers',
+      streak: 'Day streak',
       a11y: '{{jobs}} jobs, {{applied}} applied, {{interviews}} interviewing, {{offers}} offers. Opens your jobs.',
     },
     resume: {

@@ -66,7 +66,7 @@ function Gap() {
 }
 
 const styles = StyleSheet.create({
-  board: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxxl * 2, gap: spacing.md },
+  board: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxxl * 2, gap: spacing.md },
   column: { borderRadius: radius.lg, padding: spacing.sm, flex: 1 },
   head: { flexDirection: 'row', justifyContent: 'space-between', paddingHorizontal: spacing.sm, paddingVertical: spacing.sm },
   empty: { padding: spacing.md },

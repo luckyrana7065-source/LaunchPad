@@ -4,11 +4,12 @@ import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Chip } from '@/components/ui/chip';
+import { CompanyMark } from '@/components/ui/company-mark';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { formatSalary, workModeLabel } from '../format';
+import { formatAddedAt, formatSalary, workModeLabel } from '../format';
 import { trackerLabel, type TrackerStatus } from '../types';
 import { FitBadge } from './fit-badge';
 
@@ -27,14 +28,16 @@ type Props = {
 };
 
 /**
- * One open job: title, company and city, mode and pay. Below it, "Check your Job Fit" (one of the
+ * One open job, laid out like the job lists people already know: the company's mark, the title in
+ * blue, the company, the city, mode and pay, and when it was posted. Below it, "Check your Job Fit" (one of the
  * day's checks; once checked, the score shows instead) and Apply (opens the employer's own page).
  */
 export function OpenJobRow({ job, fit, listed, index, checking, onPress, onCheck, onApply }: Props) {
   const { colors } = useTheme();
   const { t } = useTranslation('jobs');
   const where = [job.company_name, job.location].filter(Boolean).join(' · ');
-  const facts = [workModeLabel(job.work_mode), formatSalary(job)].filter(Boolean).join(' · ');
+  const facts = [job.location, workModeLabel(job.work_mode), formatSalary(job)].filter(Boolean).join(' · ');
+  const posted = job.created_at ? formatAddedAt(job.created_at) : '';
   const a11y = fit == null
     ? t('open.rowA11yNoFit', { title: job.title, where: where || t('header.companyMissing') })
     : t('open.rowA11y', { title: job.title, where: where || t('header.companyMissing'), fit: t('badge.percent', { score: fit }) });
@@ -49,39 +52,41 @@ export function OpenJobRow({ job, fit, listed, index, checking, onPress, onCheck
           style={({ pressed }) => [styles.row, { opacity: pressed ? 0.85 : 1 }]}
           testID={`open-job-${job.id}`}
         >
-          {fit == null ? (
-            <View style={[styles.tile, { backgroundColor: colors.primarySoft }]}>
-              <Ionicons name="briefcase-outline" size={iconSize.lg} color={colors.primary} />
-            </View>
-          ) : (
-            <FitBadge score={fit} />
-          )}
+          <CompanyMark name={job.company_name} />
           <View style={styles.body}>
-            <Text variant="button" numberOfLines={2}>
+            <Text variant="button" color={colors.primary} numberOfLines={2}>
               {job.title}
             </Text>
-            {where ? (
-              <Text variant="caption" muted numberOfLines={1}>
-                {where}
-              </Text>
-            ) : null}
-            {job.found_by_naukriswitch ? (
-              <Text variant="caption" color={colors.primary} numberOfLines={1}>
-                {t('open.foundBy')}
+            {job.company_name ? (
+              <Text variant="bodySmall" numberOfLines={1}>
+                {job.company_name}
               </Text>
             ) : null}
             {facts ? (
-              <Text variant="caption" muted numberOfLines={1}>
+              <Text variant="caption" muted numberOfLines={2}>
                 {facts}
               </Text>
             ) : null}
-            {listed ? (
+            {job.found_by_naukriswitch || listed || posted ? (
               <View style={styles.meta}>
-                <Chip label={trackerLabel(listed)} />
+                {job.found_by_naukriswitch ? (
+                  <View style={styles.found}>
+                    <Ionicons name="sparkles" size={iconSize.sm} color={colors.primary} />
+                    <Text variant="caption" color={colors.primary} numberOfLines={1}>
+                      {t('open.foundBy')}
+                    </Text>
+                  </View>
+                ) : null}
+                {listed ? <Chip label={trackerLabel(listed)} /> : null}
+                {posted ? (
+                  <Text variant="caption" muted>
+                    {posted}
+                  </Text>
+                ) : null}
               </View>
             ) : null}
           </View>
-          <Ionicons name="chevron-forward" size={iconSize.md} color={colors.textMuted} />
+          {fit == null ? null : <FitBadge score={fit} size="sm" />}
         </Pressable>
         <View style={[styles.actions, { borderTopColor: colors.border }]}>
           {fit == null ? (
@@ -124,11 +129,11 @@ export function OpenJobRow({ job, fit, listed, index, checking, onPress, onCheck
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: radius.lg, borderWidth: 1, overflow: 'hidden' },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, padding: spacing.lg },
+  card: { borderRadius: radius.xl, borderWidth: 1, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, padding: spacing.lg },
   body: { flex: 1, gap: spacing.xs },
-  meta: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
-  tile: { width: 56, height: 56, borderRadius: radius.lg, alignItems: 'center', justifyContent: 'center' },
+  meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
+  found: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   actions: { flexDirection: 'row', alignItems: 'stretch', borderTopWidth: 1 },
   action: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, minHeight: minTouch, paddingHorizontal: spacing.sm },
   divider: { width: 1 },

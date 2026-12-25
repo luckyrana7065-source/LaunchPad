@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -54,21 +55,23 @@ function ScanBar() {
       }}
       accessibilityRole="button"
       accessibilityLabel={t('scanBar.a11y')}
-      style={[styles.scanBar, { backgroundColor: colors.primary }, shadow('button', colors.primary), style]}
+      style={[styles.scanBar, shadow('button', colors.primaryStrong), style]}
       testID="jobs-scan"
     >
+      {/* The hero's deep blues, so white text reads in light and dark mode alike. */}
+      <LinearGradient colors={colors.heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={StyleSheet.absoluteFill} />
       <View style={[styles.scanIcon, { backgroundColor: colors.heroGlass }]}>
-        <Ionicons name="scan" size={iconSize.md} color={colors.primaryText} />
+        <Ionicons name="scan" size={iconSize.md} color={colors.onHero} />
       </View>
       <View style={styles.flex}>
-        <Text variant="button" color={colors.primaryText}>
+        <Text variant="button" color={colors.onHero}>
           {t('scanBar.title')}
         </Text>
         <Text variant="caption" color={colors.onHeroMuted}>
           {t('scanBar.body')}
         </Text>
       </View>
-      <Ionicons name="chevron-forward" size={iconSize.md} color={colors.primaryText} />
+      <Ionicons name="chevron-forward" size={iconSize.md} color={colors.onHero} />
     </AnimatedPressable>
   );
 }
@@ -285,15 +288,15 @@ function ListHeader({ count }: { count: number }) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  content: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', padding: spacing.xl },
+  content: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
   bannerBox: { paddingBottom: 0 },
   headerBox: { paddingBottom: spacing.md, gap: spacing.md },
   topBox: { paddingBottom: spacing.md, gap: spacing.md },
   // FlashList takes padding, not width limits, so centre it with padding on wide screens.
-  list: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxxl },
+  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxxl },
   sep: { height: spacing.md },
   header: { marginBottom: spacing.md },
-  scanBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg },
+  scanBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.xl, overflow: 'hidden' },
   scanIcon: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   skeleton: { gap: spacing.md },
   skelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1 },

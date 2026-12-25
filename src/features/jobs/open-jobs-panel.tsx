@@ -146,8 +146,8 @@ function Separator() {
 }
 
 const styles = StyleSheet.create({
-  content: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', padding: spacing.xl },
-  list: { paddingHorizontal: spacing.xl, paddingBottom: spacing.xxxl },
+  content: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
+  list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxxl },
   sep: { height: spacing.md },
   header: { gap: spacing.md, marginBottom: spacing.md },
   skeleton: { gap: spacing.md },

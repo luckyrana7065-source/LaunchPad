@@ -63,7 +63,7 @@ export function EditorTabs({ value, onChange, score }: { value: EditorTab; onCha
 }
 
 const styles = StyleSheet.create({
-  outer: { paddingHorizontal: spacing.xl, paddingBottom: spacing.sm, width: '100%', maxWidth: maxContentWidth + 120 + spacing.xl * 2, alignSelf: 'center' },
+  outer: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, width: '100%', maxWidth: maxContentWidth + 120 + spacing.xl * 2, alignSelf: 'center' },
   // A minimum, not a fixed height: labels wrap at large text sizes.
   track: { flexDirection: 'row', borderRadius: radius.md, padding: INSET, minHeight: minTouch + INSET * 2 },
   thumb: { position: 'absolute', top: INSET, bottom: INSET, left: 0, borderRadius: radius.sm },

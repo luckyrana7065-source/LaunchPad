@@ -17,19 +17,8 @@ export function practiceJobs(jobs: JobListItem[], wantedId?: string): JobListIte
     .slice(0, MAX_JOBS);
 }
 
-/** One or two letters standing in for a company: "Acme Analytics" → "AA". We don't show other companies' logos. */
-export function initials(name: string): string {
-  const words: string[] = name.match(/[\p{L}\p{N}\p{M}]+/gu) ?? [];
-  const letters = words.length > 1 ? words.slice(0, 2).map((w) => [...w][0]) : [...(words[0] ?? '')].slice(0, 2);
-  return letters.join('').toUpperCase();
-}
-
-/** A steady number for a company, so it keeps its colour. */
-export function colorIndex(name: string): number {
-  let h = 0;
-  for (const c of name.trim().toLowerCase()) h = (h * 31 + (c.codePointAt(0) ?? 0)) % 9973;
-  return h;
-}
+/** The company's initials and steady colour, shared with every company mark in the app. */
+export { colorIndex, initials } from '@/components/ui/company-mark';
 
 /** What a round is made of, in the order it is asked. Read from the same plan the server writes questions to. */
 export function roundStages(length: InterviewLength): { category: QuestionCategory; count: number }[] {

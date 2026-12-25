@@ -142,8 +142,8 @@ export function StageRow({ art, title, body, count, last, index }: { art: ArtNam
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   // Out to the screen's edges: the page's own side padding is xl.
-  bleed: { marginHorizontal: -spacing.xl, marginVertical: -spacing.md },
-  list: { gap: spacing.md, paddingHorizontal: spacing.xl, paddingVertical: spacing.md },
+  bleed: { marginHorizontal: -spacing.lg, marginVertical: -spacing.md },
+  list: { gap: spacing.md, paddingHorizontal: spacing.lg, paddingVertical: spacing.md },
   slot: { width: CARD },
   card: { flexGrow: 1, borderWidth: 2, borderRadius: radius.xl, padding: spacing.md, gap: spacing.sm },
   glow: { borderRadius: radius.xl - 2 },

@@ -114,6 +114,15 @@ const sprints = {
   },
   home: {
     sectionTitle: 'Your next step',
+    cta: {
+      resume: 'Start',
+      interview: 'Practise now',
+      followUp: 'Open job',
+      deadline: 'Open job',
+      sprint: 'Start sprint',
+      scan: 'Scan a job',
+      done: 'Do another',
+    },
     resumeTitle: 'Build your résumé',
     resumeBody: 'It takes about 10 minutes, and every job match uses it.',
     interviewTitle: 'Practise for your interview',
