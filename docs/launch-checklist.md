@@ -90,6 +90,14 @@ red, send me a screenshot of the red step. Or in the terminal:
 **1.5 You. The app's return address.** Authentication → **URL Configuration** → Redirect URLs →
 **Add URL** → `naukriswitch://auth/callback` → Save. Keep the entries already there.
 
+Testing in **Expo Go**? Expo Go can't use `naukriswitch://`; it comes back on its own address,
+`exp://<your computer's Wi-Fi address>:8081/--/auth/callback`. Without it in this list, Google
+sign-in works but then opens naukriswitch.com instead of the app. To find yours: press "Continue
+with Google" once, then look in the terminal running `npx expo start` for the yellow line
+**`[auth] google sign-in returns to: exp://…`**. Add that exact address here too. If your computer
+gets a new Wi-Fi address, add the new one. Remove the `exp://` entries before launch: the real app
+uses only `naukriswitch://auth/callback`.
+
 **1.6 You. The code in the emails.** Authentication → **Emails** → **Templates**. Do this for
 **both** "Confirm signup" and "Magic Link": new people get the first, returning people the second.
 
