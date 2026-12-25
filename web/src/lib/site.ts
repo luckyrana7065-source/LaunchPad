@@ -9,7 +9,12 @@ export const SITE = {
   email: 'admin@naukriswitch.com',
   playStoreUrl: process.env.NEXT_PUBLIC_PLAY_STORE_URL ?? '',
   appStoreUrl: process.env.NEXT_PUBLIC_APP_STORE_URL ?? '',
+  /** The waitlist Google Form (tools/waitlist-form). Its responses go to the NaukriSwitch Waitlist spreadsheet. */
+  waitlistUrl: 'https://forms.gle/ktTN37K6RAmbeGSV8',
 } as const;
+
+/** The waitlist is offered until the app is in both stores. */
+export const SHOW_WAITLIST = !(SITE.playStoreUrl && SITE.appStoreUrl);
 
 /** The prices in the database (supabase/migrations/20261225000001_pro_pricing.sql). */
 export const PRICES = { proMonthly: 499, proSixMonths: 2499 } as const;
