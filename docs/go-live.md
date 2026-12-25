@@ -57,7 +57,7 @@ company: everything in Part 1 works that way.
     the DNS records it shows at your registrar. Create an API key.
 11. **You. Secrets.** Make two long random values (`openssl rand -hex 32`, twice). Then:
     ```bash
-    npx supabase secrets set EMPLOYER_JOBS_CRON_SECRET=<first> EMPLOYER_OTP_SECRET=<second> RESEND_API_KEY=<from Resend> EMAIL_FROM="NaukriSwitch <employers@naukriswitch.com>"
+    npx supabase secrets set EMPLOYER_JOBS_CRON_SECRET=<first> EMPLOYER_OTP_SECRET=<second> RESEND_API_KEY=<from Resend> EMAIL_FROM="NaukriSwitch <admin@naukriswitch.com>"
     ```
     In the SQL editor, for the daily 05:00 job check:
     ```sql

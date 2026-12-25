@@ -64,7 +64,8 @@ export default function Settings() {
     <Screen>
       <Card padding="md">
         <Row label={t('account.name')} value={profile?.full_name ?? '-'} />
-        <Row label={t('account.mobile')} value={profile?.phone ? formatPhoneForDisplay(profile.phone) : '-'} verified={!!profile?.phone && !!profile.phone_verified} />
+        {/* Mobile numbers aren't asked for now (sign-in is by email): shown only for accounts that have one. */}
+        {profile?.phone ? <Row label={t('account.mobile')} value={formatPhoneForDisplay(profile.phone)} verified={!!profile.phone_verified} /> : null}
         <Row
           label={t('account.email')}
           value={profile?.email ?? t('account.notAdded')}

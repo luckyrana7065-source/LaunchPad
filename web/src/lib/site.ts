@@ -5,8 +5,8 @@ export const SITE = {
   tagline: 'Know your fit before you apply',
   description:
     'NaukriSwitch reads any job post (a LinkedIn or Naukri screenshot, a link, a WhatsApp forward) and shows how well you fit, what is missing and how to close the gap. Then it tailors your résumé, runs mock interviews for that job and tracks every application.',
-  email: 'hello@naukriswitch.com',
-  employersEmail: 'employers@naukriswitch.com',
+  /** One inbox for candidates and employers alike. (Privacy and grievance questions: the legal pages' own address.) */
+  email: 'admin@naukriswitch.com',
   playStoreUrl: process.env.NEXT_PUBLIC_PLAY_STORE_URL ?? '',
   appStoreUrl: process.env.NEXT_PUBLIC_APP_STORE_URL ?? '',
 } as const;

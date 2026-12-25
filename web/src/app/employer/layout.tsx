@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { PortalHeader } from '@/components/portal/portal-header';
+import { SITE } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: { default: 'Employer portal', template: '%s | NaukriSwitch for employers' },
@@ -17,7 +18,7 @@ export default function EmployerLayout({ children }: { children: ReactNode }) {
         {children}
       </main>
       <footer className="border-t border-line py-6 text-center text-sm text-muted">
-        Need help? <a href="mailto:employers@naukriswitch.com" className="font-semibold text-brand-700 hover:underline">employers@naukriswitch.com</a>
+        Need help? <a href={`mailto:${SITE.email}`} className="font-semibold text-brand-700 hover:underline">{SITE.email}</a>
       </footer>
     </div>
   );

@@ -47,7 +47,7 @@ const legal = {
       {
         heading: 'What we collect',
         paragraphs: [
-          'Account: your name, mobile number, email (if you add one) and how you sign in.',
+          'Account: your name, email and how you sign in.',
           'Career profile: your quiz answers, interests, skills, education, experience and the role you’re aiming for.',
           'Résumés: everything you write or upload into the résumé builder.',
           'Jobs: the job posts you scan and how your applications are going: stage, dates, interview times, your notes, and a copy of the résumé you sent. Screenshots are read and then deleted; we keep only the job details taken from them. Interview and follow-up reminders are set on your phone and are not sent to us.',
@@ -61,7 +61,7 @@ const legal = {
         heading: 'Why we use it',
         paragraphs: [
           'To run NaukriSwitch for you: build and score résumés, match jobs, suggest career paths and track applications.',
-          'To verify your mobile number and keep accounts safe, including stopping misuse of free AI limits.',
+          'To verify your email and keep accounts safe, including stopping misuse of free AI limits.',
           'To fix crashes and, unless you switch usage stats off, to learn which features help most.',
           'To make the AI better: your feedback shows us where suggestions go wrong, so we can improve the instructions we give the AI.',
           'We don’t sell your data, use it for advertising, or show it to employers without your clear permission.',
@@ -78,7 +78,7 @@ const legal = {
       {
         heading: 'Who processes data for us',
         paragraphs: [
-          'Supabase (database and sign-in, hosted in {{region}}), Anthropic (AI), our SMS provider (sign-in codes), Sentry (crash reports, if on), PostHog in the EU (usage stats, if on), and Apple or Google (if you sign in with them or pay through their store).',
+          'Supabase (database and sign-in, hosted in {{region}}), Anthropic (AI), Resend (sign-in code emails), Sentry (crash reports, if on), PostHog in the EU (usage stats, if on), and Apple or Google (if you sign in with them or pay through their store).',
           'Some of them process data outside India (for example in the USA or EU). We only use providers bound by contracts to protect it.',
         ],
       },
@@ -130,7 +130,7 @@ const legal = {
       {
         heading: 'Who can use NaukriSwitch',
         paragraphs: [
-          'You must be 18 or older and use your own, accurate details. One account per person, with a mobile number you control.',
+          'You must be 18 or older and use your own, accurate details. One account per person, with an email address you control.',
         ],
       },
       {

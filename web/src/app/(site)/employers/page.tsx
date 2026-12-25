@@ -73,7 +73,7 @@ export default function EmployersPage() {
               <Link href="/employer/" className="btn-spark min-h-12 px-6 text-base">
                 Post jobs free <Icon name="arrow" className="size-4" />
               </Link>
-              <a href={`mailto:${SITE.employersEmail}`} className="btn-on-dark min-h-12 px-6 text-base">
+              <a href={`mailto:${SITE.email}`} className="btn-on-dark min-h-12 px-6 text-base">
                 Talk to us
               </a>
             </div>

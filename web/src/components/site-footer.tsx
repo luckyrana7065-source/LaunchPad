@@ -26,6 +26,7 @@ const COLUMNS = [
     links: [
       { href: '/privacy/', label: 'Privacy notice' },
       { href: '/terms/', label: 'Terms of use' },
+      { href: '/delete-account/', label: 'Delete your account' },
       { href: `mailto:${SITE.email}`, label: SITE.email },
     ],
   },
