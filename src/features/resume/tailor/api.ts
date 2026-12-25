@@ -5,7 +5,7 @@ import { getMyJob, isFitUnlocked, peekJobDetail, rescoreJob } from '@/features/j
 import type { UserJobDetail } from '@/features/jobs/types';
 import { clearDraftsForResume } from '@/lib/drafts';
 import { keepAnswers } from '@/lib/kept-answers';
-import { runQuery } from '@/lib/query';
+import { isMissingColumn, runQuery } from '@/lib/query';
 import { requireUserId } from '@/lib/session';
 import { assertConfigured, supabase } from '@/lib/supabase';
 import { canCreateResume, createResume, getResume, myResumes, updateResume } from '../api';
@@ -24,11 +24,16 @@ export type TailorContext = {
   onboarding: OnboardingFitRow | null;
 };
 
+const FIT_ANSWERS = 'education_level, experience_level, preferred_city, open_to_relocate, remote_preferred';
+
 export async function loadOnboardingFit(): Promise<OnboardingFitRow | null> {
   const uid = await requireUserId();
-  return runQuery<OnboardingFitRow | null>(() =>
-    supabase.from('onboarding_profiles').select('education_level, experience_level, preferred_city, open_to_relocate, remote_preferred').eq('user_id', uid).maybeSingle(),
-  );
+  const read = (columns: string) => runQuery<OnboardingFitRow | null>(() => supabase.from('onboarding_profiles').select(columns).eq('user_id', uid).maybeSingle());
+  // Before the experience_months migration: the level alone.
+  return read(`${FIT_ANSWERS}, experience_months`).catch((err: unknown) => {
+    if (!isMissingColumn(err)) throw err;
+    return read(FIT_ANSWERS);
+  });
 }
 
 /** This job's tailored copy if there is one, else the main résumé (the list has it first), with its content. */

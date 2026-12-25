@@ -80,6 +80,8 @@ export type OnboardingAnswers = {
   fieldOfStudy: string;
   graduationYear: number | null;
   experienceLevel: ExperienceLevel | null;
+  /** Total work experience in months, as picked. Null on answers saved before it was asked exactly. */
+  experienceMonths: number | null;
   /** Skill slugs (standard or custom) the user picked. */
   skills: { slug: string; name: string; custom: boolean }[];
   riasecSwipes: Record<string, SwipeValue>;
@@ -105,6 +107,7 @@ export const EMPTY_ANSWERS: OnboardingAnswers = {
   fieldOfStudy: '',
   graduationYear: null,
   experienceLevel: null,
+  experienceMonths: null,
   skills: [],
   riasecSwipes: {},
   workValues: [],

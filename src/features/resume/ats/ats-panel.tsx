@@ -3,16 +3,8 @@ import type { ResumeContent } from '@contracts/resume.ts';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import Animated, {
-  Easing,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withDelay,
-  withSequence,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
+import { glide, pressTiming } from '@/components/ui/calm-motion';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { haptic } from '@/components/ui/haptics';
@@ -28,6 +20,9 @@ import { formatPoints, gradeColor, gradeFor, gradeLabel, gradeSoftColor, gradeTo
 import { topFixes } from './score';
 import { ScoreDelta, useScoreDelta } from './score-delta';
 import { ATS_READY_SCORE, type AtsCheck, type AtsEdit, type AtsFixAction, type AtsGap, type AtsReport } from './types';
+
+/** How much the ring swells for a moment when the score passes a mark. */
+const PULSE = 1.03;
 
 export type AtsPanelProps = {
   report: AtsReport;
@@ -112,7 +107,7 @@ function ScoreRing({ score, color, size }: { score: number; color: string; size:
   useEffect(() => {
     if (crossings === 0) return;
     haptic.success();
-    if (!reduceMotion) scale.set(withSequence(withSpring(1.08, motion.pressSpring), withSpring(1, motion.spring)));
+    if (!reduceMotion) scale.set(withSequence(withTiming(PULSE, pressTiming), withTiming(1, glide)));
   }, [crossings, reduceMotion, scale]);
   const pulse = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (

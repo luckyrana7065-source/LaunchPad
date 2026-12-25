@@ -15,7 +15,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
@@ -283,7 +283,7 @@ export function SprintSessionScreen() {
       >
         {header}
         <View style={styles.done} testID="sprint-done">
-          <Animated.View entering={ZoomIn.duration(motion.slow)} style={[styles.flame, { backgroundColor: colors.accentSoft }]}>
+          <Animated.View entering={FadeIn.duration(motion.slow)} style={[styles.flame, { backgroundColor: colors.accentSoft }]}>
             <Ionicons name="flame" size={iconSize.xl} color={colors.accent} />
           </Animated.View>
           <Text variant="title" center accessibilityRole="header">

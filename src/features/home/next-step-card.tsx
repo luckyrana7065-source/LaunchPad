@@ -4,7 +4,8 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { PRESSED_SCALE, pressTiming } from '@/components/ui/calm-motion';
 import { announce } from '@/components/ui/announce';
 import { Art } from '@/components/ui/art';
 import type { ArtName } from '@/components/ui/art-images';
@@ -15,7 +16,7 @@ import { Text } from '@/components/ui/text';
 import { nextEventText } from '@/features/jobs/components/next-event';
 import type { NextStep } from '@/features/sprints/plan';
 import { shadow } from '@/theme/shadow';
-import { iconSize, motion, radius, spacing } from '@/theme/tokens';
+import { iconSize, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { answerFollowUp, type FollowUpAction } from './follow-up';
 
@@ -92,8 +93,8 @@ export function NextStepCard({ step, stats, onStats, statsLabel }: { step: NextS
         accessibilityRole="button"
         accessibilityLabel={`${t('home.sectionTitle')}: ${look.title}`}
         accessibilityHint={look.body}
-        onPressIn={() => scale.set(withSpring(0.98, motion.pressSpring))}
-        onPressOut={() => scale.set(withSpring(1, motion.pressSpring))}
+        onPressIn={() => scale.set(withTiming(PRESSED_SCALE, pressTiming))}
+        onPressOut={() => scale.set(withTiming(1, pressTiming))}
         onPress={() => {
           haptic.tap();
           look.go();

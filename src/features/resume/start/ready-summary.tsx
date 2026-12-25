@@ -1,7 +1,8 @@
 import type { ResumeContent } from '@contracts/resume.ts';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import { easeOut } from '@/components/ui/calm-motion';
 import { Text } from '@/components/ui/text';
 import type { FeedbackTarget } from '@/features/ai-feedback/api';
 import { resumeExampleText } from '@/features/ai-feedback/examples';
@@ -37,7 +38,7 @@ export function ReadySummary({ content, warnings, source, feedback, notes }: Pro
   return (
     <View style={styles.wrap}>
       <Animated.View
-        entering={ZoomIn.springify().damping(motion.spring.damping).stiffness(motion.spring.stiffness)}
+        entering={FadeIn.duration(motion.slow).easing(easeOut)}
         style={styles.party}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"

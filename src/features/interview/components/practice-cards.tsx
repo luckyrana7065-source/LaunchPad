@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { LinearGradient } from 'expo-linear-gradient';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
-import Animated, { FadeInRight, useAnimatedStyle, useSharedValue, withSpring, withTiming, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInRight, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { easeOut, PRESSED_SCALE, pressTiming } from '@/components/ui/calm-motion';
 import { Art } from '@/components/ui/art';
 import type { ArtName } from '@/components/ui/art-images';
 import { haptic } from '@/components/ui/haptics';
@@ -38,14 +39,14 @@ function Card({ card, index, selected, wide, onPress }: { card: PracticeCard; in
   const animated = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }], borderColor: withTiming(borderColor, { duration: motion.fast }) }), [borderColor]);
   const letters = initials(card.subtitle ?? '');
   return (
-    <Animated.View entering={FadeInRight.delay(index * motion.stagger * 2).springify().damping(motion.spring.damping)} style={wide ? null : styles.slot}>
+    <Animated.View entering={FadeInRight.delay(index * motion.stagger * 2).duration(motion.slow).easing(easeOut)} style={wide ? null : styles.slot}>
       <AnimatedPressable
         onPress={() => {
           haptic.tap();
           onPress();
         }}
-        onPressIn={() => scale.set(withSpring(0.96, motion.pressSpring))}
-        onPressOut={() => scale.set(withSpring(1, motion.pressSpring))}
+        onPressIn={() => scale.set(withTiming(PRESSED_SCALE, pressTiming))}
+        onPressOut={() => scale.set(withTiming(1, pressTiming))}
         accessibilityRole="radio"
         accessibilityLabel={[card.title, card.subtitle, card.note].filter(Boolean).join(', ')}
         accessibilityState={{ checked: selected }}
@@ -57,7 +58,7 @@ function Card({ card, index, selected, wide, onPress }: { card: PracticeCard; in
         {selected ? <LinearGradient colors={[colors.primarySoft, colors.accentSoft]} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[StyleSheet.absoluteFill, styles.glow]} /> : null}
         <View style={styles.top}>
           {card.art || !letters ? (
-            <Art name={card.art ?? 'briefcase'} size={TILE} hop={selected} />
+            <Art name={card.art ?? 'briefcase'} size={TILE} />
           ) : (
             <View style={[styles.letters, { backgroundColor: tint(colors, colorIndex(card.subtitle ?? '')), borderColor: colors.border }]}>
               <Text variant="metricSmall" maxFontSizeMultiplier={1}>
@@ -66,7 +67,7 @@ function Card({ card, index, selected, wide, onPress }: { card: PracticeCard; in
             </View>
           )}
           {selected ? (
-            <Animated.View entering={ZoomIn.springify().damping(motion.pressSpring.damping)}>
+            <Animated.View entering={FadeIn.duration(motion.slow).easing(easeOut)}>
               <Ionicons name="checkmark-circle" size={iconSize.xl} color={colors.primary} />
             </Animated.View>
           ) : null}

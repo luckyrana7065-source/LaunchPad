@@ -358,6 +358,15 @@ begin
   begin perform count(*) from public.custom_role_requests; raise exception 'BROKEN: app can read custom_role_requests';
   exception when insufficient_privilege then null; end;
   assert (public.export_my_data() -> 'onboarding' -> 'custom_roles') ? 'Pilot', 'export: typed roles missing';
+  -- Work experience in exact months: 0 to 50 years.
+  update public.onboarding_profiles set experience_months = 54, experience_level = 'y3_plus' where user_id = '11111111-1111-1111-1111-111111111111';
+  assert (public.export_my_data() -> 'onboarding' ->> 'experience_months') = '54', 'export: experience months missing';
+  foreach bad slice 1 in array array[array['-1'], array['601']] loop
+    begin
+      update public.onboarding_profiles set experience_months = bad[1]::smallint where user_id = '11111111-1111-1111-1111-111111111111';
+      raise exception 'BROKEN: experience_months accepted %', bad[1];
+    exception when check_violation then null; end;
+  end loop;
 end $$;
 reset role;
 set role service_role;

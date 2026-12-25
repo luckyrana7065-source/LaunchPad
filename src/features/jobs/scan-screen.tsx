@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut } from 'react-native-reanimated';
+import { easeOut } from '@/components/ui/calm-motion';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
@@ -158,7 +159,7 @@ export function ScanJobScreen() {
 
             {error ? (
               <Animated.View
-                entering={FadeInDown.springify().damping(18)}
+                entering={FadeInDown.duration(motion.slow).easing(easeOut)}
                 exiting={FadeOut.duration(motion.fast)}
                 accessibilityRole="alert"
                 accessibilityLiveRegion="assertive"

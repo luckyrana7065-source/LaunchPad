@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
+import { easeOut } from '@/components/ui/calm-motion';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
 import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
@@ -41,7 +42,7 @@ function IconBtn({ icon, label, onPress, disabled, danger }: { icon: keyof typeo
 
 export { IconBtn };
 
-const ITEM_LAYOUT = LinearTransition.springify().damping(motion.spring.damping).stiffness(motion.spring.stiffness);
+const ITEM_LAYOUT = LinearTransition.duration(motion.slow).easing(easeOut);
 
 /** A card around one entry (a job, a project…), with a drag handle and a remove button. Must be inside a SortableList. */
 export function ItemShell({ label, index, onRemove, children }: Props) {

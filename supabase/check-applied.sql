@@ -44,7 +44,8 @@ with facts as (
     ('20270107000002', 'daily_job_check', to_regprocedure('public.run_job_checks()') is not null),
     ('20270108000001', 'found_jobs', exists (select 1 from pg_attribute where attrelid = 'public.jobs'::regclass and attname = 'found_by_naukriswitch')),
     ('20270109000001', 'web_payments', to_regprocedure('public.record_payment(text,text,integer)') is not null),
-    ('20270109000002', 'launch_checks', not has_function_privilege('anon', to_regprocedure('public.is_pro(uuid)'), 'execute'))
+    ('20270109000002', 'launch_checks', not has_function_privilege('anon', to_regprocedure('public.is_pro(uuid)'), 'execute')),
+    ('20270110000001', 'experience_months', exists (select 1 from pg_attribute where attrelid = 'public.onboarding_profiles'::regclass and attname = 'experience_months'))
   ) as v
 )
 select version, name, case when coalesce(found, false) then 'yes' else 'MISSING' end as applied from checks order by version;

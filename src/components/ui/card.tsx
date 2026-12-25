@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { PRESSED_SCALE, pressTiming } from '@/components/ui/calm-motion';
 import { shadow } from '@/theme/shadow';
-import { motion, radius, spacing } from '@/theme/tokens';
+import { radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { haptic } from './haptics';
 
@@ -56,8 +57,8 @@ export function Card({ children, tone = 'outlined', padding = 'lg', style, testI
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel}
       accessibilityHint={accessibilityHint}
-      onPressIn={() => scale.set(withSpring(0.98, motion.pressSpring))}
-      onPressOut={() => scale.set(withSpring(1, motion.pressSpring))}
+      onPressIn={() => scale.set(withTiming(PRESSED_SCALE, pressTiming))}
+      onPressOut={() => scale.set(withTiming(1, pressTiming))}
       onPress={() => {
         haptic.tap();
         onPress();

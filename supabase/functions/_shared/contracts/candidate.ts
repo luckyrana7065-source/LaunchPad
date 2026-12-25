@@ -11,6 +11,8 @@ import { INTERNSHIP_TITLE, monthIndex, resumeSkills, resumeToPlainText, yearsOfE
 export type OnboardingFitRow = {
   education_level: number | null;
   experience_level: string | null;
+  /** Exact total in months; absent or null on answers given before the quiz asked it exactly. */
+  experience_months?: number | null;
   preferred_city: string | null;
   open_to_relocate: boolean | null;
   remote_preferred: boolean | null;
@@ -113,14 +115,16 @@ export type CandidateSources = {
 /**
  * Pure: the CandidateFitInput, or null when there is nothing to score against
  * (no résumé and no skills). Years come from résumé dates when they give any,
- * otherwise from the onboarding experience level.
+ * otherwise from the onboarding answer: its exact months, or else its level.
  */
 export function buildCandidate(src: CandidateSources, now: Date): CandidateFitInput | null {
   const skills = dedupeCaseInsensitive([...(src.resume ? resumeSkills(src.resume) : []), ...src.skillNames]);
   if (!src.resume && skills.length === 0) return null;
 
   const resumeYears = src.resume ? yearsOfExperience(src.resume, now) : 0;
-  const levelYears = EXPERIENCE_LEVEL_YEARS[src.onboarding?.experience_level ?? ''] ?? 0;
+  const months = src.onboarding?.experience_months;
+  const levelYears =
+    typeof months === 'number' && Number.isFinite(months) && months >= 0 ? months / 12 : (EXPERIENCE_LEVEL_YEARS[src.onboarding?.experience_level ?? ''] ?? 0);
   const yearsExperience = Number.isFinite(resumeYears) && resumeYears > 0 ? resumeYears : levelYears;
 
   const ob = src.onboarding;

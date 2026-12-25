@@ -1,4 +1,4 @@
-import { runQuery } from '@/lib/query';
+import { isMissingColumn, runQuery } from '@/lib/query';
 import { requireUserId } from '@/lib/session';
 import { factChanged } from '@/lib/store/resource';
 import { assertConfigured, supabase } from '@/lib/supabase';
@@ -15,6 +15,7 @@ export function toOnboardingRow(userId: string, a: SubmitAnswers, riasec: Riasec
     field_of_study: a.fieldOfStudy,
     graduation_year: a.graduationYear,
     experience_level: a.experienceLevel,
+    experience_months: a.experienceMonths,
     riasec_swipes: a.riasecSwipes,
     riasec_scores: riasec,
     work_values: a.workValues,
@@ -66,7 +67,13 @@ export async function saveOnboardingAnswers(answers: OnboardingAnswers, riasec: 
   const userId = await requireUserId();
 
   await runQuery(() => supabase.from('profiles').update({ full_name: a.fullName }).eq('id', userId));
-  await runQuery(() => supabase.from('onboarding_profiles').upsert(toOnboardingRow(userId, a, scores.data), { onConflict: 'user_id' }));
+  const row = toOnboardingRow(userId, a, scores.data);
+  await runQuery(() => supabase.from('onboarding_profiles').upsert(row, { onConflict: 'user_id' })).catch(async (err: unknown) => {
+    // A database without the experience_months migration yet still takes the rest (and the level).
+    if (!isMissingColumn(err)) throw err;
+    const { experience_months: _months, ...rest } = row;
+    await runQuery(() => supabase.from('onboarding_profiles').upsert(rest, { onConflict: 'user_id' }));
+  });
 
   // De-duplicate by name (case-insensitive) so we don't call the RPC twice for one skill.
   const names = [...new Map(a.skills.map((s) => [s.name.toLowerCase(), s.name])).values()];
@@ -85,7 +92,13 @@ export async function loadSavedQuiz(): Promise<SavedQuiz> {
   const userId = await requireUserId();
   const [profile, row, skillRows] = await Promise.all([
     runQuery(() => supabase.from('profiles').select('full_name').eq('id', userId).maybeSingle()),
-    runQuery<SavedOnboardingRow | null>(() => supabase.from('onboarding_profiles').select(SAVED_ANSWER_COLUMNS).eq('user_id', userId).maybeSingle()),
+    runQuery<SavedOnboardingRow | null>(() => supabase.from('onboarding_profiles').select(`${SAVED_ANSWER_COLUMNS}, experience_months`).eq('user_id', userId).maybeSingle()).catch(
+      // Before the experience_months migration: the same answers, without the exact amount.
+      (err: unknown) => {
+        if (!isMissingColumn(err)) throw err;
+        return runQuery<SavedOnboardingRow | null>(() => supabase.from('onboarding_profiles').select(SAVED_ANSWER_COLUMNS).eq('user_id', userId).maybeSingle());
+      },
+    ),
     runQuery(() => supabase.from('user_skills').select('skill_id, added_at, skills(slug, name, source)').eq('user_id', userId).order('added_at')),
   ]);
   type SkillJoin = { slug: string; name: string; source: string | null };

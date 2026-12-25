@@ -32,3 +32,20 @@ it('every margin, padding and gap is on the 4px grid', () => {
   }
   expect(offGrid).toEqual([]);
 });
+
+// Springs overshoot and zooms grow from nothing: both read as jumpy. Use calm-motion.ts.
+const JUMPY = /\b(withSpring|springify|ZoomIn\w*|ZoomOut\w*|BounceIn\w*|BounceOut\w*|FlipIn\w*|StretchIn\w*|RollIn\w*|LightSpeedIn\w*|PinwheelIn)\b/g;
+
+it('nothing animates with a spring, a zoom or a bounce', () => {
+  const jumpy: string[] = [];
+  for (const file of files(ROOT)) {
+    const rel = relative(ROOT, file);
+    if (/\.test\.tsx?$/.test(rel)) continue;
+    readFileSync(file, 'utf8')
+      .split('\n')
+      .forEach((line, i) => {
+        for (const m of line.matchAll(JUMPY)) jumpy.push(`${rel}:${i + 1} ${m[0]}`);
+      });
+  }
+  expect(jumpy).toEqual([]);
+});

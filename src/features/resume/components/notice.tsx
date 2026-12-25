@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { StyleSheet } from 'react-native';
 import Animated, { FadeInUp, FadeOutUp } from 'react-native-reanimated';
+import { easeOut } from '@/components/ui/calm-motion';
 import { announce } from '@/components/ui/announce';
 import { Text } from '@/components/ui/text';
 import { motion, radius, spacing } from '@/theme/tokens';
@@ -31,7 +32,7 @@ export function Notice({ notice }: { notice: NoticeValue | null }) {
   return (
     <Animated.View
       key={notice.id}
-      entering={FadeInUp.springify().damping(motion.spring.damping).stiffness(motion.spring.stiffness)}
+      entering={FadeInUp.duration(motion.slow).easing(easeOut)}
       exiting={FadeOutUp.duration(motion.base)}
       style={[styles.pill, { backgroundColor: colors.text }, shadow('medium')]}
       accessibilityLiveRegion="polite"

@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import { glide } from '@/components/ui/calm-motion';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
-import { minTouch, motion, radius, spacing } from '@/theme/tokens';
+import { minTouch, radius, spacing } from '@/theme/tokens';
 import { shadow } from '@/theme/shadow';
 import { useTheme } from '@/theme/use-theme';
 
@@ -19,7 +20,7 @@ export function JobsTabs({ value, onChange, counts }: { value: JobsTab; onChange
   const [width, setWidth] = useState(0);
   const index = TABS.indexOf(value);
   const segment = Math.max(0, width - INSET * 2) / TABS.length;
-  const thumb = useAnimatedStyle(() => ({ width: segment, transform: [{ translateX: withSpring(INSET + index * segment, motion.spring) }] }), [index, segment]);
+  const thumb = useAnimatedStyle(() => ({ width: segment, transform: [{ translateX: withTiming(INSET + index * segment, glide) }] }), [index, segment]);
   return (
     <View style={[styles.track, { backgroundColor: colors.surfaceAlt }]} onLayout={(e) => setWidth(e.nativeEvent.layout.width)} accessibilityRole="tablist">
       {width > 0 ? <Animated.View style={[styles.thumb, { backgroundColor: colors.surface }, shadow('low'), thumb]} /> : null}

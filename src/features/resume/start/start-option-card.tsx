@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { FadeInDown, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { PRESSED_SCALE, pressTiming } from '@/components/ui/calm-motion';
 import { Chip } from '@/components/ui/chip';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
@@ -36,8 +37,8 @@ export function StartOptionCard({ emoji, title, body, badge, index, disabled, hi
           haptic.tap();
           onPress();
         }}
-        onPressIn={() => scale.set(withSpring(0.97, motion.pressSpring))}
-        onPressOut={() => scale.set(withSpring(1, motion.pressSpring))}
+        onPressIn={() => scale.set(withTiming(PRESSED_SCALE, pressTiming))}
+        onPressOut={() => scale.set(withTiming(1, pressTiming))}
         disabled={disabled}
         accessibilityRole="button"
         accessibilityLabel={t('start.optionA11y', { title, body })}

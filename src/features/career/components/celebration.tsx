@@ -1,14 +1,8 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import Animated, {
-  FadeIn,
-  useAnimatedStyle,
-  useReducedMotion,
-  useSharedValue,
-  withSpring,
-  ZoomIn,
-} from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
+import { easeOut, glide } from '@/components/ui/calm-motion';
 import { announce } from '@/components/ui/announce';
 import { Art } from '@/components/ui/art';
 import { Confetti } from '@/components/ui/confetti';
@@ -24,9 +18,10 @@ export function Celebration({ title }: { title: string }) {
   const { colors } = useTheme();
   const { t } = useTranslation('career');
   const reduceMotion = useReducedMotion();
-  const scale = useSharedValue(reduceMotion ? 1 : 0.6);
+  // Settles from just under full size: a zoom from small reads as jumpy.
+  const scale = useSharedValue(reduceMotion ? 1 : 0.94);
   useEffect(() => {
-    if (!reduceMotion) scale.set(withSpring(1, motion.spring));
+    if (!reduceMotion) scale.set(withTiming(1, glide));
   }, [reduceMotion, scale]);
   const pop = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
 
@@ -50,7 +45,7 @@ export function Celebration({ title }: { title: string }) {
         </Animated.View>
       </View>
       <Animated.View
-        entering={reduceMotion ? undefined : ZoomIn.delay(motion.fast).springify().damping(motion.spring.damping).stiffness(motion.spring.stiffness)}
+        entering={reduceMotion ? undefined : FadeIn.delay(motion.fast).duration(motion.slow).easing(easeOut)}
         style={styles.text}
       >
         <Text variant="title" center accessibilityRole="header">

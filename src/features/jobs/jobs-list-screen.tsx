@@ -6,7 +6,8 @@ import { FlashList } from '@shopify/flash-list';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { PRESSED_SCALE, pressTiming } from '@/components/ui/calm-motion';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { announce } from '@/components/ui/announce';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -21,7 +22,7 @@ import { BannerSlot } from '@/features/banners/banner-slot';
 import { toFriendlyError } from '@/lib/errors';
 import { useResource } from '@/lib/store/use-resource';
 import { track } from '@/lib/observability';
-import { iconSize, maxContentWidth, motion, radius, spacing } from '@/theme/tokens';
+import { iconSize, maxContentWidth, radius, spacing } from '@/theme/tokens';
 import { shadow } from '@/theme/shadow';
 import { useTheme } from '@/theme/use-theme';
 import { myJobs, setTrackerStatus } from './api';
@@ -47,8 +48,8 @@ function ScanBar() {
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
     <AnimatedPressable
-      onPressIn={() => scale.set(withSpring(0.97, motion.pressSpring))}
-      onPressOut={() => scale.set(withSpring(1, motion.pressSpring))}
+      onPressIn={() => scale.set(withTiming(PRESSED_SCALE, pressTiming))}
+      onPressOut={() => scale.set(withTiming(1, pressTiming))}
       onPress={() => {
         haptic.tap();
         router.push('/(app)/jobs/scan');
