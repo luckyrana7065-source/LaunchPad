@@ -92,7 +92,9 @@ red, send me a screenshot of the red step. Or in the terminal:
 To test Google sign-in in **Expo Go**, run `npx expo start --tunnel` and open the app from that QR
 code. Supabase never accepts an IP address as a return address (only 127.0.0.1), so Expo Go on Wi-Fi
 (`exp://192.168.…`) always finishes on the website. Tap Continue with Google once, then add the exact
-address the Metro terminal shows (like `exps://abc12-anonymous-8081.exp.direct/--/auth/callback`).
+address from the `WARN [auth] Expo Go:` line in the Metro terminal, ending in `/--/auth/callback`
+(like `exps://c-yourname-abc123.on.expo.app/--/auth/callback`). The "Metro waiting on" address
+without that ending doesn't match.
 It stays the same on that computer. Don't add `exp://**`, which would accept anyone's Expo tunnel.
 
 **1.6 You. The code in the emails.** Authentication → **Emails** → **Templates**. Do this for

@@ -25,7 +25,7 @@ WebBrowser.maybeCompleteAuthSession();
 
 // The app's own address. Expo Go can't be reached on it, so there makeRedirectUri builds the address of
 // the project Expo Go has open: exp://<computer's IP>:8081/--/auth/callback, or over a tunnel
-// exps://<name>.exp.direct/--/auth/callback (naming a scheme here would turn that into exp:// and break it).
+// exps://<name>.on.expo.app/--/auth/callback (naming a scheme here would turn that into exp:// and break it).
 const redirectTo = makeRedirectUri({ native: 'naukriswitch://auth/callback', path: 'auth/callback' });
 
 function fail(error: unknown): never {

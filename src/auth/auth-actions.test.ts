@@ -161,7 +161,7 @@ describe('Expo Go sign-in hint', () => {
   });
 
   it('asks for the exact tunnel address, which Supabase can accept', () => {
-    const hint = expoGoHint('google', 'exps://abc12-anonymous-8081.exp.direct/--/auth/callback');
+    const hint = expoGoHint('google', 'exps://c-yourname-abc123.on.expo.app/--/auth/callback');
     expect(hint).toContain('add this exact address');
     expect(hint).not.toContain('--tunnel');
   });
