@@ -45,8 +45,11 @@ describe('friendlyJobError', () => {
     expect(friendlyJobError('bad_request', 'text')).toMatchObject({ action: 'pick_other', message: expect.stringMatching(/use a screenshot/i) });
     expect(friendlyJobError('network', 'text')).toEqual(friendlyJobError('network'));
   });
-  it('explains the daily quota', () => {
-    expect(friendlyJobError('quota_exceeded').message).toBe('You’ve used today’s 3 free Job Fit checks (scanning a job uses one too). They reset at midnight. Pro gives you 50 a day.');
+  it('explains the monthly limit', () => {
+    expect(friendlyJobError('quota_exceeded').message).toBe('You’ve used this month’s Job Fit checks (scanning a job uses one too). They come back on the 1st. The free plan has 3 a month, Pro 150.');
+  });
+  it('explains the monthly spending cap, and that the rest still works', () => {
+    expect(friendlyJobError('monthly_cap')).toMatchObject({ title: 'AI help is used up for this month', action: 'dismiss' });
   });
   it('offers other screenshots when it was not a job post', () => {
     expect(friendlyJobError('not_a_job_posting').action).toBe('pick_other');

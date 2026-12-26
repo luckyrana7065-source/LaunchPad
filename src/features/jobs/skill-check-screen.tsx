@@ -41,7 +41,7 @@ export function SkillCheckScreen() {
 
   const [start, setStart] = useState<SkillCheckStartResponse | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  // Out of new tests today: trying again won't help, so offer learning instead.
+  // Out of new tests this month: trying again won't help, so offer learning instead.
   const [outOfTests, setOutOfTests] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [answers, setAnswers] = useState<number[]>([]);

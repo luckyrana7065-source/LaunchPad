@@ -174,7 +174,7 @@ Daily skill sprints (Phase 4). Four actions (`SprintRequest` in `_shared/contrac
 - **`check_prepare`** `{ skills }` (up to 3): writes the first question set, in parallel, for skills
   that have none, so the test opens at once when the person taps "I have this". The job screen sends
   its missing skills (must-haves first) when it opens; the test screen waits for a write already
-  running rather than starting a second. Never uses the person's daily tests: it only writes skills
+  running rather than starting a second. Never uses the person's monthly tests: it only writes skills
   from their own saved jobs (free, as above) and skips any others. Never starts a test.
 
 **Streaks** count days in India with a finished sprint. One missed day a week (Monday to Sunday) is
@@ -208,25 +208,60 @@ out whether it is back.
 - Usage counters (`public.ai_usage`) hold only user id, feature, date and count. They are deleted with the account, and after 60 days.
 - The cost log (`public.ai_calls`) holds user id, feature, model, token counts, cost, latency and outcome; never content. Deleting the account clears its user id. Rows go after 90 days; their daily totals per feature and model (`ai_cost_history`, no user ids) are kept for ever.
 
-## Daily quotas
+## Quotas
 
-Per user per day, reset at midnight India time (`Asia/Kolkata`). Set in `public.ai_quota_limits`
-(change with a migration, or an `update` from the SQL editor for a quick tweak).
+Per user per calendar month in India time (`Asia/Kolkata`), reset on the 1st (`monthly_limit` in
+`public.ai_quota_limits`). Each feature also has a daily number; it equals the monthly one except for Pro
+bullet rewrites, which also stop at 30 a day. Change them with a migration, or an `update` from the SQL
+editor for a quick tweak. Set by the owner on 26 December 2026 (`20270111000001_monthly_ai_limits.sql`).
 
-| Feature | Action | Free | Pro |
+| Feature | Action | Free a month | Pro a month |
 |---|---|---|---|
-| `resume_structure` | `structure` | 3 | 30 |
-| `resume_rewrite` | `rewrite_bullets` (one call, up to 8 bullets) | 10 | 200 |
-| `resume_summary` | `write_summary` | 5 | 50 |
-| `resume_tailor` | `tailor` (one call per job) | 3 | 50 |
-| `job_screenshot` | `job-from-screenshot` | 3 | 50 |
-| `interview_questions` | `interview-ai` `start` (also 3 rounds a week free, 30 Pro) | 3 | 20 |
-| `interview_feedback` | `interview-ai` `feedback` (3 tries per question) | 30 | 200 |
-| `sprint_lesson` | `sprint-ai` `start`, only when a "Prove it" retake needs a new lesson version | 5 | 30 |
-| `sprint_task` | `sprint-ai` `task` (2 tries per sprint) | 10 | 60 |
-| `skill_check` | `sprint-ai` `check_start`, only when a retake set (or a test for a skill not from the person's jobs) is written | 15 | 60 |
+| `resume_structure` | `structure` (a PDF or notes read into a résumé) | 1 | 20 |
+| `resume_rewrite` | `rewrite_bullets` (one call, up to 8 bullets) | 5 | 300, at most 30 a day |
+| `resume_summary` | `write_summary` | 1 | 60 |
+| `resume_tailor` | `tailor` (one call per job) | 2 | 60 |
+| `job_screenshot` | `job-from-screenshot`, and each Job Fit check (`unlock_job_fit`) | 3 | 150 |
+| `interview_questions` | `interview-ai` `start`: one round (`interview_sessions_left` reads this number) | 1 | 30 |
+| `interview_feedback` | `interview-ai` `feedback` (3 tries per question; a round has 3 or 5 questions) | 5 | 150 |
+| `sprint_lesson` | `sprint-ai` `start`, only when a "Prove it" retake needs a new lesson version; with none left, the version answered longest ago is used again | 0 | 60 |
+| `sprint_task` | `sprint-ai` `task` (2 tries per sprint) | 5 | 300 |
+| `skill_check` | `sprint-ai` `check_start`, only when a retake set (or a test for a skill not from the person's jobs) is written | 1 | 60 |
 
-Pro limits exist only to stop abuse and runaway scripts.
+A refused call answers `429 quota_exceeded` and nothing is spent.
+
+### Spending cap
+
+Before every AI call for a person, `claude.ts` asks `public.ai_spend_ok(uid)`: what that person's calls
+have cost this calendar month (`ai_calls.cost_usd_micros`) against their plan's cap in
+`public.ai_spend_caps`: **₹15 on the free plan, ₹250 on Pro**, at ₹92.7 to the dollar. Past it, every
+AI call answers `429 monthly_cap` until the 1st, and the app says AI help comes back then; everything
+that needs no AI keeps working. Calls running when the cap is crossed still finish, so an account can go
+over by those (a rupee or two). Calls through the owner's Claude bridge record no cost, so the cap counts
+from the day the API key is set. If the check itself fails, the call goes ahead and the failure is logged.
+Employer job links (`employer-jobs`) are not capped. To change a cap or the rate:
+
+```sql
+update public.ai_spend_caps set monthly_inr = 250, inr_per_usd = 92.7, updated_at = now() where tier = 'pro';
+```
+
+### Haiku first, Sonnet as backup
+
+Rewriting, tailoring, interview feedback, lessons and skill tests run on Haiku 5.5. When Haiku's answer
+is refused, cut off, doesn't match the schema, or fails the feature's own check, the same request goes to
+Sonnet 5.6 and the person gets Sonnet's answer (`models.ts` `FEATURE_BACKUP_MODELS`). Both calls are
+recorded in `ai_calls` and count toward the cap; only the answer the person sees keeps the call id.
+The checks: rewriting, a bullet lost, empty or with a number the bullets and role didn't have; tailoring,
+a change that would be dropped (a skill the person hasn't shown, a placeholder); feedback, a sample answer
+that would be dropped; lessons, a part missing or too short a quiz; skill tests, too few good questions,
+or "can't be tested" (shared with everyone, so Sonnet confirms it). The evals turn the backup off and
+measure one model.
+
+Owner's call: this switch came before the side-by-side comparisons were run. Run them before real users
+arrive (`npm run evals -- compare <feature> --with sonnet`, [ai-tests.md](ai-tests.md)); a feature that
+isn't as good on Haiku goes back to Sonnet in `models.ts`, with a lower limit.
+
+What each limit can cost: [ai-at-scale.md](ai-at-scale.md#limits-so-no-account-costs-more-than-it-pays).
 
 ## Setup
 
@@ -272,10 +307,12 @@ UI and made-up companies).
 
 The model is set per feature in `supabase/functions/_shared/models.ts` (`FEATURE_MODELS`); calls that
 are not app features (the weekly prompt improver, the reader in the tests) use `DEFAULT_MODEL`. A feature
-moves to a cheaper model only after its test set shows that the model is as good:
+moves to a cheaper model only after its test set shows that the model is as good. The exception: five
+features run on Haiku first with Sonnet as backup since 26 December 2026 (see Quotas above), and their
+comparison is still to run:
 
 ```bash
-npm run evals -- compare rewrite --with haiku
+npm run evals -- compare rewrite --with sonnet
 ```
 
 How to read the result, and in which order to try the features: [ai-tests.md](ai-tests.md). How much a

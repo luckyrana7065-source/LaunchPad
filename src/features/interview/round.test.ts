@@ -1,4 +1,4 @@
-import { nextFreeAt, resumeIndex, wordsNeeded } from './round';
+import { nextRoundAt, resumeIndex, wordsNeeded } from './round';
 
 describe('round helpers', () => {
   it('resumes at the first unanswered question', () => {
@@ -13,11 +13,9 @@ describe('round helpers', () => {
     expect(wordsNeeded('a '.repeat(20))).toBe(0);
   });
 
-  it('finds when the next free round opens', () => {
-    const now = new Date('2026-12-22T12:00:00Z');
-    expect(nextFreeAt([], now)).toBeNull();
-    expect(
-      nextFreeAt([{ createdAt: '2026-12-20T10:00:00Z' }, { createdAt: '2026-12-18T09:00:00Z' }, { createdAt: '2026-12-01T09:00:00Z' }], now)?.toISOString(),
-    ).toBe('2026-12-25T09:00:00.000Z');
+  it('finds when rounds come back: midnight on the 1st, India time', () => {
+    expect(nextRoundAt(new Date('2026-12-22T12:00:00Z')).toISOString()).toBe('2026-12-31T18:30:00.000Z');
+    // 31 Dec, 20:00 in UTC is already 1 January in India: the next 1st is in February.
+    expect(nextRoundAt(new Date('2026-12-31T20:00:00Z')).toISOString()).toBe('2027-01-31T18:30:00.000Z');
   });
 });

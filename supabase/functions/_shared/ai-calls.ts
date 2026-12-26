@@ -78,3 +78,12 @@ export function supabaseAiCallRecorder(admin: SupabaseClient): AiCallRecorder {
     if (error) throw new Error(error.message);
   };
 }
+
+/** The spending cap check for claude.ts (setAiSpendGuard): public.ai_spend_ok, this month's recorded cost against the plan's cap. */
+export function supabaseSpendGuard(admin: SupabaseClient): (userId: string) => Promise<boolean> {
+  return async (uid) => {
+    const { data, error } = await admin.rpc('ai_spend_ok', { uid });
+    if (error) throw new Error(error.message);
+    return data !== false;
+  };
+}

@@ -285,18 +285,22 @@ Deno.test('start: out of lessons today still gets a first version; a broken less
   assertEquals(broken.sprints.size, 0);
 });
 
-Deno.test('start: a "Prove it" retake with no lessons left today is refused and refunded', async () => {
+Deno.test('start: a "Prove it" retake with no new versions left this month reuses the one answered longest ago', async () => {
   const store = fakeStore();
   store.levels = [0, 1];
   const first = await started(store);
   await handler(store)(post({ action: 'quiz', sprintId: first.sprintId, answers: rightAnswers(store, first.sprintId) }));
   await handler(store)(post({ action: 'finish', sprintId: first.sprintId }));
+  const done = new Map(store.sprints);
   const out = fakeStore({ quota: false });
-  Object.assign(out, { levels: [0, 1], lessons: store.lessons, sprints: store.sprints });
-  fakeClaude(() => LESSON_OUT);
-  assertEquals((await handler(out)(post({ action: 'start', minutes: 10 }))).status, 429);
+  Object.assign(out, { levels: [0, 1], lessons: store.lessons, sprints: new Map(done) });
+  const calls = fakeClaude(() => LESSON_OUT);
+  const res = await handler(out)(post({ action: 'start', minutes: 10 }));
+  assertEquals(res.status, 200);
+  assertEquals([(await res.json()).lesson.title, calls.length, out.refunded], [first.lesson.title, 0, []]);
+  // A new version that comes back broken (from Haiku, then from Sonnet) is refunded.
   const broken = fakeStore();
-  Object.assign(broken, { levels: [0, 1], lessons: store.lessons, sprints: store.sprints });
+  Object.assign(broken, { levels: [0, 1], lessons: store.lessons, sprints: new Map(done) });
   fakeClaude(() => ({ ...LESSON_OUT, quiz: LESSON_OUT.quiz.slice(2, 3) }));
   assertEquals((await handler(broken)(post({ action: 'start', minutes: 10 }))).status, 502);
   assertEquals(broken.refunded, ['sprint_lesson']);

@@ -89,8 +89,9 @@ same allowance as the app's AI. The Claude bridge must be running (docs/claude-b
 
   npm run evals -- list                          Every test case, as a page to read. No AI needed.
   npm run evals -- rewrite                       Try one feature with the model the app uses now.
-  npm run evals -- compare rewrite --with haiku  Can a cheaper model take over? Both answer, a third
+  npm run evals -- compare rewrite --with sonnet Is another model as good? Both answer, a third
                                                  reads both without knowing which is which.
+                                                 (Five features run on Haiku first since 26 Dec.)
 Features (a part of the name is enough, or "all"):
   ${AI_FEATURES.slice(0, 5).join(', ')},
   ${AI_FEATURES.slice(5).join(', ')}

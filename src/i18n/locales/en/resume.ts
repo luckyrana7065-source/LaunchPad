@@ -526,8 +526,8 @@ const resume = {
       unauthorized: 'Your session has expired. Please sign in again.',
       bad_request: 'We couldn’t use that. Please check what you entered and try again.',
       payload_too_large: 'That’s too big for us to read. Please use a PDF under 4 MB, or shorter notes.',
-      quota_exceeded:
-        'You’ve used today’s free AI credits for this. They reset tomorrow, and Pro raises the limit. You can keep editing by hand meanwhile.',
+      quota_exceeded: 'You’ve reached this month’s limit for this. It comes back on the 1st (Pro’s 30 rewrites a day come back at midnight). You can keep editing by hand meanwhile.',
+      monthly_cap: 'You’ve used this month’s AI help. It comes back on the 1st, and you can keep editing by hand meanwhile.',
       not_a_job_posting: 'That doesn’t look like a job posting. Please try a different one.',
       unreadable:
         'We couldn’t read that file. If it’s a scanned or image-only PDF, try “I don’t have a résumé” and type your details instead.',

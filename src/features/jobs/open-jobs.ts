@@ -57,8 +57,9 @@ export type FitChecks = { used: number; limit: number };
 export async function loadFitChecks(): Promise<FitChecks> {
   assertConfigured();
   const rows = await runQuery<unknown[]>(() => supabase.rpc('my_fit_checks'));
-  const row = (rows?.[0] ?? {}) as { used?: unknown; daily_limit?: unknown };
-  return { used: Number(row.used) || 0, limit: Number(row.daily_limit) || 0 };
+  // This month's checks (public.my_fit_checks, since 20270111000001; it said daily_limit before).
+  const row = (rows?.[0] ?? {}) as { used?: unknown; monthly_limit?: unknown; daily_limit?: unknown };
+  return { used: Number(row.used) || 0, limit: Number(row.monthly_limit ?? row.daily_limit) || 0 };
 }
 
 /** Today's Job Fit checks, shared by the Jobs page, job pages and Scan. */

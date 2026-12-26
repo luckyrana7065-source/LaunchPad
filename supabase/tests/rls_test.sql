@@ -260,8 +260,7 @@ do $$ begin
   assert public.consume_ai_quota('22222222-2222-2222-2222-222222222222', 'job_screenshot'), 'refund did not restore quota';
   assert public.consume_ai_quota('22222222-2222-2222-2222-222222222222', 'resume_tailor'), 'tailor quota 1';
   assert public.consume_ai_quota('22222222-2222-2222-2222-222222222222', 'resume_tailor'), 'tailor quota 2';
-  assert public.consume_ai_quota('22222222-2222-2222-2222-222222222222', 'resume_tailor'), 'tailor quota 3';
-  assert not public.consume_ai_quota('22222222-2222-2222-2222-222222222222', 'resume_tailor'), 'BROKEN: 4th free tailoring allowed';
+  assert not public.consume_ai_quota('22222222-2222-2222-2222-222222222222', 'resume_tailor'), 'BROKEN: 3rd free tailoring in a month allowed';
   begin perform public.consume_ai_quota('22222222-2222-2222-2222-222222222222', 'nope'); raise exception 'BROKEN: unknown feature';
   exception when invalid_parameter_value then null; end;
 end $$;
@@ -375,8 +374,10 @@ do $$ begin
 end $$;
 reset role;
 -- Mock interviews: written only by the server (service role), read and deleted only by the owner,
--- 3 rounds a week on the free plan, deleted with the account, and part of "Download my data".
+-- 1 round a month on the free plan, deleted with the account, and part of "Download my data".
 insert into auth.users (id, email, email_confirmed_at) values ('33333333-3333-3333-3333-333333333333', 'ravi@example.com', now());
+-- Three rounds for one free person need a higher limit while they are set up.
+update public.ai_quota_limits set monthly_limit = 3 where feature = 'interview_questions' and tier = 'free';
 set role service_role;
 insert into public.interview_sessions (id, user_id, role_title, questions) values
   ('a0000000-0000-4000-8000-000000000001', '11111111-1111-1111-1111-111111111111', 'Data Analyst', '[{"category":"hr","text":"Tell me about yourself","lookingFor":"x"}]'),
@@ -386,13 +387,16 @@ insert into public.interview_sessions (id, user_id, role_title, questions) value
 insert into public.interview_answers (session_id, user_id, question_index, answer, feedback, score) values
   ('a0000000-0000-4000-8000-000000000001', '11111111-1111-1111-1111-111111111111', 0, 'I am a commerce graduate', '{"score":70}', 70),
   ('b0000000-0000-4000-8000-000000000001', '33333333-3333-3333-3333-333333333333', 0, 'I teach maths', '{"score":60}', 60);
+reset role;
+update public.ai_quota_limits set monthly_limit = 1 where feature = 'interview_questions' and tier = 'free';
+set role service_role;
 do $$ begin
   assert public.interview_sessions_left('11111111-1111-1111-1111-111111111111') = 0, 'free user should have 0 rounds left after 3';
-  assert public.interview_sessions_left('33333333-3333-3333-3333-333333333333') = 2, 'interview rounds left';
+  assert public.interview_sessions_left('33333333-3333-3333-3333-333333333333') = 0, 'free plan: 1 round a month';
   begin
     insert into public.interview_sessions (user_id, role_title, questions)
     values ('11111111-1111-1111-1111-111111111111', 'Data Analyst', '[{"category":"hr","text":"Q","lookingFor":"x"}]');
-    raise exception 'BROKEN: a 4th free practice round this week';
+    raise exception 'BROKEN: another free practice round this month';
   exception when raise_exception then
     if sqlerrm <> 'interview_limit' then raise; end if;
   end;
@@ -407,15 +411,16 @@ do $$ begin
   assert public.consume_ai_quota('33333333-3333-3333-3333-333333333333', 'interview_questions'), 'interview_questions quota';
   assert public.consume_ai_quota('33333333-3333-3333-3333-333333333333', 'interview_feedback'), 'interview_feedback quota';
 end $$;
--- Sessions older than a week no longer count.
-update public.interview_sessions set created_at = now() - interval '8 days' where id = 'a0000000-0000-4000-8000-000000000003';
+-- Rounds from last month (India time) no longer count.
+update public.interview_sessions set created_at = (date_trunc('month', now() at time zone 'Asia/Kolkata') - interval '1 minute') at time zone 'Asia/Kolkata'
+ where user_id = '11111111-1111-1111-1111-111111111111';
 reset role;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', false);
 do $$ begin
   assert (select count(*) from public.interview_sessions) = 3, 'owner sees their 3 rounds only';
   assert (select count(*) from public.interview_answers) = 1, 'owner sees their own answers only';
-  assert public.my_interview_sessions_left() = 1, 'a round older than 7 days frees a slot';
+  assert public.my_interview_sessions_left() = 1, 'BROKEN: last month''s rounds counted this month';
   begin
     insert into public.interview_sessions (user_id, role_title, questions)
     values ('11111111-1111-1111-1111-111111111111', 'X', '[{"category":"hr","text":"Q","lookingFor":"x"}]');
@@ -527,7 +532,8 @@ begin
     raise exception 'BROKEN: 3 task attempts';
   exception when check_violation then null; end;
   insert into public.skill_sprints (user_id, skill_id, level, minutes) values (uid, sql_id, 0, 5);
-  assert public.consume_ai_quota(uid, 'sprint_lesson') and public.consume_ai_quota(uid, 'sprint_task'), 'sprint quotas';
+  assert not public.consume_ai_quota(uid, 'sprint_lesson'), 'BROKEN: the free plan wrote a new lesson version';
+  assert public.consume_ai_quota(uid, 'sprint_task'), 'sprint task quota';
 end $$;
 reset role;
 set role authenticated;
