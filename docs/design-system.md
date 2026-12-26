@@ -15,7 +15,7 @@ Lint (`eslint.config.js`) and tests (`src/theme/*.test.ts`) enforce the rules be
 | Type | `<Text variant="metric/display/title/metricSmall/heading/body/button/bodySmall/label/caption/overline">`: a calm scale from 12 to 28 (body 15, headings 17, screen titles 22) | raw `fontSize`, `lineHeight`, `fontWeight`; text under 12 or over 32 |
 | Depth | `shadow('low'/'card'/'medium'/'high'/'button'/'glow', colour?)`: soft layered shadows | shadows on list rows (see Performance) |
 | Page edge | `spacing.lg` (16) at the left and right of every page, as on most phone apps | wider page margins that squeeze the content |
-| Motion | `motion.fast/base/slow` (150/200/250ms) for transitions; `motion.loop` for repeating; `motion.countUp` for score count-ups; `motion.spring`, `motion.pressSpring`, `motion.hopSpring` (a picture hopping when chosen); `motion.scene` (a quiz answer's picture drawing itself in); `motion.drift` / `motion.cloud` for slow floating; `motion.autoNext` before a screen moves on by itself | raw durations |
+| Motion | `motion.fast/base/slow` (150/200/250ms) for transitions; `motion.loop` for repeating; `motion.countUp` for score count-ups; `motion.scene` (a quiz answer's picture drawing itself in); `motion.story` (an activity card acting out its activity); `motion.drift` / `motion.cloud` for slow floating; `motion.autoNext` before a screen moves on by itself | raw durations |
 | Touch | `minTouch` (44); `iconSize.*` | targets under 44×44 (use `hitSlop` to reach 44 when the visual must be smaller) |
 
 ### Colour meanings
@@ -87,7 +87,7 @@ The app is built for a million people, many on low-cost Android phones, so the l
 ## Motion
 
 - Transitions 150–250ms (`motion.*`). Layout animations: `FadeIn.duration(motion.base)`, `FadeInDown.duration(motion.base).delay(i * motion.stagger)`.
-- Choices and chips stay calm (`src/components/ui/calm-motion.ts`): they arrive with `riseIn(i)` (a fade and an 8pt rise), neighbours make room with `settle`, a tick appears with `markIn`, and a press dips to `PRESSED_SCALE` with `pressTiming`. Nothing on them zooms in from nothing, springs past its size or hops when chosen: being chosen shows as colour and a tick.
+- Everything moves calmly (`src/components/ui/calm-motion.ts`): items arrive with `riseIn(i)` (a fade and an 8pt rise), neighbours make room with `settle`, a tick appears with `markIn`, a press dips to `PRESSED_SCALE` with `pressTiming`, and anything moving to a new place or size (a tab's slider, a progress bar, a dragged card settling) uses `glide`. There are no spring tokens on purpose: springs overshoot, which reads as jumpy. Nothing zooms in from nothing, bounces or hops when chosen: being chosen shows as colour and a tick.
 - Reanimated respects the system **Reduce motion** setting for timing, spring and layout animations by default. Loops (`withRepeat`) must check `useReducedMotion()` and stay still. Don't use React Native's old `Animated` API.
 - Haptics (`haptic.tap / success / error` from `components/ui/haptics`): tap on buttons (built into `Button`, `Chip`, `IconButton`), `success` on a finished save, score or match, `error` when an action fails.
 

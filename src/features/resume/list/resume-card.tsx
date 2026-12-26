@@ -1,7 +1,8 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition } from 'react-native-reanimated';
+import { easeOut } from '@/components/ui/calm-motion';
 import { SkeletonBlock, SkeletonText } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
@@ -37,7 +38,7 @@ export function ResumeCard({ row, index, scoring, onOpen, onMore }: Props) {
     <Animated.View
       entering={FadeInDown.delay(motion.stagger * Math.min(index, 6)).duration(motion.base)}
       exiting={FadeOut.duration(motion.base)}
-      layout={LinearTransition.springify().damping(motion.spring.damping).stiffness(motion.spring.stiffness)}
+      layout={LinearTransition.duration(motion.slow).easing(easeOut)}
       style={[styles.card, { backgroundColor: colors.surface, borderColor: row.is_primary ? colors.primary : colors.border }]}
     >
       {/* The card and its "more" button are siblings, so screen readers can reach both. */}
@@ -51,7 +52,7 @@ export function ResumeCard({ row, index, scoring, onOpen, onMore }: Props) {
         <View style={[styles.thumb, { backgroundColor: colors.primarySoft }]}>
           <Ionicons name="document-text" size={iconSize.lg} color={colors.primary} />
           {row.is_primary ? (
-            <Animated.View entering={ZoomIn.duration(motion.base)} style={[styles.star, { backgroundColor: colors.accent }]}>
+            <Animated.View entering={FadeIn.duration(motion.base)} style={[styles.star, { backgroundColor: colors.accent }]}>
               <Ionicons name="star" size={iconSize.sm - spacing.xs} color={colors.surface} />
             </Animated.View>
           ) : null}

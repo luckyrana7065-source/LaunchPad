@@ -4,7 +4,8 @@ import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import { easeOut } from '@/components/ui/calm-motion';
 import { announce } from '@/components/ui/announce';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -342,7 +343,7 @@ export function JobDetailScreen() {
                   {verdict?.body}
                 </Text>
                 {delta != null ? (
-                  <Animated.View key={`${fit.score}`} entering={ZoomIn.springify()} style={[styles.delta, { backgroundColor: delta > 0 ? colors.successSoft : colors.surfaceAlt }]}>
+                  <Animated.View key={`${fit.score}`} entering={FadeIn.duration(motion.slow).easing(easeOut)} style={[styles.delta, { backgroundColor: delta > 0 ? colors.successSoft : colors.surfaceAlt }]}>
                     <Text variant="label" color={delta > 0 ? colors.success : colors.text}>
                       {delta === 0 ? t('detail.deltaNone') : t('detail.delta', { delta: delta > 0 ? `+${delta}` : `${delta}` })}
                     </Text>
@@ -373,7 +374,7 @@ export function JobDetailScreen() {
 
         {askApplied ? (
           <Animated.View
-            entering={FadeInDown.springify().damping(motion.spring.damping)}
+            entering={FadeInDown.duration(motion.slow).easing(easeOut)}
             style={[styles.ask, { backgroundColor: colors.surface, borderColor: colors.primary }]}
             accessibilityLiveRegion="polite"
           >

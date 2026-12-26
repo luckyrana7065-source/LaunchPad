@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Pressable, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import Animated, { FadeIn, FadeInDown, useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle, useReducedMotion, withTiming } from 'react-native-reanimated';
 import { Card } from '@/components/ui/card';
 import { haptic } from '@/components/ui/haptics';
-import { Art } from '@/components/ui/art';
+import { riseIn } from '@/components/ui/calm-motion';
 import { Text } from '@/components/ui/text';
 import { i18n } from '@/i18n';
 import { minTouch, motion, radius, spacing } from '@/theme/tokens';
@@ -20,7 +20,8 @@ import {
   withoutAnswer,
 } from './interest-deck-logic';
 import { SwipeCard, type SwipeCardHandle } from './interest-swipe-card';
-import { INTEREST_ART } from './quiz/art';
+import { ACTIVITY_SCENES } from './quiz/scenes/activities';
+import { ScenePlayer } from './quiz/scenes/kit';
 import type { InterestCard, SwipeValue } from './types';
 
 export type InterestSwipeDeckProps = {
@@ -285,10 +286,10 @@ function DoneState({
             {cards.map((c, i) => (
               <Animated.View
                 key={c.id}
-                entering={FadeInDown.delay((i * motion.stagger) / 2).duration(motion.fast)}
+                entering={riseIn(i)}
                 style={[styles.reviewRow, { borderColor: colors.border }]}
               >
-                <Art name={INTEREST_ART[c.id]} size={40} />
+                <ScenePlayer scene={ACTIVITY_SCENES[c.id]} size={36} still />
                 <Text variant="caption" style={styles.flex}>
                   {t(`interests.cards.${c.id}`)}
                 </Text>

@@ -256,8 +256,8 @@ export type TypographyVariant = keyof typeof typography;
 
 /**
  * Motion. Transitions are 150-250ms. Loops (skeleton shimmer, progress pulses) use
- * `loop`. Reanimated honours the system "reduce motion" setting for every timing,
- * spring and layout animation by default (ReduceMotion.System); see docs/design-system.md.
+ * `loop`. Reanimated honours the system "reduce motion" setting for every timing
+ * and layout animation by default (ReduceMotion.System); see docs/design-system.md.
  */
 export const motion = {
   fast: 150,
@@ -273,6 +273,8 @@ export const motion = {
   countUp: 700,
   /** A quiz answer's picture drawing itself in, once, as the question opens. */
   scene: 900,
+  /** An activity card acting out its activity, once, as it comes to the top of the pile. */
+  story: 1800,
   /** Half a cycle of a picture that floats. */
   drift: 1800,
   /** A cloud passing the rocket, top to bottom. */
@@ -281,10 +283,7 @@ export const motion = {
   autoNext: 6000,
   /** The logo's story, played once. */
   logo: 2000,
-  spring: { damping: 18, stiffness: 220 },
-  pressSpring: { damping: 15, stiffness: 400 },
-  /** A chosen picture landing after its hop. */
-  hopSpring: { damping: 7, stiffness: 260 },
+  // No springs: they overshoot, which reads as jumpy. Eased timings are in components/ui/calm-motion.ts.
 } as const;
 
 /** Content never stretches wider than this on tablets and web. */

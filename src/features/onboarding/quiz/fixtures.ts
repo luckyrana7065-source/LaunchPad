@@ -10,6 +10,7 @@ export function completeAnswers(overrides: Partial<OnboardingAnswers> = {}): Onb
     fieldOfStudy: 'Computer Science',
     graduationYear: 2027,
     experienceLevel: 'internship',
+    experienceMonths: 4,
     skills: [
       { slug: 'python', name: 'Python', custom: false },
       { slug: 'custom-canva', name: 'Canva', custom: true },

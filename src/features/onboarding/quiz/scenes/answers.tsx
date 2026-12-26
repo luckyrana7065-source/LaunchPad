@@ -1,94 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useEffect, type ComponentProps, type ReactNode } from 'react';
 import { StyleSheet, View, type ViewStyle } from 'react-native';
-import Animated, { Easing, interpolate, interpolateColor, useAnimatedStyle, useSharedValue, withDelay, withTiming, type SharedValue } from 'react-native-reanimated';
-import { easeOut } from '@/components/ui/calm-motion';
+import Animated, { interpolateColor, useAnimatedStyle } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
 import { shadow } from '@/theme/shadow';
-import { motion, type ColorTokens } from '@/theme/tokens';
-import { useTheme } from '@/theme/use-theme';
 import type { CurrentStatus, EducationLevel } from '../../types';
+import { Bar, Card, Dot, Line, Pill, Show, stage, type Scene } from './kit';
 
 /*
- * The pictures on the "Which describes you?" and "Highest education" answers: small app screens,
- * drawn with views so they take the theme's colours (light and dark) and stay sharp. Each one draws
- * itself in once as the question opens, a moment after its tile; choosing the answer finishes a
- * last detail (a star, a seal, a match). No loops, no bounce. Under Reduce Motion they appear drawn.
- * Decorative: the label under each says what it means. Text in them is only numbers, so nothing to translate.
+ * "Which describes you right now?" and "What's your highest education?": each answer as a small app
+ * screen that draws itself in once, and finishes one last detail (a star, a seal, a match) when chosen.
  */
-
-type Scene = (props: { build: SharedValue<number>; pick: SharedValue<number>; colors: ColorTokens; dark: boolean }) => ReactNode;
-
-/** Drawing size; scaled to the height the tile gives. */
-const W = 128;
-const H = 84;
-/** The drawing starts once its tile has mostly arrived. */
-const START_DELAY = 120;
-
-function ease(t: number) {
-  'worklet';
-  return 1 - (1 - t) ** 3;
-}
-
-/** How far along [from, to] of the drawing p is, eased: 0 before, 1 after. */
-function stage(p: number, from: number, to: number) {
-  'worklet';
-  return ease(interpolate(p, [from, to], [0, 1], 'clamp'));
-}
-
-type At = readonly [number, number];
-
-/** Fades in while settling a few points, between `at` of p. */
-function Show({ p, at, style, children }: { p: SharedValue<number>; at: At; style?: ViewStyle | ViewStyle[]; children?: ReactNode }) {
-  const animated = useAnimatedStyle(() => {
-    const t = stage(p.value, at[0], at[1]);
-    return { opacity: t, transform: [{ translateY: 3 * (1 - t) }] };
-  });
-  return <Animated.View style={[style, animated]}>{children}</Animated.View>;
-}
-
-/** A bar on its track, filling from the left to `fill` of `w` between `at` of p (and to `more` with q). */
-function Bar({ p, at, w, h = 5, fill, color, track, style, q, more = 0 }: { p: SharedValue<number>; at: At; w: number; h?: number; fill: number; color: string; track: string; style: ViewStyle; q?: SharedValue<number>; more?: number }) {
-  const animated = useAnimatedStyle(() => {
-    const shown = (fill + more * (q ? q.value : 0)) * stage(p.value, at[0], at[1]);
-    return { transform: [{ translateX: -w * (1 - shown) }] };
-  });
-  return (
-    <View style={[{ position: 'absolute', width: w, height: h, borderRadius: h / 2, backgroundColor: track, overflow: 'hidden' }, style]}>
-      <Animated.View style={[{ width: w, height: h, borderRadius: h / 2, backgroundColor: color }, animated]} />
-    </View>
-  );
-}
-
-/** A still line of "text". */
-function Line({ w, h = 4, color, style }: { w: number; h?: number; color: string; style: ViewStyle }) {
-  return <View style={[{ position: 'absolute', width: w, height: h, borderRadius: h / 2, backgroundColor: color }, style]} />;
-}
-
-/** A small app card. */
-function Card({ style, colors, dark, children }: { style: ViewStyle; colors: ColorTokens; dark: boolean; children?: ReactNode }) {
-  return <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }, dark ? null : shadow('low'), style]}>{children}</View>;
-}
-
-/** An icon in a filled circle. */
-function Dot({ icon, size, color, bg, style }: { icon: ComponentProps<typeof Ionicons>['name']; size: number; color: string; bg: string; style: ViewStyle }) {
-  return (
-    <View style={[{ position: 'absolute', width: size, height: size, borderRadius: size / 2, backgroundColor: bg, alignItems: 'center', justifyContent: 'center' }, style]}>
-      <Ionicons name={icon} size={Math.round(size * 0.6)} color={color} />
-    </View>
-  );
-}
-
-/** A number in a pill, as on a score. Doesn't grow with the text size: it is part of the drawing. */
-function Pill({ children, color, bg, style }: { children: string; color: string; bg: string; style: ViewStyle }) {
-  return (
-    <View style={[styles.pill, { backgroundColor: bg }, style]}>
-      <Text variant="tab" color={color} maxFontSizeMultiplier={1}>
-        {children}
-      </Text>
-    </View>
-  );
-}
 
 // ---------- Which describes you right now? ----------
 
@@ -299,38 +220,11 @@ export const STATUS_SCENES: Record<CurrentStatus, Scene> = {
 
 export const EDUCATION_SCENES: Record<EducationLevel, Scene> = { 1: EduSchool, 2: EduDiploma, 3: EduBachelor, 4: EduMaster, 5: EduDoctorate };
 
-/** One answer's picture, `size` points tall. `index` is the tile's place, so the drawings follow the tiles in. */
-export function QuizScene({ scene: Drawing, size, selected, index }: { scene: Scene; size: number; selected: boolean; index: number }) {
-  const { colors, dark } = useTheme();
-  const build = useSharedValue(0);
-  const pick = useSharedValue(selected ? 1 : 0);
-
-  useEffect(() => {
-    build.set(withDelay(START_DELAY + index * motion.stagger, withTiming(1, { duration: motion.scene, easing: Easing.linear })));
-    // Draws once, when the question opens.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    pick.set(withTiming(selected ? 1 : 0, { duration: motion.slow, easing: easeOut }));
-  }, [selected, pick]);
-
-  const k = size / H;
-  return (
-    <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden aria-hidden pointerEvents="none" style={{ width: W * k, height: size }}>
-      <View style={{ position: 'absolute', width: W, height: H, left: (W * k - W) / 2, top: (size - H) / 2, transform: [{ scale: k }] }}>
-        <Drawing build={build} pick={pick} colors={colors} dark={dark} />
-      </View>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   card: { position: 'absolute', borderRadius: 8, borderWidth: 1 },
   frame: { position: 'absolute', left: 4, top: 4, right: 4, bottom: 4, borderRadius: 5, borderWidth: 1 },
   seal: { position: 'absolute', width: 16, height: 16, borderRadius: 8, borderWidth: 1.5 },
   roll: { position: 'absolute', width: 12, height: 64, borderRadius: 6, borderWidth: 1 },
-  pill: { position: 'absolute', paddingHorizontal: 4, borderRadius: 999 },
   score: { position: 'absolute', right: 4, top: 3, paddingHorizontal: 4, borderRadius: 999 },
   logo: { position: 'absolute', left: 4, top: 4, width: 14, height: 14, borderRadius: 4 },
   tick: { position: 'absolute', right: 0, top: 3, width: 16, height: 16, borderRadius: 8, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },

@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useReducedMotion, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import { glide } from '@/components/ui/calm-motion';
 import { Rocket } from '@/components/ui/rocket';
 import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
@@ -22,7 +23,7 @@ export function ProgressBar({ current, total }: { current: number; total: number
       progress.set(ratio);
       return;
     }
-    progress.set(withSpring(ratio, motion.spring));
+    progress.set(withTiming(ratio, glide));
     thrust.set(withSequence(withTiming(1, { duration: motion.fast }), withTiming(0, { duration: motion.countUp, easing: Easing.in(Easing.quad) })));
   }, [ratio, progress, thrust, reduceMotion]);
 

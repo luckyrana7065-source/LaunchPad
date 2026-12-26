@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native'
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
 import { Art } from '@/components/ui/art';
+import { markIn, settle } from '@/components/ui/calm-motion';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import type { InputRef } from '@/components/ui/input';
 import { PictureTiles } from '@/components/ui/picture-tile';
@@ -21,7 +22,9 @@ import { minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { InterestSwipeDeck } from '../../interest-swipe-deck';
 import { INTEREST_CARDS, WORK_VALUES, type InterestCard, type Role } from '../../types';
-import { VALUE_ART } from '../art';
+import { familyScene, OwnRole } from '../scenes/families';
+import { ScenePlayer } from '../scenes/kit';
+import { VALUE_SCENES } from '../scenes/values';
 import { AddRole } from '../components/add-role';
 import { Chip, ChipGroup } from '../components/chip';
 import { cleanCustomRole, customRoleProblem, matchingCatalogRole } from '../custom-role';
@@ -66,14 +69,14 @@ export function ValuesStep({ answers, dispatch }: StepProps) {
       <PictureTiles
         columns={2}
         radio={false}
-        tiles={WORK_VALUES.map((v) => {
+        tiles={WORK_VALUES.map((v, i) => {
           const rank = picked.indexOf(v.id);
           const selected = rank !== -1;
           const label = t(`options.values.${v.id}`);
           return {
             id: v.id,
             role: 'checkbox',
-            art: VALUE_ART[v.id],
+            visual: (size: number) => <ScenePlayer scene={VALUE_SCENES[v.id]} size={size} selected={selected} index={i} />,
             label,
             accessibilityLabel: selected ? `${label}. ${t('values.rank', { rank: rank + 1 })}` : label,
             badge: selected ? String(rank + 1) : undefined,
@@ -198,15 +201,18 @@ export function RolesStep({ answers, dispatch }: StepProps) {
         onSubmitEditing={addOwn}
         testID="role-search"
       />
+      {/* Picked roles fade in above, and what's below glides down to make room, rather than jumping. */}
       {total > 0 ? (
-        <ChipGroup label={t('roles.pickedA11y')}>
-          {custom.map((name) => ownChip(name, 'role-own'))}
-          {roles
-            .filter((r) => picked.includes(r.id))
-            .map((r) => (
-              <Chip key={r.id} label={r.title} selected onPress={() => dispatch({ type: 'toggleRole', id: r.id })} testID={`role-picked-${r.id}`} />
-            ))}
-        </ChipGroup>
+        <Animated.View entering={markIn} layout={settle}>
+          <ChipGroup label={t('roles.pickedA11y')}>
+            {custom.map((name) => ownChip(name, 'role-own'))}
+            {roles
+              .filter((r) => picked.includes(r.id))
+              .map((r) => (
+                <Chip key={r.id} label={r.title} selected onPress={() => dispatch({ type: 'toggleRole', id: r.id })} testID={`role-picked-${r.id}`} />
+              ))}
+          </ChipGroup>
+        </Animated.View>
       ) : null}
       {q ? (
         <>
@@ -218,39 +224,44 @@ export function RolesStep({ answers, dispatch }: StepProps) {
           ) : null}
         </>
       ) : (
-        <PictureTiles
-          columns={3}
-          radio={false}
-          label={t('roles.groupA11y')}
-          tiles={[
-            ...groups.map((g) => {
-              const chosen = g.roles.filter((r) => picked.includes(r.id)).length;
-              const label = familyLabel(g.family);
-              return {
-                id: g.family,
+        <Animated.View layout={settle}>
+          <PictureTiles
+            columns={3}
+            radio={false}
+            label={t('roles.groupA11y')}
+            tiles={[
+              ...groups.map((g, i) => {
+                const chosen = g.roles.filter((r) => picked.includes(r.id)).length;
+                const label = familyLabel(g.family);
+                const scene = familyScene(g.family);
+                return {
+                  id: g.family,
+                  role: 'button' as const,
+                  art: familyArt(g.family),
+                  visual: scene ? (size: number) => <ScenePlayer scene={scene} size={size} selected={chosen > 0} index={i} /> : undefined,
+                  label,
+                  accessibilityLabel: chosen ? `${label}. ${t('roles.picked', { picked: chosen })}` : label,
+                  accessibilityHint: t('roles.familyHint'),
+                  selected: chosen > 0,
+                  badge: chosen > 0 ? String(chosen) : undefined,
+                  onPress: () => setFamily(g.family),
+                  testID: `family-${g.family}`,
+                };
+              }),
+              {
+                id: 'own',
                 role: 'button' as const,
-                art: familyArt(g.family),
-                label,
-                accessibilityLabel: chosen ? `${label}. ${t('roles.picked', { picked: chosen })}` : label,
-                accessibilityHint: t('roles.familyHint'),
-                selected: chosen > 0,
-                badge: chosen > 0 ? String(chosen) : undefined,
-                onPress: () => setFamily(g.family),
-                testID: `family-${g.family}`,
-              };
-            }),
-            {
-              id: 'own',
-              role: 'button' as const,
-              art: 'bulb' as const,
-              label: t('roles.somethingElse'),
-              note: t('roles.somethingElseNote'),
-              selected: false,
-              onPress: () => search.current?.focus(),
-              testID: 'family-own',
-            },
-          ]}
-        />
+                art: 'bulb' as const,
+                visual: (size: number) => <ScenePlayer scene={OwnRole} size={size} index={groups.length} />,
+                label: t('roles.somethingElse'),
+                note: t('roles.somethingElseNote'),
+                selected: false,
+                onPress: () => search.current?.focus(),
+                testID: 'family-own',
+              },
+            ]}
+          />
+        </Animated.View>
       )}
       {typed.length >= LIMITS.customRoleMin && !catalogMatch ? (
         <View style={styles.own}>

@@ -3,9 +3,9 @@ import { Easing, FadeIn, FadeInUp, LinearTransition } from 'react-native-reanima
 import { motion } from '@/theme/tokens';
 
 /**
- * How things arrive on screen and make room for each other: they slow to a stop without
- * overshooting. Nothing grows from nothing, bounces or wobbles; choices change colour, not size.
- * Reanimated keeps all of these still under the system Reduce Motion setting.
+ * How things move in the app: they slow to a stop without overshooting. Nothing grows from nothing,
+ * bounces, wobbles or hops; choices change colour, not size. The theme has no spring on purpose: use
+ * these timings. Reanimated keeps all of them still under the system Reduce Motion setting.
  */
 
 /** Slows to a stop, no overshoot. */
@@ -36,3 +36,6 @@ export const settle = LinearTransition.duration(motion.base).easing(easeOut);
 /** The size a pressed option shrinks to, and how long that takes. Smaller than this reads as a bounce. */
 export const PRESSED_SCALE = 0.98;
 export const pressTiming = { duration: motion.fast, easing: easeOut };
+
+/** Something moving to a new place or size (a tab's slider, a progress bar, a card settling back): it slows to a stop, never past it. */
+export const glide = { duration: motion.slow, easing: easeOut };

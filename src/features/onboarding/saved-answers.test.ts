@@ -53,6 +53,12 @@ describe('toSavedAnswers', () => {
     expect(a.educationLevel).toBe(3);
   });
 
+  it('brings back the exact experience, and none from before it was asked', () => {
+    expect(toSavedAnswers('Lucky', { ...row, experience_level: 'y3_plus', experience_months: 98 }, []).experienceMonths).toBe(98);
+    expect(toSavedAnswers('Lucky', row, []).experienceMonths).toBeNull();
+    expect(toSavedAnswers('Lucky', { ...row, experience_months: null }, []).experienceMonths).toBeNull();
+  });
+
   it('starts empty when nothing was saved', () => {
     expect(toSavedAnswers('', null, [])).toEqual({ ...EMPTY_ANSWERS, customRoles: [] });
   });

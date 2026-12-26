@@ -2,6 +2,7 @@
 // every query that touches user data filters by user_id explicitly.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import type { JobSummary } from '../_shared/contracts/job.ts';
+import type { OnboardingFitRow } from '../_shared/contracts/candidate.ts';
 import { fitScoreColumn } from './candidate.ts';
 import { isSharedRow } from './fingerprint.ts';
 import { JOB_SUMMARY_COLUMNS, type Store } from './store.ts';
@@ -161,13 +162,13 @@ export function supabaseStore(admin: SupabaseClient): Store {
     },
 
     async findOnboarding(userId) {
-      const { data, error } = await admin
-        .from('onboarding_profiles')
-        .select('education_level, experience_level, preferred_city, open_to_relocate, remote_preferred')
-        .eq('user_id', userId)
-        .maybeSingle();
+      const columns = 'education_level, experience_level, preferred_city, open_to_relocate, remote_preferred';
+      const read = (cols: string) => admin.from('onboarding_profiles').select(cols).eq('user_id', userId).maybeSingle();
+      let { data, error } = await read(`${columns}, experience_months`);
+      // Before the experience_months migration: the level alone.
+      if (error?.code === '42703') ({ data, error } = await read(columns));
       if (error) throw error;
-      return data;
+      return data as OnboardingFitRow | null;
     },
 
     async consume(userId, feature) {

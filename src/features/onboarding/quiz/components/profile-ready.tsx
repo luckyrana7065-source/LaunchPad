@@ -4,16 +4,16 @@ import { useTranslation } from 'react-i18next';
 import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, {
   Easing,
+  FadeIn,
   FadeInDown,
   FadeInUp,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withRepeat,
-  withSpring,
   withTiming,
-  ZoomIn,
 } from 'react-native-reanimated';
+import { easeOut, PRESSED_SCALE, pressTiming } from '@/components/ui/calm-motion';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { scheduleOnRN } from 'react-native-worklets';
 import { announce } from '@/components/ui/announce';
@@ -75,7 +75,7 @@ export function ProfileReady({ name, choices, onDone }: { name: string; choices:
 
   useEffect(() => {
     if (reduceMotion) return;
-    y.set(withSpring(0, { damping: 14, stiffness: 60 }));
+    y.set(withTiming(0, { duration: motion.countUp, easing: easeOut }));
     sway.set(withRepeat(withTiming(1, { duration: motion.drift, easing: Easing.inOut(Easing.sin) }), -1, true));
   }, [reduceMotion, y, sway]);
 
@@ -146,9 +146,8 @@ export function ProfileReady({ name, choices, onDone }: { name: string; choices:
             {[...choices.labels, ...(choices.more ? [t('ready.more', { count: choices.more })] : [])].map((label, i) => (
               <Animated.View
                 key={label}
-                entering={ZoomIn.delay(motion.slow * 3 + i * motion.stagger * 3)
-                  .springify()
-                  .damping(motion.spring.damping)}
+                entering={FadeIn.delay(motion.slow * 3 + i * motion.stagger * 3)
+                  .duration(motion.slow).easing(easeOut)}
                 style={[styles.chip, { backgroundColor: colors.surface, borderColor: colors.borderStrong }]}
               >
                 <Text variant="label" center>
@@ -164,8 +163,8 @@ export function ProfileReady({ name, choices, onDone }: { name: string; choices:
               haptic.tap();
               go();
             }}
-            onPressIn={() => press.set(withSpring(0.97, motion.pressSpring))}
-            onPressOut={() => press.set(withSpring(1, motion.pressSpring))}
+            onPressIn={() => press.set(withTiming(PRESSED_SCALE, pressTiming))}
+            onPressOut={() => press.set(withTiming(1, pressTiming))}
             disabled={leaving}
             accessibilityRole="button"
             accessibilityLabel={t('ready.cta')}

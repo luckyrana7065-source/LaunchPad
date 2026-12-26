@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { nameSchema } from '@/lib/validation';
+import { MAX_EXPERIENCE_MONTHS } from './experience';
 import {
   CURRENT_STATUSES,
   EXPERIENCE_LEVELS,
@@ -30,6 +31,7 @@ const ids = <T extends readonly { id: string }[]>(list: T) => list.map((x) => x.
 export const nameField = nameSchema;
 export const currentStatusField = z.enum(ids(CURRENT_STATUSES));
 export const experienceLevelField = z.enum(ids(EXPERIENCE_LEVELS));
+export const experienceMonthsField = z.number().int().min(0).max(MAX_EXPERIENCE_MONTHS);
 export const workValueField = z.enum(ids(WORK_VALUES));
 export const educationLevelField = z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(4), z.literal(5)]);
 export const resumeSourceField = z.enum(['upload', 'rough_notes', 'build_with_me', 'skip']);
@@ -90,6 +92,8 @@ export const draftAnswersSchema = z.object({
   fieldOfStudy: z.string().max(500),
   graduationYear: yearField.nullable(),
   experienceLevel: experienceLevelField.nullable(),
+  // Drafts saved before the exact amount was asked have none.
+  experienceMonths: experienceMonthsField.nullable().default(null),
   skills: z.array(z.object({ slug: z.string().max(80), name: z.string().max(80), custom: z.boolean() })).max(LIMITS.skills),
   riasecSwipes: swipesField,
   workValues: z.array(workValueField).max(LIMITS.workValues),
@@ -121,6 +125,7 @@ export const submitAnswersSchema = z.object({
   fieldOfStudy: optionalText,
   graduationYear: yearField.nullable(),
   experienceLevel: experienceLevelField,
+  experienceMonths: experienceMonthsField.nullable(),
   skills: z.array(skillField).max(LIMITS.skills),
   riasecSwipes: swipesField,
   workValues: z

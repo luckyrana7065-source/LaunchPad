@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, SlideInDown } from 'react-native-reanimated';
+import { easeOut } from '@/components/ui/calm-motion';
 import { SafeAreaProvider, useSafeAreaFrame, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { KeyboardArea } from '@/components/ui/keyboard-area';
 import { Text } from '@/components/ui/text';
@@ -45,7 +46,7 @@ function Panel({ onClose, title, subtitle, children }: Omit<Props, 'visible'>) {
       </Animated.View>
       <View style={styles.bottom} pointerEvents="box-none">
         <Animated.View
-          entering={SlideInDown.springify().damping(motion.spring.damping).stiffness(motion.spring.stiffness)}
+          entering={SlideInDown.duration(motion.slow).easing(easeOut)}
           accessibilityViewIsModal
           onAccessibilityEscape={onClose}
           style={[styles.panel, { backgroundColor: colors.surface, paddingBottom: spacing.xl + insets.bottom }]}

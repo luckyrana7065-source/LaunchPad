@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown, FadeOut, LinearTransition, useReducedMotion } from 'react-native-reanimated';
+import { easeOut } from '@/components/ui/calm-motion';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
 import { resumeExampleText } from '@/features/ai-feedback/examples';
@@ -118,7 +119,7 @@ export function SummarySection({ content }: { content: ResumeContent }) {
       ) : null}
       {s.status === 'ready' ? (
         <Animated.View
-          entering={FadeInDown.springify().damping(motion.spring.damping).stiffness(motion.spring.stiffness)}
+          entering={FadeInDown.duration(motion.slow).easing(easeOut)}
           exiting={FadeOut.duration(motion.fast)}
           style={[styles.panel, tint]}
         >
