@@ -42,6 +42,10 @@ What the app does today, and what the owner still has to do before launch.
 - **Sign-out on a shared phone.** Signing out works even offline (the session is removed from the
   phone if the server can't be reached), and clears the in-memory job and role caches so the next
   person never sees the last one's notes or status.
+- **Usage stats kept with the account.** `usage_days` holds how many times a day a person opened the app and did six
+  other things (list: `usage_event_names()`): counts only, never content. Written only while "Share usage stats" is on
+  and after agreeing to the notice; the person can read their own rows, they are in Download my data, and they are
+  deleted with the account or after 13 months. Admins see totals across everyone, never a person: `docs/insights.md`.
 - **Server logs.** An unexpected error in an Edge Function is logged with an error id, its kind and
   code only, never its message (a database message can quote what the person wrote).
 - **Roles typed in onboarding.** Up to 5 roles in the person's own words, on their
