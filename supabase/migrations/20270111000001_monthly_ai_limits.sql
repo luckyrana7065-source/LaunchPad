@@ -17,7 +17,7 @@
 --   Skill tests (new question sets)                1    60
 --
 -- On top of that, a spending cap: what a person's AI calls cost this month, as recorded in
--- public.ai_calls, may not pass ₹15 on the free plan or ₹200 on Pro. The Edge Functions ask
+-- public.ai_calls, may not pass ₹15 on the free plan or ₹250 on Pro. The Edge Functions ask
 -- ai_spend_ok() before every AI call. Calls through the owner's Claude bridge record no cost, so the
 -- cap only starts to count once the API key is set.
 -- ---------------------------------------------------------------------------
@@ -132,7 +132,7 @@ alter table public.ai_spend_caps enable row level security;
 revoke all on public.ai_spend_caps from anon, authenticated;
 grant select on public.ai_spend_caps to service_role;
 
-insert into public.ai_spend_caps (tier, monthly_inr, inr_per_usd) values ('free', 15, 92.7), ('pro', 200, 92.7)
+insert into public.ai_spend_caps (tier, monthly_inr, inr_per_usd) values ('free', 15, 92.7), ('pro', 250, 92.7)
 on conflict (tier) do update set monthly_inr = excluded.monthly_inr, inr_per_usd = excluded.inr_per_usd, updated_at = now();
 
 -- True while the person's AI calls this month cost less than their plan's cap. Reads the index on

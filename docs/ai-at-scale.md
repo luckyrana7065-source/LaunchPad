@@ -90,12 +90,13 @@ This is what one account costs if it uses every AI feature up to every limit in 
 | The owner's monthly limits, today's models | ₹13–30 | ₹741–1,749 |
 | **The same limits, Haiku first, 1 answer in 10 redone by Sonnet** | **₹2.40–5.20** ($0.03–0.06) | **₹131–292** ($1.42–3.15) |
 | The same, if every Haiku answer were redone by Sonnet | ₹13–32 | ₹776–1,835 |
-| **Spending cap: AI stops here until the 1st** | **₹15** ($0.16) | **₹200** ($2.16) |
+| **Spending cap: AI stops here until the 1st** | **₹15** ($0.16) | **₹250** ($2.70) |
 
-So no Pro account costs more than the ₹353 it brings in, whatever the models do: the cap is ₹200, and calls
-already running when it is crossed add a rupee or two. Someone who uses every limit with Haiku answering well
-costs ₹131–292, so the heaviest users can meet the cap near the end of the month; nobody near the usage guessed
-at the top (₹6–13) will.
+So no Pro account costs more than the ₹353 it brings in, whatever the models do: the cap is ₹250 (owner,
+26 December 2026), which leaves at least ₹103 a month per Pro account before payment fees and other running
+costs, and calls already running when it is crossed add a rupee or two. Someone who uses every limit with
+Haiku answering well costs ₹131–292, so only the heaviest users, with long résumés, reach the cap, late in
+the month; nobody near the usage guessed at the top (₹6–13) will.
 
 Where a Pro month at every limit goes (Haiku first, 1 in 10 redone):
 
@@ -135,7 +136,7 @@ is shared and costs nothing again.
    when Sonnet ends up writing most answers, fix that feature's prompt or move it back to Sonnet.
 3. **Close the free-test gap.** A skill's first test is free when the skill is on one of the person's saved
    jobs, and tests are written ahead for those skills. A pasted post can list up to 80 skills, made-up ones
-   included. The cap now stops that at ₹15 or ₹200 per account, but it still uses the account's cap. Keep it
+   included. The cap now stops that at ₹15 or ₹250 per account, but it still uses the account's cap. Keep it
    free only for skills in the skills list (536, written once for everyone); any other skill counts as one of
    the month's tests.
 4. **Batches at half price** for what nobody waits for: lessons and tests written ahead, the weekly prompt

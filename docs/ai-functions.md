@@ -234,7 +234,7 @@ A refused call answers `429 quota_exceeded` and nothing is spent.
 
 Before every AI call for a person, `claude.ts` asks `public.ai_spend_ok(uid)`: what that person's calls
 have cost this calendar month (`ai_calls.cost_usd_micros`) against their plan's cap in
-`public.ai_spend_caps`: **₹15 on the free plan, ₹200 on Pro**, at ₹92.7 to the dollar. Past it, every
+`public.ai_spend_caps`: **₹15 on the free plan, ₹250 on Pro**, at ₹92.7 to the dollar. Past it, every
 AI call answers `429 monthly_cap` until the 1st, and the app says AI help comes back then; everything
 that needs no AI keeps working. Calls running when the cap is crossed still finish, so an account can go
 over by those (a rupee or two). Calls through the owner's Claude bridge record no cost, so the cap counts
@@ -242,7 +242,7 @@ from the day the API key is set. If the check itself fails, the call goes ahead 
 Employer job links (`employer-jobs`) are not capped. To change a cap or the rate:
 
 ```sql
-update public.ai_spend_caps set monthly_inr = 200, inr_per_usd = 92.7, updated_at = now() where tier = 'pro';
+update public.ai_spend_caps set monthly_inr = 250, inr_per_usd = 92.7, updated_at = now() where tier = 'pro';
 ```
 
 ### Haiku first, Sonnet as backup

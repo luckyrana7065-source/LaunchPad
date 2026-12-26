@@ -68,14 +68,14 @@ begin
   assert public.interview_sessions_left(free) = 1, 'free: 1 round a month';
 end $$;
 
--- Spending cap: ₹15 free, ₹200 Pro, at ₹92.7 to the dollar (161,812 and 2,157,497 millionths of a dollar).
+-- Spending cap: ₹15 free, ₹250 Pro, at ₹92.7 to the dollar (161,812 and 2,696,872 millionths of a dollar).
 insert into public.ai_calls (user_id, feature, requested_model, outcome, cost_usd_micros, latency_ms, created_at) values
   ('e1000000-0000-0000-0000-000000000001', 'resume_rewrite', 'claude-haiku-5-5', 'ok', 161000, 1, now()),
   ('e1000000-0000-0000-0000-000000000001', 'resume_rewrite', 'claude-haiku-5-5', 'ok', 811, 1, now()),
   ('e1000000-0000-0000-0000-000000000001', 'resume_rewrite', 'claude-haiku-5-5', 'ok', null, 1, now()),
   ('e1000000-0000-0000-0000-000000000003', 'resume_rewrite', 'claude-sonnet-5-6', 'ok', 5000000, 1,
    (date_trunc('month', now() at time zone 'Asia/Kolkata') - interval '1 minute') at time zone 'Asia/Kolkata'),
-  ('e1000000-0000-0000-0000-000000000002', 'resume_tailor', 'claude-sonnet-5-6', 'ok', 2157496, 1, now());
+  ('e1000000-0000-0000-0000-000000000002', 'resume_tailor', 'claude-sonnet-5-6', 'ok', 2696871, 1, now());
 do $$
 declare
   free uuid := 'e1000000-0000-0000-0000-000000000001';
@@ -83,15 +83,15 @@ declare
   last_month uuid := 'e1000000-0000-0000-0000-000000000003';
 begin
   assert (select monthly_inr || '/' || inr_per_usd from public.ai_spend_caps where tier = 'free') = '15.00/92.700', 'free cap';
-  assert (select monthly_inr || '/' || inr_per_usd from public.ai_spend_caps where tier = 'pro') = '200.00/92.700', 'Pro cap';
+  assert (select monthly_inr || '/' || inr_per_usd from public.ai_spend_caps where tier = 'pro') = '250.00/92.700', 'Pro cap';
   assert public.ai_spend_ok(free), 'one millionth of a dollar under ₹15';
-  assert public.ai_spend_ok(pro), 'one millionth of a dollar under ₹200';
+  assert public.ai_spend_ok(pro), 'one millionth of a dollar under ₹250';
   assert public.ai_spend_ok(last_month), 'BROKEN: last month''s spending counted';
   assert public.ai_spend_ok(gen_random_uuid()), 'nothing spent';
   insert into public.ai_calls (user_id, feature, requested_model, outcome, cost_usd_micros, latency_ms) values
     (free, 'resume_rewrite', 'claude-haiku-5-5', 'ok', 1, 1), (pro, 'resume_tailor', 'claude-sonnet-5-6', 'ok', 1, 1);
   assert not public.ai_spend_ok(free), 'BROKEN: a free account past ₹15 this month';
-  assert not public.ai_spend_ok(pro), 'BROKEN: a Pro account past ₹200 this month';
+  assert not public.ai_spend_ok(pro), 'BROKEN: a Pro account past ₹250 this month';
   -- The Pro account's spending is under the free cap's rupees only if it is read at Pro's.
   update public.subscriptions set status = 'expired' where user_id = pro;
   assert not public.ai_spend_ok(pro), 'an expired pass falls back to the free cap';
