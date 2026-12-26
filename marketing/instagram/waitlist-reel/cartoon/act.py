@@ -83,7 +83,7 @@ class Actor:
             blob('lens', (0.13, -0.125, 0.75), (0.05, 0.02, 0.05), mat('lens', '#5B6BFF', 0.2), h, nu=16, nv=10)
 
         for g in self.gear:
-            {'cap': lambda: grad_cap(self.t), 'helmet': lambda: helmet(self.t.head), 'key': lambda: key(self.t.arms[1][3]), 'hold': lambda: helmet(self.t.arms[1][3], 0.62, (0.22, -0.1, 0.75))}[g]()
+            {'cap': lambda: grad_cap(self.t), 'helmet': lambda: helmet(self.t.head), 'key': lambda: key(self.t.arms[1][3]), 'hold': lambda: helmet(self.t.arms[1][3], 0.62, (0.22, -0.1, 0.75)), 'blanket': lambda: blanket(self.t)}[g]()
         if self.cry is not None:
             m = mat('tear', '#D9F1FF', 0.03, coat=1, emit=0.35)
             self.tears = [blob('tear', (0, 0, 0), (0.042, 0.03, 0.085), m, self.t.head, nu=16, nv=12) for _ in range(4)]
@@ -228,6 +228,92 @@ def grad_cap(t):
     g = mat('tassel', '#FACC15', 0.6)
     tube('cordt', [(0, 0, 1.31), (0.6, -0.5, 1.27), (0.95, -0.72, 1.12), (0.97, -0.74, 0.62)], 0.03, g, t.head, n=20)
     tube('tassel', [(0.97, -0.74, 0.66), (0.98, -0.75, 0.3)], [0.05, 0.1], g, t.head, n=6)
+
+
+def blanket(t):  # pulled over the head, with a hole for the face
+    m = mat('blanket', '#DC2626', 0.9, sheen=0.8, bump=('noise', 9, 0.4))
+    v, f = ball(180, 120)
+    hole = lambda q: v[q][1] < -0.3 and (v[q][0] / 0.57) ** 2 + ((v[q][2] + 0.19) / 0.56) ** 2 < 1
+    o = obj('hoodb', v * np.array([1.75, 1.7, 2.12]) + np.array([0, 0.12, 3.6]), [q for q in f if not all(hole(i) for i in q)], m, t.chest)
+    o.modifiers.new('t', 'SOLIDIFY').thickness = 0.1
+    a = np.linspace(0, 2 * np.pi, 60, endpoint=False)
+    x, z = 0.57 * np.cos(a), -0.19 + 0.56 * np.sin(a)
+    obj('hem', *tube_vf(np.stack([1.75 * x, 0.1 - 1.7 * np.sqrt(1 - x * x - z * z), 3.6 + 2.12 * z], 1), 0.13, 12, closed=True), m, t.chest)
+    loft('wrap', [(-4, 2.1, 1.0, 0.1), (-1, 2.0, 1.0, 0.1), (1.0, 1.75, 0.95, 0.1), (2.2, 1.35, 0.95, 0.15), (2.7, 1.1, 0.9, 0.2)], m, t.chest, squash=2.2)
+
+
+def perch(px, py, w=2.6):  # what the parrot stands on when it has the screen to itself
+    x, z = (px - 540) / K, (960 - py) / K
+    tube('perch', [(x - w / 2, 0, z), (x, -0.02, z - 0.02), (x + w / 2, 0, z)], 0.12, mat('wood', '#9A5B2C', 0.6, bump=('noise', 10, 0.3)), None, n=12)
+    tube('post', [(x, 0.05, z), (x, 0.05, z - 5)], 0.14, mat('wood2', '#7C4520', 0.6), None, n=6)
+
+
+class Tota:
+    """Mama's parrot. Sits on a shoulder (host) or stands on its own; opens its beak on its own lines."""
+
+    def __init__(self, host=None, px=0, py=0, size=0.62, side=-1, talk=(), flap=(), look=0, tilt=(), depth=0.0, night=False, seed=3):
+        self.host, self.px, self.py, self.size, self.side, self.talk, self.flap, self.look, self.tilt, self.depth, self.night, self.seed = host, px, py, size, side, talk, flap, look, tilt, depth, night, seed
+
+    def build(self):
+        g, d = mat('pg', '#22B14C', 0.55, sheen=0.5, bump=('noise', 22, 0.35)), mat('pd', '#0E8A3C', 0.55, sheen=0.4, bump=('noise', 22, 0.35))
+        red, dark, white = mat('beak', '#E11D2E', 0.25, coat=0.7), mat('pblack', '#120E1C', 0.12, coat=1), mat('pwhite', '#FFFFFF', 0.25, coat=0.6)
+        yel = mat('pbelly', '#A3E635', 0.6, sheen=0.4, bump=('noise', 22, 0.3))
+        k = 1 + self.depth / 17
+        if self.host:
+            t = self.host.t
+            self.r = empty('tota', t.chest, (self.side * t.sh * 1.0, -0.05, 2.28))
+        else:
+            self.r = empty('tota', None, ((self.px - 540) / K * k, self.depth, (960 - self.py) / K * k))
+        self.r.scale = (self.size,) * 3
+        self.z0 = self.r.location.z
+        self.b = empty('body', self.r)
+        loft('pbody', [(0.0, 0.16, 0.16, 0.1), (0.3, 0.46, 0.44, 0.02), (0.8, 0.52, 0.48, 0), (1.25, 0.4, 0.38, 0), (1.5, 0.28, 0.28, 0)], g, self.b, squash=2, n=26)
+        blob('belly', (0, -0.2, 0.72), (0.36, 0.32, 0.5), yel, self.b)
+        tube('tail', [(0, 0.25, 0.4), (0, 0.5, -0.2), (0, 0.62, -1.1)], [0.2, 0.18, 0.05], d, self.b, flat=0.4)
+        self.w = {}
+        for s in (-1, 1):
+            w = self.w[s] = empty('wing', self.b, (s * 0.44, 0.05, 1.12))
+            blob('wing', (s * 0.05, 0.05, -0.42), (0.13, 0.33, 0.55), d, w)
+            for j in range(3):
+                blob('feather', (s * 0.07, 0.12 + 0.09 * j, -0.72 - 0.08 * j), (0.07, 0.13, 0.34), mat('blue', '#2563EB', 0.5, sheen=0.4), w, nu=20, nv=14)
+            tube('foot', [(s * 0.17, -0.12, 0.08), (s * 0.18, -0.2, -0.04), (s * 0.18, -0.36, -0.05)], 0.06, mat('foot', '#F59E0B', 0.5), self.b, n=8)
+        self.h = empty('phead', self.b, (0, -0.02, 1.62))
+        blob('skull', (0, 0, 0.1), (0.47, 0.45, 0.47), g, self.h)
+        a = np.linspace(0, 2 * np.pi, 40, endpoint=False)
+        obj('collar', *tube_vf(np.stack([0.4 * np.cos(a), 0.38 * np.sin(a), -0.24 + 0 * a], 1), 0.05, 10, closed=True), red, self.h)
+        for q, (x, z) in enumerate(((-0.08, 0.72), (0.02, 0.8), (0.12, 0.7))):
+            tube('crest', [(x * 0.4, 0, 0.48), (x, 0.08, 0.6), (x * 1.5, 0.22, z)], [0.08, 0.07, 0.015], yel, self.h, n=10)
+        self.lids = []
+        for s in (-1, 1):
+            blob('eye', (s * 0.2, -0.33, 0.2), (0.17, 0.13, 0.19), white, self.h)
+            blob('pupil', (s * 0.18, -0.45, 0.19), (0.085, 0.05, 0.1), dark, self.h, nu=24, nv=16)
+            blob('shine', (s * 0.18 + 0.03, -0.495, 0.235), (0.025, 0.012, 0.028), mat('shine', '#FFFFFF', 0.2, emit=3), self.h, nu=12, nv=8)
+            self.lids.append(blob('lid', (s * 0.2, -0.345, 0.2), (0.182, 0.135, 0.2), d, self.h))
+        self.up = empty('up', self.h, (0, -0.36, 0.04))
+        tube('beaku', [(0, 0, 0.03), (0, -0.2, 0.04), (0, -0.33, -0.1), (0, -0.3, -0.26)], [0.17, 0.16, 0.09, 0.015], red, self.up, n=14)
+        self.lo = empty('lo', self.h, (0, -0.34, -0.06))
+        tube('beakl', [(0, 0, 0), (0, -0.12, -0.03), (0, -0.2, -0.02)], [0.12, 0.1, 0.03], red, self.lo, n=10)
+
+    def draw(self, l, v, at):
+        w, r = at + l, math.radians
+        op = 0
+        if any(s <= l < f for s, f in self.talk):
+            i = int(v['src'](l) * 60)
+            op = float(np.clip(v['op'][i] * 1.3, 0, 1)) if 0 <= i < len(v['e']) else 0
+        fl = max([min(1, (l - s) * 8, (f - l) * 5) for s, f in self.flap if s <= l < f] + [0])
+        bl = max(0, 1 - abs((w + self.seed) % 3.1 - 0.1) / 0.1)
+        for o in self.lids:
+            o.hide_render = bl < 0.45
+        self.up.rotation_euler, self.lo.rotation_euler = (r(-14 * op), 0, 0), (r(30 * op), 0, 0)
+        tl = 0
+        for s, f, deg in self.tilt:
+            if s <= l < f:
+                tl = deg * min(1, (l - s) * 9, (f - l) * 9)
+        self.h.rotation_euler = (r(4 * math.sin(w * 3.1) - 8 * op), r(tl + 5 * math.sin(w * 1.7)), r(self.look + 9 * math.copysign(abs(math.sin(w * 1.1)) ** 0.3, math.sin(w * 1.1))))
+        for s, o in self.w.items():
+            o.rotation_euler = (0, r(-s * (6 + 3 * math.sin(w * 2) + fl * (62 + 42 * math.sin(l * 34)))), 0)
+        self.b.rotation_euler = (0, r(3 * math.sin(w * 2.1)), 0)
+        self.r.location.z = self.z0 + (0.16 * fl + 0.03 * op) * (1 + 0.4 * math.sin(l * 17))
 
 
 def helmet(parent, size=1.0, loc=(0, 0, 0)):
@@ -404,25 +490,81 @@ def papa_scooter(i):
             B(540, 1195, 0.56, 0, mood='big', left='hip', right=[(0, 'point'), (1.3, 'wave'), (3.35, 'point')], talk=[(0, 4.5)], moves=[('hop', 3.4, 3.9)])]
 
 
+def mama_ka_tota(i):
+    A = Actor
+    M = lambda px=540, py=1090, sz=0.7, turn=0, **k: A('mama', px, py, sz, turn, seed=8, **k)
+    G = lambda px=540, py=1160, sz=0.62, turn=0, **k: A('golu', px, py, sz, turn, seed=1, **k)
+    P = lambda px=540, py=1150, sz=0.62, turn=0, **k: A('pintu', px, py, sz, turn, seed=5, right='phone', phone=1, **k)
+    if i == 0:
+        m = M(590, 1100, 0.74, 0, mood=[(0, 'bold'), (1.3, 'big'), (2.6, 'smug')], left='hip', right=[(0, 'point'), (1.35, 'present')], look=[(0, (0, 0)), (1.45, (-0.8, 0.1)), (2.2, (0, 0))], talk=[(0, 3.1)], moves=[('hop', 0.02, 0.5), ('nod', 1.4, 2.6)])
+        return [m, Tota(m, size=1.0, flap=[(0.0, 0.6), (1.5, 2.3)], tilt=[(2.3, 3.1, 24)])]
+    if i == 1:
+        return [Tota(px=540, py=1410, size=1.34, talk=[(0, 1.6)], flap=[(0.05, 0.9)])]
+    if i == 2:
+        return [G(mood=[(0, 'shock'), (0.85, 'plead')], left=[(0, 'head'), (0.85, 'shrug')], right=[(0, 'head'), (0.85, 'shrug')], look=[(0, (0, 0)), (0.3, (0.5, 0)), (1.6, (0, 0))], talk=[(0, 2.3)], moves=[('shiver', 0, 0.7), ('shake', 0.95, 2.0)])]
+    if i == 3:
+        m = M(590, 1080, 0.84, 0, mood=[(0, 'big'), (1.45, 'smug')], left='hip', right=[(0, 'rest'), (0.05, 'fist')], talk=[(0, 1.8)], moves=[('nod', 0.2, 1.4)])
+        return [m, Tota(m, size=0.95, tilt=[(0.8, 1.8, -20)])]
+    if i == 4:
+        return [G(230, 1200, 0.5, 14, depth=0.8, mood=[(0, 'worry'), (1.9, 'wow')], look=[(0, (0.8, 0)), (2.4, (0.7, -0.3))], left='rest', right=[(0, 'rest'), (2.0, 'chin')]),
+                P(700, 1130, 0.68, -6, mood=[(0, 'deadpan'), (0.9, 'calm')], left=[(0, 'stop'), (0.95, 'point'), (2.2, 'hip')], look=[(0, (0.1, -0.6)), (0.25, (0, 0)), (1.0, (0.1, -0.5)), (1.9, (-0.7, 0)), (2.7, (0, 0))], talk=[(0, 3.5)])]
+    if i == 5:
+        return [G(mood=[(0, 'calm'), (0.95, 'big'), (1.7, 'worry'), (3.0, 'big'), (3.9, 'wow')], left=[(0, 'chin'), (0.95, 'fist'), (1.7, 'chin'), (3.0, 'fist'), (3.9, 'head'), (5.2, 'heart')], right='phone', phone=1, look=[(0, (0, 0.8)), (0.95, (0, 0)), (1.7, (-0.6, 0.7)), (2.2, (0.6, 0.7)), (3.0, (0, 0)), (4.0, (0, 0.8)), (4.8, (0, 0))], talk=[(0, 6.1)], moves=[('nod', 0.95, 1.6), ('hop', 3.0, 3.6)])]
+    if i == 6:
+        m = M(590, 1080, 0.84, 0, mood=[(0, 'smug'), (1.8, 'big')], left='hip', right=[(0, 'chin'), (1.7, 'point')], look=[(0, (0.5, 0)), (1.0, (0, 0))], talk=[(0, 2.7)], moves=[('nod', 0.3, 1.1), ('hop', 2.3, 2.7)])
+        return [m, Tota(m, size=0.95, flap=[(1.8, 2.5)], tilt=[(0.2, 1.4, 22)])]
+    if i == 7:
+        return [G(540, 1200, 0.58, mood=[(0, 'worry'), (0.7, 'shock'), (1.7, 'wow'), (2.9, 'big')], left=[(0, 'chin'), (0.7, 'head'), (2.6, 'fist')], right='phone', phone=1, look=[(0, (0.1, -0.6)), (0.7, (0, 0.8)), (2.7, (0, 0))], talk=[(0.4, 3.8)], moves=[('hop', 1.2, 2.2), ('hop', 2.8, 3.8)])]
+    if i == 8:
+        m = M(560, 1090, 0.66, 0, depth=0.5, mood=[(0, 'plead'), (1.75, 'worry'), (2.9, 'sad')], left='heart', right=[(0, 'heart'), (1.7, 'rest')], look=[(0, (0, 0)), (1.55, (0.8, 0)), (2.9, (0, 0))], talk=[(0, 1.65)], moves=[('sigh', 2.75, 3.5)])
+        return [m, Tota(m, size=0.95, tilt=[(1.7, 3.3, -26)]), G(205, 1210, 0.46, 12, mood=[(0, 'smile'), (1.0, 'deadpan'), (2.8, 'smile')], look=[(0, (0.7, 0)), (1.7, (0.9, 0)), (2.8, (0, 0))]),
+                P(900, 1180, 0.5, -10, mood='deadpan', look=[(0, (0.1, -0.7)), (2.9, (0, 0))], talk=[(1.7, 3.0)])]
+    if i == 9:
+        return [P(540, 1190, 0.6, 0, mood=[(0, 'calm'), (0.95, 'smile'), (1.9, 'calm'), (3.4, 'smug')], left=[(0, 'point'), (0.95, 'present'), (1.9, 'point'), (3.3, 'hip')], look=[(0, (0, 0)), (0.5, (0, 0.8)), (0.95, (0, 0)), (1.9, (0, 0.7)), (3.0, (0, 0))], talk=[(0, 4.0)], moves=[('nod', 0.95, 1.5)])]
+    if i == 10:
+        k = dict(extras=('bigtache', 'tilak', 'specs'), outfit='blazer', top='#1E293B')
+        return [M(735, 1080, 0.68, -12, mood=[(0, 'angry'), (0.6, 'bold'), (2.65, 'shock')], left=[(0, 'point'), (0.6, 'chin'), (2.65, 'heart')], right='hip', look=[(0, (-0.8, 0))], talk=[(0, 2.3)], moves=[('nod', 0.7, 2.0)], **k),
+                G(250, 1200, 0.54, 12, mood=[(0, 'worry'), (2.2, 'deadpan')], look=[(0, (0.8, 0)), (2.25, (0, 0))], talk=[(2.2, 3.1)])]
+    if i == 11:
+        m = M(590, 1080, 0.84, 0, mood=[(0, 'smug'), (0.9, 'big'), (2.2, 'smug')], left=[(0, 'rest'), (0.05, 'point'), (1.2, 'present')], right=[(0, 'rest'), (1.2, 'present')], look=[(0, (0.7, 0)), (0.7, (0, 0))], talk=[(0, 2.6)], moves=[('nod', 0.2, 1.0), ('hop', 1.3, 2.3)])
+        return [m, Tota(m, size=0.95, flap=[(1.3, 2.2)])]
+    if i == 12:
+        return [P(540, 1190, 0.6, 0, mood=[(0, 'sigh'), (0.55, 'deadpan'), (1.65, 'calm'), (3.4, 'smile')], left=[(0, 'rest'), (0.55, 'stop'), (1.65, 'present'), (3.4, 'point')], look=[(0, (0, -0.4)), (0.55, (0, 0)), (1.8, (0, 0.8)), (2.8, (0, 0)), (3.5, (0, 0.8)), (4.3, (0, 0))], talk=[(0, 4.8)], moves=[('sigh', 0, 0.6), ('shake', 0.6, 1.2)])]
+    if i == 13:
+        return [A('hr1', 770, 1110, 0.6, -10, seed=3, mood=[(0, 'calm'), (0.55, 'big')], left=[(0, 'hip'), (0.7, 'present')], look=[(0, (-0.8, 0)), (1.5, (0, 0))], talk=[(0, 1.95)], moves=[('nod', 0.8, 1.7)]),
+                G(270, 1190, 0.54, 12, mood=[(0, 'worry'), (0.95, 'shock'), (1.7, 'joycry')], look=[(0, (0.8, 0)), (1.8, (0, 0))], left='heart', right=[(0, 'heart')], moves=[('shiver', 0, 1.0)], outfit='shirt', top='#93C5FD')]
+    if i == 14:
+        m = M(750, 1080, 0.62, -6, depth=0.3, mood=[(0, 'shock'), (0.7, 'big'), (2.15, 'smug')], left=[(0, 'fist'), (0.7, 'wave'), (2.1, 'hip')], right=[(0, 'fist'), (0.7, 'wave'), (2.15, 'present')], look=[(0, (-0.7, 0)), (2.0, (0, 0))], talk=[(2.05, 3.85)], moves=[('hop', 0.6, 2.0), ('nod', 2.3, 3.4)])
+        return [m, Tota(m, side=1, size=0.95, flap=[(0.5, 2.0), (3.0, 3.9)]),
+                G(290, 1190, 0.56, 6, mood=[(0, 'big'), (0.8, 'joycry'), (1.9, 'big'), (3.0, 'deadpan')], left=[(0, 'fist'), (2.4, 'rest')], right=[(0, 'offer'), (2.4, 'rest')], look=[(0, (0, 0)), (2.3, (0.8, 0)), (3.2, (0, 0))], talk=[(0, 2.0)], moves=[('hop', 0.05, 1.9)], outfit='shirt', top='#93C5FD')]
+    if i == 15:
+        m = M(400, 1130, 0.62, 4, mood=[(0, 'wow'), (1.05, 'shock'), (2.0, 'worry'), (3.4, 'plead')], left='rest', right='phone', phone=1, gear=('blanket',), look=[(0, (0.1, -0.7)), (1.05, (0.9, 0.1)), (2.3, (0, 0)), (3.3, (0.8, 0))], talk=[(1.9, 3.35)], moves=[('hop', 1.05, 1.3), ('shake', 2.0, 3.1)])
+        return [m, Tota(px=150, py=1330, size=0.8, look=20, tilt=[(2.0, 3.8, 24)]), P(870, 1080, 0.5, -12, depth=1.2, mood='deadpan', look=[(0, (-0.8, 0)), (3.4, (0, 0))], talk=[(0, 1.8)])]
+    m = M(560, 1155, 0.56, 0, depth=0.5, mood=[(0, 'big'), (3.6, 'shock')], left='wave', right=[(0, 'hip')], look=[(0, (0, 0)), (3.4, (-0.9, 0.2))], moves=[('hop', 0.1, 1.0)])
+    return [m, Tota(m, size=1.05, talk=[(3.4, 5.2)], flap=[(3.35, 4.3)]), G(215, 1235, 0.46, 8, mood='big', left='rest', right=[(0, 'fist'), (1.9, 'point')], talk=[(0, 3.25)], look=[(0, (0, 0)), (3.7, (0.7, 0.3))], moves=[('hop', 0.05, 0.8), ('hop', 2.2, 3.0)], outfit='shirt', top='#93C5FD'),
+            P(895, 1215, 0.46, -8, mood=[(0, 'calm'), (3.5, 'deadpan')], look=[(0, (0.1, -0.6)), (1.0, (0, 0)), (3.7, (-0.7, 0.2))])]
+
+
 # Things standing in the picture with the people
 PROPS = {
     ('jhooth', 4): laptop, ('sharma', 0): dinner, ('scooter', 2): laptop,
     ('scooter', 0): lambda: scooter(785, 1385, 0.86, 26, depth=-0.3),
+    ('tota', 1): lambda: perch(540, 1415), ('tota', 15): lambda: (perch(150, 1335, 0.9), area((-0.5, -4, -1.4), (-0.5, 0, -0.3), 1.2, 70, '#A9CEFF')),
     ('scooter', 14): lambda: scooter(785, 1385, 0.86, 26, garland=True, depth=-0.3),
 }
 
 
 def cast_of(reel, i):
-    return dict(scooter=papa_scooter, sharma=sharma, jhooth=jhooth, dost=dost)[reel](i)
+    return dict(tota=mama_ka_tota, scooter=papa_scooter, sharma=sharma, jhooth=jhooth, dost=dost)[reel](i)
 
 
-NIGHT = {('jhooth', 2), ('sharma', 5), ('scooter', 2), ('scooter', 7)}
+NIGHT = {('jhooth', 2), ('sharma', 5), ('scooter', 2), ('scooter', 7), ('tota', 15)}
 
 
 def lights(reel, i):
     if (reel, i) in NIGHT:
         studio('#FFC58A', '#5F7DFF', '#7F9BFF', '#4456A8', 0.95, 0.95)
-    elif (reel, i) in {('jhooth', 12), ('dost', 9), ('sharma', 14), ('scooter', 17)}:
+    elif (reel, i) in {('jhooth', 12), ('dost', 9), ('sharma', 14), ('scooter', 17), ('tota', 14), ('tota', 16)}:
         studio('#FFE6CC', '#C3CCFF', '#FF9A62', '#8C8AE0', 0.9, 1.2)
     elif reel == 'scooter' and i in (3, 4, 5, 6):  # the fight: harder, warmer light from one side
         studio('#FFD0A0', '#8FA2FF', '#FF9A5A', '#7C7FB8', 0.42, 1.0)
@@ -459,7 +601,7 @@ def main():
             engine(size, round(size * 16 / 9), 8)
             sc = bpy.context.scene
             sc.cycles.use_adaptive_sampling = False
-            sc.render.use_border, sc.render.border_min_x, sc.render.border_max_x, sc.render.border_min_y, sc.render.border_max_y = True, 0, 1, 0, 0.62
+            sc.render.use_border, sc.render.border_min_x, sc.render.border_max_x, sc.render.border_min_y, sc.render.border_max_y = True, 0, 1, 0, 0.74 if reel == 'tota' else 0.62
             os.makedirs(f'{out}/{reel}/{i}', exist_ok=True)
             fr = [round(q * FPS) for q in times] or range(part[0], math.ceil(b['d'] * FPS), part[1])
             for n in fr:

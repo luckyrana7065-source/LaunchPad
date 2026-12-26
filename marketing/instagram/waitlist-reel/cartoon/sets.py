@@ -268,7 +268,35 @@ def barish():  # a wet street at night
     studio('#FFC98F', '#6E8BFF', '#8FA8FF', '#2C3A80', 0.55, 0.55)
 
 
-SETS = dict(office=office, night=lambda: bedroom(True), day=lambda: bedroom(False), living=living, messy=lambda: bedroom(False, True, '#5C6E8C'), tidy=tidy, stage=stage, dining=dining, door=door, gali=gali, campus=campus, barish=barish)
+def jyotish():  # Mama's fortune-telling corner: drapes, marigolds and far too many lights
+    room('#7A1238', '#8A5A34')
+    for k in range(26):
+        x = -6.2 + 0.5 * k
+        tube('drape', [(x, 5.4 - 0.2 * (k % 2), 8), (x, 5.4 - 0.2 * (k % 2), -7)], 0.3, M('drape', '#A21650' if k % 4 < 2 else '#B91C5C', 0.75, sheen=0.7), n=4)
+    for s in (-1, 1):
+        for k in range(5):
+            tube('swag', [(s * (3.3 + 0.35 * k), 4.6, 8), (s * (3.6 + 0.3 * k), 4.5, 2.5), (s * (4.4 + 0.12 * k), 4.6, -1.0), (s * (4.1 + 0.2 * k), 4.6, -7)], 0.26, M('swag', '#F59E0B', 0.7, sheen=0.7), n=20)
+    a = np.linspace(0, 2 * np.pi, 60, endpoint=False)
+    gold = M('gold', '#F6C230', 0.3, metal=0.7, emit=0.25)
+    for r in (2.1, 1.45):  # a chart of the stars
+        obj('wheel', *tube_vf(np.stack([r * np.cos(a), 4.7 + 0 * a, 2.9 + r * np.sin(a)], 1), 0.07, 10, closed=True), gold)
+    for k in range(12):
+        t = k * math.pi / 6
+        tube('ray', [(1.45 * math.cos(t), 4.7, 2.9 + 1.45 * math.sin(t)), (2.1 * math.cos(t), 4.7, 2.9 + 2.1 * math.sin(t))], 0.05, gold, n=3)
+        blob('star', (1.78 * math.cos(t + 0.26), 4.6, 2.9 + 1.78 * math.sin(t + 0.26)), (0.13,) * 3, M('st', '#FFF3B0', 0.4, emit=3), None, nu=12, nv=8)
+    blob('sun', (0, 4.7, 2.9), (0.75, 0.15, 0.75), M('sun', '#FB923C', 0.4, emit=1.2), None)
+    for row, z in ((0, 6.2), (1, 5.4)):
+        for k in range(27):
+            u = k / 26
+            blob('bulb', (-4.6 + 9.2 * u, 3.9, z - 0.7 * math.sin(math.pi * ((u * 3) % 1))), (0.12 if row else 0.2,) * 3, M('bl', ['#FACC15', '#F97316'][k % 2], 0.6, emit=5 if row else 0.3), None, nu=12, nv=8)
+    desk(-3.4, 4.0, -2.6, 3.4, '#8A3B1E')
+    blob('crystal', (-3.4, 3.7, -1.9), (0.62,) * 3, M('crystal', '#A78BFA', 0.05, coat=1, emit=0.9), None)
+    shelf(3.7, 4.6, -1.0, 2.6, 44, '#8A3B1E')
+    lamp(-3.4, 3.4, 1.0, '#FFB454', 260, '#F59E0B', 7)
+    studio('#FFDDB0', '#FFB4D0', '#FFC58A', '#C77A98', 0.7, 0.9)
+
+
+SETS = dict(jyotish=jyotish, office=office, night=lambda: bedroom(True), day=lambda: bedroom(False), living=living, messy=lambda: bedroom(False, True, '#5C6E8C'), tidy=tidy, stage=stage, dining=dining, door=door, gali=gali, campus=campus, barish=barish)
 
 
 def plate(name, path, w=1200, h=2134, spp=48):

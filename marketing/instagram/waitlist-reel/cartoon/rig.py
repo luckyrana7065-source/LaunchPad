@@ -540,6 +540,29 @@ class Toon:
     def hair_topbun(self):
         self.hair_bun((0, 0.25, 1.33), 0.36)
 
+    def hair_curly(self):
+        self.cap(lambda a: np.interp(a, [0, 0.7, 1.15, 1.45, 1.8, 3.14], [0.62, 0.55, 0.30, -0.05, -0.2, -0.45]), 0.10)
+        g, parts = np.random.default_rng(12), []
+        for i in range(190):
+            z = 1 - 1.5 * (i + 0.5) / 190
+            a = (i * 2.39996) % (2 * math.pi) - math.pi
+            b = math.asin(z)
+            if b < np.interp(abs(a), [0, 0.7, 1.15, 1.5, 3.14], [0.62, 0.56, 0.34, -0.05, -0.4]):
+                continue
+            parts.append(blobv(self.on_skull(a, b, 1.13 + 0.05 * g.random()), np.array([0.165, 0.165, 0.165]) * g.uniform(0.85, 1.2)))
+        obj('curls', *merge(parts), self.hairm, self.head)
+
+    def hair_puff(self):  # combed straight back, very high, very proud
+        self.cap(lambda a: np.interp(a, [0, 0.7, 1.15, 1.45, 1.8, 3.14], [0.70, 0.62, 0.34, -0.15, -0.2, -0.45]), 0.08)
+        it, g = [], np.random.default_rng(3)
+        for a in np.concatenate([np.linspace(-3.0, -1.0, 12), np.linspace(1.0, 3.0, 12)]):
+            low = np.interp(abs(a), [1.0, 1.45, 3.1], [0.3, -0.2, -0.35])
+            it.append(([self.on_skull(a, 0.95, 1.06), self.on_skull(a, 0.4, 1.11), self.on_skull(a, low, 1.03)], [0.06, 0.14, 0.10, 0.02], 0.5))
+        for u in np.linspace(-0.95, 0.95, 13):
+            h = 1 - 0.45 * abs(u) ** 2
+            it.append(([self.on_skull(u, 0.60 - 0.1 * abs(u), 1.0), self.on_skull(u, 0.82, 1.18 + 0.26 * h), self.on_skull(u * 0.9, 1.3, 1.16 + 0.24 * h), np.array([0.55 * u, 0.55, 0.95])], [0.08, 0.19, 0.2, 0.05], 0.7))
+        self.clumps(it)
+
     def hair_bald(self):
         it = []
         g = np.random.default_rng(2)
@@ -614,6 +637,11 @@ class Toon:
                 tube('ribbon', [(s * 0.40, 0.1, 2.42), F(s * 0.36, 1.95, 0.08), F(s * 0.06, 0.95, 0.10)], 0.035, r, self.chest, flat=0.4, up=(0, -1, 0))
             c = F(0, 0.62, 0.12)
             card(c, 0.27, 0.36, self.chest)
+        if 'chain' in self.extras:  # thick, gold, impossible to miss
+            a = np.linspace(math.pi * 1.02, math.pi * 1.98, 30)
+            for t in a:
+                blob('link', self.on_torso(0.6 * math.cos(t), 2.05 + 0.75 * math.sin(t), 0.05), (0.062, 0.05, 0.062), gold, self.chest, nu=12, nv=8)
+            blob('medal', self.on_torso(0, 1.22, 0.06), (0.17, 0.05, 0.17), gold, self.chest)
         if 'necklace' in self.extras:
             a = np.linspace(math.pi * 1.08, math.pi * 1.92, 26)
             for k in range(26):
@@ -665,6 +693,22 @@ class Toon:
                     c = self.surf(s * (0.27 + 0.012 * k), -0.42 + g.normal(0, 0.012), 0.03)
                     it.append(([a, b, c], [0.03, 0.055, 0.045, 0.008], 0.8))
             self.clumps(it, 'tache')
+        if 'bigtache' in E:  # it curls up at the ends
+            it, m = [], mat('tachem', '#1C1418', 0.45, bump=('noise', 14, 0.3), sheen=0.3)
+            for s in (-1, 1):
+                for k in range(7):
+                    q = 0.012 * k
+                    it.append(([self.surf(s * 0.02, -0.31 - q, 0.04), self.surf(s * 0.2, -0.36 - q, 0.10), self.surf(s * 0.4, -0.35 - 0.5 * q, 0.09), self.surf(s * (0.5 + 0.2 * q), -0.23 + q, 0.10)], [0.05, 0.085, 0.06, 0.012], 0.85))
+            self.clumps(it, 'bigtache', m)
+        if 'tilak' in E:
+            blob('tilak', self.surf(0, 0.48, 0.0), (0.035, 0.018, 0.12), mat('tilak', '#DC2626', 0.6), self.head)
+        if 'headphones' in E:
+            m, c = mat('hpm', '#F8FAFC', 0.3, coat=0.6), mat('hpc', '#FF7A45', 0.6)
+            a = np.linspace(-0.05, math.pi + 0.05, 30)
+            tube('hpband', np.stack([1.13 * np.cos(a), 0.05 + 0 * a, 0.02 + 1.27 * np.sin(a)], 1), 0.065, m, self.head, n=40)
+            for s in (-1, 1):
+                blob('hpcup', (s * 1.10, 0.02, -0.02), (0.13, 0.30, 0.34), m, self.head)
+                blob('hppad', (s * 1.18, 0.02, -0.02), (0.09, 0.19, 0.22), c, self.head)
         if 'stubble' in E:
             d = self.base
             k = 0.32 * ss(-0.25, -0.5, d[:, 2]) * ss(0.1, -0.3, d[:, 1])

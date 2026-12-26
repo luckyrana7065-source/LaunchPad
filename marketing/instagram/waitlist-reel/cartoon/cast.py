@@ -13,6 +13,10 @@ CAST = {
     'chintu': dict(skin='#D9A07A', hair='neat', hc='#2A1A17', top='#1D4ED8', outfit='blazer', wide=1.05, chin=0.4, nose=0.95, iris='#5B3418', extras=('specs',)),
     'rohan': dict(skin='#B97C52', hair='messy', hc='#2A1C1C', top='#64748B', chin=0.6, nose=1.12, brow=1.15, outfit='hoodie', iris='#4A2A14', extras=('stubble',)),
     'priya': dict(skin='#DDA27A', hair='long', hc='#33201A', top='#F2B705', outfit='kurta', trim='#C2410C', female=True, iris='#6B3F1A', extras=('earrings',), lip='#C2384B'),
+    # "Mama ka tota": Lovely Mama hennas his hair, Golu is lost, Pintu is not impressed.
+    'mama': dict(skin='#B97C52', hair='puff', hc='#C2410C', top='#7E22CE', outfit='kurta', trim='#FACC15', wide=1.14, chin=0.95, nose=1.4, brow=1.6, body=1.24, iris='#3B2412', extras=('bigtache', 'tilak', 'chain')),
+    'golu': dict(skin='#D9A07A', hair='curly', hc='#2A1A17', top='#F59E0B', outfit='hoodie', wide=1.12, chin=0.4, nose=0.95, body=1.1, iris='#5B3418'),
+    'pintu': dict(skin='#A9714B', hair='neat', hc='#17131F', top='#0F766E', outfit='hoodie', wide=0.93, chin=0.9, nose=1.2, brow=1.2, body=0.94, iris='#3B2412', extras=('headphones',)),
 }
 
 
