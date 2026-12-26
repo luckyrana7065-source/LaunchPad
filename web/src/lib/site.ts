@@ -20,6 +20,9 @@ export const SHOW_WAITLIST = !(SITE.playStoreUrl && SITE.appStoreUrl);
 export const PRICES = { proMonthly: 499, proSixMonths: 2499 } as const;
 
 /** Free-plan limits, as the app enforces them (supabase/functions/_shared/contracts). */
-/** Free plan: Job Fit checks a day (checking an open job or scanning a job each use one), résumés, mock interview rounds a week. */
-export const FREE_LIMITS = { fitChecksPerDay: 3, resumes: 3, interviewRoundsPerWeek: 3 } as const;
-export const PRO_LIMITS = { resumes: 20, interviewRoundsPerWeek: 30 } as const;
+/**
+ * Limits per calendar month (checking an open job or scanning a job each use a Job Fit check), and the
+ * résumés kept. The same numbers as public.ai_quota_limits (supabase/migrations/20270111000001_monthly_ai_limits.sql).
+ */
+export const FREE_LIMITS = { fitChecksPerMonth: 3, resumes: 3, interviewRoundsPerMonth: 1 } as const;
+export const PRO_LIMITS = { fitChecksPerMonth: 150, resumes: 20, interviewRoundsPerMonth: 30 } as const;

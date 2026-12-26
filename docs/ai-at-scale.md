@@ -1,7 +1,8 @@
 # AI for 700,000 people: what it needs, and what it costs
 
-A plan, not a change: **nothing here is switched on, and nothing here has cost money.** The decisions that
-do are at the end. Prices were checked on 24 December 2026; $1 = ₹92.7.
+A plan. Switched on since 26 December 2026, in code and live once deployed: monthly limits, a spending cap
+per account, and Haiku first for five features ([below](#limits-so-no-account-costs-more-than-it-pays)).
+Nothing here has cost money yet. The decisions that would are at the end. Prices were checked on 24 December 2026; $1 = ₹92.7.
 
 **In short**
 
@@ -53,7 +54,8 @@ In this order. The first two are most of the saving.
    costs a twentieth on Sonnet and a tenth on Haiku. Saves about ₹13 lakh a month and
    [doesn't change the answers](https://platform.claude.com/docs/en/about-claude/models/optimizing-for-cost-and-intelligence).
    Needs the API key.
-2. **Haiku first, checked, Sonnet as back-up.** Haiku writes; our code checks the answer (no invented
+2. **Haiku first, checked, Sonnet as back-up.** In code since 26 December 2026 for the five features, before
+   their tests ran (the owner's call). Haiku writes; our code checks the answer (no invented
    numbers, skills or companies, right length and form); one that fails is done again by Sonnet. The person
    gets an answer that passed either way. Saves ₹43–108 lakh a month. Only for features whose tests pass on
    Haiku. Anthropic measured the same idea on programming tasks (low effort first, failures again at high):
@@ -75,62 +77,76 @@ Points 2, 3 and 4 change what the model reads or how it answers, so each needs t
 ### Limits, so no account costs more than it pays
 
 Pro brings in **₹423 a month** on the monthly pass and **₹353 a month** on the 6-month pass, after GST.
-This is what one account costs if it uses every AI feature up to every limit for 30 days (26 December
-2026). "Today" is with today's models; "cheaper" is set-up C above (Haiku first, Sonnet as back-up).
+Since 26 December 2026 every feature has a monthly limit, every account a spending cap, and the five
+Sonnet features run on Haiku first with Sonnet as backup (set-up C above). In code; live once the migration
+is applied and the functions deployed. The limits and how the cap and backup work:
+[ai-functions.md](ai-functions.md#quotas).
 
-| Most one account can cost a month | Free, today | Free, cheaper | Pro, today | Pro, cheaper |
-|---|---|---|---|---|
-| Daily limits until 26 Dec 2026 | ₹1,862–4,459 | ₹308–708 | ₹14,544–35,684 | ₹2,489–5,766 |
-| Since then: skill tests 15 / 450 a month, Pro rewrites 25 a day | ₹1,035–2,284 | ₹184–381 | ₹8,094–17,804 | ₹1,521–3,084 |
-| **Monthly limits below** | **₹111–247** | **₹20–43** | **₹1,633–3,955** | **₹276–638** |
-| The same with 60 skill tests a month for Pro | ₹111–247 | ₹20–43 | ₹892–2,005 | ₹165–345 |
+This is what one account costs if it uses every AI feature up to every limit in one month:
 
-Each call costs what the table at the top says, plus a new lesson version ₹3–6 and a new skill-test set
-₹1.90–5 (both on Sonnet, estimated from their size; not measured yet). Interviews are counted at 5 questions
-a round and 3 tries each. Skill tests and lesson versions only count when a new one is written: one that
-somebody else already caused is shared and costs nothing again.
+| Most one account can cost a month | Free | Pro |
+|---|---|---|
+| Daily limits until 26 Dec 2026, today's models | ₹1,862–4,459 | ₹14,544–35,684 |
+| The owner's monthly limits, today's models | ₹18–38 | ₹880–1,988 |
+| **The same limits, Haiku first, 1 answer in 10 redone by Sonnet** | **₹3.10–6.40** ($0.03–0.07) | **₹152–328** ($1.64–3.54) |
+| The same, if every Haiku answer were redone by Sonnet | ₹18–40 | ₹923–2,086 |
+| **Spending cap: AI stops here until the 1st** | **₹15** ($0.16) | **₹200** ($2.16) |
 
-**What this shows:** with today's models no limits generous enough to sell Pro keep every account below
-₹353. Two steps do: a spending cap per account (step 1), which guarantees it from the first day, and the
-cheaper set-up, which brings the limits close to the cap so real people never meet it. 450 skill tests are
-the one number that keeps the month well above it even then (up to ₹338 by themselves); with 60 the whole
-month is ₹165–345.
+So no Pro account costs more than the ₹353 it brings in, whatever the models do: the cap is ₹200, and calls
+already running when it is crossed add a rupee or two. Someone who uses every limit with Haiku answering well
+costs ₹152–328, so the heaviest users can meet the cap near the end of the month; nobody near the usage guessed
+at the top (₹6–13) will.
 
-**Proposed monthly limits** (calendar month in India time, reset on the 1st):
+Where a Pro month at every limit goes (Haiku first, 1 in 10 redone):
 
-| Per month | Free | Pro | Now |
-|---|---|---|---|
-| Interview rounds / answers checked | 4 / 30 | 40 / 300 | 3 / 30 rounds a week |
-| Bullet rewrites (one tap, up to 8 bullets) | 20 | 300, at most 25 a day | 10 / 25 a day |
-| Tailored résumés | 5 | 60 | 3 / 50 a day |
-| Job posts read and Job Fit checks | 30 | 300 | 3 / 50 a day |
-| Résumés read / summaries | 3 / 10 | 20 / 60 | 3 / 30 and 5 / 50 a day |
-| Sprint tasks checked / new lesson versions | 60 / 10 | 300 / 60 | 10 / 60 and 5 / 30 a day |
-| Skill tests (new sets) | 15 | 450 (60 fits the cap) | done, 15 / 450 a month |
+| Per month | Uses | Cost |
+|---|---|---|
+| Bullet rewrites | 300 | ₹33–95 |
+| Interview answers checked | 300 | ₹42–72 |
+| New lesson versions | 60 | ₹27–54 |
+| Skill tests (new sets) | 60 | ₹17–45 |
+| Tailored résumés | 60 | ₹9–27 |
+| Job posts read and Job Fit checks | 150 | ₹12–17 |
+| Résumés read, summaries, interview questions, sprint task checks | 20, 60, 30, 300 | ₹12–18 |
 
-The guess at the top is that a Pro person has about 20 answers checked, 10 rewrites and 8 résumés tailored
-a month, so these limits are 7 to 30 times that.
+Free at every limit: interview answers ₹1.40–2.40, rewrites ₹0.60–1.60, tailoring ₹0.30–0.90, a skill test
+₹0.30–0.75, the rest under ₹1. Each call costs what the table at the top says (a lesson version ₹3–6 and a test
+set ₹1.90–5 on Sonnet, estimated from their size), times 0.15 for the five Haiku-first features. 0.15 is a
+guess until the comparisons run and real calls are counted (below). A test or lesson somebody else already caused
+is shared and costs nothing again.
 
-**The plan, in order:**
+**Still to do, in order:**
 
-1. **A spending cap per account.** Before any AI call, add up what the person's calls cost this month
-   (`ai_calls.cost_usd_micros`, already recorded for each call, with an index on person and time). Pro stops
-   at ₹300 ($3.24), free at ₹20 ($0.22). The app says AI help is back on the 1st, and everything that
-   needs no AI keeps working. This is the only step that guarantees the rule whatever the models cost.
-   Calls through the Claude bridge record no cost, so it starts working with the API key.
-2. **Close the free-test gap.** A skill's first test is free when the skill is on one of the person's saved
+1. **Run the comparisons** for the five Haiku-first features (`npm run evals -- compare rewrite --with sonnet`,
+   and `tailor`, `feedback`, `lesson`, `check`). Free, on the owner's plan. A feature where Sonnet is clearly
+   better goes back to Sonnet, with a lower limit (Pro rewrites at 300 a month on Sonnet alone: ₹222–636).
+2. **Count how often Sonnet redoes an answer**, once real people use the app. Each redone call is a row with
+   `requested_model = 'claude-sonnet-5-6'` in `ai_calls`:
+   ```sql
+   select feature,
+          count(*) filter (where requested_model = 'claude-haiku-5-5')  as haiku,
+          count(*) filter (where requested_model = 'claude-sonnet-5-6') as redone_by_sonnet
+   from public.ai_calls
+   where created_at > now() - interval '7 days'
+     and feature in ('resume_rewrite', 'resume_tailor', 'interview_feedback', 'sprint_lesson', 'skill_check')
+   group by feature;
+   ```
+   Each redone answer is a Sonnet call on top of Haiku's. At 1 in 4 a feature costs twice the estimate above;
+   when Sonnet ends up writing most answers, fix that feature's prompt or move it back to Sonnet.
+3. **Close the free-test gap.** A skill's first test is free when the skill is on one of the person's saved
    jobs, and tests are written ahead for those skills. A pasted post can list up to 80 skills, made-up ones
-   included, so one ₹0.11 scan can make the app write up to 80 tests at ₹1.90–5 each, uncounted. Keep it
-   free only for skills in the skills list (536, written once for everyone: at most about ₹2,700 in all);
-   any other skill counts as one of the month's tests.
-3. **Monthly limits for every feature**, the table above, in a migration (`monthly_limit` exists since
-   `20270111000001_monthly_ai_limits.sql`). The daily number stays only to stop a burst.
-4. **Change the promises first.** The Pro page says "50 Job Fit checks a day" and "30 mock interview rounds
-   a week", the app says "today's 3 free Job Fit checks", and the terms say "daily limits". They change on
-   the same day as the limits. A pass already sold on the old words keeps the old limits until it ends.
-5. **The cheaper set-up** (above): instructions cached (done in code, works with the API key), Haiku first
-   for the five Sonnet features where their tests pass, less thinking, batches for what nobody waits for.
-   Then the limits can rise again.
+   included. The cap now stops that at ₹15 or ₹200 per account, but it still uses the account's cap. Keep it
+   free only for skills in the skills list (536, written once for everyone); any other skill counts as one of
+   the month's tests.
+4. **Batches at half price** for what nobody waits for: lessons and tests written ahead, the weekly prompt
+   improvement.
+5. **Less thinking, shorter answers** where the tests allow it (point 4 above), and **the résumé sent once per
+   interview round**, not with each answer (point 3).
+6. **A daily budget for the whole app**, as a last guard against a bug or an attack on many accounts at once:
+   AI pauses for everyone when the day's total passes a set amount.
+
+The cap counts calls made with the API key. Calls through the owner's Claude bridge record no cost, so until
+the key is set the limits are the only guard. Employer job links are not capped (they belong to no person).
 
 ## Keeping the answers accurate
 

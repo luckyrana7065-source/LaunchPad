@@ -10,8 +10,8 @@ trap 'rm -rf "$out"' EXIT
 
 sql <<'SQL'
 insert into auth.users (id, email) select ('d1000000-0000-0000-0000-00000000000' || n)::uuid, 'c' || n || '@example.com' from generate_series(1, 7) n;
--- Person 7 has 13 of the month's 15 skill tests used (the daily number is raised so only the month counts).
-update public.ai_quota_limits set daily_limit = 100 where feature = 'skill_check' and tier = 'free';
+-- Person 7 has 13 of a month's 15 skill tests used (the limits are raised for the test so only the month counts).
+update public.ai_quota_limits set daily_limit = 100, monthly_limit = 15 where feature = 'skill_check' and tier = 'free';
 insert into public.ai_usage (user_id, feature, used_on, count)
 values ('d1000000-0000-0000-0000-000000000007', 'skill_check', date_trunc('month', (now() at time zone 'Asia/Kolkata')::date)::date, 13);
 insert into public.resumes (user_id, title, content) select 'd1000000-0000-0000-0000-000000000001', 'Old ' || n, '{}' from generate_series(1, 2) n;
@@ -46,9 +46,9 @@ grep -q 'resume limit reached' "$out/limit.2" || fail 'a second résumé passed 
 { [ "$(cat "$out/skill.1")" = "$(cat "$out/skill.2")" ] && [ "$(sql -c "select count(*) from public.skills where created_by = 'd1000000-0000-0000-0000-000000000003'")" = 1 ]; } || fail 'the same new skill added twice at once: one skill, no error'
 [ "$(sql -c "select count(*) from public.user_jobs where job_id = 'd2000000-0000-0000-0000-000000000001'")" = 1 ] || fail 'a job just saved by somebody else was deleted'
 [ "$(cat "$out"/lease.* | grep -c '^t$')" = 1 ] || fail 'one lease, one holder'
-[ "$(cat "$out"/quota.* | grep -c '^t$')" = 3 ] || fail 'three free scans a day, however many are asked for at once'
+[ "$(cat "$out"/quota.* | grep -c '^t$')" = 3 ] || fail 'three free scans a month, however many are asked for at once'
 [ "$(cat "$out"/month.* | grep -c '^t$')" = 2 ] || fail 'the last 2 skill tests of the month, however many are asked for at once'
-sql -c "update public.ai_quota_limits set daily_limit = 15 where feature = 'skill_check' and tier = 'free'"
+sql -c "update public.ai_quota_limits set daily_limit = 1, monthly_limit = 1 where feature = 'skill_check' and tier = 'free'"
 sql -c "delete from auth.users where id::text like 'd1000000%'" -c "delete from public.ai_leases"
 [ "$(sql -c "select count(*) from public.jobs where id = 'd2000000-0000-0000-0000-000000000001'")" = 0 ] || fail 'left-over job post'
 echo ALL_CONCURRENCY_TESTS_PASSED

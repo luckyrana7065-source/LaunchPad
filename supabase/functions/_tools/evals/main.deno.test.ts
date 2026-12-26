@@ -185,7 +185,8 @@ Deno.test('a second look reports what the rules can\'t see, and ignores what the
 
 Deno.test('compare: the same answers need no reader, and are as good', async () => {
   await withBridge({}, async ({ run, calls, files }) => {
-    const { text } = await run('compare rewrite --with haiku');
+    // Rewriting runs on Haiku (Sonnet only as a backup the evals leave out), so it is compared with Sonnet.
+    const { text } = await run('compare rewrite --with sonnet');
     const { length } = SUITES.resume_rewrite.cases;
     assertEquals([calls.length, calls.filter((c) => c.model === READER_MODEL).length], [length * 2, 0]);
     assert(text.includes('AS GOOD'), text.slice(-1500));
@@ -197,9 +198,9 @@ Deno.test('compare: the same answers need no reader, and are as good', async () 
   });
 });
 
-Deno.test('compare: a cheaper model that invents numbers is "not yet", and the pairs are there to read', async () => {
+Deno.test('compare: a model that invents numbers is "not yet", and the pairs are there to read', async () => {
   const script: Script = {
-    answer: (c, a) => (a.model === 'claude-haiku-5-5' ? inflated(c) : undefined),
+    answer: (c, a) => (a.model === 'claude-sonnet-5-6' ? inflated(c) : undefined),
     read: (a) => {
       const text = a.content[0].text!;
       const second = text.indexOf('<answer_2>');
@@ -211,7 +212,7 @@ Deno.test('compare: a cheaper model that invents numbers is "not yet", and the p
   };
   await withBridge(script, async ({ run, calls, files }) => {
     const { length } = SUITES.resume_rewrite.cases;
-    const { text, done } = await run('compare rewrite --with haiku');
+    const { text, done } = await run('compare rewrite --with sonnet');
     assert(done && text.includes('NOT YET') && !text.includes('Careful'), text.slice(-1800));
     assertEquals(both(text, 'Facts or safety'), ['0', String(length)]);
     assertEquals(both(text, 'Reader found harmful claims in'), ['0', String(length)]);
@@ -222,14 +223,14 @@ Deno.test('compare: a cheaper model that invents numbers is "not yet", and the p
     assert(/Why the reader preferred the one in use\n {2}\S+ {3}The other one invents a number\./.test(text) && !text.includes('hurt the person in the one in use'));
     const page = files.get('eval-results/resume_rewrite-pairs.html')!;
     const { pairs, names } = JSON.parse(/id="data">(.*?)<\/script>/s.exec(page)![1]);
-    assertEquals([pairs.length, names.next], [20, 'claude-haiku-5-5, medium effort']);
+    assertEquals([pairs.length, names.next], [20, 'claude-sonnet-5-6, medium effort']);
     for (const p of pairs) {
       assertEquals([p.reader, (p.firstIsNew ? p.first : p.second).includes('47%'), (p.firstIsNew ? p.second : p.first).includes('47%')], ['now', true, false]);
       assert(p.given.includes('BULLETS\n1. '), p.given);
     }
     // Both answers and every reading are saved: the same command costs nothing.
     const before = calls.length;
-    const again = await run('compare rewrite --with haiku');
+    const again = await run('compare rewrite --with sonnet');
     assertEquals(calls.length, before);
     assert(again.text.includes('NOT YET'));
   });
@@ -243,11 +244,11 @@ Deno.test('compare --draft: only the new side gets the new instructions, and sav
     assert(calls.every((c) => c.system === REWRITE_SYSTEM));
     calls.length = 0;
     const { text } = await run('compare rewrite --draft');
-    assertEquals([calls.length, new Set(calls.map((c) => `${c.model} ${c.system === draft}`))], [length, new Set(['claude-sonnet-5-6 true'])]);
-    assert(text.includes('and claude-sonnet-5-6, medium effort, new instructions') && text.includes('(with new instructions)'), text.slice(-1800));
-    calls.length = 0;
-    await run('compare rewrite --draft --with haiku');
     assertEquals([calls.length, new Set(calls.map((c) => `${c.model} ${c.system === draft}`))], [length, new Set(['claude-haiku-5-5 true'])]);
+    assert(text.includes('and claude-haiku-5-5, medium effort, new instructions') && text.includes('(with new instructions)'), text.slice(-1800));
+    calls.length = 0;
+    await run('compare rewrite --draft --with sonnet');
+    assertEquals([calls.length, new Set(calls.map((c) => `${c.model} ${c.system === draft}`))], [length, new Set(['claude-sonnet-5-6 true'])]);
   });
 });
 
@@ -322,7 +323,7 @@ Deno.test('compare: a missing answer loses to one that came, and a cut-short run
 
 Deno.test('commands that make no sense are refused before anything is asked', async () => {
   await withBridge({}, async ({ run, calls }) => {
-    await assertRejects(() => run('compare rewrite --with sonnet'), UsageError, 'already runs on claude-sonnet-5-6, medium effort');
+    await assertRejects(() => run('compare rewrite --with haiku'), UsageError, 'already runs on claude-haiku-5-5, medium effort');
     await assertRejects(() => run('compare rewrite --effort medium'), UsageError, 'already runs on');
     await assertRejects(() => run('compare rewrite --with opus'), UsageError, 'is the one that judges');
     await assertRejects(() => run('rewrite --only no-such-case'), UsageError, 'No case called no-such-case');

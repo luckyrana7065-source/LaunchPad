@@ -3,7 +3,7 @@
 import { assertEquals, assertRejects } from 'jsr:@std/assert@1';
 import { z } from 'zod';
 import { type AiCallRecord, setAiCallRecorder } from './ai-calls.ts';
-import { claudeJson, type ClaudeRequest, newAiMeta, setClaudeTransportForTests } from './claude.ts';
+import { claudeJson, type ClaudeRequest, newAiMeta, setAiSpendGuard, setBackupModels, setClaudeTransportForTests } from './claude.ts';
 import { BridgeFailure, type BridgeUsage, setBridgeConfigForTests } from './claude-bridge.ts';
 import { promptVersion } from './contracts/ai-feedback.ts';
 import { HttpError } from './http.ts';
@@ -58,7 +58,8 @@ Deno.test('each call goes to its feature\'s model, with the schema as JSON Schem
     await quietly(() => claudeJson({ system: 's', content: [], schema: Schema, feature: 'resume_structure' }));
     await quietly(() => claudeJson({ system: 's', content: [], schema: Schema, feature: 'resume_rewrite', effort: 'medium' }));
     await quietly(() => claudeJson({ system: 's', content: [], schema: Schema, feature: 'prompt_improver' }));
-    assertEquals(requests.map((r) => r.model), ['claude-haiku-5-5', 'claude-sonnet-5-6', 'claude-opus-5-5']);
+    // Rewriting runs on Haiku first, with Sonnet as its backup (not needed here: the answer was fine).
+    assertEquals(requests.map((r) => r.model), ['claude-haiku-5-5', 'claude-haiku-5-5', 'claude-opus-5-5']);
     assertEquals(requests.map((r) => r.effort), ['low', 'medium', 'low']);
     assertEquals((requests[0].schema as { type: string }).type, 'object');
   } finally {
@@ -192,6 +193,138 @@ Deno.test('answers the AI does give, even unusable ones, never count as down', a
     for (let i = 0; i < 12; i++) await quietly(() => assertRejects(call, HttpError));
     assertEquals(requests.length, 12);
   } finally {
+    reset();
+  }
+});
+
+// ---- Haiku first, Sonnet as backup ----
+
+const rewrite = (accept?: (o: { ok: boolean }) => string | null) =>
+  claudeJson({ system: 's', content: [], schema: Schema, feature: 'resume_rewrite', userId: 'user-1', callId: 'call-1', accept });
+
+Deno.test('backup: an answer that passes is the only call', async () => {
+  const { requests, records } = install(() => Promise.resolve({ output: { ok: true } }));
+  try {
+    assertEquals(await quietly(() => rewrite(() => null)), { ok: true });
+    assertEquals(requests.map((r) => r.model), ['claude-haiku-5-5']);
+    assertEquals(records.map((r) => [r.requestedModel, r.outcome, r.callId]), [['claude-haiku-5-5', 'ok', 'call-1']]);
+  } finally {
+    reset();
+  }
+});
+
+Deno.test('backup: a first answer the check rejects, or outside the schema, is written again by Sonnet', async () => {
+  for (const first of [{ output: { ok: false } }, { output: { nope: 1 } }]) {
+    const { requests, records } = install((req) => Promise.resolve(req.model === 'claude-haiku-5-5' ? first : { output: { ok: true } }));
+    try {
+      assertEquals(await quietly(() => rewrite((o) => (o.ok ? null : 'not ok'))), { ok: true });
+      assertEquals(requests.map((r) => r.model), ['claude-haiku-5-5', 'claude-sonnet-5-6']);
+      // Both calls are paid for; only the answer the person sees keeps the call id.
+      assertEquals(records.map((r) => [r.requestedModel, r.outcome, r.callId]), [['claude-haiku-5-5', 'invalid_output', null], ['claude-sonnet-5-6', 'ok', 'call-1']]);
+    } finally {
+      reset();
+    }
+  }
+});
+
+Deno.test('backup: refused or cut-off first answers go to Sonnet; a busy AI does not', async () => {
+  for (const code of ['refusal', 'truncated', 'invalid_output'] as const) {
+    const { requests } = install((req) => (req.model === 'claude-haiku-5-5' ? Promise.reject(new BridgeFailure(code)) : Promise.resolve({ output: { ok: true } })));
+    try {
+      assertEquals(await quietly(() => rewrite()), { ok: true });
+      assertEquals(requests.map((r) => r.model), ['claude-haiku-5-5', 'claude-sonnet-5-6'], code);
+    } finally {
+      reset();
+    }
+  }
+  const { requests } = install(() => Promise.reject(new BridgeFailure('unavailable')));
+  try {
+    await assertRejects(() => quietly(() => rewrite()), HttpError);
+    assertEquals(requests.length, 1);
+  } finally {
+    reset();
+  }
+});
+
+Deno.test('backup: its answer goes to the caller whatever the check says, and a broken one is still ai_unavailable', async () => {
+  const { requests } = install(() => Promise.resolve({ output: { ok: false } }));
+  try {
+    assertEquals(await quietly(() => rewrite((o) => (o.ok ? null : 'not ok'))), { ok: false });
+    assertEquals(requests.length, 2);
+  } finally {
+    reset();
+  }
+  install(() => Promise.resolve({ output: { nope: 1 } }));
+  try {
+    const err = await assertRejects(() => quietly(() => rewrite()), HttpError);
+    assertEquals(err.code, 'ai_unavailable');
+  } finally {
+    reset();
+  }
+});
+
+Deno.test('backup: a check that throws counts as a rejection; features without a backup never retry', async () => {
+  const { requests } = install((req) => Promise.resolve({ output: { ok: req.model !== 'claude-haiku-5-5' } }));
+  try {
+    await quietly(() =>
+      rewrite((o) => {
+        if (!o.ok) throw new Error('bad');
+        return null;
+      })
+    );
+    assertEquals(requests.map((r) => r.model), ['claude-haiku-5-5', 'claude-sonnet-5-6']);
+    requests.length = 0;
+    await quietly(() => claudeJson({ system: 's', content: [], schema: Schema, feature: 'resume_structure', accept: () => 'never good' }));
+    assertEquals(requests.map((r) => r.model), ['claude-haiku-5-5']);
+  } finally {
+    reset();
+  }
+});
+
+Deno.test('backup: the evals turn it off, to measure one model', async () => {
+  const { requests } = install(() => Promise.resolve({ output: { ok: false } }));
+  setBackupModels(false);
+  try {
+    await quietly(() => rewrite(() => 'not ok'));
+    assertEquals(requests.length, 1);
+  } finally {
+    setBackupModels(true);
+    reset();
+  }
+});
+
+// ---- Spending cap ----
+
+Deno.test('spending cap: past it, nothing is asked and the call is 429 monthly_cap; under it, the call goes ahead', async () => {
+  const { requests, records } = install(() => Promise.resolve({ output: { ok: true } }));
+  const asked: string[] = [];
+  try {
+    setAiSpendGuard((uid) => {
+      asked.push(uid);
+      return Promise.resolve(false);
+    });
+    const err = await assertRejects(() => quietly(() => rewrite()), HttpError);
+    assertEquals([err.status, err.code, requests.length, records.length], [429, 'monthly_cap', 0, 0]);
+    setAiSpendGuard(() => Promise.resolve(true));
+    assertEquals(await quietly(() => rewrite()), { ok: true });
+    // No person (a scheduled job): nothing to check.
+    setAiSpendGuard(() => Promise.reject(new Error('not asked')));
+    await quietly(() => claudeJson({ system: 's', content: [], schema: Schema, feature: 'resume_structure' }));
+    assertEquals(asked, ['user-1']);
+  } finally {
+    setAiSpendGuard(null);
+    reset();
+  }
+});
+
+Deno.test('spending cap: if the check itself fails, the call goes ahead', async () => {
+  const { requests } = install(() => Promise.resolve({ output: { ok: true } }));
+  setAiSpendGuard(() => Promise.reject(new Error('database down')));
+  try {
+    assertEquals(await quietly(() => rewrite()), { ok: true });
+    assertEquals(requests.length, 1);
+  } finally {
+    setAiSpendGuard(null);
     reset();
   }
 });

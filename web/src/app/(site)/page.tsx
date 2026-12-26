@@ -95,7 +95,7 @@ const COMPARE: { row: string; us: boolean; builders: boolean; portals: boolean }
 const FAQS: Faq[] = [
   {
     q: 'Is NaukriSwitch free?',
-    a: `Yes, to start. The free plan includes ${FREE_LIMITS.fitChecksPerDay} Job Fit checks a day (checking a job posted here or scanning one from anywhere each use one), ${FREE_LIMITS.resumes} résumés, ${FREE_LIMITS.interviewRoundsPerWeek} mock interview rounds a week, skill sprints and the tracker. Pro, for heavier job searches, is coming soon at ₹${PRICES.proMonthly} a month.`,
+    a: `Yes, to start. The free plan includes ${FREE_LIMITS.fitChecksPerMonth} Job Fit checks a month (checking a job posted here or scanning one from anywhere each use one), ${FREE_LIMITS.resumes} résumés, ${FREE_LIMITS.interviewRoundsPerMonth} mock interview round a month, skill sprints and the tracker. Pro, for heavier job searches, is coming soon at ₹${PRICES.proMonthly} a month.`,
   },
   {
     q: 'Which jobs can I check my fit for?',
@@ -358,9 +358,9 @@ export default function HomePage() {
               <p className="mt-1 text-sm text-muted">Forever, no card needed</p>
               <ul className="mt-8 space-y-3">
                 {[
-                  `${FREE_LIMITS.fitChecksPerDay} Job Fit checks a day, scans included`,
+                  `${FREE_LIMITS.fitChecksPerMonth} Job Fit checks a month, scans included`,
                   `${FREE_LIMITS.resumes} résumés with ATS score and tailoring`,
-                  `${FREE_LIMITS.interviewRoundsPerWeek} mock interview rounds a week`,
+                  `${FREE_LIMITS.interviewRoundsPerMonth} mock interview round a month`,
                   'Daily skill sprints',
                   'Application tracker and reminders',
                 ].map((t) => (
@@ -383,7 +383,7 @@ export default function HomePage() {
                 or ₹{PRICES.proSixMonths.toLocaleString('en-IN')} for 6 months (save ₹{(PRICES.proMonthly * 6 - PRICES.proSixMonths).toLocaleString('en-IN')})
               </p>
               <ul className="mt-8 space-y-3">
-                {['Everything in Free', '50 Job Fit checks a day', `Up to ${PRO_LIMITS.resumes} résumés`, `Up to ${PRO_LIMITS.interviewRoundsPerWeek} mock interview rounds a week`, 'For an active, high-volume job search'].map((t) => (
+                {['Everything in Free', `${PRO_LIMITS.fitChecksPerMonth} Job Fit checks a month`, `Up to ${PRO_LIMITS.resumes} résumés`, `${PRO_LIMITS.interviewRoundsPerMonth} mock interview rounds a month`, 'For an active, high-volume job search'].map((t) => (
                   <li key={t} className="flex gap-3">
                     <Icon name="check" className="mt-0.5 size-5 shrink-0 text-lilac" /> {t}
                   </li>

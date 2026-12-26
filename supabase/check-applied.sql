@@ -36,7 +36,8 @@ with facts as (
     ('20261231000001', 'resume_primary', to_regprocedure('public.resumes_first_is_primary()') is not null),
     ('20270101000001', 'lesson_variants', exists (select 1 from pg_constraint where conname = 'skill_lessons_variant_key')),
     ('20270102000001', 'skill_checks', to_regclass('public.skill_check_attempts') is not null),
-    ('20270103000001', 'skill_check_quota', f.skill_check_quota >= 15),
+    -- 15 a day, until 20270111000001 moved skill tests to a monthly limit.
+    ('20270103000001', 'skill_check_quota', f.skill_check_quota >= 15 or exists (select 1 from pg_attribute where attrelid = to_regclass('public.ai_quota_limits') and attname = 'monthly_limit')),
     ('20270104000001', 'banners', to_regclass('public.banners') is not null),
     ('20270105000001', 'scale', to_regprocedure('public.my_screen(text[])') is not null and to_regprocedure('public.run_upkeep(integer)') is not null),
     ('20270106000001', 'employer_job_links', to_regclass('public.employer_job_links') is not null and to_regprocedure('public.save_public_job(uuid)') is not null),
@@ -46,7 +47,7 @@ with facts as (
     ('20270109000001', 'web_payments', to_regprocedure('public.record_payment(text,text,integer)') is not null),
     ('20270109000002', 'launch_checks', not has_function_privilege('anon', to_regprocedure('public.is_pro(uuid)'), 'execute')),
     ('20270110000001', 'experience_months', exists (select 1 from pg_attribute where attrelid = 'public.onboarding_profiles'::regclass and attname = 'experience_months')),
-    ('20270111000001', 'monthly_ai_limits', exists (select 1 from pg_attribute where attrelid = 'public.ai_quota_limits'::regclass and attname = 'monthly_limit'))
+    ('20270111000001', 'monthly_ai_limits', to_regprocedure('public.ai_spend_ok(uuid)') is not null and exists (select 1 from pg_attribute where attrelid = to_regclass('public.ai_quota_limits') and attname = 'monthly_limit'))
   ) as v
 )
 select version, name, case when coalesce(found, false) then 'yes' else 'MISSING' end as applied from checks order by version;

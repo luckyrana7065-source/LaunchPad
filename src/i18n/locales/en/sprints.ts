@@ -188,7 +188,8 @@ const sprints = {
     action: 'Start a {{skill}} sprint',
   },
   errors: {
-    lessonQuota: 'You’ve reached today’s limit for new lessons. Lessons you’ve already started are still free, or come back tomorrow.',
+    lessonQuota: 'You’ve reached this month’s limit for new lessons. Lessons you’ve already started still work, and new ones come back on the 1st.',
+    monthlyCap: 'You’ve used this month’s AI help. Lessons you’ve already started still work, and the rest comes back on the 1st.',
     taskQuota: 'You’ve used your tries on this task. You can still finish the sprint.',
     pickSkill: 'There’s nothing to suggest yet. Choose a skill to practise.',
     aiUnavailable: 'Our AI is busy right now. Please try again in a minute.',

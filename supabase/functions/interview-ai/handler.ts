@@ -146,6 +146,8 @@ async function feedback(
       feature: 'interview_feedback',
       userId,
       callId: meta.callId,
+      // A sample answer that is too short, or names skills the person hasn't shown, would be dropped.
+      accept: (o) => (finalizeFeedback(o, { resume, skillNames, answer: body.answer, question, roleTitle: session.roleTitle }).sampleAnswer === null ? 'sample_answer' : null),
     });
     const result = finalizeFeedback(out, { resume, skillNames, answer: body.answer, question, roleTitle: session.roleTitle });
     await store.saveAnswer({ sessionId: session.id, userId, index: body.index, answer: body.answer, feedback: result, attempts: attempt });

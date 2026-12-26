@@ -159,7 +159,7 @@ const legal = {
       {
         heading: 'Free and Pro plans',
         paragraphs: [
-          'NaukriSwitch is free with daily limits on AI features. Pro is a pass for 1 month (₹499) or 6 months (₹2,499), bought once on the NaukriSwitch website. Prices include any tax due. Pro turns on as soon as the payment goes through, for the account you signed in with.',
+          'NaukriSwitch is free with monthly limits on AI features. Pro is a pass for 1 month (₹499) or 6 months (₹2,499), bought once on the NaukriSwitch website. Prices include any tax due. Pro turns on as soon as the payment goes through, for the account you signed in with.',
           'A pass doesn’t renew by itself: nothing more is charged unless you buy again, and buying again adds the time on after your current Pro ends.',
           'Payments are final: we don’t refund a pass once it’s bought, including time you don’t use. If money left your account but Pro didn’t turn on, email us and we’ll turn it on. The full policy is on our website, under Payments and refunds. Nothing here limits a right you have under Indian law.',
         ],

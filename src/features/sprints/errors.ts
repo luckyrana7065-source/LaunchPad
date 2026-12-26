@@ -19,6 +19,8 @@ export function sprintErrorMessage(err: unknown, context: 'start' | 'task' | 'ot
   switch (code) {
     case 'quota_exceeded':
       return i18n.t(context === 'start' ? 'sprints:errors.lessonQuota' : context === 'task' ? 'sprints:errors.taskQuota' : 'sprints:errors.generic');
+    case 'monthly_cap':
+      return i18n.t('sprints:errors.monthlyCap');
     case 'bad_request':
       // start: the skill is gone, or there's nothing to suggest yet.
       return i18n.t(context === 'start' ? 'sprints:errors.pickSkill' : 'sprints:errors.generic');

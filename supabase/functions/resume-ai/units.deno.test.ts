@@ -1,7 +1,7 @@
 import { assert, assertEquals, assertThrows } from 'jsr:@std/assert@1';
 import { MAX_PDF_BYTES } from '../_shared/contracts/ai-api.ts';
 import { HttpError } from '../_shared/http.ts';
-import { enforceContactFromNotes } from './guards.ts';
+import { enforceContactFromNotes, newNumbers, rewriteProblem } from './guards.ts';
 import { assertPdf, base64DecodedLength, hasPdfMagic } from './pdf.ts';
 import { REWRITE_SYSTEM, STRUCTURE_SYSTEM, SUMMARY_SYSTEM } from './prompts.ts';
 import { SAMPLE_RESUME } from './test-helpers.ts';
@@ -111,4 +111,15 @@ Deno.test('the structured-output schema tells the model a year alone is a valid 
   // Lenient on purpose: an odd date is cleaned by sanitizeDates rather than failing the whole call.
   const odd = { resume: { ...SAMPLE_RESUME, certifications: [{ name: 'SQL', issuer: '', date: 'June 2024' }] }, warnings: [] };
   assert(StructureOutputSchema.safeParse(odd).success);
+});
+
+Deno.test('rewriteProblem: a made-up number, a lost bullet or an empty one sends the rewrite to the backup model', () => {
+  const bullets = ['Handled 1,20,000 rupees of stock a month', 'Trained new staff'];
+  const context = { title: 'Store Manager', company: 'Reliance Trends' };
+  const ok = { bullets: [{ improved: 'Managed ₹120000 of stock each month with no losses' }, { improved: 'Trained new staff on billing' }] };
+  assertEquals(rewriteProblem(bullets, context, ok), null);
+  assertEquals(rewriteProblem(bullets, context, { bullets: [ok.bullets[0]] }), 'bullet_count');
+  assertEquals(rewriteProblem(bullets, context, { bullets: [ok.bullets[0], { improved: '  ' }] }), 'empty_bullet');
+  assertEquals(rewriteProblem(bullets, context, { bullets: [ok.bullets[0], { improved: 'Trained 12 new staff, cutting errors by 30%' }] }), 'new_number');
+  assertEquals(newNumbers('Grew sales 25% to 3.5 lakh', 'sales grew 25%'), ['3.5']);
 });

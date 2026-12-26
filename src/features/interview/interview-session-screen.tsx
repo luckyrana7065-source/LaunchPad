@@ -197,7 +197,8 @@ export function InterviewSessionScreen() {
       AsyncStorage.removeItem(interviewDraftKey(session.id, index)).catch(() => {});
     } catch (e) {
       haptic.error();
-      setError(interviewErrorMessage(e, 'feedback'));
+      // With tries left on this question, a refusal is the month's answer checks running out.
+      setError(interviewErrorMessage(e, attemptsLeft > 0 ? 'answers' : 'feedback'));
     } finally {
       setBusy(null);
     }

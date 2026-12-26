@@ -10,9 +10,9 @@ export const metadata: Metadata = {
 };
 
 const PERKS = [
-  `50 Job Fit checks a day (free: ${FREE_LIMITS.fitChecksPerDay})`,
+  `${PRO_LIMITS.fitChecksPerMonth} Job Fit checks a month (free: ${FREE_LIMITS.fitChecksPerMonth})`,
   `Up to ${PRO_LIMITS.resumes} résumés (free: ${FREE_LIMITS.resumes})`,
-  `Up to ${PRO_LIMITS.interviewRoundsPerWeek} mock interview rounds a week (free: ${FREE_LIMITS.interviewRoundsPerWeek})`,
+  `${PRO_LIMITS.interviewRoundsPerMonth} mock interview rounds a month (free: ${FREE_LIMITS.interviewRoundsPerMonth})`,
   'Pays once: no auto-renewal, nothing charged later',
 ];
 

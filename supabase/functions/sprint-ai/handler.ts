@@ -144,7 +144,17 @@ async function start(
     entry.variant = lessons.length ? Math.max(...lessons.map((l) => l.variant)) + 1 : 0;
     meta = newAiMeta(LESSON_SYSTEM);
     const next = nextLesson(store, userId, skill, level, body.minutes, lessons, meta.callId);
-    cached = await writeOnce(store.leases, next.key, next);
+    try {
+      cached = await writeOnce(store.leases, next.key, next);
+    } catch (err) {
+      // No new versions left this month (the free plan has none), or the spending cap: a retake
+      // reuses the version answered longest ago rather than failing.
+      const fallback = pickVariant(lessons, seen, 0);
+      if (!(err instanceof HttpError && err.status === 429) || !fallback) throw err;
+      entry.cache = 'reused';
+      meta = undefined;
+      cached = fallback;
+    }
   }
   const sprintId = await store.insertSprint({ userId, skillId: skill.id, lessonId: cached.id, level, minutes: body.minutes, day });
   return { sprintId, skill: publicSkill, level, minutes: body.minutes, lesson: toPublicLesson(cached.lesson), resumed: false, ...(meta ? { meta } : {}) };
@@ -176,6 +186,8 @@ function nextLesson(
       feature: 'sprint_lesson',
       userId,
       callId,
+      // A lesson missing a part, or with too short a quiz, makes finalizeLesson throw.
+      accept: (o) => (finalizeLesson(o, minutes), null),
     });
     return store.insertLesson({ skillId: skill.id, level, minutes, promptVersion: LESSON_VERSION, variant, lesson: finalizeLesson(out, minutes) });
   };
@@ -438,6 +450,8 @@ function nextCheck(store: SprintStore, userId: string, skill: string, checks: Ca
       feature: 'skill_check',
       userId,
       callId: meta.callId,
+      // "Can't be tested" is shared with everyone, so the backup confirms it; too few good questions make finalizeCheck throw.
+      accept: (o) => (o.testable ? (finalizeCheck(o), null) : 'untestable'),
     });
     return store.insertCheck({ skillKey: key, skillName: skill, promptVersion: CHECK_VERSION, variant, check: finalizeCheck(out) });
   };
