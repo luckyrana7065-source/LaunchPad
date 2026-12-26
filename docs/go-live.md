@@ -74,7 +74,8 @@ company: everything in Part 1 works that way.
     - SMTP Settings: Resend's SMTP details (so emails come from your domain; Supabase's own sender
       allows only a few an hour)
     - Providers → Email: on
-    - Email Templates → Magic Link: add `<p>Your code: {{ .Token }}</p>`
+    - Emails → Templates → **both** Confirm signup and Magic Link: the code (`{{ .Token }}`), as in
+      step 1.6 of `docs/launch-checklist.md`. Supabase's own template has only a link, and the site asks for a code
     - URL Configuration: Site URL `https://naukriswitch.com`; Redirect URLs: add
       `https://naukriswitch.com/employer/` and `https://naukriswitch.com/admin/`
 14. **You. Mailbox** people will write to: `admin@naukriswitch.com` (the one address on the site,

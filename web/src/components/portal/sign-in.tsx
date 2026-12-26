@@ -99,7 +99,7 @@ export function SignIn() {
           <form onSubmit={verify} className="space-y-4">
             <h2 className="font-display text-xl font-semibold">Check your email</h2>
             <p className="text-sm text-muted">
-              We sent a code to <span className="font-semibold text-ink">{email}</span>. Enter it below, or open the link in the email.
+              We sent a code to <span className="font-semibold text-ink">{email}</span>. It can take a minute; check spam too.
             </p>
             <label className="block">
               <span className="text-sm font-semibold text-ink-soft">Code</span>
