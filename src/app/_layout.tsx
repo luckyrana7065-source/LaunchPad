@@ -18,7 +18,7 @@ import { SlowHint } from '@/components/ui/slow-hint';
 import { Spinner } from '@/components/ui/spinner';
 import { ScreenCrash } from '@/features/recovery/crash-screens';
 import { launchWorked } from '@/features/recovery/recovery';
-import { startObservability, track } from '@/lib/observability';
+import { startObservability, startUsage, track } from '@/lib/observability';
 import { fontFiles } from '@/theme/fonts';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
@@ -57,6 +57,13 @@ function useScreenViews() {
   }, [screen]);
 }
 
+/** Counts app visits and a few actions for whoever is signed in and has agreed to the notice. */
+function useUsageStats() {
+  const { session, stage } = useAuth();
+  const person = stage === 'ready' || stage === 'needs_onboarding' ? session?.user.id : undefined;
+  useEffect(() => (person ? startUsage() : undefined), [person]);
+}
+
 /** Signed in, but the account couldn't be loaded (offline or a server error): retry, never a blank screen. */
 function LaunchError() {
   const { t } = useTranslation();
@@ -81,6 +88,7 @@ function RootNavigator() {
   const { stage } = useAuth();
   const { t } = useTranslation();
   useScreenViews();
+  useUsageStats();
   const { dark, colors } = useTheme();
   const [fontsLoaded, fontError] = useFonts(fontFiles);
   // Without its font the app still works, in the phone's own.

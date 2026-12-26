@@ -76,13 +76,15 @@ company: everything in Part 1 works that way.
     - Providers → Email: on
     - Email Templates → Magic Link: add `<p>Your code: {{ .Token }}</p>`
     - URL Configuration: Site URL `https://naukriswitch.com`; Redirect URLs: add
-      `https://naukriswitch.com/employer/`
+      `https://naukriswitch.com/employer/` and `https://naukriswitch.com/admin/`
 14. **You. Mailbox** people will write to: `admin@naukriswitch.com` (the one address on the site,
     the portal and the legal pages), through your email host or your registrar's free forwarding.
-15. **You. Make yourself admin.** Sign in once at naukriswitch.com/employer, then in the SQL editor:
+15. **You. Make yourself admin.** Sign in once in the app (any email) or at
+    naukriswitch.com/employer (work email), then in the SQL editor:
     ```sql
     insert into public.admins (user_id) select id from auth.users where email = '<your email>';
     ```
+    Then naukriswitch.com/admin shows the dashboard (`docs/insights.md`) and links to job review.
 
 ### Reading employers' job links (AI)
 

@@ -1,10 +1,11 @@
 'use client';
 import Link from 'next/link';
 import { Logo } from '../logo';
-import { signOut, useSession } from './use-session';
+import { useAdmin } from '../admin/use-admin';
+import { signOut } from './use-session';
 
 export function PortalHeader() {
-  const { user } = useSession();
+  const { email, admin } = useAdmin();
   return (
     <header className="border-b border-line bg-white">
       <div className="container-x flex h-16 items-center justify-between gap-4">
@@ -15,9 +16,14 @@ export function PortalHeader() {
           <Link href="/employers/" className="hidden rounded-full px-3 py-2 font-medium text-ink-soft hover:bg-brand-50 sm:inline">
             Help
           </Link>
-          {user ? (
+          {admin ? (
+            <Link href="/admin/" className="rounded-full px-3 py-2 font-medium text-ink-soft hover:bg-brand-50">
+              Dashboard
+            </Link>
+          ) : null}
+          {email ? (
             <>
-              <span className="hidden max-w-48 truncate text-muted md:inline">{user.email}</span>
+              <span className="hidden max-w-48 truncate text-muted md:inline">{email}</span>
               <button type="button" onClick={() => signOut()} className="btn-ghost min-h-9 shrink-0 px-3 text-sm sm:px-4">
                 Sign out
               </button>
