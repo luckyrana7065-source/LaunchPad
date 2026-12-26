@@ -48,6 +48,7 @@ FX = {
     'tada': seq((72, 76, 79, 84), 0.075) * 0.38,
     'low': seq((60, 57), 0.24, piano) * 0.45,
     'bell': np.pad(kalimba(76, 1.4), (0, int(0.5 * SR))) * 0.8 + np.pad(kalimba(72, 1.4), (int(0.5 * SR), 0)) * 0.8,
+    'rain': band(rng.normal(size=len(tt(4.6))), 500, 5200) * fade(4.6, 0.8, 1.2) * 0.12,
     'buzz': np.sin(2 * np.pi * 155 * tt(0.7)) * (np.sin(2 * np.pi * 2.9 * tt(0.7)) > 0) * fade(0.7, 0.02, 0.1) * 0.22,
 }
 for at, name, gain in ev['events']:

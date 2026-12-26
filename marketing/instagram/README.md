@@ -6,10 +6,11 @@
 | `waitlist-reel` (`jhooth`) | Hinglish reel: "Job hunt ke 3 sabse bade jhooth" | 1080×1920, 43 s, with voice |
 | `waitlist-reel` (`dost`) | Hinglish reel: Rohan vs Priya, the bet | 1080×1920, 48 s, with voice |
 | `waitlist-reel` (`sharma`) | Hinglish story: Papa, Aman and Sharma ji ka beta | 1080×1920, 53 s, with voice |
+| `waitlist-reel` (`scooter`) | Hinglish story: Papa ka scooter | 1080×1920, 59 s, with voice |
 | `waitlist-reel` (`features`) | English reel: "STOP applying to every job" | 1080×1920, 34 s, with sound |
 
 Open the `.html` in a browser to preview it. `node render.js` writes the finished files to
-`out/` (not in git); in `waitlist-reel`, name the reels you want: `node render.js jhooth dost sharma features`.
+`out/` (not in git); in `waitlist-reel`, name the reels you want: `node render.js jhooth dost sharma scooter features`.
 It needs Playwright, ffmpeg and, for the reels' sound, Python 3 with numpy.
 
 The people in the Hinglish reels are 3D cartoons, built and rendered by the scripts in `waitlist-reel/cartoon/` with
@@ -18,7 +19,7 @@ Blender's Python module (`pip install bpy`, Python 3.11). Their pictures are not
 
 ```bash
 node cartoon/beats.js out/beats.json
-python cartoon/sets.py "$PWD/out/frames/sets" 0.65 office night day living messy tidy stage dining door
+python cartoon/sets.py "$PWD/out/frames/sets" 0.65 office night day living messy tidy stage dining door gali campus barish
 python cartoon/act.py out/beats.json "$PWD/out/frames" jhooth
 ```
 

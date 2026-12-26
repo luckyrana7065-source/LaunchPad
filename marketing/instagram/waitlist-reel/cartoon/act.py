@@ -52,7 +52,7 @@ ARM = {  # elbow, wrist, hand, turn of the hand (for the right side of the pictu
     'present': ((1.5, -0.3, 0.5), (1.85, -0.9, 1.35), 'open', (0.15, 0.55, 0)), 'shrug': ((1.5, -0.1, 0.45), (2.0, -0.7, 1.05), 'open', (0.35, 1.0, 0)),
     'chin': ((1.2, -0.55, 0.25), (0.42, -1.15, 1.55), 'fist', (0.1, -0.3, 0.2)), 'hip': ((1.85, 0.15, 0.55), (1.08, -0.35, -0.4), 'fist', (2.4, 0.6, 0)),
     'fist': ((1.6, -0.3, 0.7), (1.5, -0.75, 1.85), 'fist', (0, 0, 0.2)), 'head': ((1.95, -0.25, 1.6), (1.42, -0.35, 2.75), 'open', (0, -0.5, 0)), 'type': ((1.35, -0.25, 0.3), (0.62, -1.3, 0.45), 'relax', (-1.3, 0, 0)),
-    'heart': ((1.25, -0.45, 0.35), (0.35, -1.15, 1.15), 'open', (0.1, -0.7, 0)), 'stop': ((1.45, -0.6, 0.6), (1.15, -1.4, 1.6), 'open', (-0.15, 0.1, 0)),
+    'offer': ((1.75, -0.35, 1.2), (1.5, -1.0, 3.15), 'fist', (0, 0, 0.2)), 'heart': ((1.25, -0.45, 0.35), (0.35, -1.15, 1.15), 'open', (0.1, -0.7, 0)), 'stop': ((1.45, -0.6, 0.6), (1.15, -1.4, 1.6), 'open', (-0.15, 0.1, 0)),
 }
 
 
@@ -83,10 +83,10 @@ class Actor:
             blob('lens', (0.13, -0.125, 0.75), (0.05, 0.02, 0.05), mat('lens', '#5B6BFF', 0.2), h, nu=16, nv=10)
 
         for g in self.gear:
-            {'cap': lambda: grad_cap(self.t), 'helmet': lambda: helmet(self.t.head), 'key': lambda: key(self.t.arms[1][3]), 'hold': lambda: helmet(self.t.arms[1][3], 0.62, (0, -0.1, 0.75))}[g]()
+            {'cap': lambda: grad_cap(self.t), 'helmet': lambda: helmet(self.t.head), 'key': lambda: key(self.t.arms[1][3]), 'hold': lambda: helmet(self.t.arms[1][3], 0.62, (0.22, -0.1, 0.75))}[g]()
         if self.cry is not None:
             m = mat('tear', '#D9F1FF', 0.03, coat=1, emit=0.35)
-            self.tears = [blob('tear', (0, 0, 0), (0.05, 0.035, 0.075), m, self.t.head, nu=16, nv=12) for _ in range(4)]
+            self.tears = [blob('tear', (0, 0, 0), (0.042, 0.03, 0.085), m, self.t.head, nu=16, nv=12) for _ in range(4)]
 
     def draw(self, l, v, at):
         if self.cry is not None:  # tears well up and run down the cheeks
@@ -207,6 +207,8 @@ def scooter(px, py, size=1.0, turn=24, garland=False, depth=0.0):
         blob('mirror', (s * 0.88, 0.08, 1.98), (0.2, 0.05, 0.17), chrome, o)
         blob('blinker', (s * 0.52, -0.12, 0.42), (0.11, 0.08, 0.08), mat('amber', '#FF9A2E', 0.2, coat=1, emit=0.6), o, nu=20, nv=12)
         blob('side', (s * 0.62, 1.5, -0.75), (0.34, 0.75, 0.52), paint, o)
+    blob('back', (0, 1.35, -0.55), (0.52, 0.95, 0.62), paint, o)
+    box('foot', (0.9, 1.3, 0.14), paint, o, (0, 0.6, -1.3), 0.06)
     blob('seat', (0, 1.3, 0.12), (0.42, 0.85, 0.2), mat('seat', '#7A3B1E', 0.55), o)
     a = np.linspace(0, 2 * np.pi, 40, endpoint=False)
     obj('tyre', *tube_vf(np.stack([0 * a, -0.1 + 0.55 * np.cos(a), -1.95 + 0.55 * np.sin(a)], 1), 0.17, 14, closed=True), dark, o)
@@ -241,8 +243,8 @@ def helmet(parent, size=1.0, loc=(0, 0, 0)):
 
 def key(h):  # on a ring, hanging from the fingers
     m, a = mat('keym', '#F2C230', 0.2, metal=0.8, emit=0.12), np.linspace(0, 2 * np.pi, 30, endpoint=False)
-    k = empty('key', h, (0, -0.2, 0.42))
-    k.rotation_euler, k.scale = (0, math.pi, 0), (1.5,) * 3
+    k = empty('key', h, (0, -0.62, 0.3))
+    k.rotation_euler, k.scale = (0, math.pi, 0), (1.6,) * 3
     obj('kring', *tube_vf(np.stack([0.13 * np.cos(a), 0 * a, 0.13 * np.sin(a)], 1), 0.022, 8, closed=True), m, k)
     obj('kbow', *tube_vf(np.stack([0.11 * np.cos(a), 0 * a, 0.3 + 0.11 * np.sin(a)], 1), 0.04, 10, closed=True), m, k)
     tube('kstem', [(0, 0, 0.4), (0, 0, 0.82)], 0.04, m, k, n=4)
@@ -385,19 +387,19 @@ def papa_scooter(i):
     if i == 9:
         return [F(540, 1160, 0.6, 0, mood=[(0, 'smile'), (1.8, 'shock'), (3.45, 'bold')], right='phone', phone=1, left=[(0, 'hip'), (1.85, 'head'), (3.5, 'stop')], look=[(0, (0, 0)), (0.9, (0.1, -0.6)), (1.8, (0, 0.8)), (2.9, (0, 0)), (3.6, (-0.5, 0)), (4.3, (0, 0))], talk=[(0, 5)], moves=[('shake', 3.5, 4.5)])]
     if i == 10:
-        return [B(540, 1160, 0.62, 0, mood=[(0, 'calm'), (0.95, 'wow'), (1.6, 'big')], right='phone', phone=1, left=[(0, 'chin'), (1.0, 'fist')], look=[(0, (0.1, -0.5)), (0.7, (0, 0.8)), (1.6, (0, 0))], talk=[(0, 2.3)], moves=[('hop', 1.05, 2.1)])]
+        return [B(540, 1190, 0.58, 0, mood=[(0, 'calm'), (0.95, 'wow'), (1.6, 'big')], right='phone', phone=1, left=[(0, 'chin'), (1.0, 'fist')], look=[(0, (0.1, -0.5)), (0.7, (0, 0.8)), (1.6, (0, 0))], talk=[(0, 2.3)], moves=[('hop', 1.05, 2.1)])]
     if i == 11:
         return [F(540, 1160, 0.6, 0, mood=[(0, 'calm'), (1.3, 'big'), (2.55, 'calm'), (3.15, 'big'), (3.85, 'smile'), (4.8, 'big')], left=[(0, 'chin'), (1.3, 'present'), (2.6, 'hip'), (4.8, 'fist')], right=[(0, 'hip'), (3.15, 'point'), (4.0, 'present')], look=[(0, (0, 0)), (0.5, (0, 0.7)), (1.3, (0, 0)), (2.6, (0, 0.7)), (3.2, (0, 0)), (4.0, (0, 0.7)), (4.8, (0, 0))], talk=[(0, 5.5)], moves=[('nod', 1.4, 2.3), ('hop', 4.85, 5.4)])]
     if i == 12:
         return [B(540, 1140, 0.66, 0, mood=[(0, 'shock'), (0.7, 'joycry'), (1.7, 'big')], right='phone', phone=1, left=[(0, 'head'), (1.5, 'fist')], look=[(0, (0.1, -0.6)), (0.5, (0, 0))], talk=[(0.3, 2.3)], moves=[('hop', 0.9, 2.4)], cry=0.6)]
     if i == 13:
-        return [P(815, 1100, 0.58, -14, depth=0.8, mood=[(0, 'worry'), (1.5, 'shock')], look=[(0, (-0.8, 0)), (1.2, (-0.7, -0.4))], left='rest', right='rest'), B(330, 1165, 0.62, 10, mood=[(0, 'smile'), (1.1, 'joycry')], right=[(0, 'present')], left='rest', gear=('key',), look=[(0, (0.8, 0)), (1.5, (0.7, -0.2))], talk=[(0, 2.1)])]
+        return [P(815, 1100, 0.58, -14, depth=0.8, mood=[(0, 'worry'), (1.5, 'shock')], look=[(0, (-0.8, 0)), (1.2, (-0.7, -0.4))], left='rest', right='rest'), B(330, 1165, 0.62, 10, mood=[(0, 'smile'), (1.1, 'joycry')], right=[(0, 'rest'), (0.15, 'offer')], left='rest', gear=('key',), look=[(0, (0.8, 0)), (1.5, (0.7, -0.2))], talk=[(0, 2.1)])]
     if i == 14:
         return [P(300, 1100, 0.64, 10, mood=[(0, 'shock'), (1.0, 'wow'), (1.75, 'joycry')], left=[(0, 'head')], right=[(0, 'rest'), (0.9, 'present')], look=[(0, (0.9, -0.2)), (1.8, (0, 0))], talk=[(0, 1.9)], moves=[('shiver', 0, 1.8)], cry=0.6)]
     if i == 15:  # the hug
         return [B(690, 1175, 0.6, -20, depth=0.7, mood='joycry', left='heart', right='rest', look=(-0.8, 0.1), cry=0.1), P(400, 1110, 0.68, 14, mood=[(0, 'plead'), (1.3, 'joycry')], left='heart', right=[(0, 'heart'), (0.05, 'present')], look=[(0, (0.8, -0.1)), (1.5, (0.4, -0.3))], talk=[(0, 1.6)], moves=[('nod', 0.4, 1.3)], cry=0.0)]
     if i == 16:
-        return [M(540, 1100, 0.78, 0, mood='big', right=[(0, 'rest'), (0.1, 'present')], left='hip', gear=('hold',), look=[(0, (0.5, 0)), (0.9, (0, 0))], talk=[(0, 2.6)], moves=[('hop', 0.1, 0.7), ('nod', 0.9, 2.3)])]
+        return [M(450, 1100, 0.76, 0, mood='big', right=[(0, 'rest'), (0.1, 'offer')], left='hip', gear=('hold',), look=[(0, (0.5, 0)), (0.9, (0, 0))], talk=[(0, 2.6)], moves=[('hop', 0.1, 0.7), ('nod', 0.9, 2.3)])]
     return [P(215, 1140, 0.52, 8, depth=1.2, mood='big', left='hip', right='rest', gear=('helmet',), look=[(0, (0, 0)), (3.4, (0.6, 0)), (4.4, (0, 0))]), M(870, 1140, 0.52, -8, depth=1.2, mood='big', right='wave', look=[(0, (0, 0)), (3.4, (-0.6, 0)), (4.4, (0, 0))]),
             B(540, 1195, 0.56, 0, mood='big', left='hip', right=[(0, 'point'), (1.3, 'wave'), (3.35, 'point')], talk=[(0, 4.5)], moves=[('hop', 3.4, 3.9)])]
 
@@ -405,8 +407,8 @@ def papa_scooter(i):
 # Things standing in the picture with the people
 PROPS = {
     ('jhooth', 4): laptop, ('sharma', 0): dinner, ('scooter', 2): laptop,
-    ('scooter', 0): lambda: scooter(765, 1270, 0.62, 24, depth=-0.3),
-    ('scooter', 14): lambda: scooter(765, 1270, 0.62, 24, garland=True, depth=-0.3),
+    ('scooter', 0): lambda: scooter(785, 1385, 0.86, 26, depth=-0.3),
+    ('scooter', 14): lambda: scooter(785, 1385, 0.86, 26, garland=True, depth=-0.3),
 }
 
 
