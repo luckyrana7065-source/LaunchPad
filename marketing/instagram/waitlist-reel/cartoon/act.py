@@ -42,6 +42,7 @@ MOOD = {  # mouth: smile open round wide; brows: up sad angry; eyes: big squint;
     'calm': (0.35, 0, 0, 0, 0.1, 0, 0, 0, 0, 0), 'smile': (0.85, 0, 0, 0.2, 0.25, 0, 0, 0.1, 0.1, 0), 'big': (1, 0.42, 0, 0.3, 0.6, 0, 0, 0.35, 0.1, -3),
     'sad': (-0.75, 0, 0, -0.2, 0.15, 1, 0, 0, 0.45, 7), 'worry': (-0.35, 0, 0, 0, 0.3, 0.8, 0, 0.2, 0, 2), 'shock': (-0.1, 0.55, 0.85, 0, 1.1, 0.3, 0, 1, 0, -4),
     'smug': (0.75, 0, 0, 0.1, 0.35, -0.2, 0.25, 0, 0.75, -3), 'deadpan': (-0.12, 0, 0, 0, -0.1, 0.1, 0, 0, 0.55, 0), 'bold': (0.5, 0, 0, 0.1, 0.0, -0.1, 0.55, 0.1, 0.15, -1),
+    'joycry': (0.85, 0.12, 0, 0.1, 0.35, 0.95, 0, 0.1, 0.45, 2),
     'angry': (-0.45, 0.2, 0, 0.15, 0.1, 0, 1.0, 0.45, 0.1, 2),
     'plead': (0.15, 0.05, 0, 0, 0.7, 1.1, 0, 0.6, 0, 4), 'wow': (0.75, 0.4, 0.3, 0, 1, 0.1, 0, 0.8, 0, -5), 'sigh': (-0.4, 0.22, 0.7, 0, 0.3, 0.9, 0, -0.2, 0.9, 5),
 }
@@ -65,14 +66,15 @@ def track(keys, l, dur=0.26, over=1.5):
 
 
 class Actor:
-    def __init__(self, who, px, py, size=0.62, turn=0, depth=0.0, mood='smile', left='rest', right='rest', look=(0, 0), talk=(), seed=0, phone=None, moves=()):
+    def __init__(self, who, px, py, size=0.62, turn=0, depth=0.0, mood='smile', left='rest', right='rest', look=(0, 0), talk=(), seed=0, phone=None, moves=(), cry=None, gear=(), **look_over):
+        self.cry, self.gear, self.over = cry, gear, look_over
         self.who, self.size, self.turn, self.seed, self.talk, self.moves = who, size, turn, seed, talk, moves
         keyed = lambda v: v if isinstance(v, list) else [(0, v)]
         self.mood, self.arms, self.look = keyed(mood), {-1: keyed(left), 1: keyed(right)}, keyed(look)
         self.x, self.z, self.depth, self.phone = (px - 540) / K * (1 + depth / 17), (960 - py) / K * (1 + depth / 17), depth, phone
 
     def build(self):
-        self.t = make(self.who)
+        self.t = make(self.who, **self.over)
         self.t.root.scale = (self.size,) * 3
         if self.phone:
             h = self.t.arms[self.phone][3]
@@ -80,7 +82,21 @@ class Actor:
             box('glow', (0.44, 0.02, 0.86), mat('glow', '#9CC8FF', 0.3, emit=3), h, (0, -0.21, 0.42), 0.04)
             blob('lens', (0.13, -0.125, 0.75), (0.05, 0.02, 0.05), mat('lens', '#5B6BFF', 0.2), h, nu=16, nv=10)
 
+        for g in self.gear:
+            {'cap': lambda: grad_cap(self.t), 'helmet': lambda: helmet(self.t.head), 'key': lambda: key(self.t.arms[1][3]), 'hold': lambda: helmet(self.t.arms[1][3], 0.62, (0, -0.1, 0.75))}[g]()
+        if self.cry is not None:
+            m = mat('tear', '#D9F1FF', 0.03, coat=1, emit=0.35)
+            self.tears = [blob('tear', (0, 0, 0), (0.05, 0.035, 0.075), m, self.t.head, nu=16, nv=12) for _ in range(4)]
+
     def draw(self, l, v, at):
+        if self.cry is not None:  # tears well up and run down the cheeks
+            for k, o in enumerate(self.tears):
+                s, u = (-1) ** k, ((l - self.cry) / 1.5 - 0.5 * (k // 2) - 0.13 * (k % 2))
+                o.hide_render = u < 0
+                u = u % 1
+                z = -0.17 - 0.52 * u ** 1.6
+                o.location = tuple(self.t.surf(s * (0.40 + 0.06 * math.sin(u * 2.5)), z, 0.02))
+                o.scale = (min(1, u * 6) * (1 - 0.5 * u),) * 3
         t, sd = self.t, self.seed
         a, b, u = track(self.mood, l)
         m = np.array(MOOD[a]) * (1 - u) + np.array(MOOD[b]) * u
@@ -168,6 +184,70 @@ def dinner():
         bpy.context.scene.collection.objects[-1].location.x = x
         blob('roti', (x - 0.12, -1.95, -2.24), (0.34, 0.3, 0.035), mat('roti', '#E3B778', 0.9, bump=('noise', 12, 0.5)), None)
         blob('dal', (x + 0.33, -1.85, -2.2), (0.17, 0.16, 0.08), mat('dal', '#F2A413', 0.35), None)
+
+
+# ---------- things in the scooter story
+def scooter(px, py, size=1.0, turn=24, garland=False, depth=0.0):
+    """Papa's old scooter, seen from the front."""
+    k = 1 + depth / 17
+    o = empty('scooter', None, ((px - 540) / K * k, depth, (960 - py) / K * k))
+    o.scale, o.rotation_euler = (size,) * 3, (0, 0, math.radians(turn))
+    paint, dark, chrome = mat('paint', '#17A398', 0.22, coat=1), mat('rubber', '#1B1B22', 0.7), mat('chrome', '#DDE3EA', 0.12, metal=1)
+    cream = mat('cream', '#FFF1D6', 0.3, coat=0.8)
+    loft('shield', [(-1.55, 0.34, 0.12, 0.1), (-1.2, 0.62, 0.17, 0.05), (-0.4, 0.74, 0.2, 0.05), (0.35, 0.6, 0.2, 0.12), (0.8, 0.3, 0.17, 0.2), (1.0, 0.2, 0.15, 0.24)], paint, o, n=30)
+    tube('beading', [(-0.36, 0.0, -1.5), (-0.68, 0.02, -1.0), (-0.77, 0.02, -0.4), (-0.63, 0.08, 0.35), (-0.3, 0.16, 0.86), (0, 0.18, 1.02), (0.3, 0.16, 0.86), (0.63, 0.08, 0.35), (0.77, 0.02, -0.4), (0.68, 0.02, -1.0), (0.36, 0.0, -1.5)], 0.045, chrome, o, n=70)
+    loft('horn', [(-0.75, 0.05, 0.06, -0.12), (-0.5, 0.15, 0.1, -0.16), (0.2, 0.13, 0.1, -0.12), (0.62, 0.05, 0.06, -0.02)], cream, o, n=16)
+    blob('cowl', (0, 0.1, 1.2), (0.46, 0.3, 0.3), paint, o)
+    blob('lamp rim', (0, -0.14, 1.2), (0.27, 0.1, 0.27), chrome, o)
+    blob('lamp', (0, -0.19, 1.2), (0.225, 0.08, 0.225), mat('glass', '#FFF4C9', 0.1, coat=1, emit=0.9), o)
+    for s in (-1, 1):
+        tube('bar', [(s * 0.3, 0.12, 1.24), (s * 0.75, 0.16, 1.3), (s * 0.95, 0.28, 1.26)], 0.055, chrome, o, n=12)
+        tube('grip', [(s * 0.8, 0.18, 1.3), (s * 1.12, 0.36, 1.23)], 0.085, dark, o, n=5)
+        tube('stem', [(s * 0.6, 0.15, 1.3), (s * 0.72, 0.15, 1.65), (s * 0.82, 0.12, 1.85)], 0.028, chrome, o, n=12)
+        blob('mirror', (s * 0.88, 0.08, 1.98), (0.2, 0.05, 0.17), chrome, o)
+        blob('blinker', (s * 0.52, -0.12, 0.42), (0.11, 0.08, 0.08), mat('amber', '#FF9A2E', 0.2, coat=1, emit=0.6), o, nu=20, nv=12)
+        blob('side', (s * 0.62, 1.5, -0.75), (0.34, 0.75, 0.52), paint, o)
+    blob('seat', (0, 1.3, 0.12), (0.42, 0.85, 0.2), mat('seat', '#7A3B1E', 0.55), o)
+    a = np.linspace(0, 2 * np.pi, 40, endpoint=False)
+    obj('tyre', *tube_vf(np.stack([0 * a, -0.1 + 0.55 * np.cos(a), -1.95 + 0.55 * np.sin(a)], 1), 0.17, 14, closed=True), dark, o)
+    blob('guard', (0, -0.12, -1.62), (0.3, 0.66, 0.5), paint, o)
+    box('plate', (0.62, 0.04, 0.2), cream, o, (0, -0.2, -0.95), 0.03)
+    if garland:
+        for q in range(23):
+            u = q / 22 * 2 - 1
+            blob('gold', (u * 0.62, -0.2 - 0.12 * (1 - u * u), 0.85 - 1.25 * (1 - u * u)), (0.115,) * 3, mat('mg', '#F97316' if q % 2 else '#FACC15', 0.8, bump=('noise', 9, 0.8)), o, nu=14, nv=10)
+    return o
+
+
+def grad_cap(t):
+    m = mat('capm', '#1B1840', 0.7, sheen=0.3)
+    loft('capb', [(0.62, 1.0, 1.0, 0), (0.85, 0.99, 0.99, 0), (1.2, 0.86, 0.86, 0)], m, t.head, squash=2, n=10)
+    box('board', (1.75, 1.75, 0.08), m, t.head, (0, 0, 1.24), 0.03, (math.radians(6), 0, math.radians(45)))
+    g = mat('tassel', '#FACC15', 0.6)
+    tube('cordt', [(0, 0, 1.31), (0.6, -0.5, 1.27), (0.95, -0.72, 1.12), (0.97, -0.74, 0.62)], 0.03, g, t.head, n=20)
+    tube('tassel', [(0.97, -0.74, 0.66), (0.98, -0.75, 0.3)], [0.05, 0.1], g, t.head, n=6)
+
+
+def helmet(parent, size=1.0, loc=(0, 0, 0)):
+    h = empty('helmet', parent, loc)
+    h.scale = (size,) * 3
+    v, f = ball(64, 44)
+    keep = [q for q in f if all(v[i][2] > (0.42 if v[i][1] < -0.35 else -0.3) for i in q)]
+    o = obj('shell', v * np.array([1.24, 1.26, 1.34]), keep, mat('shell', '#EA580C', 0.18, coat=1), h)
+    o.modifiers.new('t', 'SOLIDIFY').thickness = -0.07
+    st = [q for q in f if all(v[i][2] > (0.45 if v[i][1] < -0.35 else -0.25) and abs(v[i][0]) < 0.17 for i in q)]
+    obj('stripe', v * np.array([1.255, 1.275, 1.355]), st, mat('stripe', '#FFFFFF', 0.25, coat=1), h)
+
+
+def key(h):  # on a ring, hanging from the fingers
+    m, a = mat('keym', '#F2C230', 0.2, metal=0.8, emit=0.12), np.linspace(0, 2 * np.pi, 30, endpoint=False)
+    k = empty('key', h, (0, -0.2, 0.42))
+    k.rotation_euler, k.scale = (0, math.pi, 0), (1.5,) * 3
+    obj('kring', *tube_vf(np.stack([0.13 * np.cos(a), 0 * a, 0.13 * np.sin(a)], 1), 0.022, 8, closed=True), m, k)
+    obj('kbow', *tube_vf(np.stack([0.11 * np.cos(a), 0 * a, 0.3 + 0.11 * np.sin(a)], 1), 0.04, 10, closed=True), m, k)
+    tube('kstem', [(0, 0, 0.4), (0, 0, 0.82)], 0.04, m, k, n=4)
+    for z in (0.66, 0.78):
+        box('tooth', (0.14, 0.05, 0.06), m, k, (0.08, 0, z), 0.01)
 
 
 # ---------- the beats
@@ -276,18 +356,74 @@ def dost(i):
             P(mood='big', right='wave', left='hip', look=[(0, (0, 0)), (3.3, (-0.8, 0)), (4.4, (0, 0))], talk=[(0, 3.15)])]
 
 
+def papa_scooter(i):
+    A = Actor
+    B = lambda px=540, py=1150, sz=0.62, turn=0, **k: A('aman', px, py, sz, turn, seed=6, **k)
+    P = lambda px=540, py=1090, sz=0.7, turn=0, **k: A('papa', px, py, sz, turn, seed=8, **k)
+    M = lambda px=540, py=1090, sz=0.7, turn=0, **k: A('mummy', px, py, sz, turn, seed=7, **k)
+    F = lambda px=540, py=1160, sz=0.6, turn=0, **k: A('priya', px, py, sz, turn, seed=5, **k)
+    if i == 0:  # one last look at the scooter
+        return [P(300, 1100, 0.62, 10, mood=[(0, 'smile'), (1.3, 'plead'), (2.5, 'joycry')], left='rest', right=[(0, 'present'), (1.5, 'heart')], look=[(0, (0.9, -0.2)), (2.4, (0, 0)), (3.0, (0.9, -0.2))], moves=[('sigh', 1.2, 2.3)], cry=2.3)]
+    if i == 1:
+        return [P(760, 1110, 0.62, -8, mood='big', left=[(0, 'rest'), (0.05, 'present')], right=[(0, 'hip'), (0.9, 'fist')], look=[(0, (-0.7, 0)), (0.8, (0, 0))], talk=[(0, 2.2)], moves=[('hop', 0.15, 1.5)]),
+                B(300, 1190, 0.55, 8, mood=[(0, 'smile'), (0.3, 'big')], left='fist', right='rest', look=[(0, (0.6, 0)), (0.9, (0, 0))], moves=[('hop', 0.4, 1.7)], gear=('cap',), hair='neat', outfit='kurta', top='#1B1840', trim='#FACC15')]
+    if i == 2:
+        return [B(540, 1150, 0.62, mood=[(0, 'deadpan'), (1.0, 'sigh'), (2.0, 'deadpan'), (3.45, 'sad')], left='type', right='type', look=[(0, (0, -0.6)), (2.6, (0, 0)), (3.4, (0.1, -0.6)), (4.6, (0, 0))], talk=[(1, 5.4)], moves=[('sigh', 0.9, 2.0), ('shake', 3.7, 4.8)])]
+    if i == 3:
+        return [P(540, 1080, 0.86, -5, mood='angry', left=[(0, 'hip')], right=[(0, 'rest'), (0.03, 'fist'), (1.5, 'point')], look=[(0, (0, 0)), (1.5, (-0.3, 0))], talk=[(0, 2.6)], moves=[('nod', 0.1, 1.3), ('shiver', 1.55, 2.4)])]
+    if i == 4:
+        return [B(540, 1130, 0.7, 4, mood=[(0, 'angry'), (1.95, 'plead')], left=[(0, 'rest'), (0.05, 'present'), (1.95, 'shrug')], right=[(0, 'rest'), (0.05, 'present'), (1.95, 'shrug')], look=[(0, (0.3, 0)), (1.9, (0, 0))], talk=[(0, 3)], moves=[('shiver', 0.1, 1.7), ('shake', 2.0, 2.8)], cry=1.2)]
+    if i == 5:
+        return [P(540, 1075, 0.9, 0, mood=[(0, 'angry'), (0.95, 'deadpan')], left=[(0, 'hip')], right=[(0, 'fist'), (1.0, 'point')], look=[(0, (0, 0)), (1.9, (0.8, -0.1))], talk=[(0, 2.7)], moves=[('shiver', 0, 0.7)])]
+    if i == 6:
+        return [P(815, 1090, 0.6, -22, depth=1.3, mood=[(0, 'angry'), (1.3, 'worry')], look=[(0, (0.9, 0.1)), (1.7, (0.8, -0.5))], left='rest', right='rest'),
+                M(390, 1110, 0.7, 8, mood='plead', left='heart', right=[(0, 'heart'), (0.9, 'present')], look=[(0, (0.8, 0)), (1.1, (0, 0))], talk=[(0, 2.7)], cry=0.2)]
+    if i == 7:
+        return [B(540, 1130, 0.66, 0, mood=[(0, 'sad'), (0.5, 'plead')], right='phone', phone=1, left=[(0, 'rest'), (1.3, 'head')], look=[(0, (0.1, -0.7)), (0.8, (0, 0)), (2.7, (-0.3, -0.7))], talk=[(0.5, 3.3)], moves=[('shiver', 0, 3.5)], cry=0.1)]
+    if i == 8:
+        return [B(265, 1175, 0.56, 12, mood=[(0, 'sad'), (1.6, 'worry')], look=[(0, (0.1, -0.7)), (0.9, (0.8, 0))], cry=0.0), F(790, 1140, 0.58, -12, mood=[(0, 'plead'), (1.4, 'bold')], right=[(0, 'hip')], left=[(0, 'present'), (1.4, 'point')], look=[(0, (-0.8, 0)), (1.9, (0, 0))], talk=[(0, 2.6)], moves=[('nod', 1.5, 2.3)])]
+    if i == 9:
+        return [F(540, 1160, 0.6, 0, mood=[(0, 'smile'), (1.8, 'shock'), (3.45, 'bold')], right='phone', phone=1, left=[(0, 'hip'), (1.85, 'head'), (3.5, 'stop')], look=[(0, (0, 0)), (0.9, (0.1, -0.6)), (1.8, (0, 0.8)), (2.9, (0, 0)), (3.6, (-0.5, 0)), (4.3, (0, 0))], talk=[(0, 5)], moves=[('shake', 3.5, 4.5)])]
+    if i == 10:
+        return [B(540, 1160, 0.62, 0, mood=[(0, 'calm'), (0.95, 'wow'), (1.6, 'big')], right='phone', phone=1, left=[(0, 'chin'), (1.0, 'fist')], look=[(0, (0.1, -0.5)), (0.7, (0, 0.8)), (1.6, (0, 0))], talk=[(0, 2.3)], moves=[('hop', 1.05, 2.1)])]
+    if i == 11:
+        return [F(540, 1160, 0.6, 0, mood=[(0, 'calm'), (1.3, 'big'), (2.55, 'calm'), (3.15, 'big'), (3.85, 'smile'), (4.8, 'big')], left=[(0, 'chin'), (1.3, 'present'), (2.6, 'hip'), (4.8, 'fist')], right=[(0, 'hip'), (3.15, 'point'), (4.0, 'present')], look=[(0, (0, 0)), (0.5, (0, 0.7)), (1.3, (0, 0)), (2.6, (0, 0.7)), (3.2, (0, 0)), (4.0, (0, 0.7)), (4.8, (0, 0))], talk=[(0, 5.5)], moves=[('nod', 1.4, 2.3), ('hop', 4.85, 5.4)])]
+    if i == 12:
+        return [B(540, 1140, 0.66, 0, mood=[(0, 'shock'), (0.7, 'joycry'), (1.7, 'big')], right='phone', phone=1, left=[(0, 'head'), (1.5, 'fist')], look=[(0, (0.1, -0.6)), (0.5, (0, 0))], talk=[(0.3, 2.3)], moves=[('hop', 0.9, 2.4)], cry=0.6)]
+    if i == 13:
+        return [P(815, 1100, 0.58, -14, depth=0.8, mood=[(0, 'worry'), (1.5, 'shock')], look=[(0, (-0.8, 0)), (1.2, (-0.7, -0.4))], left='rest', right='rest'), B(330, 1165, 0.62, 10, mood=[(0, 'smile'), (1.1, 'joycry')], right=[(0, 'present')], left='rest', gear=('key',), look=[(0, (0.8, 0)), (1.5, (0.7, -0.2))], talk=[(0, 2.1)])]
+    if i == 14:
+        return [P(300, 1100, 0.64, 10, mood=[(0, 'shock'), (1.0, 'wow'), (1.75, 'joycry')], left=[(0, 'head')], right=[(0, 'rest'), (0.9, 'present')], look=[(0, (0.9, -0.2)), (1.8, (0, 0))], talk=[(0, 1.9)], moves=[('shiver', 0, 1.8)], cry=0.6)]
+    if i == 15:  # the hug
+        return [B(690, 1175, 0.6, -20, depth=0.7, mood='joycry', left='heart', right='rest', look=(-0.8, 0.1), cry=0.1), P(400, 1110, 0.68, 14, mood=[(0, 'plead'), (1.3, 'joycry')], left='heart', right=[(0, 'heart'), (0.05, 'present')], look=[(0, (0.8, -0.1)), (1.5, (0.4, -0.3))], talk=[(0, 1.6)], moves=[('nod', 0.4, 1.3)], cry=0.0)]
+    if i == 16:
+        return [M(540, 1100, 0.78, 0, mood='big', right=[(0, 'rest'), (0.1, 'present')], left='hip', gear=('hold',), look=[(0, (0.5, 0)), (0.9, (0, 0))], talk=[(0, 2.6)], moves=[('hop', 0.1, 0.7), ('nod', 0.9, 2.3)])]
+    return [P(215, 1140, 0.52, 8, depth=1.2, mood='big', left='hip', right='rest', gear=('helmet',), look=[(0, (0, 0)), (3.4, (0.6, 0)), (4.4, (0, 0))]), M(870, 1140, 0.52, -8, depth=1.2, mood='big', right='wave', look=[(0, (0, 0)), (3.4, (-0.6, 0)), (4.4, (0, 0))]),
+            B(540, 1195, 0.56, 0, mood='big', left='hip', right=[(0, 'point'), (1.3, 'wave'), (3.35, 'point')], talk=[(0, 4.5)], moves=[('hop', 3.4, 3.9)])]
+
+
+# Things standing in the picture with the people
+PROPS = {
+    ('jhooth', 4): laptop, ('sharma', 0): dinner, ('scooter', 2): laptop,
+    ('scooter', 0): lambda: scooter(765, 1270, 0.62, 24, depth=-0.3),
+    ('scooter', 14): lambda: scooter(765, 1270, 0.62, 24, garland=True, depth=-0.3),
+}
+
+
 def cast_of(reel, i):
-    return dict(sharma=sharma, jhooth=jhooth, dost=dost)[reel](i)
+    return dict(scooter=papa_scooter, sharma=sharma, jhooth=jhooth, dost=dost)[reel](i)
 
 
-NIGHT = {('jhooth', 2), ('sharma', 5)}
+NIGHT = {('jhooth', 2), ('sharma', 5), ('scooter', 2), ('scooter', 7)}
 
 
 def lights(reel, i):
     if (reel, i) in NIGHT:
         studio('#FFC58A', '#5F7DFF', '#7F9BFF', '#4456A8', 0.95, 0.95)
-    elif (reel, i) in {('jhooth', 12), ('dost', 9), ('sharma', 14)}:
+    elif (reel, i) in {('jhooth', 12), ('dost', 9), ('sharma', 14), ('scooter', 17)}:
         studio('#FFE6CC', '#C3CCFF', '#FF9A62', '#8C8AE0', 0.9, 1.2)
+    elif reel == 'scooter' and i in (3, 4, 5, 6):  # the fight: harder, warmer light from one side
+        studio('#FFD0A0', '#8FA2FF', '#FF9A5A', '#7C7FB8', 0.42, 1.0)
     else:
         studio('#FFE8CE', '#C4D2FF', '#FFD0A0', '#A0ADE0', 0.65, 1.0)
 
@@ -316,10 +452,7 @@ def main():
             for c in cast:
                 c.build()
             lights(reel, i)
-            if (reel, i) == ('jhooth', 4):
-                laptop()
-            if (reel, i) == ('sharma', 0):
-                dinner()
+            PROPS.get((reel, i), lambda: 0)()
             camera((0, -17, 0), (0, 0, 0), 85)
             engine(size, round(size * 16 / 9), 8)
             sc = bpy.context.scene

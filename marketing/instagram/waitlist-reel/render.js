@@ -6,7 +6,7 @@ const { chromium } = require('playwright');
 const { execFileSync, spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
-const REELS = { features: ['reel.html', 1.48], jhooth: ['hinglish.html?reel=jhooth', 2.6], dost: ['hinglish.html?reel=dost', 3.8], sharma: ['hinglish.html?reel=sharma', 2.7] };
+const REELS = { features: ['reel.html', 1.48], jhooth: ['hinglish.html?reel=jhooth', 2.6], dost: ['hinglish.html?reel=dost', 3.8], sharma: ['hinglish.html?reel=sharma', 2.7], scooter: ['hinglish.html?reel=scooter', 2.2] };
 const FPS = 30, WORKERS = 4, out = path.join(__dirname, 'out');
 const args = process.argv.slice(2), times = args.map(Number).filter((n) => !Number.isNaN(n));
 const names = args.filter((a) => REELS[a]);

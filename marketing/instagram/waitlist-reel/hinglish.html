@@ -150,6 +150,43 @@ const sharma = [
   [5, 'NaukriSwitch ki waitlist join karo.|Form bio mein hai!', ctaHtml(), ctaDraw, [[0, 'whoosh', 0.3], [0.85, 'chime', 0.8]]],
 ];
 
+// "Papa ka scooter": the scooter he sold for the degree comes home. A made-up story, and the reel says so.
+const flash = (id) => `<div class="a" id="${id}" style="inset:0;background:#fff;z-index:14"></div>`;
+const small = (txt, y, id = '') => `<div class="a" id="${id}" style="left:0;right:0;top:${y}px;text-align:center;z-index:6"><span style="display:inline-block;padding:10px 30px 13px;border-radius:99px;background:rgba(15,12,51,.72);color:#fff;font-size:38px;font-weight:750">${txt}</span></div>`;
+const field = (id, k) => `<div style="margin-top:20px"><div style="font-size:30px;font-weight:750;color:#64748B">${k}</div><div style="height:68px;margin-top:6px;border:4px solid #CBD5E1;border-radius:16px;padding:9px 18px;font-size:36px;font-weight:700;color:#0F172A;white-space:nowrap" id="${id}"></div></div>`;
+const POSTER = `<div class="ui" style="transform:scale(.7)"><div class="card" id="po" style="left:160px;top:400px;width:760px;height:660px;padding:52px 56px;overflow:hidden"><div style="font-size:34px;font-weight:800;color:#C2410C">WE'RE HIRING</div><div class="big" style="font-size:90px;white-space:nowrap;margin-top:8px">Digital Marketer</div><div style="font-size:42px;color:#56657A;margin-top:12px">Full-time · Pune</div><div style="font-size:52px;line-height:1.6;margin-top:28px;font-weight:650">• SEO and content<br>• Google Ads campaigns<br>• Instagram reports</div><div class="a" id="bm" style="left:0;right:0;height:12px;background:#FF7A45;box-shadow:0 0 60px 24px rgba(255,122,69,.55)"></div></div></div><div class="a" id="fl" style="inset:0;background:#fff;z-index:9"></div>`;
+const papaScooter = [
+  [3.7, 'Papa ne apna scooter bech diya…|meri degree ke liye.', set('gali') + '<div class="pill" id="pl">Naukri nahi? <span style="color:#DC2626">Ghar nahi.</span></div>' + small('ek kahani', 392, 'ek') + '<div class="a big" id="bk" style="left:560px;top:760px;padding:14px 34px 24px;border:12px solid #DC2626;border-radius:26px;background:rgba(255,255,255,.94);color:#DC2626;font-size:92px;z-index:7">BIK GAYA</div>',
+    (t) => { T($('#pl'), { x: -$('#pl').offsetWidth / 2, s: 1 + 0.05 * Math.sin(Math.min(1, t * 5) * 3.14) }); hit($('#bk'), t, 1.35, { r: -9 }); }, [[0, 'low', 0.4], [1.4, 'thud', 0.8]]],
+  [2.2, 'Mera beta graduate ho gaya!', set('campus') + flash('fs') + '<div class="a" style="inset:200px 60px 420px;z-index:5;background:linear-gradient(#fff,#fff) 0 0/110px 12px,linear-gradient(#fff,#fff) 0 0/12px 110px,linear-gradient(#fff,#fff) 100% 0/110px 12px,linear-gradient(#fff,#fff) 100% 0/12px 110px,linear-gradient(#fff,#fff) 0 100%/110px 12px,linear-gradient(#fff,#fff) 0 100%/12px 110px,linear-gradient(#fff,#fff) 100% 100%/110px 12px,linear-gradient(#fff,#fff) 100% 100%/12px 110px;background-repeat:no-repeat"></div>',
+    (t) => { $('#fs').style.opacity = 0.95 * (1 - p(t, 0, 0.35)) + (t > 1.75 ? 0.95 * (1 - p(t, 1.75, 0.35)) : 0); }, [[0, 'click', 0.9], [0.1, 'chime', 0.5], [1.75, 'click', 0.9]]],
+  [5.5, ' |Wahi form, wahi résumé…|Rejection number 412.', set('night') + '<div class="a" id="bl8" style="inset:0;background:#07061A;z-index:20;display:grid;place-items:center"><div class="big" style="font-size:150px;text-align:center;line-height:1.05">8 MAHINE<br><span style="color:#FACC15">BAAD</span></div></div>' +
+    `<div class="card" id="fm" style="left:200px;top:300px;width:680px;height:500px;padding:34px 48px"><div class="big" style="font-size:58px">Application form</div>${field('f1', 'Full name')}${field('f2', 'Résumé phir se type karo')}<div class="bar" style="margin-top:32px"><b id="fb"></b></div></div>` +
+    `<div class="card" id="rj" style="left:240px;top:330px;width:600px;height:440px;${'display:grid;place-items:center;text-align:center;'}"><div><div style="font-size:50px;font-weight:850;color:#64748B">REJECTION</div><div class="big" id="rn" style="font-size:250px;color:#DC2626"></div></div></div>`,
+    (t) => { const q = t > 3.35; T($('#bl8'), { o: t < 0.8 ? 1 : 1 - p(t, 0.8, 0.15, lin), s: 1 + 0.05 * t }); T($('#fm'), { y: 900 * (1 - p(t, 0.95, 0.35, back)), r: -2, o: q ? 0 : 1 }); $('#f1').textContent = type('Aman Verma', p(t, 1.3, 0.6, lin)); $('#f2').textContent = type('Graduate, 2 projects, ph', p(t, 2, 1.1, lin)); $('#fb').style.width = 62 * p(t, 1.3, 1.9, lin) + '%';
+      hit($('#rj'), t, 3.35, { r: 3, ...(t > 4.55 ? { s: 1 + 0.08 * p(t, 4.55, 0.1) * (1 - p(t, 4.67, 0.3)) } : {}) }); $('#rn').textContent = Math.round(398 + 14 * p(t, 3.45, 1.1, lin)); }, [[0, 'low', 0.7], [1.3, 'click', 0.3], [1.55, 'click', 0.3], [2.05, 'click', 0.3], [2.4, 'click', 0.3], [3.38, 'thud', 0.6], [4.55, 'low', 0.6]]],
+  [2.6, 'Maine scooter becha tha!|Aur tu ab bhi ghar pe?', set('dining') + slap('sb', 'SCOOTER!', '#FACC15', 200, 330) + slap('gp', 'AB BHI?!', '#fff', 220, 320), (t) => { hit($('#sb'), t, 0.25, { r: -4, ...(t > 1.5 ? { o: 0 } : {}) }); hit($('#gp'), t, 1.52, { r: 4 }); }, [[0, 'thud', 0.9], [1.52, 'thud', 0.6]]],
+  [3, '412 jobs, Papa!|Aur kya karoon?', set('dining') + slap('fo', '412!', '#EF4444', 330, 300), (t) => hit($('#fo'), t, 0.1, { r: -5, ...(t > 1.9 ? { o: 0 } : {}) }), [[0.1, 'thud', 0.7]]],
+  [2.75, 'NAUKRI!|Tab tak… ghar mat aana.', set('dining') + slap('nk', 'NAUKRI!', '#FACC15', 260, 280) + '<div class="a" id="dk" style="inset:0;z-index:1;background:radial-gradient(circle at 50% 62%,transparent 20%,rgba(6,5,26,.85) 75%)"></div>', (t) => { hit($('#nk'), t, 0.05, { r: -4, ...(t > 0.95 ? { o: 0 } : {}) }); $('#dk').style.opacity = p(t, 0.9, 0.5); }, [[0.05, 'thud', 1], [1.05, 'low', 0.7]]],
+  [2.7, 'Suniye… bahar baarish hai!', set('dining') + flash('li1'), (t) => { $('#li1').style.opacity = 0.8 * (t > 0.1 && t < 0.17 ? 1 : t > 0.24 ? 1 - p(t, 0.24, 0.45) : 0); }, [[0.15, 'thud', 0.5]]],
+  [3.5, 'Priya… mujhse nahi hoga yaar.', set('barish') + rain + '<div class="pill" id="np" style="background:rgba(15,12,51,.82);color:#fff;font-size:64px">Raat 11:48</div>', (t) => { drop($('#np'), t, 0); $('#rn').style.opacity = 0.7; $('#rn').style.zIndex = 3; $('#rn').style.backgroundPosition = `${-t * 90}px 0`; $('#rn').style.webkitMaskPosition = $('#rn').style.maskPosition = `0 ${t * 1500}px`; }, []],
+  [2.6, 'Mehnat sahi hai teri…|jagah galat hai!', set('tidy') + '<div class="bub" id="m1" style="left:90px;top:420px;font-size:76px;padding:30px 44px 38px;--tail:80%">Mehnat ✅</div><div class="bub" id="m2" style="left:530px;top:590px;font-size:84px;padding:30px 44px 38px;--tail:50%">Jagah ❌</div>', (t) => { pop($('#m1'), t, 0.25, { r: -3 }); pop($('#m2'), t, 1.45, { r: 3, x: jolt(t, 1.6, 12) }); }, [[0.25, 'pop', 0.5], [1.45, 'pop', 0.8]]],
+  [5, 'NaukriSwitch pe screenshot daal.|34 percent?|Isiliye jawab nahi aata!', set('tidy') + POSTER + fit('fa', 34, '#DC2626', 'Match nahi!') + '<div class="pill" id="sp" style="background:#4338CA;color:#fff">NaukriSwitch</div>',
+    (t) => { drop($('#sp'), t, 0); const q = t >= 1.8; T($('#po'), { y: 1700 * (1 - p(t, 0.15, 0.4, back)), r: -2, o: q ? 0 : 1 }); $('#fl').style.opacity = t < 0.8 ? 0 : 0.55 * (1 - p(t, 0.8, 0.3)); $('#bm').style.top = io(c((t - 0.95) / 0.8)) * 648 + 'px'; $('#bm').style.opacity = t > 0.95 ? 1 : 0; setRing('fa', 34, p(t, 1.85, 0.6), '%'); T($('#fa'), { o: q ? 1 : 0, r: -3, s: 0.8 + 0.2 * p(t, 1.8, 0.3, back), x: jolt(t, 2.45, 16) }); }, [[0.15, 'whoosh', 0.4], [0.8, 'click', 0.8], [1.8, 'pop', 0.5], [2.45, 'low', 0.6]]],
+  [2.3, 'Aur yeh…|93%!', set('day') + fit('fb', 93, '#16A34A', 'Yahi hai!') + '<div class="pill" id="kp">Fit score</div>', (t) => { drop($('#kp'), t, -1); T($('#fb'), { y: 1700 * (1 - p(t, 0, 0.35, back)), r: 2, s: 1 + 0.1 * p(t, 1.0, 0.1) * (1 - p(t, 1.12, 0.3)) }); setRing('fb', 93, p(t, 0.25, 0.75), '%'); }, [[0, 'whoosh', 0.3], [1.0, 'tada', 0.8]]],
+  [5.5, 'Google Ads missing? 10 minute ka sprint!|Résumé? Ek tap!|Interview practice? Yahin!', set('tidy') + `<div class="pill" id="kp"></div><div class="card" id="c1" style="left:170px;top:430px;width:740px;padding:46px 50px"><div style="display:flex;align-items:center;gap:30px"><img src="${ART}bolt.webp" width="140" height="140" alt=""><div><div class="k" style="font-size:36px">TODAY'S SPRINT</div><div class="big" style="font-size:80px;margin-top:10px;white-space:nowrap">Google Ads</div></div></div><div class="bar" style="margin-top:34px"><b id="sb"></b></div></div>` +
+    `<div class="card" id="c2" style="left:290px;top:420px;width:500px;height:370px;display:grid;place-items:center;text-align:center"><div><div class="k" style="font-size:42px">ATS SCORE</div><div class="big" id="as" style="font-size:210px"></div></div></div><div class="card" id="c3" style="left:290px;top:400px;width:500px;height:420px;padding-top:30px;text-align:center">${ring('d', 280, '#16A34A')}<div class="k" style="margin-top:14px;font-size:34px">PRACTICE SCORE</div></div>`,
+    (t) => { const n = t < 2.5 ? 0 : t < 3.8 ? 1 : 2, a0 = [0, 2.5, 3.8]; $('#kp').textContent = ['Skill missing?', 'Ek tap. Tailored.', 'Mock interview'][n]; drop($('#kp'), t, a0[n]); ['#c1', '#c2', '#c3'].forEach((q, k) => T($(q), { y: 1700 * (1 - p(t, a0[k] + 0.05, 0.38, back)), x: k < 2 ? -1300 * p(t, a0[k + 1] - 0.15, 0.3, io) : 0, r: [-2, 2, -2][k], o: t >= a0[k] ? 1 : 0 }));
+      $('#sb').style.width = 100 * p(t, 1.3, 1, io) + '%'; const f = p(t, 2.95, 0.6, io); $('#as').textContent = Math.round(46 + 43 * f); $('#as').style.color = f > 0.6 ? '#16A34A' : '#EA580C'; setRing('d', 81, p(t, 4.1, 0.9)); }, [[0.05, 'whoosh', 0.3], [2.25, 'chime', 0.5], [2.5, 'whoosh', 0.3], [3.5, 'chime', 0.5], [3.8, 'whoosh', 0.3], [4.95, 'tada', 0.6]]],
+  [2.5, 'Mummy… offer letter aa gaya!', set('stage') + '<div id="cf"></div><div class="card" id="nt" style="left:90px;top:330px;width:900px;padding:40px 46px;display:flex;gap:34px;align-items:center;text-align:left;z-index:5"><div style="width:140px;height:140px;border-radius:38px;background:#16A34A;display:grid;place-items:center;font-size:84px">📩</div><div><div style="font-size:38px;font-weight:700;color:#56657A">HR Team · abhi</div><div class="big" style="font-size:84px;margin-top:6px">Offer letter</div></div></div><div class="pill" id="kh" style="font-size:52px;top:200px;padding:16px 36px 20px">Kuch hafte baad…</div>' + small('Kahani kaalpanik hai', 1610),
+    (t) => { T($('#nt'), { y: -700 * (1 - p(t, 0, 0.3, back)), x: t < 0.7 ? 5 * Math.sin(t * 60) : 0 }); drop($('#kh'), t, 0); confetti(t); }, [[0, 'buzz', 0.6], [0.4, 'tada', 0.8]]],
+  [2.4, 'Papa… aapki chaabi.', set('gali'), () => {}, [[0.1, 'chime', 0.5]]],
+  [2.2, 'Mera… scooter?', set('gali') + slap('wa', 'WAPAS AA GAYA!', '#FACC15', 118, 420), (t) => hit($('#wa'), t, 0.95, { r: -4 }), [[0, 'whoosh', 0.3], [0.95, 'tada', 0.9]]],
+  [2.2, 'Maaf kar de, beta.', set('gali'), () => {}, []],
+  [2.7, 'Are, helmet toh pehno!', set('gali') + slap('hl', 'HELMET!', '#fff', 230, 300), (t) => hit($('#hl'), t, 1.0, { r: -5 }), [[1.0, 'pop', 0.9]]],
+  [5.2, 'Ab aapki baari!|NaukriSwitch ki waitlist join karo.|Link bio mein hai!', ctaHtml(), ctaDraw, [[0, 'whoosh', 0.3], [0.85, 'chime', 0.8]]],
+];
+
 // Voiceover: how each beat stretches to fit the words. d: seconds; say: [start in the recording, length, start in the beat];
 // cut: when each caption after the first starts; cam: [time, size] of a quick move closer; hush: only the soft pad plays; stop: [from, to] with no music at all.
 const VOICE = {
@@ -170,10 +207,18 @@ const VOICE = {
     { say: [[14.48, 2.05, 0.7]], hush: 1, cam: [[1.8, 1.1]] }, { say: [[16.72, 3.1, 0.1]], cut: [1.4] }, { say: [[20.24, 4, 0.1]], cut: [1.2] }, { say: [[24.64, 3.5, 0.1]], cut: [1.15, 1.85, 2.9] }, { say: [[28.4, 4.5, 0.1]], cut: [2.6] },
     { say: [[33.2, 1.95, 0.3]] }, { say: [[35.36, 2.2, 0.1], [37.84, 1.4, 2.45]], cut: [2.4] }, { say: [[39.52, 3.8, 1]], cut: [3.8], hush: 1, cam: [[3.8, 1.12]] }, { say: [[43.851, 1.75, 0.1]], stop: [0, 2.1] }, { say: [[45.84, 2.95, 0.15]], cut: [2.15] },
   ],
+  scooter: [
+    { say: [[0.1, 3.15, 0.1]], cut: [2.3], cam: [[2.35, 1.05]] }, { say: [[3.7, 1.85, 0.2]] }, { say: [[5.9, 2.3, 1], [8.71, 1.85, 3.45]], cut: [0.95, 3.35], hush: 1, cam: [[3.4, 1.05]] },
+    { say: [[10.84, 1.4, 0.05], [12.61, 0.85, 1.6]], cut: [1.52], cam: [[1.52, 1.08]] }, { say: [[13.74, 1.82, 0.05], [15.82, 0.84, 2]], cut: [1.92], cam: [[1.95, 1.08]] }, { say: [[16.9, 0.62, 0.05], [18.01, 1.45, 1.1]], cut: [1], stop: [0, 2.6], cam: [[1.05, 1.1]] },
+    { say: [[19.79, 2.45, 0.1]], hush: 1 }, { say: [[23.1, 2.6, 0.6]], hush: 1, cam: [[1.4, 1.07]] }, { say: [[25.97, 1.22, 0.1], [27.56, 0.85, 1.5]], cut: [1.42], cam: [[1.45, 1.06]] },
+    { say: [[28.89, 1.46, 0.1], [30.66, 1.5, 1.85], [32.64, 1.22, 3.55]], cut: [1.8, 3.45], cam: [[1.85, 1.05]] }, { say: [[34.18, 0.65, 0.1], [35.21, 0.95, 1]], cut: [0.92], cam: [[0.98, 1.08]] },
+    { say: [[36.42, 1.1, 0.1], [37.84, 1.06, 1.35], [39.27, 0.5, 2.6], [40.1, 0.45, 3.2], [40.99, 0.92, 3.85], [42.12, 0.36, 4.85]], cut: [2.5, 3.8] }, { say: [[42.79, 1.66, 0.4]] }, { say: [[44.95, 1.45, 0.4]], hush: 1 },
+    { say: [[46.74, 1.45, 0.25]], stop: [0, 0.9], cam: [[0.95, 1.05]] }, { say: [[48.95, 1, 0.3]], hush: 1, cam: [[0.3, 1.06]] }, { say: [[50.17, 2.33, 0.1]] }, { say: [[52.81, 1, 0.1], [54.21, 1.75, 1.35], [56.26, 0.95, 3.4]], cut: [1.25, 3.3] },
+  ],
 };
 const NAME = new URLSearchParams(location.search).get('reel') || 'jhooth';
 let at = 0;
-const TL = { jhooth, dost, sharma }[NAME].map(([d0, line, html, draw, sfx], i) => {
+const TL = { jhooth, dost, sharma, scooter: papaScooter }[NAME].map(([d0, line, html, draw, sfx], i) => {
   const v = VOICE[NAME]?.[i] || {}, d = v.d ?? d0;
   const s = { a: at, d, line, html, hush: v.hush, stop: v.stop, cam: [[0, 1], ...(v.cam || [])], cut: v.cut, sfx: sfx, draw, say: (v.say || []).map(([from, len, l]) => [from, len, at + l]) };
   at += d; $('#stage').insertAdjacentHTML('beforeend', `<section id="b${i}"></section>`); s.el = $('#stage').lastChild; s.html += `<img class="act" alt="">`; s.i = i; return s;
@@ -183,8 +228,8 @@ window.BEATTIMES = TL.map((s) => ({ d: s.d, say: s.say.map(([a, d, t]) => [a, d,
 window.EVENTS = TL.flatMap((s) => s.sfx.map(([t, n, g]) => [s.a + t, n, g]));
 window.SAY = TL.flatMap((s) => s.say);
 // The sad stretch of the family story, for the music
-window.BLUE = NAME === 'sharma' ? [[0, TL[6].a]] : [];
-// Matches how loud the three reels sound
+window.BLUE = NAME === 'sharma' ? [[0, TL[6].a]] : NAME === 'scooter' ? [[TL[2].a, TL[8].a]] : [];
+// Matches how loud the reels sound
 window.PEAK = NAME === 'sharma' ? 0.86 : 0.7;
 // Where the music stops for a joke
 window.STOP = TL.filter((s) => s.stop).map((s) => [s.a + s.stop[0], s.a + s.stop[1]]);

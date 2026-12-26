@@ -4,7 +4,7 @@ const { chromium } = require('playwright');
 const fs = require('fs'), path = require('path');
 (async () => {
   const b = await chromium.launch(), all = {};
-  for (const reel of ['jhooth', 'dost', 'sharma']) {
+  for (const reel of ['jhooth', 'dost', 'sharma', 'scooter']) {
     const p = await b.newPage();
     await p.goto(`file://${path.join(__dirname, '..', 'hinglish.html')}?reel=${reel}`, { waitUntil: 'commit' });
     await p.waitForFunction('window.BEATTIMES', null, { timeout: 60000 });

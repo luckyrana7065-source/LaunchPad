@@ -199,7 +199,76 @@ def stage():
     studio('#FFE0C0', '#A5B4FC', '#FF9A62', '#5A55C8', 0.7)
 
 
-SETS = dict(office=office, night=lambda: bedroom(True), day=lambda: bedroom(False), living=living, messy=lambda: bedroom(False, True, '#5C6E8C'), tidy=tidy, stage=stage, dining=dining, door=door)
+def tree(x, y, z, s=1.0, seed=3, col='#3E9B52'):
+    g = np.random.default_rng(seed)
+    tube('trunk', [(x, y, z - 4), (x + 0.1, y, z - 1), (x, y, z + 0.4)], [0.3 * s, 0.2 * s], M('trunk', '#7C4A2D', 0.8), n=8)
+    lm = M('crown', col, 0.8, bump=('noise', 5, 0.9))
+    for _ in range(9):
+        blob('crown', (x + g.uniform(-0.9, 0.9) * s, y + g.uniform(-0.3, 0.3), z + g.uniform(0.2, 1.8) * s), (g.uniform(0.6, 1.0) * s,) * 3, lm, None, nu=20, nv=14)
+
+
+def gali():  # the lane outside home, in the morning
+    box('sky', (30, 0.1, 20), M('sky', '#A9DCFF', 0.6, emit=1.1), None, (0, 9, 4), 0)
+    box('road', (30, 30, 0.2), M('road', '#B9A58A', 0.8, bump=('noise', 20, 0.2)), None, (0, -8, -7.2), 0)
+    for x, w, h, c in ((-4.4, 3.2, 15.5, '#E98A5B'), (4.6, 3.0, 14.2, '#7FB7A8')):
+        box('nb', (w, 1, h), M('nb', c, 0.9, bump=('noise', 6, 0.1)), None, (x, 6.8, -7 + h / 2 - 1), 0.04)
+    box('house', (6.2, 0.6, 10.4), M('house', '#F6CF7A', 0.9, bump=('noise', 6, 0.12)), None, (0.1, 6.2, -2.0), 0.05)
+    box('ledge', (6.6, 1.0, 0.28), M('ledge', '#FFF3DC', 0.6), None, (0.1, 5.9, 3.25), 0.05)
+    for k in range(9):
+        box('rail', (0.12, 0.12, 0.9), M('rail', '#FFF3DC', 0.6), None, (-2.8 + k * 0.72, 5.7, 3.8), 0.03)
+    box('rail2', (6.4, 0.18, 0.14), M('rail2', '#FFF3DC', 0.6), None, (0.1, 5.7, 4.3), 0.03)
+    box('jamb', (2.3, 0.3, 7.6), M('jamb', '#FFF3DC', 0.6), None, (-1.5, 5.85, -3.2), 0.05)
+    box('gate', (1.9, 0.2, 7.2), M('gate', '#2F6FB5', 0.5, bump=('noise', 8, 0.1)), None, (-1.5, 5.7, -3.4), 0.04)
+    window(1.7, 0.2, 1.7, 2.0, '#FFE9B8', 0.7, 5.85)
+    box('sill', (2.2, 0.6, 0.16), M('sill', '#FFF3DC', 0.6), None, (1.7, 5.5, -0.95), 0.03)
+    for x, c in ((1.2, '#E11D48'), (2.2, '#F97316')):
+        plant(x, 5.4, -0.9, 0.42, int(x * 9), c)
+    for k in range(17):
+        x = -2.6 + 5.2 * k / 16
+        blob('gold', (x, 5.5, 3.0 - 0.45 * math.sin(math.pi * ((k * 3 / 16) % 1))), (0.2,) * 3, M('mg', '#F97316' if k % 2 else '#FACC15', 0.8, bump=('noise', 9, 0.8)), None, nu=14, nv=10)
+    tree(-4.0, 5.2, 3.4, 1.0, 5)
+    plant(3.2, 4.6, -4.6, 1.7, 8, '#B45309')
+    studio('#FFE7BE', '#BFE0FF', '#FFE0A0', '#B9CDE0', 0.95, 1.1)
+
+
+def campus():
+    box('sky', (30, 0.1, 20), M('sky', '#8FD0FF', 0.6, emit=1.2), None, (0, 9, 4), 0)
+    box('lawn', (30, 30, 0.2), M('lawn', '#6DBB55', 0.9, bump=('noise', 30, 0.5)), None, (0, -8, -6.2), 0)
+    w = M('stone', '#F8E7CB', 0.8, bump=('noise', 8, 0.08))
+    box('hall', (7.4, 1, 6.4), M('hall', '#E9A06B', 0.85), None, (0, 7.2, -1.6), 0.04)
+    for k in range(5):
+        tube('col', [(-2.8 + 1.4 * k, 6.2, -5), (-2.8 + 1.4 * k, 6.2, 1.5)], 0.26, w, n=4, sides=20)
+    box('beam', (7.6, 1.4, 0.55), w, None, (0, 6.4, 1.75), 0.04)
+    obj('roof', [(-3.9, 5.9, 2.0), (3.9, 5.9, 2.0), (0, 5.9, 3.9), (-3.9, 7, 2.0), (3.9, 7, 2.0), (0, 7, 3.9)], [(0, 1, 2), (3, 5, 4), (0, 2, 5, 3), (1, 4, 5, 2), (0, 3, 4, 1)], w, smooth=False)
+    blob('clock', (0, 5.8, 2.75), (0.5, 0.06, 0.5), M('ck', '#4338CA', 0.4), None)
+    tree(-3.4, 5.0, 0.6, 1.15, 5)
+    tree(3.5, 5.0, 0.2, 1.1, 9, '#57A94A')
+    c = ['#F97316', '#FACC15', '#4338CA', '#E11D48', '#FFFFFF']
+    for k in range(19):
+        x = -3.6 + 7.2 * k / 18
+        box('flag', (0.3, 0.03, 0.42), M('fl', c[k % 5], 0.7), None, (x, 4.6, 4.6 - 0.8 * math.sin(math.pi * k / 18)), 0.01)
+    studio('#FFF0CC', '#BFE0FF', '#FFE6AE', '#B9D4E8', 1.0, 1.15)
+
+
+def barish():  # a wet street at night
+    box('sky', (30, 0.1, 24), M('sky', '#141B47', 0.9, emit=0.35), None, (0, 9, 2), 0)
+    box('road', (30, 30, 0.2), M('road', '#1B2350', 0.12), None, (0, -8, -5.6), 0)
+    g = np.random.default_rng(5)
+    for x, w, h, c in ((-3.6, 2.4, 9.5, '#26306E'), (-1.4, 1.9, 7.2, '#1F2860'), (0.7, 2.1, 8.6, '#2A2F70'), (3.2, 2.6, 7.8, '#222B66')):
+        box('bld', (w, 1, h), M('bld', c, 0.9), None, (x, 7.4, -5.5 + h / 2), 0.03)
+        for a in np.arange(-w / 2 + 0.4, w / 2 - 0.2, 0.62):
+            for b in np.arange(1.2, h - 0.4, 0.95):
+                on = g.random() < 0.38
+                box('win', (0.34, 0.05, 0.5), M('win', '#FFC766' if on else '#1A2150', 0.5, emit=2.6 if on else 0), None, (x + a, 6.85, -5.5 + b), 0.01)
+    tube('pole', [(2.3, 4.6, -6), (2.3, 4.6, 3.3), (1.9, 4.5, 4.0), (1.2, 4.4, 4.0)], 0.09, M('pole', '#0F1433', 0.4), n=30)
+    lamp(1.1, 4.3, 3.7, '#FFC46B', 700, '#2B2F55')
+    box('stop', (2.4, 0.9, 0.2), M('bench', '#5B4636', 0.6), None, (-2.2, 4.4, -3.4), 0.04)
+    for i in range(12):
+        blob('bokeh', (g.uniform(-3.5, 3.5), 5.4, g.uniform(-5.2, -4.2)), (0.16, 0.05, 0.1), M('bk', ['#FF7A45', '#FACC15', '#7C83F7'][i % 3], 0.4, emit=3), None, nu=12, nv=8)
+    studio('#FFC98F', '#6E8BFF', '#8FA8FF', '#2C3A80', 0.55, 0.55)
+
+
+SETS = dict(office=office, night=lambda: bedroom(True), day=lambda: bedroom(False), living=living, messy=lambda: bedroom(False, True, '#5C6E8C'), tidy=tidy, stage=stage, dining=dining, door=door, gali=gali, campus=campus, barish=barish)
 
 
 def plate(name, path, w=1200, h=2134, spp=48):
