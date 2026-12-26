@@ -223,7 +223,7 @@ editor for a quick tweak. Set by the owner on 26 December 2026 (`20270111000001_
 | `resume_tailor` | `tailor` (one call per job) | 2 | 60 |
 | `job_screenshot` | `job-from-screenshot`, and each Job Fit check (`unlock_job_fit`) | 3 | 150 |
 | `interview_questions` | `interview-ai` `start`: one round (`interview_sessions_left` reads this number) | 1 | 30 |
-| `interview_feedback` | `interview-ai` `feedback` (3 tries per question) | 10 | 300 |
+| `interview_feedback` | `interview-ai` `feedback` (3 tries per question; a round has 3 or 5 questions) | 5 | 150 |
 | `sprint_lesson` | `sprint-ai` `start`, only when a "Prove it" retake needs a new lesson version; with none left, the version answered longest ago is used again | 0 | 60 |
 | `sprint_task` | `sprint-ai` `task` (2 tries per sprint) | 5 | 300 |
 | `skill_check` | `sprint-ai` `check_start`, only when a retake set (or a test for a skill not from the person's jobs) is written | 1 | 60 |

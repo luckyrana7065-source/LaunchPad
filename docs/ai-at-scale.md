@@ -87,14 +87,14 @@ This is what one account costs if it uses every AI feature up to every limit in 
 | Most one account can cost a month | Free | Pro |
 |---|---|---|
 | Daily limits until 26 Dec 2026, today's models | ₹1,862–4,459 | ₹14,544–35,684 |
-| The owner's monthly limits, today's models | ₹18–38 | ₹880–1,988 |
-| **The same limits, Haiku first, 1 answer in 10 redone by Sonnet** | **₹3.10–6.40** ($0.03–0.07) | **₹152–328** ($1.64–3.54) |
-| The same, if every Haiku answer were redone by Sonnet | ₹18–40 | ₹923–2,086 |
+| The owner's monthly limits, today's models | ₹13–30 | ₹741–1,749 |
+| **The same limits, Haiku first, 1 answer in 10 redone by Sonnet** | **₹2.40–5.20** ($0.03–0.06) | **₹131–292** ($1.42–3.15) |
+| The same, if every Haiku answer were redone by Sonnet | ₹13–32 | ₹776–1,835 |
 | **Spending cap: AI stops here until the 1st** | **₹15** ($0.16) | **₹200** ($2.16) |
 
 So no Pro account costs more than the ₹353 it brings in, whatever the models do: the cap is ₹200, and calls
 already running when it is crossed add a rupee or two. Someone who uses every limit with Haiku answering well
-costs ₹152–328, so the heaviest users can meet the cap near the end of the month; nobody near the usage guessed
+costs ₹131–292, so the heaviest users can meet the cap near the end of the month; nobody near the usage guessed
 at the top (₹6–13) will.
 
 Where a Pro month at every limit goes (Haiku first, 1 in 10 redone):
@@ -102,14 +102,14 @@ Where a Pro month at every limit goes (Haiku first, 1 in 10 redone):
 | Per month | Uses | Cost |
 |---|---|---|
 | Bullet rewrites | 300 | ₹33–95 |
-| Interview answers checked | 300 | ₹42–72 |
 | New lesson versions | 60 | ₹27–54 |
 | Skill tests (new sets) | 60 | ₹17–45 |
+| Interview answers checked | 150 | ₹21–36 |
 | Tailored résumés | 60 | ₹9–27 |
 | Job posts read and Job Fit checks | 150 | ₹12–17 |
 | Résumés read, summaries, interview questions, sprint task checks | 20, 60, 30, 300 | ₹12–18 |
 
-Free at every limit: interview answers ₹1.40–2.40, rewrites ₹0.60–1.60, tailoring ₹0.30–0.90, a skill test
+Free at every limit: interview answers ₹0.70–1.20, rewrites ₹0.60–1.60, tailoring ₹0.30–0.90, a skill test
 ₹0.30–0.75, the rest under ₹1. Each call costs what the table at the top says (a lesson version ₹3–6 and a test
 set ₹1.90–5 on Sonnet, estimated from their size), times 0.15 for the five Haiku-first features. 0.15 is a
 guess until the comparisons run and real calls are counted (below). A test or lesson somebody else already caused

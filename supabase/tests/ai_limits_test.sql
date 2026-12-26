@@ -11,7 +11,7 @@ do $$
 declare
   got text := (select string_agg(feature || ' ' || tier || ' ' || daily_limit || '/' || monthly_limit, ', ' order by feature, tier) from public.ai_quota_limits);
 begin
-  assert got = 'interview_feedback free 10/10, interview_feedback pro 300/300, '
+  assert got = 'interview_feedback free 5/5, interview_feedback pro 150/150, '
             || 'interview_questions free 1/1, interview_questions pro 30/30, '
             || 'job_screenshot free 3/3, job_screenshot pro 150/150, '
             || 'resume_rewrite free 5/5, resume_rewrite pro 30/300, '
@@ -34,13 +34,13 @@ begin
   -- The month counts every day of it, not only today. (The daily number is raised for this test so
   -- only the month can stop it; on the 1st, the earlier use falls on today.)
   update public.ai_quota_limits set daily_limit = 100 where feature = 'interview_feedback' and tier = 'free';
-  insert into public.ai_usage (user_id, feature, used_on, count) values (free, 'interview_feedback', first_day, 9);
-  assert public.consume_ai_quota(free, 'interview_feedback'), 'the 10th answer checked this month';
-  assert not public.consume_ai_quota(free, 'interview_feedback'), 'BROKEN: an 11th free answer checked in one month';
+  insert into public.ai_usage (user_id, feature, used_on, count) values (free, 'interview_feedback', first_day, 4);
+  assert public.consume_ai_quota(free, 'interview_feedback'), 'the 5th answer checked this month';
+  assert not public.consume_ai_quota(free, 'interview_feedback'), 'BROKEN: a 6th free answer checked in one month';
   perform public.refund_ai_quota(free, 'interview_feedback');
   assert public.consume_ai_quota(free, 'interview_feedback'), 'a refund gives the month its unit back';
   assert not public.consume_ai_quota(free, 'interview_feedback'), 'and then the month is full again';
-  update public.ai_quota_limits set daily_limit = 10 where feature = 'interview_feedback' and tier = 'free';
+  update public.ai_quota_limits set daily_limit = 5 where feature = 'interview_feedback' and tier = 'free';
   assert public.consume_ai_quota(free, 'skill_check'), 'one skill test a month';
   assert not public.consume_ai_quota(free, 'skill_check'), 'BROKEN: a 2nd free skill test in one month';
   assert not public.consume_ai_quota(free, 'sprint_lesson'), 'BROKEN: a free new lesson version';

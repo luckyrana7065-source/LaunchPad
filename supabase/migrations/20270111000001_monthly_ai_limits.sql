@@ -35,7 +35,7 @@ insert into public.ai_quota_limits (feature, tier, daily_limit, monthly_limit) v
   ('resume_tailor',       'free',  2,   2), ('resume_tailor',       'pro',  60,  60),
   ('job_screenshot',      'free',  3,   3), ('job_screenshot',      'pro', 150, 150),
   ('interview_questions', 'free',  1,   1), ('interview_questions', 'pro',  30,  30),
-  ('interview_feedback',  'free', 10,  10), ('interview_feedback',  'pro', 300, 300),
+  ('interview_feedback',  'free', 5,   5),  ('interview_feedback',  'pro', 150, 150),
   ('sprint_lesson',       'free',  0,   0), ('sprint_lesson',       'pro',  60,  60),
   ('sprint_task',         'free',  5,   5), ('sprint_task',         'pro', 300, 300),
   ('skill_check',         'free',  1,   1), ('skill_check',         'pro',  60,  60)
