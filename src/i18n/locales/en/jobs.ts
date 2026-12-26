@@ -379,8 +379,8 @@ const jobs = {
     addFailed: 'We couldn’t add that skill. Please try again.',
     learn: 'Learn {{skill}}',
     back: 'Back to the job',
-    quotaTitle: 'No new tests left today',
-    quota: 'You’ve taken all of today’s new skill tests. You can test this one tomorrow, or learn it now.',
+    quotaTitle: 'No new tests left this month',
+    quota: 'You’ve taken this month’s new skill tests, and they come back on the 1st. Skills from your saved jobs can still be tested, and you can learn this one now.',
   },
   header: {
     companyMissing: 'Company not shown in the post',

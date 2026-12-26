@@ -48,11 +48,12 @@ describe('toAiError', () => {
     }
   });
 
-  it('explains the daily quota', () => {
+  it('explains the daily quota, in words that are true on either plan', () => {
     const msg = aiErrorText('quota_exceeded');
-    expect(msg).toMatch(/today’s free AI credits/);
-    expect(msg).toMatch(/reset tomorrow/);
-    expect(msg).toMatch(/Pro/);
+    expect(msg).toMatch(/today’s AI help/);
+    expect(msg).toMatch(/comes back at midnight/);
+    // Pro members see it too (25 rewrites a day), so it doesn't sell Pro.
+    expect(msg).not.toMatch(/Pro/);
   });
 
   it('keeps the error id from 500s', async () => {

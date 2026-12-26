@@ -72,23 +72,65 @@ In this order. The first two are most of the saving.
 
 Points 2, 3 and 4 change what the model reads or how it answers, so each needs the tests before and after.
 
-### Limits, so no bill can run away
+### Limits, so no account costs more than it pays
 
-Today's limits are per day, and high enough for a script to be expensive: a free account can cost up to
-₹2,300 a month, a Pro account up to ₹25,800. A limit per month keeps every real person comfortable:
+Pro brings in **₹423 a month** on the monthly pass and **₹353 a month** on the 6-month pass, after GST.
+This is what one account costs if it uses every AI feature up to every limit for 30 days (26 December
+2026). "Today" is with today's models; "cheaper" is set-up C above (Haiku first, Sonnet as back-up).
 
-| Most per month | Free | Pro |
-|---|---|---|
-| Interview rounds / answers | 4 / 24 | 30 / 200 |
-| Bullet rewrites | 20 | 150 |
-| Tailored résumés | 6 | 60 |
-| Job posts read | 30 | 200 |
-| Résumés read / summaries | 3 / 5 | 15 / 30 |
-| Sprint tasks checked / new retakes written | 60 / 10 | 300 / 60 |
-| **Most it can cost, set-up A → C** | **₹130 → ₹22** | **₹1,010 → ₹166** |
+| Most one account can cost a month | Free, today | Free, cheaper | Pro, today | Pro, cheaper |
+|---|---|---|---|---|
+| Daily limits until 26 Dec 2026 | ₹1,862–4,459 | ₹308–708 | ₹14,544–35,684 | ₹2,489–5,766 |
+| Since then: skill tests 15 / 450 a month, Pro rewrites 25 a day | ₹1,035–2,284 | ₹184–381 | ₹8,094–17,804 | ₹1,521–3,084 |
+| **Monthly limits below** | **₹111–247** | **₹20–43** | **₹1,633–3,955** | **₹276–638** |
+| The same with 60 skill tests a month for Pro | ₹111–247 | ₹20–43 | ₹892–2,005 | ₹165–345 |
 
-Plus a budget per day for everyone together. When it is used up, free people read "come back tomorrow" and
-Pro goes on.
+Each call costs what the table at the top says, plus a new lesson version ₹3–6 and a new skill-test set
+₹1.90–5 (both on Sonnet, estimated from their size; not measured yet). Interviews are counted at 5 questions
+a round and 3 tries each. Skill tests and lesson versions only count when a new one is written: one that
+somebody else already caused is shared and costs nothing again.
+
+**What this shows:** with today's models no limits generous enough to sell Pro keep every account below
+₹353. Two steps do: a spending cap per account (step 1), which guarantees it from the first day, and the
+cheaper set-up, which brings the limits close to the cap so real people never meet it. 450 skill tests are
+the one number that keeps the month well above it even then (up to ₹338 by themselves); with 60 the whole
+month is ₹165–345.
+
+**Proposed monthly limits** (calendar month in India time, reset on the 1st):
+
+| Per month | Free | Pro | Now |
+|---|---|---|---|
+| Interview rounds / answers checked | 4 / 30 | 40 / 300 | 3 / 30 rounds a week |
+| Bullet rewrites (one tap, up to 8 bullets) | 20 | 300, at most 25 a day | 10 / 25 a day |
+| Tailored résumés | 5 | 60 | 3 / 50 a day |
+| Job posts read and Job Fit checks | 30 | 300 | 3 / 50 a day |
+| Résumés read / summaries | 3 / 10 | 20 / 60 | 3 / 30 and 5 / 50 a day |
+| Sprint tasks checked / new lesson versions | 60 / 10 | 300 / 60 | 10 / 60 and 5 / 30 a day |
+| Skill tests (new sets) | 15 | 450 (60 fits the cap) | done, 15 / 450 a month |
+
+The guess at the top is that a Pro person has about 20 answers checked, 10 rewrites and 8 résumés tailored
+a month, so these limits are 7 to 30 times that.
+
+**The plan, in order:**
+
+1. **A spending cap per account.** Before any AI call, add up what the person's calls cost this month
+   (`ai_calls.cost_usd_micros`, already recorded for each call, with an index on person and time). Pro stops
+   at ₹300 ($3.24), free at ₹20 ($0.22). The app says AI help is back on the 1st, and everything that
+   needs no AI keeps working. This is the only step that guarantees the rule whatever the models cost.
+   Calls through the Claude bridge record no cost, so it starts working with the API key.
+2. **Close the free-test gap.** A skill's first test is free when the skill is on one of the person's saved
+   jobs, and tests are written ahead for those skills. A pasted post can list up to 80 skills, made-up ones
+   included, so one ₹0.11 scan can make the app write up to 80 tests at ₹1.90–5 each, uncounted. Keep it
+   free only for skills in the skills list (536, written once for everyone: at most about ₹2,700 in all);
+   any other skill counts as one of the month's tests.
+3. **Monthly limits for every feature**, the table above, in a migration (`monthly_limit` exists since
+   `20270111000001_monthly_ai_limits.sql`). The daily number stays only to stop a burst.
+4. **Change the promises first.** The Pro page says "50 Job Fit checks a day" and "30 mock interview rounds
+   a week", the app says "today's 3 free Job Fit checks", and the terms say "daily limits". They change on
+   the same day as the limits. A pass already sold on the old words keeps the old limits until it ends.
+5. **The cheaper set-up** (above): instructions cached (done in code, works with the API key), Haiku first
+   for the five Sonnet features where their tests pass, less thinking, batches for what nobody waits for.
+   Then the limits can rise again.
 
 ## Keeping the answers accurate
 

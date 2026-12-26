@@ -392,7 +392,7 @@ async function checkStart(store: SprintStore, userId: string, skill: string, day
       const next = nextCheck(store, userId, skill, checks, checks.length === 0 && (await isJobSkill(store, userId, key)));
       cached = await writeOnce(store.leases, next.key, next);
     } catch (err) {
-      // Out of new tests today: a retake reuses the set answered longest ago rather than failing.
+      // Out of new tests this month: a retake reuses the set answered longest ago rather than failing.
       const fallback = pickVariant(checks, seen, 0);
       if (!(err instanceof HttpError && err.status === 429) || !fallback) throw err;
       entry.cache = 'reused';
@@ -450,7 +450,7 @@ function nextCheck(store: SprintStore, userId: string, skill: string, checks: Ca
 
 /**
  * Writes the first question set for skills that have none, in parallel, so the test opens at once
- * when the person taps "I have this". It never uses the person's daily tests: only skills from
+ * when the person taps "I have this". It never uses the person's monthly tests: only skills from
  * their own saved jobs are written (free, see nextCheck), others are skipped. A failure (a busy
  * model), or somebody else writing the same set, only means that skill isn't counted as ready.
  */

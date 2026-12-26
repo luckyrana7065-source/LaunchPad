@@ -174,7 +174,7 @@ Daily skill sprints (Phase 4). Four actions (`SprintRequest` in `_shared/contrac
 - **`check_prepare`** `{ skills }` (up to 3): writes the first question set, in parallel, for skills
   that have none, so the test opens at once when the person taps "I have this". The job screen sends
   its missing skills (must-haves first) when it opens; the test screen waits for a write already
-  running rather than starting a second. Never uses the person's daily tests: it only writes skills
+  running rather than starting a second. Never uses the person's monthly tests: it only writes skills
   from their own saved jobs (free, as above) and skips any others. Never starts a test.
 
 **Streaks** count days in India with a finished sprint. One missed day a week (Monday to Sunday) is
@@ -208,15 +208,16 @@ out whether it is back.
 - Usage counters (`public.ai_usage`) hold only user id, feature, date and count. They are deleted with the account, and after 60 days.
 - The cost log (`public.ai_calls`) holds user id, feature, model, token counts, cost, latency and outcome; never content. Deleting the account clears its user id. Rows go after 90 days; their daily totals per feature and model (`ai_cost_history`, no user ids) are kept for ever.
 
-## Daily quotas
+## Quotas
 
-Per user per day, reset at midnight India time (`Asia/Kolkata`). Set in `public.ai_quota_limits`
-(change with a migration, or an `update` from the SQL editor for a quick tweak).
+Per user per day, reset at midnight India time (`Asia/Kolkata`). A feature can also have a limit per
+calendar month in India time, reset on the 1st (`monthly_limit`); a call then needs room in both. Set in
+`public.ai_quota_limits` (change with a migration, or an `update` from the SQL editor for a quick tweak).
 
 | Feature | Action | Free | Pro |
 |---|---|---|---|
 | `resume_structure` | `structure` | 3 | 30 |
-| `resume_rewrite` | `rewrite_bullets` (one call, up to 8 bullets) | 10 | 200 |
+| `resume_rewrite` | `rewrite_bullets` (one call, up to 8 bullets) | 10 | 25 |
 | `resume_summary` | `write_summary` | 5 | 50 |
 | `resume_tailor` | `tailor` (one call per job) | 3 | 50 |
 | `job_screenshot` | `job-from-screenshot` | 3 | 50 |
@@ -224,9 +225,10 @@ Per user per day, reset at midnight India time (`Asia/Kolkata`). Set in `public.
 | `interview_feedback` | `interview-ai` `feedback` (3 tries per question) | 30 | 200 |
 | `sprint_lesson` | `sprint-ai` `start`, only when a "Prove it" retake needs a new lesson version | 5 | 30 |
 | `sprint_task` | `sprint-ai` `task` (2 tries per sprint) | 10 | 60 |
-| `skill_check` | `sprint-ai` `check_start`, only when a retake set (or a test for a skill not from the person's jobs) is written | 15 | 60 |
+| `skill_check` | `sprint-ai` `check_start`, only when a retake set (or a test for a skill not from the person's jobs) is written | 15 a month | 450 a month |
 
-Pro limits exist only to stop abuse and runaway scripts.
+Pro limits exist only to stop abuse and runaway scripts. What each limit can cost, and the plan to move
+every feature to monthly limits: [ai-at-scale.md](ai-at-scale.md#limits-so-no-account-costs-more-than-it-pays).
 
 ## Setup
 
