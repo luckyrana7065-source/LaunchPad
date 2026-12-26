@@ -1,8 +1,12 @@
 # Claude bridge: AI calls on your Claude subscription
 
-Every AI call LaunchPad makes goes through the **bridge**: the **Claude Agent SDK** on your own
-computer, signed in with your Claude subscription. There is no API key anywhere: not in Supabase,
-not in GitHub, not in the code. Without the bridge, AI features show "AI unavailable".
+> **Since 2026-12-25 the app's AI can use Anthropic's API instead** (`_shared/claude-api.ts`): set
+> the `ANTHROPIC_API_KEY` secret in Supabase and every call goes there, for everyone. The bridge is
+> used only while that secret is not set. Steps: `docs/go-live.md`, step 17.
+
+Without the API key, every AI call LaunchPad makes goes through the **bridge**: the **Claude Agent
+SDK** on your own computer, signed in with your Claude subscription. Without the bridge either, AI
+features show "AI unavailable".
 
 **Use it only for yourself.** A Claude subscription is for your own use. Anthropic's terms don't let
 an app offer claude.ai sign-in, or a subscription's usage, to other people. Before anyone else uses

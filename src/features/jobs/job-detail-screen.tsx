@@ -4,7 +4,8 @@ import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown } from 'react-native-reanimated';
+import { easeOut } from '@/components/ui/calm-motion';
 import { announce } from '@/components/ui/announce';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -23,7 +24,7 @@ import { toFriendlyError } from '@/lib/errors';
 import { iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { forgetJobDetail, getMyJob, myJobs, peekJobDetail, peekScanMeta, removeMyJob, rescoreJob, setTrackerStatus } from './api';
-import { CollapsibleText } from './components/collapsible-text';
+import { JobDescription } from './components/job-description';
 import { JobFitBreakdown } from './components/job-fit-breakdown';
 import { JobHeader, titleOf } from './components/job-header';
 import { KnockoutList } from './components/knockout-list';
@@ -33,7 +34,7 @@ import { SkillGapCard } from './components/skill-gap-card';
 import { fitColor } from './components/tones';
 import { TrackerPicker } from './components/tracker-picker';
 import { friendlyJobError, JobError, readFunctionError } from './errors';
-import { closeMatches, onlyListedSkills } from './fit-copy';
+import { closeMatches, onlyListedSkills, verifiedSkills } from './fit-copy';
 import { fitVerdict } from './format';
 import { ApplicationCard } from './components/application-card';
 import { toReminderJob } from './reminder-plan';
@@ -155,8 +156,14 @@ export function JobDetailScreen() {
     setError(null);
     try {
       const before = detail.fit?.score ?? null;
+      const wasLocked = !detail.fitUnlocked;
       const { fit } = await rescoreJob(id);
-      setDetail((d) => (d ? { ...d, fit } : d));
+      // A first check with nothing to score against uses nothing and leaves the job locked.
+      if (wasLocked && !fit) {
+        setError(t('open.noProfileBody'));
+        return;
+      }
+      setDetail((d) => (d ? { ...d, fit, fitUnlocked: true } : d));
       setDelta(before != null && fit ? fit.score - before : null);
       haptic.success();
       track('job_rechecked', { fit: scoreBand(fit?.score) });
@@ -210,11 +217,12 @@ export function JobDetailScreen() {
   function haveSkill(name: string) {
     router.push({ pathname: '/(app)/skill-check', params: { skill: name } });
   }
-  const recheckRef = useRef(recheck);
+  // A skill just verified: re-check free, but only a fit already unlocked (never spend a check unasked).
+  const recheckRef = useRef<(() => Promise<void>) | null>(null);
   useEffect(() => {
-    recheckRef.current = recheck;
+    recheckRef.current = detail?.fitUnlocked ? recheck : null;
   });
-  useEffect(() => onSkillVerified(() => void recheckRef.current()), []);
+  useEffect(() => onSkillVerified(() => void recheckRef.current?.()), []);
   // Write the tests for the missing skills (must-haves first) while the person reads the job.
   const gapNames = gapSkills(detail?.fit ?? null)
     .map((s) => s.name)
@@ -335,7 +343,7 @@ export function JobDetailScreen() {
                   {verdict?.body}
                 </Text>
                 {delta != null ? (
-                  <Animated.View key={`${fit.score}`} entering={ZoomIn.springify()} style={[styles.delta, { backgroundColor: delta > 0 ? colors.successSoft : colors.surfaceAlt }]}>
+                  <Animated.View key={`${fit.score}`} entering={FadeIn.duration(motion.slow).easing(easeOut)} style={[styles.delta, { backgroundColor: delta > 0 ? colors.successSoft : colors.surfaceAlt }]}>
                     <Text variant="label" color={delta > 0 ? colors.success : colors.text}>
                       {delta === 0 ? t('detail.deltaNone') : t('detail.delta', { delta: delta > 0 ? `+${delta}` : `${delta}` })}
                     </Text>
@@ -346,6 +354,17 @@ export function JobDetailScreen() {
             <KnockoutList knockouts={fit.knockouts} />
             <Button title={t('detail.recheck')} variant="secondary" onPress={recheck} loading={rescoring} icon={<Ionicons name="refresh" size={iconSize.sm} color={colors.text} />} />
           </SectionCard>
+        ) : !detail.fitUnlocked ? (
+          <SectionCard index={1} title={t('detail.noFitTitle')} subtitle={t('detail.lockedFitSubtitle')}>
+            <Button
+              title={t('open.checkFit')}
+              onPress={recheck}
+              loading={rescoring}
+              accessibilityHint={t('open.checkFitHint')}
+              icon={<Ionicons name="speedometer-outline" size={iconSize.md} color={colors.primaryText} />}
+              testID="job-check-fit"
+            />
+          </SectionCard>
         ) : (
           <SectionCard index={1} title={t('detail.noFitTitle')} subtitle={t('detail.noFitSubtitle')}>
             <Button title={t('detail.buildResume')} onPress={() => router.push('/(app)/resume/new')} />
@@ -355,7 +374,7 @@ export function JobDetailScreen() {
 
         {askApplied ? (
           <Animated.View
-            entering={FadeInDown.springify().damping(motion.spring.damping)}
+            entering={FadeInDown.duration(motion.slow).easing(easeOut)}
             style={[styles.ask, { backgroundColor: colors.surface, borderColor: colors.primary }]}
             accessibilityLiveRegion="polite"
           >
@@ -416,6 +435,7 @@ export function JobDetailScreen() {
         {fit && (fit.matchedSkills.length > 0 || fit.missingRequiredSkills.length > 0 || fit.missingPreferredSkills.length > 0) ? (
           <SectionCard index={4} title={t('detail.skillsTitle')}>
             <SkillChipGroup title={t('detail.youHave')} names={fit.matchedSkills} tone="match" />
+            <SkillChipGroup title={t('detail.verified')} hint={t('detail.verifiedHint')} names={verifiedSkills(fit)} tone="match" icon="ribbon" />
             <SkillChipGroup title={t('detail.missingMust')} hint={t('detail.missingMustHint')} names={fit.missingRequiredSkills} tone="missing" />
             <SkillChipGroup title={t('detail.niceToHave')} hint={t('detail.niceToHaveHint')} names={fit.missingPreferredSkills} tone="bonus" />
             <SkillChipGroup title={t('detail.closeMatch')} hint={t('detail.closeMatchHint')} names={closeMatches(fit)} tone="bonus" />
@@ -451,7 +471,7 @@ export function JobDetailScreen() {
 
         {job.description_text ? (
           <SectionCard index={6} title={t('detail.description')}>
-            <CollapsibleText text={job.description_text} />
+            <JobDescription text={job.description_text} title={job.title} />
           </SectionCard>
         ) : null}
 

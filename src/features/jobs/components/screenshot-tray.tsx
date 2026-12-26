@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { Image } from 'expo-image';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { LinearTransition, ZoomIn, ZoomOut } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
+import { easeOut } from '@/components/ui/calm-motion';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
 import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
@@ -48,9 +49,9 @@ export function ScreenshotTray({ images, max, onAdd, onRemove, onMove }: Props) 
       {images.map((img, i) => (
         <Animated.View
           key={img.id}
-          entering={ZoomIn.springify().damping(16)}
-          exiting={ZoomOut.duration(motion.fast)}
-          layout={LinearTransition.springify().damping(18)}
+          entering={FadeIn.duration(motion.slow).easing(easeOut)}
+          exiting={FadeOut.duration(motion.fast)}
+          layout={LinearTransition.duration(motion.slow).easing(easeOut)}
           style={[styles.thumb, { borderColor: colors.border, backgroundColor: colors.surfaceAlt }]}
           accessible={false}
         >
@@ -72,7 +73,7 @@ export function ScreenshotTray({ images, max, onAdd, onRemove, onMove }: Props) 
         </Animated.View>
       ))}
       {images.length < max ? (
-        <Animated.View layout={LinearTransition.springify().damping(18)}>
+        <Animated.View layout={LinearTransition.duration(motion.slow).easing(easeOut)}>
           <Pressable
             onPress={onAdd}
             accessibilityRole="button"

@@ -56,7 +56,7 @@ export type FriendlyJobError = {
   action: 'retry' | 'pick_other' | 'dismiss' | 'sign_in';
 };
 
-type ErrorCopyKey = 'quota' | 'notAJob' | 'unreadable' | 'tooLarge' | 'aiUnavailable' | 'network' | 'unauthorized' | 'badRequest' | 'notConfigured' | 'cancelled' | 'internal' | 'notAJobText' | 'unreadableText' | 'textUnsupported';
+type ErrorCopyKey = 'quota' | 'monthlyCap' | 'notAJob' | 'unreadable' | 'tooLarge' | 'aiUnavailable' | 'network' | 'unauthorized' | 'badRequest' | 'notConfigured' | 'cancelled' | 'internal' | 'notAJobText' | 'unreadableText' | 'textUnsupported';
 
 function copy(key: ErrorCopyKey, action: FriendlyJobError['action']): FriendlyJobError {
   return { title: i18n.t(`jobs:errors.${key}.title`), message: i18n.t(`jobs:errors.${key}.message`), action };
@@ -73,6 +73,8 @@ export function friendlyJobError(code: JobErrorCode, source: 'screenshots' | 'te
   switch (code) {
     case 'quota_exceeded':
       return copy('quota', 'dismiss');
+    case 'monthly_cap':
+      return copy('monthlyCap', 'dismiss');
     case 'not_a_job_posting':
       return copy('notAJob', 'pick_other');
     case 'unreadable':

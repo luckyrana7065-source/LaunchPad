@@ -2,7 +2,7 @@
 // again and then reported as "could not run", never as a wrong answer.
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { BRIDGE_TIMEOUT_MS, type BridgeDone, BridgeFailure } from '../../_shared/claude-bridge.ts';
-import { type ClaudeRequest, type Effort, setClaudeTransportForTests } from '../../_shared/claude.ts';
+import { type ClaudeRequest, type Effort, setBackupModels, setClaudeTransportForTests } from '../../_shared/claude.ts';
 import type { ClaudeModel } from '../../_shared/models.ts';
 import type { Failure, Saved, Store } from './store.ts';
 
@@ -87,6 +87,8 @@ export class Runner {
   /** Runs every job and gives the outcomes in the same order. `onDone` hears of each as it finishes. */
   async all<T>(jobs: readonly Job<T>[], onDone: (outcome: Outcome<T>, index: number) => void = () => {}): Promise<Outcome<T>[]> {
     setClaudeTransportForTests({ json: (req) => this.#answer(req), stream: () => Promise.reject(new Error('test cases ask for whole answers')) });
+    // One model at a time: a first answer the app would give to the backup model is scored as it is.
+    setBackupModels(false);
     const out = new Array<Outcome<T>>(jobs.length);
     let next = 0;
     const worker = async () => {
@@ -100,6 +102,7 @@ export class Runner {
       await Promise.all(Array.from({ length: Math.min(this.#o.atOnce, jobs.length) }, worker));
     } finally {
       setClaudeTransportForTests(null);
+      setBackupModels(true);
     }
     return out;
   }

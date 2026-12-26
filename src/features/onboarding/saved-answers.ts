@@ -8,6 +8,7 @@ export type SavedOnboardingRow = {
   field_of_study?: string | null;
   graduation_year?: number | null;
   experience_level?: string | null;
+  experience_months?: number | null;
   riasec_swipes?: Record<string, unknown> | null;
   work_values?: string[] | null;
   interested_role_ids?: string[] | null;
@@ -49,6 +50,7 @@ export function toSavedAnswers(fullName: string, row: SavedOnboardingRow | null,
     fieldOfStudy: r.field_of_study ?? '',
     graduationYear: r.graduation_year ?? null,
     experienceLevel: r.experience_level ?? null,
+    experienceMonths: r.experience_months ?? null,
     skills: skills.slice(0, LIMITS.skills).map((s) => ({ slug: s.slug, name: s.name, custom: s.source === 'custom' })),
     riasecSwipes: swipes,
     workValues: r.work_values ?? [],

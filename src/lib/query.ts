@@ -34,5 +34,8 @@ export function runQuery(request: () => PromiseLike<Answer>): Promise<unknown> {
   );
 }
 
+/** The database doesn't have this column yet (a migration that hasn't run): PostgREST on write, Postgres on read. */
+export const isMissingColumn = (err: unknown) => ['PGRST204', '42703'].includes((err as { code?: string } | null)?.code ?? '');
+
 /** The database doesn't have this function yet (a migration that hasn't run). */
 export const isMissingFunction = (err: unknown) => ['PGRST202', '42883'].includes((err as { code?: string } | null)?.code ?? '');

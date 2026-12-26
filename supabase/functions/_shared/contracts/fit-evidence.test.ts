@@ -105,6 +105,67 @@ describe('skill evidence and recency', () => {
   });
 });
 
+describe('skills tested in the app (formula 6)', () => {
+  const ENTRY = job({ experience_min: 0, experience_max: 1 });
+  const ONBOARDING = { education_level: null, experience_level: null, preferred_city: 'Bengaluru', open_to_relocate: null, remote_preferred: null };
+  // A fresher with a résumé that lists three of the four skills and shows none of them in use.
+  const fresher = (progress?: { verified: string[]; practised: string[] }, skills = ['SQL', 'Python', 'MS Excel']) => {
+    const c = buildCandidate({ resume: cv({ skills }), skillNames: [], onboarding: ONBOARDING, progress }, NOW);
+    if (!c) throw new Error('no candidate');
+    return c;
+  };
+  const skill = (r: ReturnType<typeof computeJobFit>, name: string) => r.skills?.find((s) => s.name === name);
+
+  it('a skill verified in a sprint counts like a certification, even when the résumé doesn’t list it', () => {
+    const without = computeJobFit(ENTRY, fresher());
+    const verified = computeJobFit(ENTRY, fresher({ verified: ['Power BI'], practised: [] }));
+    expect(skill(without, 'Power BI')).toMatchObject({ evidence: 'missing', credit: 0 });
+    expect(skill(verified, 'Power BI')).toMatchObject({ evidence: 'verified', credit: 0.9 });
+    expect(verified.missingRequiredSkills).not.toContain('Power BI');
+    expect(verified.score).toBeGreaterThan(without.score);
+  });
+
+  it('verifying a skill the résumé only lists raises its credit from 0.75 to 0.9', () => {
+    const listed = skill(computeJobFit(ENTRY, fresher()), 'SQL');
+    const verified = skill(computeJobFit(ENTRY, fresher({ verified: ['SQL'], practised: [] })), 'SQL');
+    expect(listed).toMatchObject({ evidence: 'listed', credit: 0.75 });
+    expect(verified).toMatchObject({ evidence: 'verified', credit: 0.9 });
+  });
+
+  it('a verified skill is less proof for a post that wants experience, as projects are', () => {
+    const mid = skill(computeJobFit(ANALYST, fresher({ verified: ['Power BI'], practised: [] })), 'Power BI');
+    expect(mid?.evidence).toBe('verified');
+    expect(mid?.credit).toBeCloseTo(0.8, 4);
+  });
+
+  it('work still beats a verified skill', () => {
+    const c = buildCandidate(
+      { resume: cv({ skills: SKILLS, roles: [{ title: 'Data Analyst', start: '2023-01', end: null, bullets: [USED] }] }), skillNames: [], onboarding: ONBOARDING, progress: { verified: SKILLS, practised: [] } },
+      NOW,
+    );
+    expect(computeJobFit(ANALYST, c!).skills?.every((s) => s.evidence === 'work')).toBe(true);
+  });
+
+  it('practising a listed skill adds a little; practising one not listed adds nothing', () => {
+    const r = computeJobFit(ENTRY, fresher({ verified: [], practised: ['SQL', 'Power BI'] }));
+    expect(skill(r, 'SQL')).toMatchObject({ evidence: 'practised', credit: 0.8 });
+    expect(skill(r, 'Power BI')).toMatchObject({ evidence: 'missing', credit: 0 });
+    expect(r.score).toBeGreaterThanOrEqual(computeJobFit(ENTRY, fresher()).score);
+  });
+
+  it('matches progress by the skill, not the exact wording ("MS Excel" for "Excel")', () => {
+    const r = computeJobFit(ENTRY, fresher({ verified: ['Excel'], practised: [] }));
+    expect(skill(r, 'MS Excel')?.evidence).toBe('verified');
+  });
+
+  it('an onboarding-only profile is unchanged: every skill it has already counts in full', () => {
+    const only = (progress?: { verified: string[]; practised: string[] }) => buildCandidate({ resume: null, skillNames: ['SQL'], onboarding: ONBOARDING, progress }, NOW)!;
+    const verified = computeJobFit(ENTRY, only({ verified: ['Power BI'], practised: ['SQL'] }));
+    expect(skill(verified, 'SQL')).toMatchObject({ credit: 1 });
+    expect(skill(verified, 'Power BI')).toMatchObject({ credit: 1 });
+  });
+});
+
 describe('related skills', () => {
   it('Tableau for a Power BI job is a close match: half credit, and Power BI stays a skill to learn', () => {
     const tableau = fit({ skills: ['SQL', 'Tableau', 'Python', 'MS Excel'], roles: [{ title: 'Data Analyst', start: '2022-01', end: null, bullets: ['Wrote SQL and Python; Tableau dashboards; MS Excel models'] }] });

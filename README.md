@@ -16,6 +16,10 @@ Built with **React Native + Expo** (iOS, Android, web from one codebase) and **S
 - **Server functions** (`supabase/functions`): `employer-verify-email` (company email OTP, switched off) and `delete-account` (required by both app stores).
 - **Design system:** light/dark themes, animated buttons, inputs, OTP boxes, haptics, accessible labels.
 
+## Website and employer portal
+
+`web/` is naukriswitch.com: the home page, a public job board, a page for employers, and the **employer portal**, where verified companies post jobs by pasting links. Those jobs appear on the app's Jobs page with each candidate's Job Fit. How it works and how to set it up: [docs/employer-portal.md](docs/employer-portal.md); running and deploying the site: [web/README.md](web/README.md).
+
 ## Security
 
 - Row Level Security on every table; users can only read their own data. Verified flags, subscriptions, fit scores and feature flags can't be changed from the app. Tested in `supabase/tests/rls_test.sql`.
@@ -49,6 +53,6 @@ How the app holds up with a million people, and what to set before a launch: [do
 1. Create a free project at supabase.com (pick the region nearest your users, e.g. Mumbai).
 2. Apply migrations: `npx supabase link` then `npx supabase db push --remote`. If it fails with "already exists", the database was set up by hand: see which migrations it has with `npx supabase db query --remote --read-only --file supabase/check-applied.sql`, record those with `npx supabase migration repair --remote --status applied <versions>`, then push again.
 3. **Auth → Providers:** enable Phone (connect an SMS provider such as MSG91 or Twilio), Email, Google and Apple.
-4. **Auth → URL configuration:** add `launchpad://auth/callback` as a redirect URL.
+4. **Auth → URL configuration:** add `naukriswitch://auth/callback` as a redirect URL. To sign in with Google or Apple while running the app in **Expo Go**, start it with `npx expo start --tunnel` and open it from that QR code: Supabase never accepts an IP address as a return address (only 127.0.0.1), so Expo Go on Wi-Fi (`exp://192.168.…`) always ends on the website, whatever the Redirect URLs list says. Tap Continue with Google once; the Metro terminal then shows a line starting `WARN [auth] Expo Go:` with the address to add, ending in `/--/auth/callback`, like `exps://c-yourname-abc123.on.expo.app/--/auth/callback`. Add that exact address as a redirect URL, ending included: the project address on the "Metro waiting on" line, without `/--/auth/callback`, doesn't match. It stays the same on that computer. Don't add `exp://**`: it would let anyone's Expo tunnel receive your users' sign-ins.
 5. Deploy functions: `npx supabase functions deploy employer-verify-email delete-account`, then set secrets:
    `npx supabase secrets set EMPLOYER_OTP_SECRET=<long random string> RESEND_API_KEY=<key> EMAIL_FROM="LaunchPad <verify@yourdomain>"`.

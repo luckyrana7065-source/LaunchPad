@@ -34,7 +34,8 @@ const TALK =
 const TRAITS =
   /\b(curious|mindful|passionate|self[- ]starters?|go[- ]getters?|positive (energy|attitude)|energetic|adaptable|enthusiastic|people (who|with the ability))\b/i;
 
-function headingOf(title: string): PostSection | undefined {
+/** Which section a heading ("Requirements", "About the role") opens, or undefined if it isn't one. */
+export function headingOf(title: string): PostSection | undefined {
   if (title.split(/\s+/).length > HEADING_MAX_WORDS) return undefined;
   return HEADINGS.find(([, re]) => re.test(title))?.[0];
 }
@@ -43,7 +44,7 @@ function headingOf(title: string): PostSection | undefined {
 const WRAPPED_AT = 25;
 
 /** Joins lines a screenshot's transcription broke where the screen did: "cross-" / "functional teams". */
-function unwrap(text: string): string[] {
+export function unwrap(text: string): string[] {
   const out: string[] = [];
   for (const line of text.split('\n').map((l) => l.trim())) {
     const last = out.at(-1);

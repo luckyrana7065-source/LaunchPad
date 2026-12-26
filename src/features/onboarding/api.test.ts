@@ -5,6 +5,8 @@ import { submitAnswersSchema } from './quiz/schema';
 const mockCalls: { table?: string; op: string; args: unknown[] }[] = [];
 let mockFailNext: { message: string; code?: string } | null = null;
 let mockSavedRow: { data: unknown; error: unknown } | Error = { data: null, error: null };
+/** Errors for the next upserts, in order. */
+const mockUpsertErrors: ({ message: string; code?: string } | null)[] = [];
 
 function mockResult() {
   const error = mockFailNext;
@@ -28,7 +30,8 @@ jest.mock('@/lib/supabase', () => ({
       }),
       upsert: (...args: unknown[]) => {
         mockCalls.push({ table, op: 'upsert', args });
-        return mockResult();
+        const error = mockUpsertErrors.shift();
+        return error ? Promise.resolve({ error, status: 400 }) : mockResult();
       },
     }),
     rpc: (...args: unknown[]) => {
@@ -43,6 +46,7 @@ const RIASEC = { R: 0.1, I: 0.9, A: 0.4, S: 0.2, E: 0.5, C: 0.3 };
 beforeEach(() => {
   mockCalls.length = 0;
   mockFailNext = null;
+  mockUpsertErrors.length = 0;
 });
 
 describe('saveOnboardingAnswers', () => {
@@ -83,6 +87,27 @@ describe('saveOnboardingAnswers', () => {
     expect(mockCalls).toHaveLength(0);
   });
 
+  it('saves the exact experience, and still saves the rest on a database without that column yet', async () => {
+    await saveOnboardingAnswers(completeAnswers({ experienceMonths: 54, experienceLevel: 'y3_plus' }), RIASEC);
+    expect(mockCalls[1].args[0]).toMatchObject({ experience_months: 54, experience_level: 'y3_plus' });
+
+    mockCalls.length = 0;
+    mockUpsertErrors.push({ message: "Could not find the 'experience_months' column", code: 'PGRST204' });
+    await saveOnboardingAnswers(completeAnswers({ experienceMonths: 54, experienceLevel: 'y3_plus' }), RIASEC);
+    const upserts = mockCalls.filter((c) => c.op === 'upsert').map((c) => c.args[0] as Record<string, unknown>);
+    expect(upserts).toHaveLength(2);
+    expect(upserts[1]).not.toHaveProperty('experience_months');
+    expect(upserts[1]).toMatchObject({ experience_level: 'y3_plus' });
+    // Skills are still saved.
+    expect(mockCalls.filter((c) => c.op === 'rpc')).toHaveLength(2);
+  });
+
+  it('does not retry other database errors', async () => {
+    mockUpsertErrors.push({ message: 'check constraint', code: '23514' });
+    await expect(saveOnboardingAnswers(completeAnswers(), RIASEC)).rejects.toMatchObject({ code: '23514' });
+    expect(mockCalls.filter((c) => c.op === 'upsert')).toHaveLength(1);
+  });
+
   it('throws database errors so the UI can show a friendly message', async () => {
     mockFailNext = { message: 'check constraint', code: '23514' };
     await expect(saveOnboardingAnswers(completeAnswers(), RIASEC)).rejects.toMatchObject({ code: '23514', status: 400 });
@@ -94,7 +119,7 @@ describe('toOnboardingRow', () => {
     const row = toOnboardingRow('u', submitAnswersSchema.parse(completeAnswers()), RIASEC);
     expect(Object.keys(row).sort()).toEqual(
       [
-        'user_id', 'current_status', 'education_level', 'field_of_study', 'graduation_year', 'experience_level',
+        'user_id', 'current_status', 'education_level', 'field_of_study', 'graduation_year', 'experience_level', 'experience_months',
         'riasec_swipes', 'riasec_scores', 'work_values', 'interested_role_ids', 'custom_roles', 'preferred_city', 'country_code',
         'open_to_relocate', 'remote_preferred', 'expected_salary', 'salary_currency', 'interview_confidence',
         'daily_minutes', 'resume_source',

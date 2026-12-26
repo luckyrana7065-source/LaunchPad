@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { PRESSED_SCALE, pressTiming } from '@/components/ui/calm-motion';
 import { haptic } from '@/components/ui/haptics';
 import { Spinner } from '@/components/ui/spinner';
 import { Text } from '@/components/ui/text';
-import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
+import { iconSize, minTouch, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
@@ -68,8 +69,8 @@ export function PillButton({
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       disabled={inactive}
       hitSlop={Math.max(0, (minTouch - height) / 2)}
-      onPressIn={() => scale.set(withSpring(0.95, motion.pressSpring))}
-      onPressOut={() => scale.set(withSpring(1, motion.pressSpring))}
+      onPressIn={() => scale.set(withTiming(PRESSED_SCALE, pressTiming))}
+      onPressOut={() => scale.set(withTiming(1, pressTiming))}
       onPress={() => {
         haptic.tap();
         onPress();

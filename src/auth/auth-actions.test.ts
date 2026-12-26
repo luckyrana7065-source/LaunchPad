@@ -12,14 +12,14 @@ import { myBadges, mySkillGaps, mySprints, myStreak } from '@/features/sprints/a
 import type { Resource } from '@/lib/store/resource';
 import { setSavedOwner } from '@/lib/store/saved';
 import { resetFake, supabase } from '@/lib/testing/fake-supabase';
-import { deleteAccount, forgetPerson, sendPhoneOtp, signOut } from './auth-actions';
+import { deleteAccount, expoGoHint, forgetPerson, sendEmailCode, sendPhoneOtp, signOut, verifyEmailCode } from './auth-actions';
 
 // jest hoists the mocks below above these imports.
 const mockInvoke = jest.fn();
 jest.mock('@/lib/supabase', () => jest.requireActual('@/lib/testing/fake-supabase'));
 jest.mock('@/features/jobs/reminders', () => ({ clearAllReminders: jest.fn(async () => {}), syncAllReminders: jest.fn(async () => {}) }));
 jest.mock('expo-apple-authentication', () => ({}));
-jest.mock('expo-auth-session', () => ({ makeRedirectUri: () => 'launchpad://auth/callback' }));
+jest.mock('expo-auth-session', () => ({ makeRedirectUri: () => 'naukriswitch://auth/callback' }));
 jest.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: () => {} }));
 jest.mock('@/lib/functions', () => ({ invokeFunction: (...a: unknown[]) => mockInvoke(...a) }));
 
@@ -130,5 +130,47 @@ describe('sendPhoneOtp', () => {
     signInWithOtp.mockResolvedValue({ error: Object.assign(new Error('Invalid phone'), { status: 400 }) });
     await expect(sendPhoneOtp('+919876543210')).rejects.toThrow('Invalid phone');
     expect(signInWithOtp).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('email codes', () => {
+  it('sends a code that makes the account on first use and returns to the app', async () => {
+    signInWithOtp.mockResolvedValue({ error: null });
+    await sendEmailCode('asha@example.com');
+    expect(signInWithOtp).toHaveBeenCalledWith({ email: 'asha@example.com', options: { shouldCreateUser: true, emailRedirectTo: 'naukriswitch://auth/callback' } });
+  });
+
+  it('checks the code as an email code', async () => {
+    const verifyOtp = jest.fn().mockResolvedValue({ error: null });
+    Object.assign(supabase.auth, { verifyOtp });
+    await verifyEmailCode('asha@example.com', '123456');
+    expect(verifyOtp).toHaveBeenCalledWith({ email: 'asha@example.com', token: '123456', type: 'email' });
+  });
+
+  it('reports a wrong code', async () => {
+    Object.assign(supabase.auth, { verifyOtp: jest.fn().mockResolvedValue({ error: Object.assign(new Error('Token has expired or is invalid'), { status: 403 }) }) });
+    await expect(verifyEmailCode('asha@example.com', '000000')).rejects.toThrow('Token has expired or is invalid');
+  });
+});
+
+describe('Expo Go sign-in hint', () => {
+  it('says an IP address can never come back and to use a tunnel', () => {
+    const hint = expoGoHint('google', 'exp://192.168.1.5:8081/--/auth/callback');
+    expect(hint).toContain('never accepts');
+    expect(hint).toContain('npx expo start --tunnel');
+  });
+
+  it('asks for the exact tunnel address, which Supabase can accept', () => {
+    const hint = expoGoHint('google', 'exps://c-yourname-abc123.on.expo.app/--/auth/callback');
+    expect(hint).toContain('add this exact address');
+    expect(hint).not.toContain('--tunnel');
+  });
+
+  it('treats the phone itself (127.0.0.1) as reachable, since Supabase lets loopback through', () => {
+    expect(expoGoHint('google', 'exp://127.0.0.1:8081/--/auth/callback')).toContain('add this exact address');
+  });
+
+  it('says nothing outside Expo Go', () => {
+    expect(expoGoHint('google', 'naukriswitch://auth/callback')).toBeNull();
   });
 });

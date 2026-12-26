@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
-import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
+import { glide } from '@/components/ui/calm-motion';
 import { announce } from '@/components/ui/announce';
 import { Text } from '@/components/ui/text';
 import { motion, radius, spacing } from '@/theme/tokens';
@@ -39,7 +40,7 @@ export function ScoreDelta({ delta }: { delta: Delta | null }) {
     announce(message);
     shown.set(
       withSequence(
-        withSpring(1, motion.spring),
+        withTiming(1, glide),
         withDelay(motion.loop, withTiming(0, { duration: motion.slow, easing: Easing.in(Easing.quad) })),
       ),
     );

@@ -1,11 +1,11 @@
-import { Ionicons } from '@expo/vector-icons';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Chip } from '@/components/ui/chip';
+import { CompanyMark } from '@/components/ui/company-mark';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
-import { iconSize, motion, radius, spacing } from '@/theme/tokens';
+import { motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { formatAddedAt } from '../format';
 import { upcomingEvent } from '../tracker';
@@ -58,13 +58,13 @@ export function JobRow({ item, index, onPress, onMove }: { item: JobListItem; in
         onAccessibilityAction={(e) => e.nativeEvent.actionName === 'move' && onMove?.()}
         style={({ pressed }) => [styles.row, { backgroundColor: colors.surface, borderColor: colors.border, opacity: pressed ? 0.85 : 1 }]}
       >
-        <FitBadge score={item.fitScore} />
+        <CompanyMark name={item.company} />
         <View style={styles.body}>
-          <Text variant="button" numberOfLines={2}>
+          <Text variant="button" color={colors.primary} numberOfLines={2}>
             {item.title}
           </Text>
           {sub ? (
-            <Text variant="caption" muted numberOfLines={1}>
+            <Text variant="bodySmall" muted numberOfLines={1}>
               {sub}
             </Text>
           ) : null}
@@ -78,14 +78,14 @@ export function JobRow({ item, index, onPress, onMove }: { item: JobListItem; in
             ) : null}
           </View>
         </View>
-        <Ionicons name="chevron-forward" size={iconSize.md} color={colors.textMuted} />
+        {item.fitScore == null ? null : <FitBadge score={item.fitScore} size="sm" />}
       </Pressable>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1 },
+  row: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.md, padding: spacing.lg, borderRadius: radius.xl, borderWidth: 1 },
   body: { flex: 1, gap: spacing.xs },
   meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
 });

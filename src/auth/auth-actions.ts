@@ -17,12 +17,16 @@ import { runningBanners } from '@/features/banners/api';
 import { myFitInput, myGoal } from '@/features/career/api';
 import { clearInterviewCaches, myRoundsLeft, mySessions } from '@/features/interview/api';
 import { clearJobCache, myJobs } from '@/features/jobs/api';
+import { fitChecks, openJobs } from '@/features/jobs/open-jobs';
 import { myResumes } from '@/features/resume/api';
 import { clearSprintCaches, myBadges, mySkillGaps, mySprints, myStreak } from '@/features/sprints/api';
 
 WebBrowser.maybeCompleteAuthSession();
 
-const redirectTo = makeRedirectUri({ scheme: 'launchpad', path: 'auth/callback' });
+// The app's own address. Expo Go can't be reached on it, so there makeRedirectUri builds the address of
+// the project Expo Go has open: exp://<computer's IP>:8081/--/auth/callback, or over a tunnel
+// exps://<name>.on.expo.app/--/auth/callback (naming a scheme here would turn that into exp:// and break it).
+const redirectTo = makeRedirectUri({ native: 'naukriswitch://auth/callback', path: 'auth/callback' });
 
 function fail(error: unknown): never {
   throw error;
@@ -54,7 +58,21 @@ export async function verifyLinkPhoneOtp(phoneE164: string, token: string) {
   if (error) fail(error);
 }
 
-// ---------- Email + password ----------
+// ---------- Email code (how people sign in) ----------
+
+/** Emails a 6-digit code. Creates the account on first use. */
+export async function sendEmailCode(email: string) {
+  assertConfigured();
+  await withRetry(async () => throwIfError(await supabase.auth.signInWithOtp({ email, options: { shouldCreateUser: true, emailRedirectTo: redirectTo } })));
+}
+
+export async function verifyEmailCode(email: string, token: string) {
+  assertConfigured();
+  const { error } = await supabase.auth.verifyOtp({ email, token, type: 'email' });
+  if (error) fail(error);
+}
+
+// ---------- Email + password (only the store reviewers' demo account) ----------
 
 export async function signUpWithEmail(email: string, password: string, fullName: string) {
   assertConfigured();
@@ -97,8 +115,11 @@ async function oauth(provider: 'google' | 'apple'): Promise<boolean> {
   });
   if (error) fail(error);
   // Development only: the exact address Supabase must allow (Auth > URL Configuration > Redirect URLs).
-  // If it isn't allowed, Supabase silently sends the browser to its Site URL instead.
-  if (__DEV__) console.warn(`[auth] ${provider} sign-in returns to: ${new URL(data.url).searchParams.get('redirect_to') ?? redirectTo}`);
+  // If it isn't allowed, Supabase silently sends the browser to its Site URL (the website) instead.
+  if (__DEV__) {
+    const returnTo = new URL(data.url).searchParams.get('redirect_to') ?? redirectTo;
+    console.warn(expoGoHint(provider, returnTo) ?? `[auth] ${provider} sign-in returns to: ${returnTo}`);
+  }
   const result = await WebBrowser.openAuthSessionAsync(data.url, redirectTo);
   if (result.type !== 'success') return false;
 
@@ -113,6 +134,21 @@ async function oauth(provider: 'google' | 'apple'): Promise<boolean> {
 }
 
 export const signInWithGoogle = () => oauth('google');
+
+/**
+ * Development only: what Google or Apple sign-in in Expo Go needs from Supabase, or null outside Expo Go.
+ * Supabase refuses every return address whose host is an IP number, except 127.0.0.1, before it even
+ * reads the Redirect URLs list. So Expo Go on Wi-Fi (exp://192.168.x.x:8081) can never come back, and
+ * a tunnel's name (npx expo start --tunnel) has to be used and listed instead.
+ */
+export function expoGoHint(provider: string, returnTo: string): string | null {
+  const host = /^exps?:\/\/([^/:?#]+)/.exec(returnTo)?.[1];
+  if (!host) return null;
+  if (/^\d+\.\d+\.\d+\.\d+$/.test(host) && !host.startsWith('127.')) {
+    return `[auth] Expo Go: ${provider} sign-in returns to ${returnTo}, an IP address, which Supabase never accepts: it will end on the website. Run "npx expo start --tunnel", open the app from that QR code, and add the address this message shows then in Supabase: Authentication > URL Configuration > Redirect URLs.`;
+  }
+  return `[auth] Expo Go: ${provider} sign-in returns to ${returnTo}. If it ends on the website, add this exact address in Supabase: Authentication > URL Configuration > Redirect URLs.`;
+}
 
 /**
  * iOS uses the native Apple sheet with a hashed nonce (prevents token replay);
@@ -178,7 +214,7 @@ export async function deleteAccount() {
  * Everything the app holds about the signed-in person. Naming the lists here also loads the files
  * they are in, so every list kept on the phone is known before the copies are read at launch.
  */
-const lists = [myJobs, myResumes, myGoal, myFitInput, myStreak, mySkillGaps, myBadges, mySprints, mySessions, myRoundsLeft, runningBanners];
+const lists = [myJobs, openJobs, fitChecks, myResumes, myGoal, myFitInput, myStreak, mySkillGaps, myBadges, mySprints, mySessions, myRoundsLeft, runningBanners];
 
 /** Nothing of theirs may show for whoever signs in next, or stay behind on the phone. */
 export async function forgetLists() {

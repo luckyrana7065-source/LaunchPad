@@ -1,10 +1,11 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, withSpring } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import { glide } from '@/components/ui/calm-motion';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
-import { maxContentWidth, minTouch, motion, radius, spacing } from '@/theme/tokens';
+import { maxContentWidth, minTouch, radius, spacing } from '@/theme/tokens';
 import { shadow } from '@/theme/shadow';
 import { useTheme } from '@/theme/use-theme';
 
@@ -22,7 +23,7 @@ export function EditorTabs({ value, onChange, score }: { value: EditorTab; onCha
   const index = TABS.indexOf(value);
   const segment = Math.max(0, width - INSET * 2) / TABS.length;
   const thumb = useAnimatedStyle(
-    () => ({ width: segment, transform: [{ translateX: withSpring(INSET + index * segment, motion.spring) }] }),
+    () => ({ width: segment, transform: [{ translateX: withTiming(INSET + index * segment, glide) }] }),
     [index, segment],
   );
   return (
@@ -63,7 +64,7 @@ export function EditorTabs({ value, onChange, score }: { value: EditorTab; onCha
 }
 
 const styles = StyleSheet.create({
-  outer: { paddingHorizontal: spacing.xl, paddingBottom: spacing.sm, width: '100%', maxWidth: maxContentWidth + 120 + spacing.xl * 2, alignSelf: 'center' },
+  outer: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm, width: '100%', maxWidth: maxContentWidth + 120 + spacing.xl * 2, alignSelf: 'center' },
   // A minimum, not a fixed height: labels wrap at large text sizes.
   track: { flexDirection: 'row', borderRadius: radius.md, padding: INSET, minHeight: minTouch + INSET * 2 },
   thumb: { position: 'absolute', top: INSET, bottom: INSET, left: 0, borderRadius: radius.sm },

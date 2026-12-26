@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ComponentRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn, useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
 import { maxFontScale, motion, radius, spacing, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { Text } from './text';
@@ -55,7 +55,7 @@ export function OtpInput({ value, onChange, length = 6, error, shakeKey = 0 }: P
           return (
             <View key={i} style={[styles.box, { borderColor, backgroundColor: error ? colors.dangerSoft : colors.surface }]}>
               {digit ? (
-                <Animated.View entering={ZoomIn.duration(motion.fast)}>
+                <Animated.View entering={FadeIn.duration(motion.fast)}>
                   <Text variant="title">{digit}</Text>
                 </Animated.View>
               ) : null}

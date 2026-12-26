@@ -96,15 +96,17 @@ export type JobFitResult = {
    * 4: only the part of the post about the job is read, soft and unrecognised skills weigh half, and
    *    the missing-skills penalty grows with the gap: two readings of one post score alike.
    * 5: ordinary words are no longer read as skills ("in a short time", "excel in your role").
+   * 6: a skill verified in a sprint counts like a certification, one practised in sprints a little
+   *    more than one only listed.
    */
   formulaVersion: JobFitFormulaVersion;
 };
 
-export const JOB_FIT_FORMULA_VERSIONS = [1, 2, 3, 4, 5] as const;
+export const JOB_FIT_FORMULA_VERSIONS = [1, 2, 3, 4, 5, 6] as const;
 export type JobFitFormulaVersion = (typeof JOB_FIT_FORMULA_VERSIONS)[number];
 
 /** The current Job Fit formula. A saved score from an older one is re-checked when opened. */
-export const JOB_FIT_FORMULA_VERSION = 5;
+export const JOB_FIT_FORMULA_VERSION = 6;
 
 /** What the candidate side brings to a fit calculation. */
 export type CandidateFitInput = {
@@ -117,6 +119,10 @@ export type CandidateFitInput = {
   remotePreferred: boolean | null;
   /** The résumé section by section (formula 3). Without it, skills count as listed, years as relevant. */
   profile?: CandidateProfile;
+  /** Skills proven in a sprint's "Prove it" level (formula 6); also in `skills`. They count like a certification. */
+  verifiedSkills?: string[];
+  /** Skills practised in sprints, not proven yet (formula 6): a little more than only listed, when listed. */
+  practisedSkills?: string[];
 };
 
 /** Job row fields the app shows (subset of public.jobs). */
@@ -124,6 +130,8 @@ export type JobSummary = {
   id: string;
   title: string;
   company_name: string | null;
+  /** An open job NaukriSwitch found on the company's careers site (the company didn't post it). */
+  found_by_naukriswitch?: boolean;
   location: string | null;
   work_mode: (typeof WORK_MODES)[number];
   employment_type: (typeof EMPLOYMENT_TYPES)[number] | null;
@@ -155,6 +163,8 @@ export const JobRescoreRequestSchema = z.object({
   jobIds: z.array(z.string().uuid()).min(1).max(RESCORE_MAX_JOBS).optional(),
   /** Score against this résumé (e.g. a tailored copy); defaults to the job's tailored copy, else the main résumé. */
   resumeId: z.string().uuid().optional(),
+  /** "Check your Job Fit" on an open job not on the person's list yet: put it there first. */
+  open: z.boolean().optional(),
 });
 export type JobRescoreRequest = z.infer<typeof JobRescoreRequestSchema>;
 export type JobRescoreResponse = {

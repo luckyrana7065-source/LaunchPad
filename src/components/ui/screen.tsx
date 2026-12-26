@@ -24,7 +24,7 @@ export function Screen({ children, footer }: { children: ReactNode; footer?: Rea
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  scroll: { flexGrow: 1, padding: spacing.xl },
+  scroll: { flexGrow: 1, paddingHorizontal: spacing.lg, paddingVertical: spacing.xl },
   content: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', gap: spacing.xl, flexGrow: 1 },
-  footer: { flexGrow: 0, paddingHorizontal: spacing.xl, paddingBottom: spacing.lg, gap: spacing.md },
+  footer: { flexGrow: 0, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.md },
 });

@@ -24,8 +24,7 @@ export const INTERVIEW_LIMITS = {
   lookingFor: 200,
   /** Tries per question, so a person can redo an answer after reading the feedback. */
   attemptsPerQuestion: 3,
-  /** Practice rounds per rolling 7 days. Pro's number only stops abuse. */
-  weeklySessions: { free: 3, pro: 30 },
+  // Rounds a month (free 1, Pro 30) live in public.ai_quota_limits, read by interview_sessions_left().
   roleTitle: 120,
 } as const;
 

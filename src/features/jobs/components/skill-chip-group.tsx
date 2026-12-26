@@ -8,7 +8,7 @@ import { iconSize, motion, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { CHIP_TONE, type Tone, toneColors } from './tones';
 
-type Props = { title: string; hint?: string; names: string[]; tone: Exclude<Tone, 'neutral'> };
+type Props = { title: string; hint?: string; names: string[]; tone: Exclude<Tone, 'neutral'>; icon?: keyof typeof Ionicons.glyphMap };
 
 const ICONS: Record<Props['tone'], keyof typeof Ionicons.glyphMap> = {
   match: 'checkmark-circle',
@@ -17,7 +17,7 @@ const ICONS: Record<Props['tone'], keyof typeof Ionicons.glyphMap> = {
 };
 
 /** A titled group of skill chips: green for matched, red for missing must-haves, amber for missing nice-to-haves. */
-export function SkillChipGroup({ title, hint, names, tone }: Props) {
+export function SkillChipGroup({ title, hint, names, tone, icon }: Props) {
   const { colors } = useTheme();
   const { t } = useTranslation('jobs');
   if (names.length === 0) return null;
@@ -40,7 +40,7 @@ export function SkillChipGroup({ title, hint, names, tone }: Props) {
       <View style={styles.wrap}>
         {names.map((n, i) => (
           <Animated.View key={n} entering={FadeIn.delay(Math.min(i, 12) * motion.stagger).duration(motion.slow)}>
-            <Chip label={n} tone={CHIP_TONE[tone]} icon={<Ionicons name={ICONS[tone]} size={iconSize.sm} color={fg} />} />
+            <Chip label={n} tone={CHIP_TONE[tone]} icon={<Ionicons name={icon ?? ICONS[tone]} size={iconSize.sm} color={fg} />} />
           </Animated.View>
         ))}
       </View>

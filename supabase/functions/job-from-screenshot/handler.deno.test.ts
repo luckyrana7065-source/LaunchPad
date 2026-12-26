@@ -188,7 +188,10 @@ Deno.test('success: images in order then the instruction, low effort, job saved 
   assertMatch(saved.fingerprint!, /^[0-9a-f]{64}$/);
   const stored = store.jobs[0] as unknown as Record<string, unknown>;
   assertEquals([stored.is_public, stored.status], [false, 'active']);
-  assertEquals(store.userJobs, [{ user_id: USER, job_id: saved.id, fit_score: r.json.fit.score, fit_breakdown: r.json.fit, tracker_status: 'saved' }]);
+  // The scan paid for the fit: re-checking it later is free.
+  assertEquals(store.userJobs, [
+    { user_id: USER, job_id: saved.id, fit_score: r.json.fit.score, fit_breakdown: r.json.fit, tracker_status: 'saved', fit_unlocked_at: '2026-12-18T00:00:00Z' },
+  ]);
   assertEquals([store.consumed, store.refunded], [1, 0]);
   assertEquals(logs.at(-1)?.status, 200);
   assertEquals(logs.at(-1)?.images, 3);

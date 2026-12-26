@@ -2,23 +2,16 @@ import { useEffect, useImperativeHandle, type Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Platform, StyleSheet, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import Animated, {
-  Easing,
-  Extrapolation,
-  interpolate,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from 'react-native-reanimated';
+import Animated, { Easing, Extrapolation, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { glide } from '@/components/ui/calm-motion';
 import { scheduleOnRN, scheduleOnUI } from 'react-native-worklets';
-import { Art } from '@/components/ui/art';
 import { Text } from '@/components/ui/text';
 import { motion, radius, spacing } from '@/theme/tokens';
 import { shadow } from '@/theme/shadow';
 import { useTheme } from '@/theme/use-theme';
 import { decideSwipe, SWIPE_DISTANCE_RATIO } from './interest-deck-logic';
-import { INTEREST_ART } from './quiz/art';
+import { ACTIVITY_SCENES } from './quiz/scenes/activities';
+import { ScenePlayer } from './quiz/scenes/kit';
 import type { InterestCard, SwipeValue } from './types';
 
 export type SwipeCardHandle = { fling: (value: SwipeValue) => void };
@@ -29,11 +22,10 @@ const PEEK_SCALE = 0.05;
 const FLY_MS = motion.slow;
 const FADE_MS = motion.fast;
 const MAX_ROTATION_DEG = 12;
-/** Snap back after a short drag, and glide back on Undo. */
-const SNAP_SPRING = motion.spring;
-const RETURN_SPRING = motion.spring;
 /** Diameter of the circle behind the activity's picture. */
-const ART = 160;
+/** Height of the drawing that acts out the activity, and of the panel it plays on. */
+const SCENE = 132;
+const PANEL = SCENE + 24;
 
 type Props = {
   ref?: Ref<SwipeCardHandle>;
@@ -67,8 +59,8 @@ export function SwipeCard({ ref, card, position, width, reduceMotion, returningF
     if (returningFrom === undefined) return;
     if (reduceMotion) opacity.set(withTiming(1, { duration: FADE_MS }));
     else {
-      tx.set(withSpring(0, RETURN_SPRING));
-      ty.set(withSpring(0, RETURN_SPRING));
+      tx.set(withTiming(0, glide));
+      ty.set(withTiming(0, glide));
     }
   }, [returningFrom, reduceMotion, opacity, tx, ty]);
 
@@ -121,8 +113,8 @@ export function SwipeCard({ ref, card, position, width, reduceMotion, returningF
       const decision = decideSwipe(e.translationX, e.translationY, e.velocityX, e.velocityY, width);
       if (decision !== null) fling(decision);
       else {
-        tx.set(withSpring(0, SNAP_SPRING));
-        ty.set(withSpring(0, SNAP_SPRING));
+        tx.set(withTiming(0, glide));
+        ty.set(withTiming(0, glide));
       }
     },
   });
@@ -190,7 +182,8 @@ export function SwipeCard({ ref, card, position, width, reduceMotion, returningF
     >
       <View style={styles.content}>
         <View style={[styles.art, { backgroundColor: colors.primarySoft }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          <Art name={INTEREST_ART[card.id]} size={ART * 0.78} float={isTop} />
+          {/* Acts out the activity once, when the card comes to the top. */}
+          <ScenePlayer scene={ACTIVITY_SCENES[card.id]} size={SCENE} play={isTop} duration={motion.story} />
         </View>
         <Text variant="heading" center>
           {t(`interests.cards.${card.id}`)}
@@ -247,7 +240,7 @@ const styles = StyleSheet.create({
   // Same box as the top card (the deck's stack padding is xs top, xl bottom).
   behind: { position: 'absolute', left: 0, right: 0, top: spacing.xs, bottom: spacing.xl, overflow: 'hidden' },
   content: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: spacing.lg },
-  art: { width: ART, height: ART, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  art: { alignSelf: 'stretch', height: PANEL, borderRadius: radius.xl, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
   stamp: { position: 'absolute', borderWidth: 3, borderRadius: radius.md, paddingHorizontal: spacing.md, paddingVertical: spacing.xs },
   stampText: { letterSpacing: 2 },
   stampLeft: { top: spacing.xl, left: spacing.xl },

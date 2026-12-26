@@ -6,10 +6,12 @@ import { TextField } from '@/components/ui/text-field';
 import { Text } from '@/components/ui/text';
 import { firstError } from '@/lib/validation';
 import { spacing } from '@/theme/tokens';
-import { CURRENT_STATUSES, EDUCATION_LEVELS, EXPERIENCE_LEVELS } from '../../types';
-import { EDUCATION_ART, EXPERIENCE_ART, STATUS_ART } from '../art';
+import { CURRENT_STATUSES, EDUCATION_LEVELS } from '../../types';
+import { experienceLevelFor, monthsForLevel } from '../experience';
 import { Chip, ChipGroup } from '../components/chip';
-import { ChoiceCard } from '../components/choice-card';
+import { ExperiencePicker } from '../components/experience-picker';
+import { EDUCATION_SCENES, STATUS_SCENES } from '../scenes/answers';
+import { ScenePlayer } from '../scenes/kit';
 import { LIMITS, nameField, parseTypedYear } from '../schema';
 import type { StepProps } from './types';
 
@@ -42,9 +44,9 @@ export function StatusStep({ answers, dispatch }: StepProps) {
   return (
     <PictureTiles
       columns={2}
-      tiles={CURRENT_STATUSES.map((s) => ({
+      tiles={CURRENT_STATUSES.map((s, i) => ({
         id: s.id,
-        art: STATUS_ART[s.id],
+        visual: (size: number) => <ScenePlayer scene={STATUS_SCENES[s.id]} size={size} selected={answers.currentStatus === s.id} index={i} />,
         label: t(`options.status.${s.id}`),
         selected: answers.currentStatus === s.id,
         onPress: () => dispatch({ type: 'patch', patch: { currentStatus: s.id } }),
@@ -62,9 +64,9 @@ export function EducationStep({ answers, dispatch }: StepProps) {
       <PictureTiles
         columns={2}
         label={t('education.groupA11y')}
-        tiles={EDUCATION_LEVELS.map((e) => ({
+        tiles={EDUCATION_LEVELS.map((e, i) => ({
           id: String(e.level),
-          art: EDUCATION_ART[e.level],
+          visual: (size: number) => <ScenePlayer scene={EDUCATION_SCENES[e.level]} size={size} selected={answers.educationLevel === e.level} index={i} />,
           label: t(`options.education.level${e.level}`),
           selected: answers.educationLevel === e.level,
           onPress: () => dispatch({ type: 'patch', patch: { educationLevel: e.level } }),
@@ -170,22 +172,16 @@ export function GraduationStep({ answers, dispatch, onUnfinished }: StepProps & 
 }
 
 export function ExperienceStep({ answers, dispatch }: StepProps) {
-  const { t } = useTranslation('onboarding');
+  const level = answers.experienceLevel;
   return (
-    <View style={styles.list} accessibilityRole="radiogroup">
-      {EXPERIENCE_LEVELS.map((e, i) => (
-        <ChoiceCard
-          key={e.id}
-          index={i}
-          art={EXPERIENCE_ART[e.id]}
-          label={t(`options.experience.${e.id}`)}
-          description={t(`options.experienceHint.${e.id}`)}
-          selected={answers.experienceLevel === e.id}
-          onPress={() => dispatch({ type: 'patch', patch: { experienceLevel: e.id } })}
-          testID={`experience-${e.id}`}
-        />
-      ))}
-    </View>
+    <ExperiencePicker
+      // Answers saved before the exact amount was asked show their level's months.
+      months={answers.experienceMonths ?? (level ? monthsForLevel(level) : null)}
+      internshipsOnly={level === 'internship'}
+      onChange={(experienceMonths, internshipsOnly) =>
+        dispatch({ type: 'patch', patch: { experienceMonths, experienceLevel: experienceLevelFor(experienceMonths, internshipsOnly) } })
+      }
+    />
   );
 }
 

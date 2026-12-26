@@ -13,11 +13,12 @@ from mathutils import Vector
 SIZE = 384
 PI = math.pi
 
-# LaunchPad's colours (src/theme/tokens.ts), softened a little for clay.
+# NaukriSwitch's colours (src/theme/tokens.ts): professional blue with orange, softened a little for clay.
+# The names are the parts' roles, kept from the first palette: "indigo" is the main blue, "lav" its light tint.
 C = dict(
-    indigo="#5B5FEF", deep="#3F35C4", lav="#A9ADFB", pale="#DDE1FF", navy="#2A2670",
-    orange="#FF7A45", peach="#FFB08A", cream="#FFF3E8", white="#FBFBFF",
-    yellow="#FFC63A", green="#2FC58E", mint="#A6EBCF", red="#F2595B", brown="#B9714A", grey="#C9D0E4",
+    indigo="#2F86E0", deep="#0A5AB8", lav="#9CC8F5", pale="#D6E8FB", navy="#0B2E5C",
+    orange="#FF7A45", peach="#FFB08A", cream="#FFF3E8", white="#FBFDFF",
+    yellow="#FFC63A", green="#2FC58E", mint="#A6EBCF", red="#F2595B", brown="#B9714A", grey="#C9D3DF",
 )
 
 

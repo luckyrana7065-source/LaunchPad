@@ -20,6 +20,8 @@ export const JobListItemSchema = z.object({
   fitScore: z.number().nullable(),
   /** The Job Fit formula the saved score came from (1 for scores saved before versions). */
   fitVersion: z.number(),
+  /** The person paid for this job's fit (scanned it, or used a Job Fit check): re-checks are free. */
+  fitUnlocked: z.boolean(),
   trackerStatus: z.enum(TRACKER_STATUSES),
   /** When the user added this job (ISO). */
   addedAt: z.string(),
@@ -56,6 +58,8 @@ export const NOTES_MAX = 5000;
 export type UserJobDetail = {
   job: JobSummary;
   fit: JobFitResult | null;
+  /** See JobListItem.fitUnlocked: false = an open job saved without a check; its fit costs one. */
+  fitUnlocked: boolean;
   trackerStatus: TrackerStatus;
   appliedAt: string | null;
   nextFollowupAt: string | null;

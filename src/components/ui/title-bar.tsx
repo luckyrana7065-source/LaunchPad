@@ -36,7 +36,7 @@ export function TitleBar({ title, onBack, right }: BarProps) {
         <View style={styles.button} />
       )}
       {typeof title === 'string' ? (
-        <Text variant="button" center style={styles.title} numberOfLines={2} accessibilityRole="header">
+        <Text variant="heading" center style={styles.title} numberOfLines={2} accessibilityRole="header">
           {title}
         </Text>
       ) : (
@@ -62,7 +62,7 @@ function ScreenHeader({ options, navigation, back }: HeaderProps) {
   const { top } = useSafeAreaInsets();
   const title = typeof options.headerTitle === 'string' ? options.headerTitle : (options.title ?? '');
   return (
-    <View style={{ paddingTop: top, backgroundColor: colors.background }}>
+    <View style={[styles.header, { paddingTop: top, backgroundColor: colors.surface, borderBottomColor: colors.border }]}>
       <TitleBar title={title} onBack={back && options.headerBackVisible !== false ? navigation.goBack : undefined} />
     </View>
   );
@@ -72,6 +72,7 @@ function ScreenHeader({ options, navigation, back }: HeaderProps) {
 export const screenHeader = (props: HeaderProps) => <ScreenHeader {...props} />;
 
 const styles = StyleSheet.create({
+  header: { borderBottomWidth: StyleSheet.hairlineWidth },
   bar: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, minHeight: titleBarHeight, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs },
   button: { width: minTouch, height: minTouch, borderRadius: minTouch / 2, alignItems: 'center', justifyContent: 'center' },
   title: { flex: 1 },

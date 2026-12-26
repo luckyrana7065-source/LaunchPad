@@ -10,6 +10,7 @@ const job = (over: Partial<JobListItem>): JobListItem => ({
   location: 'Pune',
   fitScore: 70,
   fitVersion: 2,
+  fitUnlocked: true,
   trackerStatus: 'saved',
   addedAt: '2026-12-01T00:00:00Z',
   appliedAt: null,

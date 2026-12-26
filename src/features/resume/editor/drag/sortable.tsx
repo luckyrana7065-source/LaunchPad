@@ -6,15 +6,15 @@ import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import Animated, {
   measure,
   scrollTo,
+  type SharedValue,
   useAnimatedReaction,
   useAnimatedStyle,
   useFrameCallback,
   useReducedMotion,
   useSharedValue,
-  withSpring,
   withTiming,
-  type SharedValue,
 } from 'react-native-reanimated';
+import { glide } from '@/components/ui/calm-motion';
 import { scheduleOnRN } from 'react-native-worklets';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
@@ -225,7 +225,7 @@ export function SortableList({ count, onMove, gap = spacing.md, children }: List
         viewHeight.set(m.height);
       }
     }
-    lift.set(reduceMotion ? 1 : withSpring(1, motion.spring));
+    lift.set(reduceMotion ? 1 : withTiming(1, glide));
     phase.set(1);
     scheduleOnRN(onLifted);
   };
@@ -321,7 +321,7 @@ export function SortableRow({ index, children, style, liftColor, liftRadius = ra
     },
     (next, prev) => {
       if (next === prev) return;
-      offset.set(instant.get() ? next : withSpring(next, motion.spring));
+      offset.set(instant.get() ? next : withTiming(next, glide));
     },
     [index],
   );

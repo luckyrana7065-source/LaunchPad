@@ -199,7 +199,7 @@ export function TailorScreen() {
 
   const ready = phase.kind === 'ready' ? phase : null;
   const fitCtx = useMemo<FitContext | null>(
-    () => (ready ? { job: ready.ctx.detail.job, skillNames: ready.ctx.skillNames, onboarding: ready.ctx.onboarding, now: new Date() } : null),
+    () => (ready ? { job: ready.ctx.detail.job, skillNames: ready.ctx.skillNames, onboarding: ready.ctx.onboarding, progress: ready.ctx.progress, now: new Date() } : null),
     [ready],
   );
   const atsKeywords = useMemo(() => (ready ? jobAtsKeywords(ready.ctx.detail.job) : []), [ready]);

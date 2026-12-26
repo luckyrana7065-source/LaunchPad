@@ -34,7 +34,7 @@ import { scoreTone } from './components/debrief-view';
 import { PracticeCards, StageRow, type PracticeCard } from './components/practice-cards';
 import { interviewErrorMessage } from './errors';
 import { practiceJobs, roundStages } from './practice';
-import { nextFreeAt } from './round';
+import { nextRoundAt } from './round';
 
 const formatDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
 
@@ -65,7 +65,7 @@ export function InterviewHubScreen() {
   const sessions = history.data ?? [];
   const left = rounds.data ?? null;
   const out = left === 0;
-  const nextFree = out ? nextFreeAt(sessions) : null;
+  const nextFree = out ? nextRoundAt() : null;
 
   const start = async () => {
     if (starting || out) return;

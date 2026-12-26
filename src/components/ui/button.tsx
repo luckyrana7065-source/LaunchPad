@@ -1,7 +1,10 @@
 import type { ReactNode } from 'react';
+import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
-import { minTouch, motion, radius, spacing } from '@/theme/tokens';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { PRESSED_SCALE, pressTiming } from '@/components/ui/calm-motion';
+import { shadow } from '@/theme/shadow';
+import { minTouch, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { haptic } from './haptics';
 import { Spinner } from './spinner';
@@ -24,7 +27,11 @@ type Props = {
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 
-/** Springs down on press, gives haptic feedback, and blocks double taps while loading. */
+/**
+ * A pill. Primary is filled with a soft top-to-bottom gradient and a shadow in its own colour, so it
+ * looks like something to press; secondary is outlined in blue; ghost is blue text. Springs down on
+ * press, gives haptic feedback, and blocks double taps while loading.
+ */
 export function Button({ title, onPress, variant = 'primary', loading, disabled, icon, accessibilityHint, testID }: Props) {
   const { colors } = useTheme();
   const scale = useSharedValue(1);
@@ -33,7 +40,7 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
 
   const looks = {
     primary: { bg: colors.primary, fg: colors.primaryText, border: undefined },
-    secondary: { bg: colors.surface, fg: colors.text, border: colors.border },
+    secondary: { bg: colors.surface, fg: colors.primary, border: colors.primary },
     ghost: { bg: 'transparent', fg: colors.primary, border: undefined },
     danger: { bg: colors.dangerSoft, fg: colors.danger, border: undefined },
   } as const;
@@ -47,14 +54,23 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
       accessibilityHint={accessibilityHint}
       accessibilityState={{ disabled: !!inactive, busy: !!loading }}
       disabled={inactive}
-      onPressIn={() => scale.set(withSpring(0.97, motion.pressSpring))}
-      onPressOut={() => scale.set(withSpring(1, motion.pressSpring))}
+      onPressIn={() => scale.set(withTiming(PRESSED_SCALE, pressTiming))}
+      onPressOut={() => scale.set(withTiming(1, pressTiming))}
       onPress={() => {
         haptic.tap();
         onPress();
       }}
-      style={[styles.base, { backgroundColor: bg, opacity: disabled ? 0.5 : 1 }, border ? { borderWidth: 1, borderColor: border } : null, animated]}
+      style={[
+        styles.base,
+        { backgroundColor: bg, opacity: disabled ? 0.5 : 1 },
+        border ? { borderWidth: 1, borderColor: border } : null,
+        variant === 'primary' && !inactive ? shadow('button', colors.primary) : null,
+        animated,
+      ]}
     >
+      {variant === 'primary' ? (
+        <LinearGradient colors={colors.primaryGradient} style={[StyleSheet.absoluteFill, styles.fill]} pointerEvents="none" />
+      ) : null}
       {loading ? (
         <Spinner color={fg} />
       ) : (
@@ -74,15 +90,16 @@ export function Button({ title, onPress, variant = 'primary', loading, disabled,
 }
 
 const styles = StyleSheet.create({
-  // 56 = 14 grid steps; well above the minTouch target. Grows when large text wraps.
+  // 48: comfortably above the minTouch target without looking oversized. Grows when large text wraps.
   base: {
-    minHeight: Math.max(minTouch, 56),
-    borderRadius: radius.lg,
+    minHeight: Math.max(minTouch, 48),
+    borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xl,
     paddingVertical: spacing.md,
   },
+  fill: { borderRadius: radius.pill },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, maxWidth: '100%' },
   label: { flexShrink: 1 },
 });

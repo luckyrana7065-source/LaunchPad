@@ -38,6 +38,16 @@ Deno.test('experience falls back to the onboarding level when the résumé gives
   assertEquals(noLevel.yearsExperience, 0);
 });
 
+Deno.test('exact months from the quiz win over the level', () => {
+  const at = (experience_months: number | null) =>
+    buildCandidate({ resume: EMPTY_RESUME, skillNames: [], onboarding: { ...onboarding, experience_level: 'y3_plus', experience_months } }, NOW)!.yearsExperience;
+  assertEquals(at(8 * 12), 8);
+  assertEquals(at(54), 4.5);
+  assertEquals(at(0), 0);
+  // Answered before the quiz asked exactly: the level's years.
+  assertEquals(at(null), 4);
+});
+
 Deno.test('a résumé alone (no skills) is enough to score', () => {
   const c = buildCandidate({ resume: EMPTY_RESUME, skillNames: [], onboarding: null }, NOW);
   assertEquals(c?.educationLevel, null);

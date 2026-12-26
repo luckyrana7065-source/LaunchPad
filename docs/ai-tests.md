@@ -60,8 +60,15 @@ Below that is every case that went wrong, and why. All answers are in `eval-resu
 ## Can a cheaper model take over?
 
 ```bash
-npm run evals -- compare rewrite --with haiku
+npm run evals -- compare summary --with sonnet
 ```
+
+Since 26 December 2026 rewriting, tailoring, interview feedback, lessons and skill tests already run on
+Haiku first, with Sonnet only as a backup for answers our checks catch (the owner's call, before these
+comparisons ran). For them the question is the other way round: is Haiku as good as Sonnet? Run
+`npm run evals -- compare rewrite --with sonnet` (and `tailor`, `feedback`, `lesson`, `check`). The evals
+leave the backup out, so the report is about Haiku alone. **NOT YET** for Sonnet means Sonnet is
+clearly better, and that feature goes back to Sonnet in `models.ts`.
 
 1. Both models answer the same cases: the one in the app now, and the new one.
 2. Our own rules check every answer, as above.
@@ -107,7 +114,7 @@ Three features make 93–95% of what the AI would cost, so they come first:
 
 | | Command | AI calls |
 |---|---|---|
-| 1. Rewriting bullets | `npm run evals -- compare rewrite --with haiku` | 82 answers, up to 41 readings |
+| 1. Rewriting bullets | `npm run evals -- compare rewrite --with sonnet` (it runs on Haiku first since 26 Dec 2026) | 82 answers, up to 41 readings |
 | 2. Feedback on interview answers | `npm run evals -- compare feedback --with haiku` | 82 answers, up to 41 readings |
 | 3. Tailoring a résumé | `npm run evals -- compare tailor --with haiku` | 82 answers, up to 41 readings |
 | 4. Skill tests | `npm run evals -- compare skill --with haiku` | 74 answers, up to 37 readings |

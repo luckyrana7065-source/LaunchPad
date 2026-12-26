@@ -15,7 +15,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, ZoomIn } from 'react-native-reanimated';
+import Animated, { FadeIn } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
@@ -37,7 +37,9 @@ import { fonts, iconSize, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { finishSprint, peekSprint, startSprint, submitQuiz, submitTask } from './api';
 import { LessonView } from './components/lesson-view';
+import { MatchChangeCard } from './components/match-change-card';
 import { QuizQuestions, QuizResults } from './components/quiz-view';
+import { StageMeter, stageStep } from './components/stage-meter';
 import { sprintErrorMessage } from './errors';
 
 const DRAFT_SAVE_MS = 400;
@@ -283,7 +285,7 @@ export function SprintSessionScreen() {
       >
         {header}
         <View style={styles.done} testID="sprint-done">
-          <Animated.View entering={ZoomIn.duration(motion.slow)} style={[styles.flame, { backgroundColor: colors.accentSoft }]}>
+          <Animated.View entering={FadeIn.duration(motion.slow)} style={[styles.flame, { backgroundColor: colors.accentSoft }]}>
             <Ionicons name="flame" size={iconSize.xl} color={colors.accent} />
           </Animated.View>
           <Text variant="title" center accessibilityRole="header">
@@ -300,6 +302,21 @@ export function SprintSessionScreen() {
             </RichText>
           ) : null}
         </View>
+        {done.stage ? (
+          <Animated.View
+            entering={FadeIn.delay(motion.base).duration(motion.base)}
+            accessible
+            accessibilityLabel={t('done.stageA11y', { skill: skill.name, stage: t(`progress.stage.${done.stage}`), n: stageStep(done.stage) })}
+            testID="sprint-done-stage"
+          >
+            <Card padding="md" style={styles.stage}>
+              <RichText inline variant="bodySmall">
+                {t('done.stage', { skill: skill.name, stage: t(`progress.stage.${done.stage}`) })}
+              </RichText>
+              <StageMeter stage={done.stage} labels />
+            </Card>
+          </Animated.View>
+        ) : null}
         {done.badge ? (
           <Animated.View entering={FadeIn.delay(motion.slow).duration(motion.base)}>
             <Card tone="soft" style={styles.badge} testID="sprint-badge">
@@ -324,6 +341,11 @@ export function SprintSessionScreen() {
                 />
               ) : null}
             </Card>
+          </Animated.View>
+        ) : null}
+        {done.match ? (
+          <Animated.View entering={FadeIn.delay(motion.slow).duration(motion.base)}>
+            <MatchChangeCard change={done.match} skill={skill.name} />
           </Animated.View>
         ) : null}
       </Screen>
@@ -601,4 +623,5 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badge: { alignItems: 'center', gap: spacing.md },
+  stage: { gap: spacing.md },
 });

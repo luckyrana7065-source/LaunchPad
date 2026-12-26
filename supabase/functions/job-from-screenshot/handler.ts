@@ -103,7 +103,8 @@ export function createHandler(deps: HandlerDeps): (req: Request) => Promise<Resp
         userId,
       });
       const { job, duplicate } = await saveJob(userId, extracted, at, entry);
-      const [{ fit }] = await scoreAndLink(deps.store, userId, [job], () => candidate);
+      // A scan pays for the job's fit: re-checking it later is free.
+      const [{ fit }] = await scoreAndLink(deps.store, userId, [job], () => candidate, { unlock: true });
       entry.duplicate = duplicate;
       entry.fit = fit ? fit.score : null;
       const result: JobFromScreenshotResponse = { job, fit, duplicate, meta };

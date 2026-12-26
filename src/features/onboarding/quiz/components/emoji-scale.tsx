@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, withTiming } from 'react-native-reanimated';
+import { glide } from '@/components/ui/calm-motion';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
 import { minTouch, motion, radius, spacing } from '@/theme/tokens';
@@ -51,7 +52,7 @@ function Face<T extends number>({
   const border = selected ? colors.primary : colors.border;
   const animated = useAnimatedStyle(
     () => ({
-      transform: [{ scale: withSpring(scale, motion.spring) }],
+      transform: [{ scale: withTiming(scale, glide) }],
       opacity: withTiming(opacity, { duration: motion.fast }),
       backgroundColor: withTiming(bg, { duration: motion.fast }),
       borderColor: withTiming(border, { duration: motion.fast }),

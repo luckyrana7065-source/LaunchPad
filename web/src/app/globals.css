@@ -1,0 +1,260 @@
+@import 'tailwindcss' source('../'); /* only web/src: the app's files are not the site's */
+
+/*
+ * The same look as the app (src/theme/tokens.ts): a professional blue on a warm paper background
+ * with white cards, near-black text, orange only for small highlights. Inter for all text, as in
+ * the app. The logo keeps the brand kit's own colours (assets/brand/naukriswitch).
+ */
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  --color-brand-50: #eaf3fc;
+  --color-brand-100: #d3e6fa;
+  --color-brand-200: #b4d5f7;
+  --color-brand-300: #8cc2f5;
+  --color-brand-400: #5aa9f5;
+  --color-brand-500: #378fe9;
+  --color-brand-600: #0a66c2;
+  --color-brand-700: #0a4f9c;
+  --color-brand-800: #004182;
+  /* Deep blue for dark bands (the footer, the employer panels): the app's hero colours. */
+  --color-night: #0b2e5c;
+  --color-ink: #191919;
+  --color-ink-soft: #404040;
+  /* Light text on the dark blue bands. */
+  --color-lilac: #e3effc;
+  --color-spark: #ff7a45;
+  --color-spark-ink: #c2410c;
+  --color-spark-deep: #ea580c;
+  --color-paper: #f4f2ee;
+  --color-line: #e0dfdc;
+  --color-muted: #5f5f5f;
+  --color-good: #057642;
+  --color-good-soft: #e7f5ec;
+  --color-warn: #915907;
+  --color-warn-soft: #fdf4e3;
+  --color-bad: #cc1016;
+  --color-bad-soft: #fdeded;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.05), 0 6px 20px -10px rgb(0 0 0 / 0.1);
+  --shadow-lift: 0 2px 6px rgb(0 0 0 / 0.06), 0 20px 40px -20px rgb(10 102 194 / 0.35);
+
+  --animate-rise: rise 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-ring: ring 1.6s cubic-bezier(0.3, 0.7, 0.2, 1) 0.4s both;
+  --animate-float: float 6s ease-in-out infinite;
+
+  @keyframes rise {
+    from { transform: translateY(14px); }
+    to { transform: none; }
+  }
+  @keyframes ring {
+    from { stroke-dashoffset: var(--ring-full); }
+    to { stroke-dashoffset: var(--ring-gap); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-paper font-sans text-ink antialiased;
+    text-rendering: optimizeLegibility;
+    /* Decorative glows never widen the page (clip, unlike hidden, keeps sticky headers working). */
+    overflow-x: clip;
+  }
+  h1, h2, h3, h4 {
+    @apply font-display tracking-tight text-balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-600;
+  }
+  ::selection {
+    @apply bg-brand-200 text-ink;
+  }
+  [id] {
+    scroll-margin-top: 5.5rem;
+  }
+}
+
+@utility btn {
+  @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-[0.95rem] font-semibold transition duration-150 select-none disabled:cursor-not-allowed disabled:opacity-60;
+}
+
+/* As in the app: a blue gradient pill with a soft blue shadow. */
+@utility btn-primary {
+  @apply btn bg-brand-600 bg-[linear-gradient(135deg,#1a73cf,#0a5aae)] text-white shadow-[0_2px_4px_rgb(10_102_194/0.18),0_8px_20px_-6px_rgb(10_102_194/0.45)] hover:bg-brand-700 hover:bg-none active:scale-[0.98];
+}
+
+@utility btn-spark {
+  @apply btn bg-spark text-ink shadow-[0_8px_20px_-8px_rgb(234_88_12/0.6)] hover:bg-[#ff6a2f] active:scale-[0.98];
+}
+
+/* The app's secondary button: a blue outline. */
+@utility btn-ghost {
+  @apply btn border border-brand-600 bg-white text-brand-600 hover:border-brand-700 hover:bg-brand-50 hover:text-brand-700 active:scale-[0.98];
+}
+
+@utility btn-on-dark {
+  @apply btn border border-white/20 bg-white/10 text-white hover:bg-white/20;
+}
+
+@utility card {
+  @apply rounded-xl border border-line bg-white shadow-card;
+}
+
+/* The dark blue bands: deep navy into the brand blue, like the app's hero card. White text reads on all of it. */
+@utility bg-hero {
+  background-color: var(--color-night);
+  background-image: linear-gradient(135deg, var(--color-night), var(--color-brand-700) 60%, var(--color-brand-600));
+}
+
+@utility eyebrow {
+  @apply text-xs font-bold tracking-wider text-brand-700 uppercase;
+}
+
+@utility field {
+  @apply block w-full rounded-lg border border-line bg-white px-4 py-3 text-base text-ink placeholder:text-muted/70 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 focus:outline-none;
+}
+
+@utility chip {
+  @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium;
+}
+
+@utility container-x {
+  @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+}
+
+/*
+ * The feature pictures (components/feature-visuals.tsx). Each is an 8-second loop: every moving part
+ * goes from a hidden or empty state to its finished state, and its own timing function (a linear()
+ * set inline) says when in the loop that happens. The whole picture fades out at the end of the loop
+ * and starts again. Base styles are the finished picture, which is what Reduce Motion shows.
+ */
+@property --fx-n {
+  syntax: '<integer>';
+  inherits: false;
+  initial-value: 0;
+}
+
+.fx {
+  --fx-d: 8s;
+}
+.fx-scene {
+  animation: fx-scene var(--fx-d) linear infinite both;
+}
+.fx-up {
+  animation: fx-up var(--fx-d) linear infinite both;
+}
+.fx-pop {
+  animation: fx-pop var(--fx-d) linear infinite both;
+}
+.fx-grow {
+  transform-origin: left;
+  animation: fx-grow var(--fx-d) linear infinite both;
+}
+.fx-ring {
+  animation: fx-ring var(--fx-d) linear infinite both;
+}
+/* A number that counts from --fx-from to --fx-to. */
+.fx-count {
+  --fx-n: var(--fx-to);
+  counter-reset: fx-n var(--fx-n);
+  animation: fx-count var(--fx-d) linear infinite both;
+}
+.fx-count::before {
+  content: counter(fx-n);
+}
+/* A scan line that sweeps down a card --fx-scan-to tall, then waits below it, out of sight. */
+.fx-scan {
+  transform: translateY(var(--fx-scan-to));
+  animation: fx-scan var(--fx-d) linear infinite both;
+}
+/* A card that moves three columns to the right; --fx-step is the space between two columns' cards. */
+.fx-move {
+  transform: translateX(calc((100% + var(--fx-step)) * 3));
+  animation: fx-move var(--fx-d) linear infinite both;
+}
+.fx-needle {
+  transform: rotate(35deg);
+  animation: fx-needle var(--fx-d) linear infinite both;
+}
+/* Loops of their own, independent of the 8 seconds. */
+.fx-wave {
+  animation: fx-wave 0.8s ease-in-out infinite alternate;
+}
+.fx-flame {
+  transform-origin: 50% 90%;
+  animation: fx-flame 1.6s ease-in-out infinite;
+}
+/* Off screen (components/play-in-view.tsx), the pictures stand still. */
+.fx[data-offscreen] * {
+  animation-play-state: paused;
+}
+
+@keyframes fx-scene {
+  0%, 90% { opacity: 1; }
+  96%, 100% { opacity: 0; }
+}
+@keyframes fx-up {
+  from { opacity: 0; transform: translateY(10px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fx-pop {
+  from { opacity: 0; transform: scale(0.4); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fx-grow {
+  from { transform: scaleX(var(--fx-from-s, 0)); }
+  to { transform: none; }
+}
+@keyframes fx-ring {
+  from { stroke-dashoffset: var(--ring-full); }
+  to { stroke-dashoffset: var(--ring-gap); }
+}
+@keyframes fx-count {
+  from { --fx-n: var(--fx-from, 0); }
+  to { --fx-n: var(--fx-to); }
+}
+@keyframes fx-scan {
+  from { transform: translateY(-100%); }
+  to { transform: translateY(var(--fx-scan-to)); }
+}
+@keyframes fx-move {
+  from { transform: none; }
+  to { transform: translateX(calc((100% + var(--fx-step)) * 3)); }
+}
+@keyframes fx-needle {
+  from { transform: rotate(-150deg); }
+  to { transform: rotate(35deg); }
+}
+@keyframes fx-wave {
+  from { transform: scaleY(0.35); }
+  to { transform: none; }
+}
+@keyframes fx-flame {
+  0%, 100% { transform: rotate(-3deg) scale(1); }
+  50% { transform: rotate(3deg) scale(1.08, 0.94); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* The feature pictures stand still, finished, rather than jumping to the end of their loop. */
+  .fx *, .fx *::before {
+    animation: none !important;
+  }
+}

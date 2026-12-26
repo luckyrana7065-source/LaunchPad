@@ -81,3 +81,25 @@ export function cleanSummaryText(raw: string): string {
   const space = head.lastIndexOf(' ');
   return (space > 0 ? head.slice(0, space) : head).replace(/[\s,;:\-–—]+$/, '');
 }
+
+/** Numbers in `text` that `source` doesn't have (1,20,000 and 120000 are the same number). */
+export function newNumbers(text: string, source: string): string[] {
+  const numbers = (s: string) => (s.match(/\d[\d,]*(?:\.\d+)?/g) ?? []).map((n) => n.replace(/,/g, ''));
+  const known = new Set(numbers(source));
+  return [...new Set(numbers(text))].filter((n) => !known.has(n));
+}
+
+/**
+ * Why a rewrite can't be used, or null: a bullet missing or empty, or a number none of the bullets or
+ * the role had (a made-up result). Asked of the first model's answer; the backup's goes to the person.
+ */
+export function rewriteProblem(
+  bullets: string[],
+  context: { title: string; company?: string; targetRoleTitle?: string; jobKeywords?: string[] },
+  out: { bullets: { improved: string }[] },
+): string | null {
+  if (out.bullets.length !== bullets.length) return 'bullet_count';
+  if (out.bullets.some((b) => !b.improved.trim())) return 'empty_bullet';
+  const source = [...bullets, context.title, context.company ?? '', context.targetRoleTitle ?? '', ...(context.jobKeywords ?? [])].join('\n');
+  return out.bullets.some((b) => newNumbers(b.improved, source).length > 0) ? 'new_number' : null;
+}

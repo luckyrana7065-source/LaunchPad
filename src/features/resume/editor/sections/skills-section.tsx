@@ -3,7 +3,7 @@ import { LIMITS, type ResumeSkillGroup } from '@contracts/resume.ts';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, ZoomIn, ZoomOut, LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeOut, LinearTransition } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
@@ -34,7 +34,7 @@ function SkillChip({ label, verified, onRemove }: { label: string; verified: boo
   const { colors } = useTheme();
   const { t } = useTranslation('resume');
   return (
-    <Animated.View entering={ZoomIn.duration(motion.fast)} exiting={ZoomOut.duration(motion.fast)} layout={LinearTransition.duration(motion.base)}>
+    <Animated.View entering={FadeIn.duration(motion.fast)} exiting={FadeOut.duration(motion.fast)} layout={LinearTransition.duration(motion.base)}>
       <Pressable
         onPress={() => {
           haptic.tap();

@@ -5,12 +5,15 @@
 // Request/response types: _shared/contracts/ai-api.ts. Uploaded PDFs are read in
 // memory and never stored. Docs: docs/ai-functions.md.
 import { adminClient } from '../_shared/admin.ts';
-import { setAiCallRecorder, supabaseAiCallRecorder } from '../_shared/ai-calls.ts';
+import { setAiCallRecorder, supabaseAiCallRecorder, supabaseSpendGuard } from '../_shared/ai-calls.ts';
+import { setAiSpendGuard } from '../_shared/claude.ts';
 import { requireUser } from '../_shared/http.ts';
 import { createResumeAiHandler } from './handler.ts';
 
 const admin = adminClient();
 setAiCallRecorder(supabaseAiCallRecorder(admin));
+// Each person's AI calls stop at their plan's monthly spending cap (public.ai_spend_caps).
+setAiSpendGuard(supabaseSpendGuard(admin));
 
 Deno.serve(
   createResumeAiHandler({

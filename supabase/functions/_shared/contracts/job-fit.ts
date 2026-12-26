@@ -515,7 +515,7 @@ export function computeJobFit(job: JobFitJob, candidate: CandidateFitInput): Job
   // A skill listed as both required and preferred is counted once, as required.
   const preferred = listedPreferred.filter((s) => !requiredKeys.has(canonicalSkillKey(s)));
   const matcher = createSkillMatcher(candidate.skills ?? [], candidate.resumeText ?? '');
-  const idx = evidenceIndex(matcher, profile);
+  const idx = evidenceIndex(matcher, profile, { verified: candidate.verifiedSkills ?? [], practised: candidate.practisedSkills ?? [] });
   const skillsUnknown = required.length === 0 && preferred.length === 0;
 
   // ---- The job's level: sets the weights, and how much a project counts as proof.

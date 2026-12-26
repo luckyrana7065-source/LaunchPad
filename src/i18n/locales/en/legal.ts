@@ -13,9 +13,9 @@ const legal = {
   },
   consent: {
     title: 'Before we start',
-    intro: 'LaunchPad needs some of your details to coach you. Here’s the short version:',
+    intro: 'NaukriSwitch needs some of your details to coach you. Here’s the short version:',
     points: [
-      'We use your profile, résumés and the jobs you scan only to run LaunchPad for you.',
+      'We use your profile, résumés and the jobs you scan only to run NaukriSwitch for you.',
       'AI features send the text you’re working on to our AI provider to get suggestions. It isn’t used to train their models.',
       'We never sell your data or show it to employers without asking you.',
       'You can download or delete everything at any time in Settings.',
@@ -30,9 +30,9 @@ const legal = {
   },
   export: {
     button: 'Download my data',
-    hint: 'A file with everything LaunchPad stores about you.',
+    hint: 'A file with everything NaukriSwitch stores about you.',
     done: 'Your data is ready.',
-    fileName: 'launchpad-my-data',
+    fileName: 'naukriswitch-my-data',
   },
   privacy: {
     title: 'Privacy notice',
@@ -40,14 +40,15 @@ const legal = {
       {
         heading: 'Who we are',
         paragraphs: [
-          'LaunchPad is run by {{company}}, {{address}} (“we”). Under India’s Digital Personal Data Protection Act, 2023, we are the Data Fiduciary for the personal data you give us.',
+          'NaukriSwitch (“we”) is run by {{operator}}. {{operatorNote}} Under India’s Digital Personal Data Protection Act, 2023, we are the Data Fiduciary for the personal data you give us.',
           'Questions or complaints: our Grievance Officer, {{officer}}, at {{email}}.',
         ],
       },
       {
         heading: 'What we collect',
         paragraphs: [
-          'Account: your name, mobile number, email (if you add one) and how you sign in.',
+          'Account: your name, email and how you sign in.',
+          'Payments, if you buy Pro: the plan, the amount, the date and the payment’s reference. Never your card, bank or UPI details: our payment service handles those. The mobile number you type at checkout goes to the payment service for that payment only; we don’t keep it.',
           'Career profile: your quiz answers, interests, skills, education, experience and the role you’re aiming for.',
           'Résumés: everything you write or upload into the résumé builder.',
           'Jobs: the job posts you scan and how your applications are going: stage, dates, interview times, your notes, and a copy of the résumé you sent. Screenshots are read and then deleted; we keep only the job details taken from them. Interview and follow-up reminders are set on your phone and are not sent to us.',
@@ -60,8 +61,8 @@ const legal = {
       {
         heading: 'Why we use it',
         paragraphs: [
-          'To run LaunchPad for you: build and score résumés, match jobs, suggest career paths and track applications.',
-          'To verify your mobile number and keep accounts safe, including stopping misuse of free AI limits.',
+          'To run NaukriSwitch for you: build and score résumés, match jobs, suggest career paths and track applications.',
+          'To verify your email and keep accounts safe, including stopping misuse of free AI limits.',
           'To fix crashes and, unless you switch usage stats off, to learn which features help most.',
           'To make the AI better: your feedback shows us where suggestions go wrong, so we can improve the instructions we give the AI.',
           'We don’t sell your data, use it for advertising, or show it to employers without your clear permission.',
@@ -78,7 +79,7 @@ const legal = {
       {
         heading: 'Who processes data for us',
         paragraphs: [
-          'Supabase (database and sign-in, hosted in {{region}}), Anthropic (AI), our SMS provider (sign-in codes), Sentry (crash reports, if on), PostHog in the EU (usage stats, if on), and Apple or Google (if you sign in with them or pay through their store).',
+          'Supabase (database and sign-in, hosted in {{region}}), Anthropic (AI), Resend (sign-in code emails), Cashfree Payments (payments, if you buy Pro), Sentry (crash reports, if on), PostHog in the EU (usage stats, if on), and Apple or Google (if you sign in with them).',
           'Some of them process data outside India (for example in the USA or EU). We only use providers bound by contracts to protect it.',
         ],
       },
@@ -87,6 +88,7 @@ const legal = {
         paragraphs: [
           'We keep your data while you have an account. When you delete your account, your data is erased straight away from our live systems and from backups within {{backupDays}} days.',
           'Records of AI use and AI feedback are kept without anything linking them to you, so they no longer identify you. Shared examples are deleted with your account.',
+          'Payment records (plan, amount, date, reference) are kept without anything linking them to you, as tax law requires.',
           'Notes and résumé changes that haven’t reached our servers yet (for example while you’re offline) are kept on your phone, for your account only, so they aren’t lost. They are deleted once saved, after 30 days, or when you delete your account.',
         ],
       },
@@ -103,7 +105,7 @@ const legal = {
       },
       {
         heading: 'Age',
-        paragraphs: ['LaunchPad is for people aged 18 or older. We don’t knowingly collect data from anyone younger.'],
+        paragraphs: ['NaukriSwitch is for people aged 18 or older. We don’t knowingly collect data from anyone younger.'],
       },
       {
         heading: 'Security',
@@ -124,41 +126,43 @@ const legal = {
       {
         heading: 'About these terms',
         paragraphs: [
-          'These terms are an agreement between you and {{company}}, {{address}}, which runs LaunchPad. By using LaunchPad you agree to them.',
+          'These terms are an agreement between you and NaukriSwitch, which is run by {{operator}}. By using NaukriSwitch you agree to them. {{operatorNote}}',
         ],
       },
       {
-        heading: 'Who can use LaunchPad',
+        heading: 'Who can use NaukriSwitch',
         paragraphs: [
-          'You must be 18 or older and use your own, accurate details. One account per person, with a mobile number you control.',
+          'You must be 18 or older and use your own, accurate details. One account per person, with an email address you control.',
         ],
       },
       {
-        heading: 'What LaunchPad does',
+        heading: 'What NaukriSwitch does',
         paragraphs: [
-          'LaunchPad gives career guidance: résumé building, ATS scores, job matching and suggestions. It does not promise you a job, an interview or a salary.',
+          'NaukriSwitch gives career guidance: résumé building, ATS scores, job matching and suggestions. It does not promise you a job, an interview or a salary.',
           'ATS scores, fit scores and salary figures are estimates to help you decide. Employers use their own systems and judgement.',
         ],
       },
       {
         heading: 'Your content and AI suggestions',
         paragraphs: [
-          'You own your résumés and everything you write. You allow us to store and process it only to run LaunchPad for you.',
+          'You own your résumés and everything you write. You allow us to store and process it only to run NaukriSwitch for you.',
           'AI suggestions can be wrong. Check them before you use them, and only include things that are true about you. You are responsible for what you send to employers.',
         ],
       },
       {
         heading: 'Fair use',
         paragraphs: [
-          'Don’t create fake or misleading résumés, use someone else’s details, try to get around free limits, copy LaunchPad’s content in bulk, or interfere with the service.',
+          'Don’t create fake or misleading résumés, use someone else’s details, try to get around free limits, copy NaukriSwitch’s content in bulk, or interfere with the service.',
           'We may limit or close accounts that break these rules, and will tell you why where we can.',
         ],
       },
       {
         heading: 'Free and Pro plans',
         paragraphs: [
-          'LaunchPad is free with daily limits on AI features. When Pro is available, it costs ₹499 a month or ₹2,499 for 6 months, paid and renewed through the App Store or Google Play.',
-          'You can cancel any time in your store account; Pro then stays on until the end of the period you paid for. Refunds follow the store’s rules.',
+          'NaukriSwitch is free with monthly limits on AI features, and Pro has higher ones. Both are listed on the NaukriSwitch website, and they come back on the 1st of each month (India time). To keep the service fair for everyone, AI help on an account may also pause until the 1st if its AI use in a month is unusually heavy; everything that doesn’t need AI keeps working.',
+          'Pro is a pass for 1 month (₹499) or 6 months (₹2,499), bought once on the NaukriSwitch website. Prices include any tax due. Pro turns on as soon as the payment goes through, for the account you signed in with.',
+          'A pass doesn’t renew by itself: nothing more is charged unless you buy again, and buying again adds the time on after your current Pro ends.',
+          'Payments are final: we don’t refund a pass once it’s bought, including time you don’t use. If money left your account but Pro didn’t turn on, email us and we’ll turn it on. The full policy is on our website, under Payments and refunds. Nothing here limits a right you have under Indian law.',
         ],
       },
       {
@@ -168,7 +172,7 @@ const legal = {
       {
         heading: 'Our responsibility',
         paragraphs: [
-          'We work hard to keep LaunchPad running and accurate, but we provide it “as is”. As far as the law allows, we are not responsible for decisions made by employers or for indirect losses.',
+          'We work hard to keep NaukriSwitch running and accurate, but we provide it “as is”. As far as the law allows, we are not responsible for decisions made by employers or for indirect losses.',
           'Nothing in these terms limits rights you have under Indian consumer law.',
         ],
       },

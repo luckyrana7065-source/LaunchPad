@@ -1,20 +1,25 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs, type BottomTabBarButtonProps } from 'expo-router/js-tabs';
 import { PlatformPressable } from 'expo-router/react-navigation';
-import type { ColorValue } from 'react-native';
+import { StyleSheet, View, type ColorValue } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
 import { screenHeader } from '@/components/ui/title-bar';
-import { iconSize, spacing, tabBarHeight, tabMaxFontScale } from '@/theme/tokens';
+import { iconSize, radius, spacing, tabBarHeight, tabMaxFontScale } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 type Icon = keyof typeof Ionicons.glyphMap;
 
-/** Outline when idle, filled when selected, like most apps. */
+/** Outline when idle; filled, on a soft blue pill, when selected. */
 function TabIcon({ name, color, focused }: { name: string; color: ColorValue; focused: boolean }) {
-  return <Ionicons name={(focused ? name : `${name}-outline`) as Icon} size={iconSize.lg} color={typeof color === 'string' ? color : undefined} />;
+  const { colors } = useTheme();
+  return (
+    <View style={[styles.pill, focused && { backgroundColor: colors.primarySoft }]}>
+      <Ionicons name={(focused ? name : `${name}-outline`) as Icon} size={iconSize.md + 2} color={typeof color === 'string' ? color : undefined} />
+    </View>
+  );
 }
 
 const icon = (name: string) => {
@@ -62,7 +67,7 @@ export default function TabsLayout() {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
           height: tabBarHeight + insets.bottom,
-          paddingTop: spacing.xs,
+          paddingTop: spacing.sm,
           // Android's own grey shadow; the border line is enough on both.
           elevation: 0,
         },
@@ -79,3 +84,8 @@ export default function TabsLayout() {
     </Tabs>
   );
 }
+
+const styles = StyleSheet.create({
+  // Material-style indicator: wide enough to read as a shape, short enough to leave room for the name.
+  pill: { width: 56, height: 28, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+});

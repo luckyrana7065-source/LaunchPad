@@ -156,7 +156,7 @@ begin
   assert jsonb_array_length(s -> 'resumes') = 1 and s #>> '{resumes,0,headline}' = 'Analyst' and s #>> '{resumes,0,full_name}' = 'One', 'resumes part';
   assert not (s #> '{resumes,0}') ? 'content' and s::text not like '%a long text%', 'a list must not carry whole résumés';
   assert jsonb_array_length(s -> 'interviews') = 1 and s #>> '{interviews,0,role_title}' = 'Analyst' and not (s #> '{interviews,0}') ? 'questions', 'interviews part';
-  assert (s ->> 'interviewsLeft')::int = 2, 'rounds left';
+  assert (s ->> 'interviewsLeft')::int = 0, 'rounds left: the free plan has 1 a month, and it is used';
   assert s #>> '{sprints,0,skills,name}' = 'SQL' and s #>> '{badges,0,skills,name}' = 'SQL', 'names of skills';
   assert jsonb_path_query_array(s, '$.banners[*].title') = '["On"]', 'only running banners';
   assert s #>> '{catalog,roles}' is not null and s #>> '{catalog,skills}' is not null, 'catalogue versions';

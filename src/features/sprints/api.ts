@@ -10,6 +10,7 @@ import type {
 } from '@contracts/sprint';
 import { z } from 'zod';
 import { parseMeta } from '@/features/ai-feedback/api';
+import { applySavedFits } from '@/features/jobs/api';
 import { clearSprintDraft } from '@/lib/drafts';
 import { invokeFunction } from '@/lib/functions';
 import { runQuery } from '@/lib/query';
@@ -102,9 +103,13 @@ export async function submitTask(sprintId: string, answer: string) {
   return { ...data, meta: parseMeta(data.meta) };
 }
 
-/** Finishes the sprint: counts the day and may award the badge. Updates the shared streak, badges and history. */
+/**
+ * Finishes the sprint: counts the day and may award the badge. Updates the shared streak, badges and
+ * history, and the job scores the sprint raised.
+ */
 export async function finishSprint(sprintId: string, skill: { id: string; name: string }, minutes: SprintMinutes): Promise<SprintFinishResponse> {
   const data = await call<SprintFinishResponse>({ action: 'finish', sprintId });
+  if (Array.isArray(data.fits) && data.fits.length) applySavedFits(data.fits);
   open.delete(sprintId);
   // The next sprint for this skill is the next level: a different lesson to prepare.
   for (const key of [...preparing.keys()]) if (key.startsWith(`${skill.id}:`)) preparing.delete(key);

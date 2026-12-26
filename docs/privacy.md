@@ -36,7 +36,7 @@ What the app does today, and what the owner still has to do before launch.
   is never shown to anyone else, goes after 30 days, and all of them go on sign-out and on Delete my account.
   The careers and skills lists (`launchpad.catalog.v1:*`) say nothing about the person and stay. The notice
   doesn't mention these copies; ask the lawyer whether it should.
-- **Code-sending wait.** To pace SMS codes, the phone keeps the numbers codes were sent to and when,
+- **Code-sending wait.** To pace sign-in codes, the phone keeps the email addresses (or numbers) codes were sent to and when,
   for one hour, in local storage (`launchpad.otp-sends.v1`). Nothing is sent anywhere. Entries older
   than an hour are dropped the next time a code is sent or the app starts.
 - **Sign-out on a shared phone.** Signing out works even offline (the session is removed from the
@@ -64,9 +64,12 @@ What the app does today, and what the owner still has to do before launch.
 
 ## Owner to-do before launch
 
-1. Fill in `src/features/legal/entity.ts`: company legal name, registered address, Grievance
-   Officer name and email, city for disputes, Supabase hosting region. Check the backup and reply
-   periods (30 days each in the draft).
+1. `src/features/legal/entity.ts` is filled in for now (2026-12-25): NaukriSwitch is run by its
+   founder as an individual, not yet a registered company; Grievance contact
+   luckyrana@naukriswitch.com; disputes "the courts of India"; hosting "Mumbai, India" (the Supabase project's region). Still to
+   do, once a company
+   is registered, its name and registered address (then bump the policy version). Check the backup
+   and reply periods (30 days each in the draft).
 2. Have a lawyer review `src/i18n/locales/en/legal.ts` (both documents and the consent text),
    including crash reports and usage stats being on by default (the switches start on) and the
    18+ age limit.

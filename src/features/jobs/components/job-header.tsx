@@ -4,8 +4,9 @@ import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import Animated, { FadeInDown } from 'react-native-reanimated';
 import { Chip } from '@/components/ui/chip';
+import { CompanyMark } from '@/components/ui/company-mark';
 import { Text } from '@/components/ui/text';
-import { iconSize, motion, radius, spacing } from '@/theme/tokens';
+import { iconSize, motion, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { i18n } from '@/i18n';
 import { endOfDay } from '../dates';
@@ -45,10 +46,8 @@ export function JobHeader({ job, still }: { job: JobSummary | JobTitle; still?: 
   const facts = 'work_mode' in job ? jobFacts(job) : [];
   return (
     <Animated.View entering={still ? undefined : FadeInDown.duration(motion.slow)} style={styles.wrap}>
-      <View style={[styles.logo, { backgroundColor: colors.primarySoft }]} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <Text variant="heading" color={colors.primary}>
-          {(job.company_name ?? job.title).trim().charAt(0).toUpperCase() || '?'}
-        </Text>
+      <View style={styles.logo}>
+        <CompanyMark name={job.company_name ?? job.title} size={LOGO} />
       </View>
       <Text variant="title" accessibilityRole="header">
         {job.title}
@@ -67,8 +66,10 @@ export function JobHeader({ job, still }: { job: JobSummary | JobTitle; still?: 
   );
 }
 
+const LOGO = 56;
+
 const styles = StyleSheet.create({
   wrap: { gap: spacing.sm },
-  logo: { width: 48, height: 48, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', marginBottom: spacing.xs },
+  logo: { marginBottom: spacing.xs },
   facts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
 });

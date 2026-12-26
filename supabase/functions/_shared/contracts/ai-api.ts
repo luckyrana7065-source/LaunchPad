@@ -140,7 +140,8 @@ export const AI_ERROR_CODES = [
   'unauthorized',
   'bad_request',
   'payload_too_large',
-  'quota_exceeded', // daily limit for this feature reached
+  'quota_exceeded', // this feature's limit for the month (or, for Pro rewrites, the day) is reached
+  'monthly_cap', // the person's AI calls this month cost their plan's spending cap: back on the 1st
   'not_a_job_posting',
   'unreadable', // the file or image couldn't be read
   'ai_unavailable', // model provider down / overloaded / refused

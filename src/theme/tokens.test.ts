@@ -14,6 +14,8 @@ function textPairs(c: ColorTokens): [string, string, string][] {
   add('success', ['background', 'surface', 'successSoft']);
   add('warning', ['background', 'surface', 'warningSoft']);
   add('danger', ['background', 'surface', 'dangerSoft']);
+  pairs.push(['heroActionText on onHero', c.heroActionText, c.onHero]);
+  c.primaryGradient.forEach((stop, i) => pairs.push([`primaryText on primaryGradient[${i}]`, c.primaryText, stop]));
   c.heroGradient.forEach((stop, i) => {
     pairs.push([`onHero on heroGradient[${i}]`, c.onHero, stop]);
     pairs.push([`onHeroMuted on heroGradient[${i}]`, c.onHeroMuted, stop]);

@@ -1,7 +1,7 @@
 # The app's 3D pictures
 
 `render.py` models and renders every picture in `assets/art` with [Blender](https://www.blender.org), in
-LaunchPad's colours. They are our own drawings: nothing is copied from another app or a stock site.
+NaukriSwitch's blue and orange. They are our own drawings: nothing is copied from another app or a stock site.
 The app never runs this script; it only ships the finished `.webp` files.
 
 To change a picture or add one (Python 3.13; Blender comes with the `bpy` package):

@@ -25,7 +25,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
@@ -40,7 +40,7 @@ jobs:
           done
           deno check $(ls -d */ | grep -v '^_' | sed 's#/$#/index.ts#') _shared/claude.ts _shared/contracts/*.ts
           deno test --allow-env --allow-read=. --allow-net=127.0.0.1 --permit-no-files $(find . -name '*.deno.test.ts')
-      - uses: supabase/setup-cli@v1
+      - uses: supabase/setup-cli@v3
         with:
           version: 3.7.0  # pinned: CLI updates have changed deploy flags before
       - name: Deploy

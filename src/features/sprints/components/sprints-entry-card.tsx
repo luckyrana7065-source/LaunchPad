@@ -7,16 +7,23 @@ import { Text } from '@/components/ui/text';
 import { useResource } from '@/lib/store/use-resource';
 import { iconSize, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { myBadges, myStreak } from '../api';
-import { BadgeList } from './badge-list';
+import { useMemo } from 'react';
+import { myBadges, mySprints, myStreak } from '../api';
+import { skillStages } from '../plan';
+import { SkillProgressList } from './skill-progress-list';
 import { streakText } from './streak-card';
 
-/** Skill sprints from the Career tab: the streak in a line, the verified skills, and a way in. */
+/** The most recent skills shown on the Career tab; the hub lists them all. */
+const CAREER_SKILLS = 4;
+
+/** Skill sprints from the Career tab: the streak in a line, how far each skill has got, and a way in. */
 export function SprintsEntryCard() {
   const { colors } = useTheme();
   const { t } = useTranslation('sprints');
   const streak = useResource(myStreak);
   const badges = useResource(myBadges);
+  const history = useResource(mySprints);
+  const stages = useMemo(() => (badges.data && history.data ? skillStages(badges.data, history.data) : null), [badges.data, history.data]);
   const line = streak.data ? streakText(streak.data, t as never) : null;
   return (
     <View style={styles.wrap}>
@@ -39,9 +46,9 @@ export function SprintsEntryCard() {
         <Ionicons name="chevron-forward" size={iconSize.md} color={colors.textMuted} />
       </Card>
       <Text variant="heading" accessibilityRole="header">
-        {t('badges.title')}
+        {t('progress.title')}
       </Text>
-      {badges.data ? <BadgeList badges={badges.data} testID="career-badges" /> : null}
+      {stages ? <SkillProgressList items={stages} limit={CAREER_SKILLS} testID="career-skills" /> : null}
     </View>
   );
 }

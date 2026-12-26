@@ -47,7 +47,7 @@ export function AiWorking({ title, steps, expectedMs = 25_000 }: Props) {
     pulse.set(
       withRepeat(
         withSequence(
-          withTiming(1.12, { duration: motion.loop * 0.75, easing: Easing.inOut(Easing.quad) }),
+          withTiming(1.06, { duration: motion.loop * 0.75, easing: Easing.inOut(Easing.quad) }),
           withTiming(1, { duration: motion.loop * 0.75, easing: Easing.inOut(Easing.quad) }),
         ),
         -1,

@@ -1,17 +1,21 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSpring, withTiming, ZoomIn } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { iconSize, motion, radius, spacing, type ColorTokens } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { Art } from './art';
 import type { ArtName } from './art-images';
+import { markIn, PRESSED_SCALE, pressTiming, riseIn } from './calm-motion';
 import { haptic } from './haptics';
 import { Text } from './text';
 import { TILE_GAP, tileRows, useColumns } from './tile-grid';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const BADGE = 24;
+/** Height of a tile's picture: in two columns, and in three. */
+const PICTURE = 84;
+const SMALL_PICTURE = 60;
 
 /** The soft colour behind a picture. Neighbours differ, so a grid reads as separate choices. */
 export function tint(colors: ColorTokens, index: number): string {
@@ -19,7 +23,10 @@ export function tint(colors: ColorTokens, index: number): string {
 }
 
 type TileProps = {
-  art: ArtName;
+  /** A still picture. */
+  art?: ArtName;
+  /** Or a drawn one, given the height it has. Wins over art. */
+  visual?: (size: number) => ReactNode;
   label: string;
   /** Under the label. */
   note?: string;
@@ -36,8 +43,8 @@ type TileProps = {
   testID?: string;
 };
 
-/** A choice with a picture: springs when pressed, and the picture hops when chosen. */
-function Tile({ art, label, note, selected, onPress, role = 'radio', badge, accessibilityLabel, accessibilityHint, disabled, testID, index, wide, small }: TileProps & { index: number; wide: boolean; small: boolean }) {
+/** A choice with a picture. Pressing dips it a little; choosing it changes its colours and adds a tick. */
+function Tile({ art, visual, label, note, selected, onPress, role = 'radio', badge, accessibilityLabel, accessibilityHint, disabled, testID, index, wide, small }: TileProps & { index: number; wide: boolean; small: boolean }) {
   const { colors } = useTheme();
   const scale = useSharedValue(1);
   const borderColor = selected ? colors.primary : colors.border;
@@ -53,8 +60,8 @@ function Tile({ art, label, note, selected, onPress, role = 'radio', badge, acce
       // The web build reads this, not accessibilityState.
       aria-checked={role === 'button' ? undefined : selected}
       disabled={disabled}
-      onPressIn={() => scale.set(withSpring(0.96, motion.pressSpring))}
-      onPressOut={() => scale.set(withSpring(1, motion.pressSpring))}
+      onPressIn={() => scale.set(withTiming(PRESSED_SCALE, pressTiming))}
+      onPressOut={() => scale.set(withTiming(1, pressTiming))}
       onPress={() => {
         haptic.tap();
         onPress();
@@ -62,7 +69,7 @@ function Tile({ art, label, note, selected, onPress, role = 'radio', badge, acce
       style={[styles.tile, wide && styles.wide, { backgroundColor: selected ? colors.primarySoft : colors.surface, opacity: disabled ? 0.5 : 1 }, animated]}
     >
       <View style={[styles.panel, wide && styles.widePanel, { backgroundColor: selected ? colors.surface : tint(colors, index) }]}>
-        <Art name={art} size={small ? 60 : 84} hop={selected} />
+        {visual ? visual(small ? SMALL_PICTURE : PICTURE) : art ? <Art name={art} size={small ? SMALL_PICTURE : PICTURE} /> : null}
       </View>
       <View style={[styles.words, wide && styles.wideWords]}>
         <Text variant={small ? 'label' : 'button'} center={!wide}>
@@ -76,7 +83,7 @@ function Tile({ art, label, note, selected, onPress, role = 'radio', badge, acce
         ) : null}
       </View>
       {selected ? (
-        <Animated.View entering={ZoomIn.springify().damping(motion.pressSpring.damping)} style={[styles.badge, { backgroundColor: colors.primary, borderColor: colors.surface }]}>
+        <Animated.View entering={markIn} style={[styles.badge, { backgroundColor: colors.primary, borderColor: colors.surface }]}>
           {badge ? (
             <Text variant="caption" color={colors.primaryText} maxFontSizeMultiplier={1}>
               {badge}
@@ -100,9 +107,9 @@ export function PictureTiles({ tiles, columns, label, radio = true }: { tiles: (
           {row.map(({ index, span }) => {
             const { id, ...tile } = tiles[index];
             return (
-              <Pop key={id} index={index} span={span}>
+              <Arrive key={id} index={index} span={span}>
                 <Tile {...tile} index={index} wide={span > 1 || cols === 1} small={cols > 2} />
-              </Pop>
+              </Arrive>
             );
           })}
         </View>
@@ -111,14 +118,11 @@ export function PictureTiles({ tiles, columns, label, radio = true }: { tiles: (
   );
 }
 
-/** Tiles pop in one after another. */
-function Pop({ index, span, children }: { index: number; span: number; children: ReactNode }) {
+/** Tiles fade in one after another, rising a little. */
+function Arrive({ index, span, children }: { index: number; span: number; children: ReactNode }) {
   return (
     <Animated.View
-      entering={ZoomIn.delay(index * motion.stagger)
-        .springify()
-        .damping(motion.spring.damping)
-        .stiffness(motion.spring.stiffness)}
+      entering={riseIn(index)}
       // A tile over two columns also takes the gap between them, so edges line up with the row above.
       style={{ flexGrow: span, flexShrink: 1, flexBasis: (span - 1) * TILE_GAP }}
     >

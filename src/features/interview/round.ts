@@ -1,7 +1,8 @@
 import { INTERVIEW_LIMITS, wordCount } from '@contracts/interview';
-import type { SavedAnswer, SessionSummary } from './types';
+import type { SavedAnswer } from './types';
 
-const WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+/** India is 5 h 30 min ahead of UTC all year. */
+const IST_MS = 5.5 * 60 * 60 * 1000;
 
 /** Where to pick up a round: the first question with no answer yet, or the end when all are answered. */
 export function resumeIndex(questionCount: number, answers: Pick<SavedAnswer, 'index'>[]): number {
@@ -15,9 +16,8 @@ export function wordsNeeded(text: string): number {
   return Math.max(INTERVIEW_LIMITS.answerMinWords - wordCount(text), 0);
 }
 
-/** When the oldest round of the last 7 days stops counting, i.e. when the next free round opens. */
-export function nextFreeAt(sessions: Pick<SessionSummary, 'createdAt'>[], now: Date = new Date()): Date | null {
-  const inWeek = sessions.map((s) => Date.parse(s.createdAt)).filter((t) => Number.isFinite(t) && now.getTime() - t < WEEK_MS);
-  if (!inWeek.length) return null;
-  return new Date(Math.min(...inWeek) + WEEK_MS);
+/** When rounds come back: midnight on the 1st of next month, India time (the database counts a calendar month there). */
+export function nextRoundAt(now: Date = new Date()): Date {
+  const india = new Date(now.getTime() + IST_MS);
+  return new Date(Date.UTC(india.getUTCFullYear(), india.getUTCMonth() + 1, 1) - IST_MS);
 }

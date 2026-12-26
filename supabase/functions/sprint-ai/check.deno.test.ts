@@ -257,7 +257,7 @@ Deno.test('skill test: bad names, wrong answer counts, someone else\'s attempt a
   assertEquals(broken.refunded, ['skill_check'], 'a failed write gives the quota back');
 });
 
-Deno.test('skill test: prepare writes missing sets in parallel, skips cached ones, never starts a test or uses daily tests', async () => {
+Deno.test('skill test: prepare writes missing sets in parallel, skips cached ones, never starts a test or uses monthly tests', async () => {
   const store = fakeStore({ jobSkills: ['MS Excel', 'Data-centric AI'] });
   const calls = fakeClaude(() => CHECK_OUT);
   await start(store, 'SQL');

@@ -2,7 +2,8 @@ import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Pressable, StyleSheet, View } from 'react-native';
-import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withSpring, withTiming } from 'react-native-reanimated';
+import Animated, { FadeIn, FadeInDown, FadeOut, LinearTransition, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import { easeOut, PRESSED_SCALE, pressTiming } from '@/components/ui/calm-motion';
 import { Art } from '@/components/ui/art';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -59,8 +60,8 @@ export function CareerCard({ result, rank, onChoose, busy, error, disabled, ente
 
   return (
     <Animated.View
-      entering={FadeInDown.delay(enterDelay).springify().damping(motion.spring.damping)}
-      layout={LinearTransition.springify().damping(motion.spring.damping)}
+      entering={FadeInDown.delay(enterDelay).duration(motion.slow).easing(easeOut)}
+      layout={LinearTransition.duration(motion.slow).easing(easeOut)}
       testID={`career-card-${role.id}`}
     >
       <Card padding="md" style={top ? [styles.topCard, { borderColor: colors.primary }, shadow('high', colors.primary)] : undefined}>
@@ -114,8 +115,8 @@ export function CareerCard({ result, rank, onChoose, busy, error, disabled, ente
 
         <AnimatedPressable
           onPress={toggle}
-          onPressIn={() => pressScale.set(withSpring(0.98, motion.pressSpring))}
-          onPressOut={() => pressScale.set(withSpring(1, motion.pressSpring))}
+          onPressIn={() => pressScale.set(withTiming(PRESSED_SCALE, pressTiming))}
+          onPressOut={() => pressScale.set(withTiming(1, pressTiming))}
           accessibilityRole="button"
           accessibilityLabel={t('card.why')}
           accessibilityState={{ expanded }}

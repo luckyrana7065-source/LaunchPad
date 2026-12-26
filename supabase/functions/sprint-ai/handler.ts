@@ -15,6 +15,7 @@ import { nextDay, SKILL_CHECK, type SkillCheckPrepareResponse, type SkillCheckSt
 import {
   nextLevel,
   scoreQuiz,
+  skillStage,
   SPRINT_LEVELS,
   SPRINT_LIMITS,
   type SprintFinishResponse,
@@ -33,11 +34,14 @@ import { tryWriteOnce, writeOnce } from '../_shared/write-once.ts';
 import { finalizeCheck, finalizeLesson, finalizeTaskFeedback } from './guards.ts';
 import { CHECK_CALL, CHECK_SYSTEM, checkContent, LESSON_CALL, LESSON_SYSTEM, lessonContent, TASK_CALL, TASK_SYSTEM, taskContent } from './prompts.ts';
 import { CheckOutputSchema, LessonOutputSchema, MAX_BODY_BYTES, TaskOutputSchema } from './schemas.ts';
+import { type MatchBefore, matchChange, type MatchStore, readMatchBefore } from './match.ts';
 import type { CachedCheck, CachedLesson, CheckAttemptRow, SprintRow, SprintStore } from './store.ts';
 
 export type SprintDeps = {
   authenticate: (req: Request) => Promise<string>;
   store: SprintStore;
+  /** The person's jobs and what Job Fit scores them against, for the match change on finishing. Left out: none. */
+  fits?: MatchStore;
   log?: (entry: Record<string, unknown>) => void;
   /** For tests. */
   now?: () => Date;
@@ -77,7 +81,7 @@ export function createSprintHandler(deps: SprintDeps): (req: Request) => Promise
       else if (body.action === 'task') {
         entry.words = wordCount(body.answer);
         res = json(await task(deps.store, userId, body));
-      } else if (body.action === 'finish') res = json(await finish(deps.store, userId, body.sprintId));
+      } else if (body.action === 'finish') res = json(await finish(deps, userId, body.sprintId, now(), entry));
       else if (body.action === 'check_start') res = json(await checkStart(deps.store, userId, body.skill, indiaDay(now()), entry));
       else if (body.action === 'check_prepare') res = json(await checkPrepare(deps.store, userId, body.skills, entry));
       else res = json(await checkSubmit(deps.store, userId, body));
@@ -140,7 +144,17 @@ async function start(
     entry.variant = lessons.length ? Math.max(...lessons.map((l) => l.variant)) + 1 : 0;
     meta = newAiMeta(LESSON_SYSTEM);
     const next = nextLesson(store, userId, skill, level, body.minutes, lessons, meta.callId);
-    cached = await writeOnce(store.leases, next.key, next);
+    try {
+      cached = await writeOnce(store.leases, next.key, next);
+    } catch (err) {
+      // No new versions left this month (the free plan has none), or the spending cap: a retake
+      // reuses the version answered longest ago rather than failing.
+      const fallback = pickVariant(lessons, seen, 0);
+      if (!(err instanceof HttpError && err.status === 429) || !fallback) throw err;
+      entry.cache = 'reused';
+      meta = undefined;
+      cached = fallback;
+    }
   }
   const sprintId = await store.insertSprint({ userId, skillId: skill.id, lessonId: cached.id, level, minutes: body.minutes, day });
   return { sprintId, skill: publicSkill, level, minutes: body.minutes, lesson: toPublicLesson(cached.lesson), resumed: false, ...(meta ? { meta } : {}) };
@@ -172,6 +186,8 @@ function nextLesson(
       feature: 'sprint_lesson',
       userId,
       callId,
+      // A lesson missing a part, or with too short a quiz, makes finalizeLesson throw.
+      accept: (o) => (finalizeLesson(o, minutes), null),
     });
     return store.insertLesson({ skillId: skill.id, level, minutes, promptVersion: LESSON_VERSION, variant, lesson: finalizeLesson(out, minutes) });
   };
@@ -292,13 +308,60 @@ async function task(store: SprintStore, userId: string, body: { sprintId: string
   });
 }
 
-/** Needs the quiz done, so a streak day means real practice. Finishing twice returns the same result. */
-async function finish(store: SprintStore, userId: string, sprintId: string): Promise<SprintFinishResponse> {
+/**
+ * Needs the quiz done, so a streak day means real practice. Finishing twice returns the same result,
+ * without the match change the first time worked out (and saved).
+ */
+async function finish(deps: SprintDeps, userId: string, sprintId: string, now: Date, entry: Record<string, unknown>): Promise<SprintFinishResponse> {
+  const { store } = deps;
   const sprint = await store.findSprint(userId, sprintId);
   if (!sprint) throw new HttpError(404, 'bad_request');
   if (sprint.quizScore == null) throw new HttpError(409, 'bad_request');
+  const first = sprint.status === 'in_progress';
+  // Read before it is marked done: the badge adds the skill to the person's list.
+  const before = first ? await readBefore(deps, userId, sprint, entry) : null;
   const done = await store.completeSprint(sprint.id, userId);
-  return { streak: done.streak, badge: done.badge ? sprint.skill : null, level: done.level };
+  const res: SprintFinishResponse = { streak: done.streak, badge: done.badge ? sprint.skill : null, level: done.level };
+  if (!before) return res;
+  const verifiedBefore = before.verified;
+  const from = skillStage(before.levels, verifiedBefore);
+  const to = skillStage([...before.levels, sprint.level], verifiedBefore || done.badge);
+  if (to) res.stage = to;
+  if (!before.match) return res;
+  try {
+    const { match, save } = matchChange(before.match, sprint.skill.name, from, to, now);
+    if (save.length) {
+      await deps.fits!.saveFits(userId, save);
+      res.fits = save;
+    }
+    res.match = match;
+    entry.match = match ? `${match.kind}:${match.count}` : 'none';
+  } catch (err) {
+    // The sprint is done either way: the scores are re-checked the next time the jobs are opened.
+    entry.match = 'failed';
+    entry.matchError = err instanceof Error ? err.message : String(err);
+  }
+  return res;
+}
+
+type FinishBefore = { levels: number[]; verified: boolean; match: MatchBefore | null };
+
+/** The skill's levels and badge before this sprint, and its jobs. Null when they can't be read: finishing still works. */
+async function readBefore(deps: SprintDeps, userId: string, sprint: SprintRow, entry: Record<string, unknown>): Promise<FinishBefore | null> {
+  try {
+    const key = skillKey(sprint.skill.name);
+    const [levels, progress, match] = await Promise.all([
+      deps.store.completedLevels(userId, sprint.skill.id),
+      deps.fits ? deps.fits.listSkillProgress(userId) : null,
+      deps.fits ? readMatchBefore(deps.fits, userId, sprint.skill.name) : null,
+    ]);
+    const verified = !!progress?.verified.some((n) => skillKey(n) === key);
+    return { levels, verified, match };
+  } catch (err) {
+    entry.match = 'failed';
+    entry.matchError = err instanceof Error ? err.message : String(err);
+    return null;
+  }
 }
 
 // ---------- Skill tests ----------
@@ -341,7 +404,7 @@ async function checkStart(store: SprintStore, userId: string, skill: string, day
       const next = nextCheck(store, userId, skill, checks, checks.length === 0 && (await isJobSkill(store, userId, key)));
       cached = await writeOnce(store.leases, next.key, next);
     } catch (err) {
-      // Out of new tests today: a retake reuses the set answered longest ago rather than failing.
+      // Out of new tests this month: a retake reuses the set answered longest ago rather than failing.
       const fallback = pickVariant(checks, seen, 0);
       if (!(err instanceof HttpError && err.status === 429) || !fallback) throw err;
       entry.cache = 'reused';
@@ -387,6 +450,8 @@ function nextCheck(store: SprintStore, userId: string, skill: string, checks: Ca
       feature: 'skill_check',
       userId,
       callId: meta.callId,
+      // "Can't be tested" is shared with everyone, so the backup confirms it; too few good questions make finalizeCheck throw.
+      accept: (o) => (o.testable ? (finalizeCheck(o), null) : 'untestable'),
     });
     return store.insertCheck({ skillKey: key, skillName: skill, promptVersion: CHECK_VERSION, variant, check: finalizeCheck(out) });
   };
@@ -399,7 +464,7 @@ function nextCheck(store: SprintStore, userId: string, skill: string, checks: Ca
 
 /**
  * Writes the first question set for skills that have none, in parallel, so the test opens at once
- * when the person taps "I have this". It never uses the person's daily tests: only skills from
+ * when the person taps "I have this". It never uses the person's monthly tests: only skills from
  * their own saved jobs are written (free, see nextCheck), others are skipped. A failure (a busy
  * model), or somebody else writing the same set, only means that skill isn't counted as ready.
  */

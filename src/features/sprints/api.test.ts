@@ -8,6 +8,8 @@ jest.mock('@/lib/supabase', () => jest.requireActual('@/lib/testing/fake-supabas
 jest.mock('@/lib/functions', () => ({ invokeFunction: (...a: unknown[]) => mockInvoke(...a) }));
 jest.mock('@/lib/drafts', () => ({ clearSprintDraft: (id: string) => mockClearDraft(id) }));
 jest.mock('@/features/ai-feedback/api', () => ({ parseMeta: (m: unknown) => m }));
+const mockApplyFits = jest.fn();
+jest.mock('@/features/jobs/api', () => ({ applySavedFits: (...a: unknown[]) => mockApplyFits(...a) }));
 const SQL = { id: 'sql', name: 'SQL' };
 const streak = { current: 3, longest: 5, doneToday: true, freezeAvailable: true, lastDay: '2026-12-22' };
 
@@ -76,6 +78,19 @@ describe('finishSprint', () => {
     expect(mySprints.snapshot().data).toEqual([expect.objectContaining({ id: 's1', completed: true, day: '2026-12-22' })]);
     expect(mockClearDraft).toHaveBeenCalledWith('s1');
     expect(peekSprint('s1')).toBeNull();
+  });
+
+  it('puts the job scores the sprint raised into the job list, and only when there are some', async () => {
+    const fits = [{ jobId: 'j1', fit: { score: 68 } }];
+    const match = { kind: 'now', jobs: [{ jobId: 'j1', title: 'Analyst', company: null, before: 62, after: 68 }], count: 1 };
+    mockInvoke.mockResolvedValue({ data: { streak, badge: SQL, level: 2, stage: 'verified', match, fits }, error: null });
+    await expect(finishSprint('s1', SQL, 10)).resolves.toMatchObject({ stage: 'verified', match });
+    expect(mockApplyFits).toHaveBeenCalledWith(fits);
+
+    mockApplyFits.mockClear();
+    mockInvoke.mockResolvedValue({ data: { streak, badge: null, level: 0, stage: 'learning', match: null }, error: null });
+    await finishSprint('s2', SQL, 5);
+    expect(mockApplyFits).not.toHaveBeenCalled();
   });
 
   it('without a badge, leaves badges and gaps as they were', async () => {

@@ -10,7 +10,7 @@ import { guardLaunch, launchWorked, noteCrash, prepareRetry, resetRecovery } fro
 jest.mock('@/lib/supabase', () => jest.requireActual('@/lib/testing/fake-supabase'));
 jest.mock('@/features/jobs/reminders', () => ({ clearAllReminders: jest.fn(async () => {}), syncAllReminders: jest.fn(async () => {}) }));
 jest.mock('expo-apple-authentication', () => ({}));
-jest.mock('expo-auth-session', () => ({ makeRedirectUri: () => 'launchpad://auth/callback' }));
+jest.mock('expo-auth-session', () => ({ makeRedirectUri: () => 'naukriswitch://auth/callback' }));
 jest.mock('expo-web-browser', () => ({ maybeCompleteAuthSession: () => {} }));
 
 const OWN = { 'draft.resume.user-1.r1': '{"summary":"typed, not saved yet"}', 'sb-session': '{"access_token":"t"}' };

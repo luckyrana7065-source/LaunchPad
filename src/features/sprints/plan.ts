@@ -1,4 +1,5 @@
-import { nextLevel, type SkillGap, type SprintMinutes, type StreakState } from '@contracts/sprint';
+import type { SkillProgress } from '@contracts/fit-evidence';
+import { nextLevel, type SkillGap, type SkillStage, skillStage, type SprintMinutes, type StreakState } from '@contracts/sprint';
 import { daysFromToday } from '@/features/jobs/dates';
 import { upcomingEvent } from '@/features/jobs/tracker';
 import type { JobListItem } from '@/features/jobs/types';
@@ -62,6 +63,36 @@ export function suggestedSkill(gaps: SkillGap[], badges: Badge[], history: Sprin
         gap,
       }
     : null;
+}
+
+/** A skill the person has finished a sprint for (or holds the badge of), with how far they got. */
+export type SkillStageItem = { skillId: string; name: string; stage: SkillStage };
+
+/** Each such skill, most recently worked on first; badges with no sprint in the history come last. */
+export function skillStages(badges: Badge[], history: SprintHistoryItem[]): SkillStageItem[] {
+  const verified = new Set(badges.map((b) => b.skillId));
+  const order: { skillId: string; name: string }[] = [];
+  const levels = new Map<string, number[]>();
+  for (const s of history) {
+    if (!s.completed || !s.skillName) continue;
+    if (!levels.has(s.skillId)) {
+      levels.set(s.skillId, []);
+      order.push({ skillId: s.skillId, name: s.skillName });
+    }
+    levels.get(s.skillId)!.push(s.level);
+  }
+  for (const b of badges) if (!levels.has(b.skillId) && b.name) order.push({ skillId: b.skillId, name: b.name });
+  return order.flatMap(({ skillId, name }) => {
+    const stage = skillStage(levels.get(skillId) ?? [], verified.has(skillId));
+    return stage ? [{ skillId, name, stage }] : [];
+  });
+}
+
+/** The same as names, as Job Fit reads them (formula 6), for scores worked out on the phone. */
+export function skillProgress(badges: Badge[], history: SprintHistoryItem[]): SkillProgress {
+  const stages = skillStages(badges, history);
+  const named = (stage: SkillStage) => stages.filter((s) => s.stage === stage).map((s) => s.name);
+  return { verified: named('verified'), practised: named('practised') };
 }
 
 /** Why a skill is suggested, as an i18n key and its count. */

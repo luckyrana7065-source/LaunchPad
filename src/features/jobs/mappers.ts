@@ -70,6 +70,7 @@ export function mapUserJobRow(row: unknown): JobListItem | null {
     company: str(job.company_name)?.trim() ?? null,
     location: str(job.location)?.trim() ?? null,
     fitScore: toFitScore(row.fit_score),
+    fitUnlocked: row.fit_unlocked_at != null,
     fitVersion: Number(row.fit_version) || 1,
     trackerStatus: toTrackerStatus(row.tracker_status),
     addedAt: str(row.created_at) ?? str(job.created_at) ?? '',
@@ -98,6 +99,7 @@ export function toJobSummary(v: unknown): JobSummary | null {
     id,
     title: str(job.title)?.trim() ?? i18n.t('jobs:format.untitled'),
     company_name: str(job.company_name),
+    ...(job.found_by_naukriswitch === true ? { found_by_naukriswitch: true } : {}),
     location: str(job.location),
     work_mode: oneOf(job.work_mode, WORK_MODES, 'unknown'),
     employment_type: job.employment_type == null ? null : oneOf(job.employment_type, EMPLOYMENT_TYPES, 'unknown'),
@@ -128,7 +130,7 @@ const KNOCKOUT_IDS = [
   'leadership_gap',
   'field_mismatch',
 ] as const;
-const EVIDENCE = ['work', 'project', 'certification', 'listed', 'related', 'missing'] as const;
+const EVIDENCE = ['work', 'verified', 'project', 'certification', 'practised', 'listed', 'related', 'missing'] as const;
 
 /** fit_breakdown.skills → JobFitSkill[], dropping anything malformed. */
 function parseFitSkills(v: unknown): JobFitSkill[] | undefined {
@@ -200,6 +202,7 @@ export function mapUserJobDetail(row: unknown): UserJobDetail | null {
   return {
     job,
     fit: parseFit(row.fit_breakdown),
+    fitUnlocked: row.fit_unlocked_at != null,
     trackerStatus: toTrackerStatus(row.tracker_status),
     appliedAt: str(row.applied_at),
     nextFollowupAt: str(row.next_followup_at),

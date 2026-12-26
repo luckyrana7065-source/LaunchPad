@@ -48,11 +48,15 @@ describe('toAiError', () => {
     }
   });
 
-  it('explains the daily quota', () => {
+  it('explains the monthly limit, and Pro’s daily rewrites, in words true on either plan', () => {
     const msg = aiErrorText('quota_exceeded');
-    expect(msg).toMatch(/today’s free AI credits/);
-    expect(msg).toMatch(/reset tomorrow/);
-    expect(msg).toMatch(/Pro/);
+    expect(msg).toMatch(/this month’s limit/);
+    expect(msg).toMatch(/comes back on the 1st/);
+    expect(msg).toMatch(/30 rewrites a day come back at midnight/);
+  });
+
+  it('explains the monthly spending cap', () => {
+    expect(aiErrorText('monthly_cap')).toMatch(/this month’s AI help\. It comes back on the 1st/);
   });
 
   it('keeps the error id from 500s', async () => {

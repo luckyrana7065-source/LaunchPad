@@ -12,7 +12,7 @@ import type {
 import type { AiMeta } from '../_shared/contracts/ai-feedback.ts';
 import { ResumeContentSchema } from '../_shared/contracts/resume.ts';
 import { HttpError } from '../_shared/http.ts';
-import { cleanSummaryText, enforceContactFromNotes, sanitizeDates } from './guards.ts';
+import { cleanSummaryText, enforceContactFromNotes, rewriteProblem, sanitizeDates } from './guards.ts';
 import { assertPdf } from './pdf.ts';
 import {
   REWRITE_SYSTEM,
@@ -111,6 +111,7 @@ export function prepareResumeAi(req: ResumeAiRequest, opts: PrepareOptions = {})
             schema: RewriteOutputSchema,
             feature,
             userId: ctx?.userId,
+            accept: (o) => rewriteProblem(bullets, context, o),
             ...settings,
           });
           if (out.bullets.length !== bullets.length) {
@@ -190,6 +191,9 @@ export function prepareResumeAi(req: ResumeAiRequest, opts: PrepareOptions = {})
             schema: TailorOutputSchema,
             feature,
             userId: ctx?.userId,
+            // A change that adds a skill the person hasn't shown, or a placeholder, would be dropped:
+            // the backup writes it again rather than the person getting fewer changes.
+            accept: (o) => (finalizeTailor(resume, job, o).removed > 0 ? 'unsupported_change' : null),
             ...settings,
           });
           return { ...finalizeTailor(resume, job, out), meta };
