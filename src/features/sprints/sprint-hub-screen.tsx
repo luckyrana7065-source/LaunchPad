@@ -27,10 +27,10 @@ import { useResource } from '@/lib/store/use-resource';
 import { iconSize, motion, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { myBadges, mySkillGaps, mySprints, myStreak, peekOpenSprint, prepareSprint, startSprint } from './api';
-import { BadgeList } from './components/badge-list';
+import { SkillProgressList } from './components/skill-progress-list';
 import { StreakCard } from './components/streak-card';
 import { sprintErrorMessage } from './errors';
-import { DEFAULT_MINUTES, levelFor, openSprintToday, reasonFor, suggestedSkill, type SkillChoice } from './plan';
+import { DEFAULT_MINUTES, levelFor, openSprintToday, reasonFor, skillStages, suggestedSkill, type SkillChoice } from './plan';
 
 /** Wait this long after the skill or length changes before writing its lesson, so tapping through options writes nothing. */
 const PREPARE_DELAY_MS = 1200;
@@ -67,6 +67,7 @@ export function SprintHubScreen() {
   const earned = useMemo(() => badges.data ?? [], [badges.data]);
   const open = useMemo(() => openSprintToday(sprints), [sprints]);
   const suggestion = useMemo(() => suggestedSkill(gaps.data ?? [], earned, sprints), [gaps.data, earned, sprints]);
+  const stages = useMemo(() => skillStages(earned, sprints), [earned, sprints]);
 
   // The options: today's open sprint or the top gap first, then the other gaps, then one chosen by search.
   const choices = useMemo(() => {
@@ -312,12 +313,12 @@ export function SprintHubScreen() {
 
       <View style={styles.section}>
         <Text variant="heading" accessibilityRole="header">
-          {t('badges.title')}
+          {t('progress.title')}
         </Text>
-        {badges.data ? (
-          <BadgeList badges={badges.data} />
-        ) : badges.error !== undefined ? (
-          <ErrorBanner message={t('hub.loadFailed')} onRetry={badges.reload} />
+        {badges.data && history.data ? (
+          <SkillProgressList items={stages} />
+        ) : badges.error !== undefined || history.error !== undefined ? (
+          <ErrorBanner message={t('hub.loadFailed')} onRetry={badges.error !== undefined ? badges.reload : history.reload} />
         ) : null}
       </View>
     </Screen>

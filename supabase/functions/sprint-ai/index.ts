@@ -3,6 +3,7 @@
 import { adminClient } from '../_shared/admin.ts';
 import { setAiCallRecorder, supabaseAiCallRecorder } from '../_shared/ai-calls.ts';
 import { requireUser } from '../_shared/http.ts';
+import { supabaseStore } from '../job-from-screenshot/supabase-store.ts';
 import { createSprintHandler } from './handler.ts';
 import { supabaseSprintStore } from './supabase-store.ts';
 
@@ -13,5 +14,6 @@ Deno.serve(
   createSprintHandler({
     authenticate: async (req) => (await requireUser(req, admin)).id,
     store: supabaseSprintStore(admin),
+    fits: supabaseStore(admin),
   }),
 );

@@ -5,7 +5,7 @@ import type { JobSummary } from '../_shared/contracts/job.ts';
 import type { OnboardingFitRow } from '../_shared/contracts/candidate.ts';
 import { fitScoreColumn } from './candidate.ts';
 import { isSharedRow } from './fingerprint.ts';
-import { JOB_SUMMARY_COLUMNS, type Store } from './store.ts';
+import { JOB_SUMMARY_COLUMNS, OPEN_TRACKER_STATUSES, type Store } from './store.ts';
 
 const UNIQUE_VIOLATION = '23505';
 
@@ -28,6 +28,15 @@ export function toJobSummary(row: Record<string, unknown>): JobSummary {
 
 /** How many of a person's latest jobs a new posting is compared with. */
 const OWN_JOBS_COMPARED = 60;
+
+/** Skill names from rows that join skills(name). */
+function skillNamesOf(rows: unknown[] | null): string[] {
+  return (rows ?? []).flatMap((row) => {
+    const s = (row as { skills?: unknown }).skills;
+    const list = Array.isArray(s) ? s : s ? [s] : [];
+    return list.map((x) => (x as { name?: unknown }).name).filter((n): n is string => typeof n === 'string');
+  });
+}
 
 export function supabaseStore(admin: SupabaseClient): Store {
   return {
@@ -154,11 +163,32 @@ export function supabaseStore(admin: SupabaseClient): Store {
     async listSkillNames(userId) {
       const { data, error } = await admin.from('user_skills').select('skills(name)').eq('user_id', userId);
       if (error) throw error;
-      return (data ?? []).flatMap((row) => {
-        const s = (row as { skills?: unknown }).skills;
-        const list = Array.isArray(s) ? s : s ? [s] : [];
-        return list.map((x) => (x as { name?: unknown }).name).filter((n): n is string => typeof n === 'string');
-      });
+      return skillNamesOf(data);
+    },
+
+    async listSkillProgress(userId) {
+      const [badges, sprints] = await Promise.all([
+        admin.from('skill_badges').select('skills(name)').eq('user_id', userId),
+        admin.from('skill_sprints').select('skills(name)').eq('user_id', userId).eq('status', 'completed').gte('level', 1),
+      ]);
+      if (badges.error) throw badges.error;
+      if (sprints.error) throw sprints.error;
+      const verified = [...new Set(skillNamesOf(badges.data))];
+      const proven = new Set(verified.map((n) => n.toLowerCase()));
+      return { verified, practised: [...new Set(skillNamesOf(sprints.data))].filter((n) => !proven.has(n.toLowerCase())) };
+    },
+
+    async listOpenFitJobs(userId, limit) {
+      const { data, error } = await admin
+        .from('user_jobs')
+        .select(`jobs!inner(${JOB_SUMMARY_COLUMNS})`)
+        .eq('user_id', userId)
+        .in('tracker_status', [...OPEN_TRACKER_STATUSES])
+        .not('fit_unlocked_at', 'is', null)
+        .order('created_at', { ascending: false })
+        .limit(limit);
+      if (error) throw error;
+      return (data as { jobs?: unknown }[]).flatMap((row) => row.jobs ?? []).map((job) => toJobSummary(job as Record<string, unknown>));
     },
 
     async findOnboarding(userId) {

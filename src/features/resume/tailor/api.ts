@@ -1,7 +1,10 @@
 import type { TailorResponse } from '@contracts/ai-api.ts';
 import type { OnboardingFitRow } from '@contracts/candidate.ts';
+import type { SkillProgress } from '@contracts/fit-evidence.ts';
 import type { ResumeContent, ResumeRow } from '@contracts/resume.ts';
 import { getMyJob, isFitUnlocked, peekJobDetail, rescoreJob } from '@/features/jobs/api';
+import { myBadges, mySprints } from '@/features/sprints/api';
+import { skillProgress } from '@/features/sprints/plan';
 import type { UserJobDetail } from '@/features/jobs/types';
 import { clearDraftsForResume } from '@/lib/drafts';
 import { keepAnswers } from '@/lib/kept-answers';
@@ -22,6 +25,8 @@ export type TailorContext = {
   canSave: boolean;
   skillNames: string[];
   onboarding: OnboardingFitRow | null;
+  /** Skills verified and practised in sprints, as Job Fit counts them. */
+  progress: SkillProgress;
 };
 
 const FIT_ANSWERS = 'education_level, experience_level, preferred_city, open_to_relocate, remote_preferred';
@@ -34,6 +39,12 @@ export async function loadOnboardingFit(): Promise<OnboardingFitRow | null> {
     if (!isMissingColumn(err)) throw err;
     return read(FIT_ANSWERS);
   });
+}
+
+/** Sprint progress for the preview score. Not loaded: none (the preview may then read a little low). */
+async function loadProgress(): Promise<SkillProgress> {
+  const [badges, history] = await Promise.all([myBadges.load(), mySprints.load()]).catch(() => [[], []] as const);
+  return skillProgress([...badges], [...history]);
 }
 
 /** This job's tailored copy if there is one, else the main résumé (the list has it first), with its content. */
@@ -52,15 +63,16 @@ async function loadSource(jobId: string): Promise<{ source: ResumeRow | null; co
 export async function loadTailorContext(jobId: string): Promise<Omit<TailorContext, 'detail' | 'source'> & { detail: UserJobDetail | null; source: ResumeRow | null }> {
   assertConfigured();
   const cached = peekJobDetail(jobId);
-  const [detail, { source, copy }, skills, onboarding, roomForCopy] = await Promise.all([
+  const [detail, { source, copy }, skills, onboarding, roomForCopy, progress] = await Promise.all([
     cached ?? getMyJob(jobId),
     loadSource(jobId),
     loadUserSkills().catch(() => []),
     loadOnboardingFit().catch(() => null),
     canCreateResume(),
+    loadProgress(),
   ]);
   const canSave = copy !== null || (source !== null && roomForCopy);
-  return { detail, source, copy, canSave, skillNames: skills.map((s) => s.name), onboarding };
+  return { detail, source, copy, canSave, skillNames: skills.map((s) => s.name), onboarding, progress };
 }
 
 /** The AI's suggestions until they are saved, so leaving the screen and coming back shows the same ones at once. */

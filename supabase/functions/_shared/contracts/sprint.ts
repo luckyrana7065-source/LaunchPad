@@ -72,6 +72,29 @@ export function badgeEarned(s: { level: number; quizScore: number | null; taskPa
   return s.level >= PROVE_LEVEL && (s.quizScore ?? 0) >= SPRINT_LIMITS.badgeQuizMin && s.taskPassed === true;
 }
 
+// ---------- Skill stages ----------
+
+/**
+ * How far the person has got with a skill: Basics done (learning), Practice done or "Prove it" taken
+ * but not passed (practised), "Prove it" passed (verified, the badge). Job Fit counts the last two
+ * (formula 6, fit-evidence.ts): verified like a certification, practised a little above a listed skill.
+ */
+export const SKILL_STAGES = ['learning', 'practised', 'verified'] as const;
+export type SkillStage = (typeof SKILL_STAGES)[number];
+
+/** The stage from the levels of the person's finished sprints for a skill and whether its badge is earned; null before any. */
+export function skillStage(completedLevels: readonly number[], verified: boolean): SkillStage | null {
+  if (verified) return 'verified';
+  if (completedLevels.some((l) => l >= 1)) return 'practised';
+  return completedLevels.length > 0 ? 'learning' : null;
+}
+
+/** True when two stages count differently in Job Fit (learning counts the same as nothing). */
+export function stageChangesFit(a: SkillStage | null, b: SkillStage | null): boolean {
+  const fit = (s: SkillStage | null) => (s === 'learning' ? null : s);
+  return fit(a) !== fit(b);
+}
+
 // ---------- Streaks ----------
 
 export type StreakState = {
@@ -160,7 +183,35 @@ export type SprintStartResponse = {
   meta?: unknown;
 };
 export type SprintTaskResponse = { feedback: TaskFeedback; attempt: number; attemptsLeft: number; meta?: unknown };
-export type SprintFinishResponse = { streak: StreakState; badge: SprintSkill | null; level: number };
+/** Jobs named on the "Sprint done" screen. */
+export const MATCH_CHANGE_JOBS = 3;
+
+/** One job whose Job Fit the sprint raised (or would raise), in whole percent. */
+export type SprintMatchJob = { jobId: string; title: string; company: string | null; before: number; after: number };
+
+/**
+ * How the sprint changed the person's Job Fit. `now`: the skill counts more already, and the new
+ * scores are saved. `ifVerified`: nothing went up yet; this is what passing "Prove it" would do.
+ */
+export type SprintMatchChange = {
+  kind: 'now' | 'ifVerified';
+  /** The biggest gains, at most MATCH_CHANGE_JOBS, largest first. */
+  jobs: SprintMatchJob[];
+  /** How many of the person's open jobs go up. */
+  count: number;
+};
+
+export type SprintFinishResponse = {
+  streak: StreakState;
+  badge: SprintSkill | null;
+  level: number;
+  /** The skill's stage now. Missing from a server before stages. */
+  stage?: SkillStage;
+  /** Null or missing: no open job names the skill, or none would go up. */
+  match?: SprintMatchChange | null;
+  /** Job Fit results saved for `now` (the jobs naming the skill), for the app's job list. */
+  fits?: { jobId: string; fit: unknown }[];
+};
 
 /** One skill to work on, best first (from `my_skill_gaps()`). */
 export type SkillGap = { skillId: string; name: string; fromGoal: boolean; jobs: number; weight: number };

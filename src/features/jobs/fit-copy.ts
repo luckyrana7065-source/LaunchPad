@@ -24,7 +24,10 @@ export function fitComponentOrder(fit: JobFitResult): JobFitComponent[] {
 export const weightPct = (key: JobFitComponent, fit: JobFitResult) => Math.round(weightsOf(fit)[key] * 100);
 
 /** Skills the résumé only lists, with no role or project that shows them in use. */
-export const onlyListedSkills = (fit: JobFitResult) => (fit.skills ?? []).filter((s) => s.evidence === 'listed').map((s) => s.name);
+/** Skills the résumé lists but never shows in use (practised in sprints or not): a line showing them would help. */
+export const onlyListedSkills = (fit: JobFitResult) => (fit.skills ?? []).filter((s) => s.evidence === 'listed' || s.evidence === 'practised').map((s) => s.name);
+/** Skills the person proved in a skill sprint's "Prove it" level. */
+export const verifiedSkills = (fit: JobFitResult) => (fit.skills ?? []).filter((s) => s.evidence === 'verified').map((s) => s.name);
 
 /** Job skills the candidate lacks but has a close substitute for: "Power BI (you have Tableau)". */
 export const closeMatches = (fit: JobFitResult) =>
@@ -42,7 +45,7 @@ export function explainComponent(key: JobFitComponent, fit: JobFitResult, job: J
       if (total === 0) return i18n.t('jobs:fit.explain.requiredNone');
       if (checked) {
         const have = checked.filter((x) => x.evidence !== 'missing' && x.evidence !== 'related').length;
-        const shown = checked.filter((x) => x.evidence === 'work' || x.evidence === 'project' || x.evidence === 'certification').length;
+        const shown = checked.filter((x) => x.evidence === 'work' || x.evidence === 'project' || x.evidence === 'certification' || x.evidence === 'verified').length;
         const base = i18n.t('jobs:fit.explain.required', { have, count: total });
         return have > 0 ? `${base} ${i18n.t('jobs:fit.explain.requiredShown', { count: shown, have })}` : base;
       }
