@@ -150,3 +150,8 @@ returns boolean language sql stable security definer set search_path = public as
 $$;
 revoke all on function public.ai_spend_ok(uuid) from public, anon, authenticated;
 grant execute on function public.ai_spend_ok(uuid) to service_role;
+
+-- The terms now say the AI limits are monthly and that AI help can pause after unusually heavy use:
+-- everyone is asked to agree again. Keep in step with src/features/legal/version.ts.
+create or replace function public.current_policy_version()
+returns text language sql immutable as $$ select '2026-12-26b' $$;

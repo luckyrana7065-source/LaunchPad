@@ -6,7 +6,7 @@ import { LatestJobs } from '@/components/latest-jobs';
 import { PhoneMockup } from '@/components/phone-mockup';
 import { SectionHeading } from '@/components/section-heading';
 import { StoreButtons } from '@/components/store-buttons';
-import { FREE_LIMITS, PRICES, PRO_LIMITS, SHOW_WAITLIST, SITE } from '@/lib/site';
+import { FREE_LIMITS, planLimit, PRICES, PRO_LIMITS, SHOW_WAITLIST, SITE } from '@/lib/site';
 
 // Served from the CDN; rebuilt in the background at most every 5 minutes for the latest jobs.
 export const revalidate = 300;
@@ -383,7 +383,14 @@ export default function HomePage() {
                 or ₹{PRICES.proSixMonths.toLocaleString('en-IN')} for 6 months (save ₹{(PRICES.proMonthly * 6 - PRICES.proSixMonths).toLocaleString('en-IN')})
               </p>
               <ul className="mt-8 space-y-3">
-                {['Everything in Free', `${PRO_LIMITS.fitChecksPerMonth} Job Fit checks a month`, `Up to ${PRO_LIMITS.resumes} résumés`, `${PRO_LIMITS.interviewRoundsPerMonth} mock interview rounds a month`, 'For an active, high-volume job search'].map((t) => (
+                {[
+                  'Everything in Free',
+                  `${PRO_LIMITS.fitChecksPerMonth} Job Fit checks a month`,
+                  `Up to ${PRO_LIMITS.resumes} résumés, ${planLimit('resume_tailor').pro} tailored a month`,
+                  `${PRO_LIMITS.interviewRoundsPerMonth} mock interview rounds a month`,
+                  `${planLimit('resume_rewrite').pro} bullet rewrites a month`,
+                  'For an active, high-volume job search',
+                ].map((t) => (
                   <li key={t} className="flex gap-3">
                     <Icon name="check" className="mt-0.5 size-5 shrink-0 text-lilac" /> {t}
                   </li>
@@ -395,6 +402,11 @@ export default function HomePage() {
               <p className="mt-3 text-center text-xs text-white/70">Paid once on this website. No auto-renewal.</p>
             </div>
           </div>
+          <p className="mt-8 text-center">
+            <Link href="/pro/#limits" className="font-medium text-brand-700 underline-offset-4 hover:underline">
+              See every limit, Free and Pro
+            </Link>
+          </p>
         </div>
       </section>
 
