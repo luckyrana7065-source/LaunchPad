@@ -135,6 +135,11 @@ function applyFit(jobId: string, fit: JobFitResult | null) {
   patchListItem(jobId, { fitScore: fit?.score ?? null, fitUnlocked: true, ...(fit ? { fitVersion: fit.formulaVersion } : {}) });
 }
 
+/** Scores the server just saved elsewhere (a sprint that raised them): the list and any open job show them at once. */
+export function applySavedFits(fits: { jobId: string; fit: unknown }[]): void {
+  for (const { jobId, fit } of fits) applyFit(jobId, parseFit(fit));
+}
+
 /**
  * Works out Job Fit against the user's current résumé and skills (no AI). Free for a job whose fit
  * they unlocked (scanned or checked); otherwise it uses one Job Fit check (the daily scan quota) and

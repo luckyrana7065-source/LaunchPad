@@ -2,6 +2,7 @@
 // with in-memory fakes. The Supabase implementation is in supabase-store.ts.
 import type { AiFeature } from '../_shared/contracts/ai-api.ts';
 import type { OnboardingFitRow } from '../_shared/contracts/candidate.ts';
+import type { SkillProgress } from '../_shared/contracts/fit-evidence.ts';
 import type { JobFitResult, JobSummary } from '../_shared/contracts/job.ts';
 import type { NormalizedJob } from './normalize.ts';
 
@@ -22,6 +23,9 @@ export type InsertResult = { kind: 'inserted'; job: JobSummary } | { kind: 'conf
 export type { OnboardingFitRow };
 
 export type ResumeFitRow = { id: string; content: unknown };
+
+/** Applications still going: the ones skill gaps and match changes are about (as public.skill_gaps). */
+export const OPEN_TRACKER_STATUSES = ['saved', 'applied', 'assessment', 'interview'] as const;
 
 export interface JobStore {
   /** The person's own (non-employer) job with this fingerprint from ownFingerprint, if any. */
@@ -50,6 +54,8 @@ export interface JobStore {
   unlockFit(userId: string, jobId: string, linkOpen: boolean): Promise<FitUnlock>;
   /** Those of these jobs whose fit the person has unlocked (scanned or checked). */
   unlockedJobIds(userId: string, jobIds: string[]): Promise<Set<string>>;
+  /** The person's open jobs (OPEN_TRACKER_STATUSES) whose fit they unlocked, most recently added first. */
+  listOpenFitJobs(userId: string, limit: number): Promise<JobSummary[]>;
 }
 
 export type FitUnlock = 'already' | 'unlocked' | 'quota' | 'not_found';
@@ -62,6 +68,8 @@ export interface CandidateStore {
   /** Display names of the user's skills (user_skills → skills). */
   listSkillNames(userId: string): Promise<string[]>;
   findOnboarding(userId: string): Promise<OnboardingFitRow | null>;
+  /** Skills with a sprint badge (verified), and those with a finished sprint above "Basics" but no badge (practised). */
+  listSkillProgress(userId: string): Promise<SkillProgress>;
 }
 
 export interface QuotaStore {

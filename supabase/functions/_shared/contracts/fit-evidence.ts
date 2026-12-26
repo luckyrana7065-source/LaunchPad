@@ -5,6 +5,8 @@
 // What HR matching engines do, and where it lives here:
 // - Skill evidence and recency (CV parsers record, per skill, the months used and when it was last
 //   used): skillEvidence. A skill shown in recent work counts more than one only listed.
+// - Skills tested in the app (formula 6): a skill proven in a sprint's "Prove it" level counts like a
+//   certification, and one practised in sprints a little more than one only listed.
 // - Related skills (skills taxonomies): RELATED_SKILLS. Tableau for a Power BI job is a close match.
 // - Relevant experience, not total years: relevantYears. Years in roles like this one count fully.
 // - Job title and seniority (title normalisation): titleSimilarity, candidateLevel, jobLevel.
@@ -52,21 +54,28 @@ export type CandidateProfile = {
 // Skill evidence
 // ---------------------------------------------------------------------------
 
-export type SkillEvidence = 'work' | 'project' | 'certification' | 'listed' | 'related' | 'missing';
+export type SkillEvidence = 'work' | 'verified' | 'project' | 'certification' | 'practised' | 'listed' | 'related' | 'missing';
 
 /**
  * Credit for a job skill by the strongest place the résumé shows it. Work is full credit when used
- * in the last 3 years; a project or a certification is near it (how freshers show skills); a skill
- * only listed is believed, but less; a related skill (Tableau for Power BI) is half.
+ * in the last 3 years; a project, a certification or a skill verified in the app (a passed "Prove
+ * it" sprint: a quiz of 80 or more and a task, both checked on the server) is near it, the way
+ * freshers show skills; a skill only listed is believed, but less, and a little more once practised
+ * in sprints; a related skill (Tableau for Power BI) is half.
  */
 export const EVIDENCE_CREDIT: Record<SkillEvidence, number> = {
   work: 1,
+  verified: 0.9,
   project: 0.9,
   certification: 0.9,
+  practised: 0.8,
   listed: 0.75,
   related: 0.5,
   missing: 0,
 };
+
+/** How far the person got with their skills in sprints (formula 6). Names as the catalog has them. */
+export type SkillProgress = { verified: readonly string[]; practised: readonly string[] };
 /** A project or certification as the only evidence, for a mid or senior post. */
 export const PROJECT_CREDIT_EXPERIENCED = 0.8;
 /** Work evidence by how long ago the skill was last used. */
@@ -161,16 +170,20 @@ export type EvidenceIndex = {
   roles: { role: CandidateRole; m: SkillMatcher }[];
   projects: SkillMatcher;
   certifications: SkillMatcher;
+  verified: SkillMatcher;
+  practised: SkillMatcher;
   nowMonth: number;
 } | null;
 
-export function evidenceIndex(all: SkillMatcher, profile: CandidateProfile | undefined): EvidenceIndex {
+export function evidenceIndex(all: SkillMatcher, profile: CandidateProfile | undefined, progress?: SkillProgress): EvidenceIndex {
   if (!profile) return null;
   return {
     all,
     roles: profile.roles.map((role) => ({ role, m: createSkillMatcher([], role.text) })),
     projects: createSkillMatcher([], profile.projects.join('\n')),
     certifications: createSkillMatcher([], profile.certifications.join('\n')),
+    verified: createSkillMatcher(progress?.verified ?? [], ''),
+    practised: createSkillMatcher(progress?.practised ?? [], ''),
     nowMonth: profile.nowMonth,
   };
 }
@@ -193,7 +206,8 @@ export function coveredMonths(ranges: [number, number][]): number {
 
 /**
  * Where and how strongly the résumé shows one job skill. Without a profile (a caller that only has
- * a skills list), a skill the candidate has counts in full, as before formula 3.
+ * a skills list), a skill the candidate has counts in full, as before formula 3. A skill verified in
+ * a sprint is in the candidate's skills (buildCandidate adds it), so it is never missing.
  */
 export function skillEvidence(name: string, required: boolean, idx: EvidenceIndex, all: SkillMatcher, entryLevel = true): SkillCheck {
   if (!all.has(name)) {
@@ -212,10 +226,12 @@ export function skillEvidence(name: string, required: boolean, idx: EvidenceInde
     const credit = Math.max(WORK_CREDIT_FLOOR, recency * depth);
     return { name, required, evidence: 'work', credit: Math.min(1, credit), months, lastUsedMonthsAgo };
   }
-  // For a post that wants experience, a skill shown only in a project or a course is less proof.
+  // For a post that wants experience, a skill shown only in a project, a course or a test is less proof.
   const side = entryLevel ? 1 : PROJECT_CREDIT_EXPERIENCED / EVIDENCE_CREDIT.project;
+  if (idx.verified.has(name)) return { name, required, evidence: 'verified', credit: EVIDENCE_CREDIT.verified * side };
   if (idx.projects.has(name)) return { name, required, evidence: 'project', credit: EVIDENCE_CREDIT.project * side };
   if (idx.certifications.has(name)) return { name, required, evidence: 'certification', credit: EVIDENCE_CREDIT.certification * side };
+  if (idx.practised.has(name)) return { name, required, evidence: 'practised', credit: EVIDENCE_CREDIT.practised };
   return { name, required, evidence: 'listed', credit: EVIDENCE_CREDIT.listed };
 }
 

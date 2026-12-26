@@ -1,7 +1,7 @@
 // The candidate side of Job Fit, built from the user's résumé, skills and onboarding
 // answers. Pure, so the Edge Functions and the app (live "75% → 84%" while tailoring)
 // compute exactly the same score.
-import type { CandidateProfile } from './fit-evidence.ts';
+import type { CandidateProfile, SkillProgress } from './fit-evidence.ts';
 import type { CandidateFitInput } from './job.ts';
 import { EMPTY_RESUME, type ResumeContent, ResumeContentSchema } from './resume.ts';
 import { parseEducationLevel } from './job-fit.ts';
@@ -110,6 +110,8 @@ export type CandidateSources = {
   resume: ResumeContent | null;
   skillNames: string[];
   onboarding: OnboardingFitRow | null;
+  /** Skills verified and practised in sprints (formula 6). Left out: none. */
+  progress?: SkillProgress;
 };
 
 /**
@@ -118,7 +120,10 @@ export type CandidateSources = {
  * otherwise from the onboarding answer: its exact months, or else its level.
  */
 export function buildCandidate(src: CandidateSources, now: Date): CandidateFitInput | null {
-  const skills = dedupeCaseInsensitive([...(src.resume ? resumeSkills(src.resume) : []), ...src.skillNames]);
+  const verified = dedupeCaseInsensitive([...(src.progress?.verified ?? [])]);
+  const practised = dedupeCaseInsensitive([...(src.progress?.practised ?? [])]);
+  // A verified skill is on the profile (the badge adds it), even if it was taken off the list later.
+  const skills = dedupeCaseInsensitive([...(src.resume ? resumeSkills(src.resume) : []), ...src.skillNames, ...verified]);
   if (!src.resume && skills.length === 0) return null;
 
   const resumeYears = src.resume ? yearsOfExperience(src.resume, now) : 0;
@@ -143,5 +148,7 @@ export function buildCandidate(src: CandidateSources, now: Date): CandidateFitIn
     openToRelocate: ob?.open_to_relocate ?? null,
     remotePreferred: ob?.remote_preferred ?? null,
     ...(src.resume ? { profile: candidateProfile(src.resume, now) } : {}),
+    ...(verified.length ? { verifiedSkills: verified } : {}),
+    ...(practised.length ? { practisedSkills: practised } : {}),
   };
 }

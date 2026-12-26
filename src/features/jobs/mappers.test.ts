@@ -1,7 +1,7 @@
 import { JOB_FIT_FORMULA_VERSION } from '@contracts/job';
 import { mapUserJobDetail, mapUserJobRow, mapUserJobRows, parseFit, toFitScore } from './mappers';
 import { addPicked, moveImage } from './tray-logic';
-import { closeMatches, explainComponent, fitComponentOrder, onlyListedSkills, weightPct } from './fit-copy';
+import { closeMatches, explainComponent, fitComponentOrder, onlyListedSkills, verifiedSkills, weightPct } from './fit-copy';
 import { scanMessageAt } from './components/scan-progress-logic';
 
 const row = (over: Record<string, unknown> = {}) => ({
@@ -132,9 +132,33 @@ describe('fit and detail mapping', () => {
     expect(closeMatches(fit)).toEqual(['Power BI (you have Tableau)']);
     expect(onlyListedSkills(fit)).toEqual(['Python']);
     const job = mapUserJobDetail({ jobs: { id: 'j', title: 'T', required_skills: ['SQL', 'Python', 'Power BI'], experience_min: 4 } })!.job;
-    expect(explainComponent('requiredSkills', fit, job)).toBe('You have 2 of the 3 must-have skills they list. 1 of the 2 you have is shown in your work or projects.');
+    expect(explainComponent('requiredSkills', fit, job)).toBe('You have 2 of the 3 must-have skills they list. 1 of the 2 you have is shown in your work or projects, or verified.');
     expect(explainComponent('experience', fit, job)).toMatch(/about 4.5 years of your experience as relevant/);
     expect(explainComponent('role', fit, job)).toMatch(/partly like this one/);
+  });
+
+  it('reads skills verified and practised in sprints (formula 6)', () => {
+    const fit = parseFit({
+      score: 64,
+      components: { requiredSkills: 0.85, preferredSkills: 0.85, experience: 1, role: 0.5, education: 1, keywords: 0.5, location: 1 },
+      matchedSkills: ['SQL', 'Excel', 'Python'],
+      missingRequiredSkills: [],
+      missingPreferredSkills: [],
+      skills: [
+        { name: 'SQL', required: true, evidence: 'verified', credit: 0.9 },
+        { name: 'Excel', required: true, evidence: 'practised', credit: 0.8 },
+        { name: 'Python', required: true, evidence: 'listed', credit: 0.75 },
+      ],
+      knockouts: [],
+      formulaVersion: 6,
+    })!;
+    expect(fit.formulaVersion).toBe(6);
+    expect(fit.skills?.map((s) => s.evidence)).toEqual(['verified', 'practised', 'listed']);
+    expect(verifiedSkills(fit)).toEqual(['SQL']);
+    // Practised but not shown in use: the "add a line that shows it" tip still applies.
+    expect(onlyListedSkills(fit)).toEqual(['Excel', 'Python']);
+    const job = mapUserJobDetail({ jobs: { id: 'j', title: 'T', required_skills: ['SQL', 'Excel', 'Python'] } })!.job;
+    expect(explainComponent('requiredSkills', fit, job)).toBe('You have 3 of the 3 must-have skills they list. 1 of the 3 you have is shown in your work or projects, or verified.');
   });
 });
 

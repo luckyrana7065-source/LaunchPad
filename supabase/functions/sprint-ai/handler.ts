@@ -15,6 +15,7 @@ import { nextDay, SKILL_CHECK, type SkillCheckPrepareResponse, type SkillCheckSt
 import {
   nextLevel,
   scoreQuiz,
+  skillStage,
   SPRINT_LEVELS,
   SPRINT_LIMITS,
   type SprintFinishResponse,
@@ -33,11 +34,14 @@ import { tryWriteOnce, writeOnce } from '../_shared/write-once.ts';
 import { finalizeCheck, finalizeLesson, finalizeTaskFeedback } from './guards.ts';
 import { CHECK_CALL, CHECK_SYSTEM, checkContent, LESSON_CALL, LESSON_SYSTEM, lessonContent, TASK_CALL, TASK_SYSTEM, taskContent } from './prompts.ts';
 import { CheckOutputSchema, LessonOutputSchema, MAX_BODY_BYTES, TaskOutputSchema } from './schemas.ts';
+import { type MatchBefore, matchChange, type MatchStore, readMatchBefore } from './match.ts';
 import type { CachedCheck, CachedLesson, CheckAttemptRow, SprintRow, SprintStore } from './store.ts';
 
 export type SprintDeps = {
   authenticate: (req: Request) => Promise<string>;
   store: SprintStore;
+  /** The person's jobs and what Job Fit scores them against, for the match change on finishing. Left out: none. */
+  fits?: MatchStore;
   log?: (entry: Record<string, unknown>) => void;
   /** For tests. */
   now?: () => Date;
@@ -77,7 +81,7 @@ export function createSprintHandler(deps: SprintDeps): (req: Request) => Promise
       else if (body.action === 'task') {
         entry.words = wordCount(body.answer);
         res = json(await task(deps.store, userId, body));
-      } else if (body.action === 'finish') res = json(await finish(deps.store, userId, body.sprintId));
+      } else if (body.action === 'finish') res = json(await finish(deps, userId, body.sprintId, now(), entry));
       else if (body.action === 'check_start') res = json(await checkStart(deps.store, userId, body.skill, indiaDay(now()), entry));
       else if (body.action === 'check_prepare') res = json(await checkPrepare(deps.store, userId, body.skills, entry));
       else res = json(await checkSubmit(deps.store, userId, body));
@@ -292,13 +296,60 @@ async function task(store: SprintStore, userId: string, body: { sprintId: string
   });
 }
 
-/** Needs the quiz done, so a streak day means real practice. Finishing twice returns the same result. */
-async function finish(store: SprintStore, userId: string, sprintId: string): Promise<SprintFinishResponse> {
+/**
+ * Needs the quiz done, so a streak day means real practice. Finishing twice returns the same result,
+ * without the match change the first time worked out (and saved).
+ */
+async function finish(deps: SprintDeps, userId: string, sprintId: string, now: Date, entry: Record<string, unknown>): Promise<SprintFinishResponse> {
+  const { store } = deps;
   const sprint = await store.findSprint(userId, sprintId);
   if (!sprint) throw new HttpError(404, 'bad_request');
   if (sprint.quizScore == null) throw new HttpError(409, 'bad_request');
+  const first = sprint.status === 'in_progress';
+  // Read before it is marked done: the badge adds the skill to the person's list.
+  const before = first ? await readBefore(deps, userId, sprint, entry) : null;
   const done = await store.completeSprint(sprint.id, userId);
-  return { streak: done.streak, badge: done.badge ? sprint.skill : null, level: done.level };
+  const res: SprintFinishResponse = { streak: done.streak, badge: done.badge ? sprint.skill : null, level: done.level };
+  if (!before) return res;
+  const verifiedBefore = before.verified;
+  const from = skillStage(before.levels, verifiedBefore);
+  const to = skillStage([...before.levels, sprint.level], verifiedBefore || done.badge);
+  if (to) res.stage = to;
+  if (!before.match) return res;
+  try {
+    const { match, save } = matchChange(before.match, sprint.skill.name, from, to, now);
+    if (save.length) {
+      await deps.fits!.saveFits(userId, save);
+      res.fits = save;
+    }
+    res.match = match;
+    entry.match = match ? `${match.kind}:${match.count}` : 'none';
+  } catch (err) {
+    // The sprint is done either way: the scores are re-checked the next time the jobs are opened.
+    entry.match = 'failed';
+    entry.matchError = err instanceof Error ? err.message : String(err);
+  }
+  return res;
+}
+
+type FinishBefore = { levels: number[]; verified: boolean; match: MatchBefore | null };
+
+/** The skill's levels and badge before this sprint, and its jobs. Null when they can't be read: finishing still works. */
+async function readBefore(deps: SprintDeps, userId: string, sprint: SprintRow, entry: Record<string, unknown>): Promise<FinishBefore | null> {
+  try {
+    const key = skillKey(sprint.skill.name);
+    const [levels, progress, match] = await Promise.all([
+      deps.store.completedLevels(userId, sprint.skill.id),
+      deps.fits ? deps.fits.listSkillProgress(userId) : null,
+      deps.fits ? readMatchBefore(deps.fits, userId, sprint.skill.name) : null,
+    ]);
+    const verified = !!progress?.verified.some((n) => skillKey(n) === key);
+    return { levels, verified, match };
+  } catch (err) {
+    entry.match = 'failed';
+    entry.matchError = err instanceof Error ? err.message : String(err);
+    return null;
+  }
 }
 
 // ---------- Skill tests ----------

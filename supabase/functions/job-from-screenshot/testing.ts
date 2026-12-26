@@ -94,6 +94,8 @@ export class FakeStore implements Store {
   userJobs: UserJob[] = [];
   resumes: (ResumeFitRow & { user_id: string; is_primary: boolean; updated_at: string; target_job_id?: string | null })[] = [];
   skills: Record<string, string[]> = {};
+  /** Sprint progress by user: badge skills and practised ones (see listSkillProgress). */
+  progress: Record<string, { verified: string[]; practised: string[] }> = {};
   onboarding: Record<string, OnboardingFitRow> = {};
   quotaLeft = 3;
   /** Jobs that are no longer live (employer jobs a check can't put on a list). */
@@ -241,6 +243,21 @@ export class FakeStore implements Store {
 
   listSkillNames(userId: string) {
     return Promise.resolve(this.skills[userId] ?? []);
+  }
+
+  listSkillProgress(userId: string) {
+    return Promise.resolve(this.progress[userId] ?? { verified: [], practised: [] });
+  }
+
+  /** Newest link first, as user_jobs.created_at orders them (links here are added in order). */
+  listOpenFitJobs(userId: string, limit: number) {
+    const open = ['saved', 'applied', 'assessment', 'interview'];
+    const ids = this.userJobs
+      .filter((u) => u.user_id === userId && u.fit_unlocked_at && open.includes(u.tracker_status))
+      .map((u) => u.job_id)
+      .reverse()
+      .slice(0, limit);
+    return Promise.resolve(ids.flatMap((id) => this.jobs.filter((j) => j.id === id).map((j) => this.summary(j))));
   }
 
   findOnboarding(userId: string) {

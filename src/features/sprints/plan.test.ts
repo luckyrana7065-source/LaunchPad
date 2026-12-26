@@ -1,5 +1,5 @@
 import type { SkillGap, StreakState } from '@contracts/sprint';
-import { indiaDay, jobMoments, levelFor, nextStep, skillForJob, openSprintToday, reasonFor, streakToday, suggestedSkill, type NextStepInput } from './plan';
+import { indiaDay, jobMoments, levelFor, nextStep, skillForJob, skillProgress, skillStages, openSprintToday, reasonFor, streakToday, suggestedSkill, type NextStepInput } from './plan';
 import type { JobListItem } from '@/features/jobs/types';
 import type { SprintHistoryItem } from './types';
 
@@ -29,6 +29,37 @@ const streak = (over: Partial<StreakState> = {}): StreakState => ({
   freezeAvailable: true,
   lastDay: '2026-12-21',
   ...over,
+});
+
+describe('skill stages', () => {
+  const badge = (skillId: string, name: string) => ({ skillId, name, earnedAt: '2026-12-21T10:00:00Z' });
+  const history = [
+    s({ id: '5', skillId: 'py', skillName: 'Python', level: 0, completed: false }),
+    s({ id: '4', skillId: 'sql', skillName: 'SQL', level: 2 }),
+    s({ id: '3', skillId: 'xl', skillName: 'Excel', level: 1 }),
+    s({ id: '2', skillId: 'xl', skillName: 'Excel', level: 0 }),
+    s({ id: '1', skillId: 'bi', skillName: 'Power BI', level: 0 }),
+  ];
+
+  it('Basics done is Learning, Practice done (or Prove it not passed) is Practised, the badge is Verified', () => {
+    expect(skillStages([badge('sql', 'SQL')], history)).toEqual([
+      { skillId: 'sql', name: 'SQL', stage: 'verified' },
+      { skillId: 'xl', name: 'Excel', stage: 'practised' },
+      { skillId: 'bi', name: 'Power BI', stage: 'learning' },
+    ]);
+    expect(skillStages([], history)[0]).toEqual({ skillId: 'sql', name: 'SQL', stage: 'practised' });
+  });
+
+  it('a sprint started but not finished counts for nothing; a badge with no sprint in the history comes last', () => {
+    const stages = skillStages([badge('tab', 'Tableau')], history);
+    expect(stages.map((x) => x.skillId)).not.toContain('py');
+    expect(stages.at(-1)).toEqual({ skillId: 'tab', name: 'Tableau', stage: 'verified' });
+    expect(skillStages([], [])).toEqual([]);
+  });
+
+  it('gives Job Fit the verified and practised names', () => {
+    expect(skillProgress([badge('sql', 'SQL')], history)).toEqual({ verified: ['SQL'], practised: ['Excel'] });
+  });
 });
 
 describe('indiaDay', () => {

@@ -130,7 +130,7 @@ const KNOCKOUT_IDS = [
   'leadership_gap',
   'field_mismatch',
 ] as const;
-const EVIDENCE = ['work', 'project', 'certification', 'listed', 'related', 'missing'] as const;
+const EVIDENCE = ['work', 'verified', 'project', 'certification', 'practised', 'listed', 'related', 'missing'] as const;
 
 /** fit_breakdown.skills → JobFitSkill[], dropping anything malformed. */
 function parseFitSkills(v: unknown): JobFitSkill[] | undefined {

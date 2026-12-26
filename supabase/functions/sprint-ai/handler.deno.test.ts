@@ -3,6 +3,8 @@ import { setAiCallRecorder } from '../_shared/ai-calls.ts';
 import type { Lesson, SprintMinutes, StreakState } from '../_shared/contracts/sprint.ts';
 import { HttpError } from '../_shared/http.ts';
 import { memoryLeases } from '../_shared/write-once.testing.ts';
+import { EMPTY_RESUME } from '../_shared/contracts/resume.ts';
+import { FakeStore } from '../job-from-screenshot/testing.ts';
 import { fakeClaude, type Params } from '../resume-ai/test-helpers.ts';
 import { finalizeLesson, finalizeTaskFeedback, shuffle } from './guards.ts';
 import { createSprintHandler, indiaDay, LESSON_VERSION, MAX_PROVE_VARIANTS, pickLesson } from './handler.ts';
@@ -142,11 +144,12 @@ function fakeStore(opts: { quota?: boolean; gap?: boolean; badge?: boolean } = {
   return store;
 }
 
-function handler(store: SprintStore) {
+function handler(store: SprintStore, fits?: FakeStore, log: (entry: Record<string, unknown>) => void = () => {}) {
   return createSprintHandler({
     authenticate: (req) => (req.headers.get('authorization') === 'Bearer ok' ? Promise.resolve(USER) : Promise.reject(new HttpError(401, 'unauthorized'))),
     store,
-    log: () => {},
+    fits,
+    log,
     now: () => NOW,
   });
 }
@@ -397,6 +400,76 @@ Deno.test('finish: needs the quiz, then returns the streak and the badge', async
   assertEquals(body.badge, { id: SQL.id, name: 'SQL' });
   assertEquals(store.completed, [sprintId]);
   assertEquals((await handler(store)(post({ action: 'quiz', sprintId, answers: [0, 0, 0, 0] }))).status, 409, 'finished sprints are closed');
+});
+
+/** A fresher with one open, checked job that asks for SQL, which their résumé doesn't list. */
+function jobsFor(user: string) {
+  const fits = new FakeStore();
+  const job = fits.addJob({ fingerprint: null, title: 'Junior Data Analyst', company_name: 'Acme', required_skills: ['SQL', 'MS Excel'], experience_min: 0, experience_max: 1 });
+  fits.userJobs.push({ user_id: user, job_id: job.id, fit_score: 40, fit_breakdown: null, tracker_status: 'applied', fit_unlocked_at: '2026-12-18T00:00:00Z' });
+  fits.resumes.push({ id: 'r1', user_id: user, is_primary: true, updated_at: '2026-12-20', content: { ...EMPTY_RESUME, skills: [{ label: 'Skills', items: ['MS Excel'] }] } });
+  return { fits, job };
+}
+
+Deno.test('finish: a new badge raises the jobs that ask for the skill, saves their scores and says by how much', async () => {
+  const store = fakeStore({ badge: true });
+  store.levels = [0, 1];
+  const { fits, job } = jobsFor(USER);
+  const logs: Record<string, unknown>[] = [];
+  const { sprintId } = await started(store);
+  await handler(store)(post({ action: 'quiz', sprintId, answers: rightAnswers(store, sprintId) }));
+  const body = await (await handler(store, fits, (e) => logs.push(e))(post({ action: 'finish', sprintId }))).json();
+  assertEquals(body.stage, 'verified');
+  assertEquals(body.match.kind, 'now');
+  assertEquals(body.match.count, 1);
+  const [up] = body.match.jobs;
+  assertEquals([up.jobId, up.title, up.company], [job.id, 'Junior Data Analyst', 'Acme']);
+  assert(up.after > up.before);
+  const saved = fits.userJobs.find((u) => u.job_id === job.id)!;
+  assertEquals(saved.fit_score, up.after);
+  assertEquals(saved.fit_breakdown?.skills?.find((s) => s.name === 'SQL')?.evidence, 'verified');
+  assertEquals(body.fits.map((f: { jobId: string }) => f.jobId), [job.id]);
+  assertEquals(logs.at(-1)?.match, 'now:1');
+});
+
+Deno.test('finish: Basics on a skill not listed saves nothing and shows what verifying it would do', async () => {
+  const store = fakeStore();
+  const { fits, job } = jobsFor(USER);
+  const { sprintId } = await started(store);
+  await handler(store)(post({ action: 'quiz', sprintId, answers: rightAnswers(store, sprintId) }));
+  const body = await (await handler(store, fits)(post({ action: 'finish', sprintId }))).json();
+  assertEquals(body.stage, 'learning');
+  assertEquals(body.match.kind, 'ifVerified');
+  assertEquals(body.fits, undefined);
+  assertEquals(fits.saves, 0);
+  assertEquals(fits.userJobs.find((u) => u.job_id === job.id)!.fit_score, 40, 'untouched');
+});
+
+Deno.test('finish: the sprint is done even when the jobs can’t be read or saved, and a second finish adds no match', async () => {
+  const store = fakeStore({ badge: true });
+  const { fits } = jobsFor(USER);
+  fits.failUpsert = true;
+  const logs: Record<string, unknown>[] = [];
+  const { sprintId } = await started(store);
+  await handler(store)(post({ action: 'quiz', sprintId, answers: rightAnswers(store, sprintId) }));
+  const res = await handler(store, fits, (e) => logs.push(e))(post({ action: 'finish', sprintId }));
+  assertEquals(res.status, 200);
+  const body = await res.json();
+  assertEquals(body.badge, { id: SQL.id, name: 'SQL' });
+  assertEquals(body.match, undefined);
+  assertEquals(logs.at(-1)?.match, 'failed');
+  const again = await (await handler(store, fits)(post({ action: 'finish', sprintId }))).json();
+  assertEquals(again.match, undefined);
+  assertEquals(again.badge, { id: SQL.id, name: 'SQL' });
+
+  // Reading fails before the sprint is marked done: it is still marked done.
+  const broken = fakeStore();
+  const second = await started(broken);
+  await handler(broken)(post({ action: 'quiz', sprintId: second.sprintId, answers: rightAnswers(broken, second.sprintId) }));
+  const failing = new FakeStore();
+  failing.listOpenFitJobs = () => Promise.reject(new Error('db down'));
+  assertEquals((await handler(broken, failing)(post({ action: 'finish', sprintId: second.sprintId }))).status, 200);
+  assertEquals(broken.completed, [second.sprintId]);
 });
 
 Deno.test('requests: auth, method and shape', async () => {

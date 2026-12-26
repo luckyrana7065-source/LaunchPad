@@ -34,7 +34,7 @@ import { SkillGapCard } from './components/skill-gap-card';
 import { fitColor } from './components/tones';
 import { TrackerPicker } from './components/tracker-picker';
 import { friendlyJobError, JobError, readFunctionError } from './errors';
-import { closeMatches, onlyListedSkills } from './fit-copy';
+import { closeMatches, onlyListedSkills, verifiedSkills } from './fit-copy';
 import { fitVerdict } from './format';
 import { ApplicationCard } from './components/application-card';
 import { toReminderJob } from './reminder-plan';
@@ -435,6 +435,7 @@ export function JobDetailScreen() {
         {fit && (fit.matchedSkills.length > 0 || fit.missingRequiredSkills.length > 0 || fit.missingPreferredSkills.length > 0) ? (
           <SectionCard index={4} title={t('detail.skillsTitle')}>
             <SkillChipGroup title={t('detail.youHave')} names={fit.matchedSkills} tone="match" />
+            <SkillChipGroup title={t('detail.verified')} hint={t('detail.verifiedHint')} names={verifiedSkills(fit)} tone="match" icon="ribbon" />
             <SkillChipGroup title={t('detail.missingMust')} hint={t('detail.missingMustHint')} names={fit.missingRequiredSkills} tone="missing" />
             <SkillChipGroup title={t('detail.niceToHave')} hint={t('detail.niceToHaveHint')} names={fit.missingPreferredSkills} tone="bonus" />
             <SkillChipGroup title={t('detail.closeMatch')} hint={t('detail.closeMatchHint')} names={closeMatches(fit)} tone="bonus" />

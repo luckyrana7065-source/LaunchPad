@@ -149,6 +149,14 @@ Daily skill sprints (Phase 4). Four actions (`SprintRequest` in `_shared/contrac
   (`complete_sprint()`): marks the sprint done, counts the day for the streak, and awards the badge
   when a prove-level sprint has a quiz of 80+ and a passed task. The badge also adds the skill to the
   person's skills, so their job matches go up. No AI. Safe to repeat.
+  The first finish also returns the skill's `stage` (`learning`, `practised` or `verified`) and
+  `match`: the person's open, checked jobs that name the skill (the 25 newest of their 50 newest),
+  scored before and after. When the new stage changes how Job Fit counts the skill (practised or
+  verified, see [scoring.md](scoring.md)), the new scores are saved and returned as `fits`, and
+  `match.kind` is `now` with the jobs that went up. Otherwise nothing is saved and, if the skill isn't
+  verified yet, `match.kind` is `ifVerified`: what verifying it would do. Up to 3 jobs are named,
+  biggest rise first, and `count` says how many in all. A repeat finish returns neither. Reading or
+  saving the jobs never fails the finish: it is logged as `match: failed`.
 - **`check_start`** `{ skill }`: the skill test behind "I have this" on a job's skill gap. 8
   multiple-choice questions for the skill (same name rules as `add_skill`). Question sets are cached
   per skill slug and prompt version and shared, like lessons; a retake gets a set the person hasn't

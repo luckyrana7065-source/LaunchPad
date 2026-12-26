@@ -144,13 +144,14 @@ Job Fit = 100 × Σ (weight × component) − knockout penalties
 
 The result is clamped to 0–100 and rounded. Each component is between 0 and 1, and the app shows each one, with its weight for this job, as part of the “why”. Some deal-breakers also cap the score (see Knockouts). Scoring is deterministic code, never the AI: the same résumé and post always get the same number, and every point can be explained.
 
-This is formula version 5 (`JOB_FIT_FORMULA_VERSION`, saved in `fit_breakdown.formulaVersion`). The app quietly re-checks scores saved under an older version the first time the job list loads.
+This is formula version 6 (`JOB_FIT_FORMULA_VERSION`, saved in `fit_breakdown.formulaVersion`). The app quietly re-checks scores saved under an older version the first time the job list loads.
 
 - **Version 1** treated a post with no skills or years as a perfect match, so a post scanned without its requirements gave everyone 86–87%.
 - **Version 2** read the missing requirements from the post, screened professional qualifications and added the overqualified and severe-gap knockouts.
 - **Version 3** scores the way HR matching engines do (see “Where version 3 comes from”). It asks *where* a skill is shown and how recently, counts close substitutes, counts only *relevant* years, compares the job titles and level someone has held, checks leadership, field of study and industry, and changes the weights with the job’s level.
 - **Version 4** makes two readings of one post score alike: only the part of the post about the job is read, soft skills and phrases our catalog doesn’t know weigh half, and the missing-skills penalty grows with the gap (see “The same post, pasted or scanned”).
 - **Version 5** no longer reads ordinary words as skills: a post that said “in a short time” asked for Short-Form Video, and “excel in your role” for Microsoft Excel (see “Found in text” below).
+- **Version 6** counts skills tested in the app: a skill verified in a skill sprint (its “Prove it” level passed) counts like a certification, and a listed skill practised in sprints a little more than one only listed (see “Skills tested in the app” below).
 
 #### Weights by the job’s level
 
@@ -182,7 +183,8 @@ Recruiters judge freshers mostly on skills and education, and senior people most
 | … last used 3–6 years ago | 0.9 | |
 | … last used 6+ years ago | 0.8 | |
 | … used for under 12 months in all | × 0.9 | never below 0.8 |
-| A project, or a certification | 0.9 (0.8 for mid and senior posts) | A Power BI capstone; AWS ML Specialty |
+| A project, a certification, or verified in a skill sprint | 0.9 (0.8 for mid and senior posts) | A Power BI capstone; AWS ML Specialty; the SQL badge |
+| Listed, and practised in skill sprints | 0.8 | Excel on the résumé, with its “Practice” sprint done |
 | Only listed (skills section, summary, onboarding) | 0.75 | |
 | A close substitute (related skill) | 0.5 | Tableau for a Power BI job |
 | Missing | 0 | |
@@ -193,6 +195,15 @@ Recruiters judge freshers mostly on skills and education, and senior people most
 - A candidate “has” a skill if it is in their skills (résumé + profile), implied by one of their skills, or named as a whole phrase anywhere in their résumé text (see “How skills are matched”).
 - Matched and missing skills are shown using the job’s own wording.
 - An onboarding-only profile (no résumé) has no evidence to read: skills it has count 1, as before.
+
+**Skills tested in the app** (version 6). A skill sprint goes Basics → Practice → Prove it, and the app shows each skill as *Learning* (Basics done), *Practised* (Practice done, or Prove it taken but not passed) or *Verified* (Prove it passed: a quiz of 80 or more and the task, both checked on the server; this earns the badge).
+
+- **Verified** counts like a certification: 0.9, or 0.8 for mid and senior posts. It is proof made by a test rather than by work, so work in the last 3 years still counts more. The badge also puts the skill on the profile, so it is never missing, even if it was taken off the skills list later.
+- **Practised** adds a little to a skill the person already lists: 0.8 instead of 0.75. Practising a skill they don't list adds nothing: a lesson and a quiz aren't proof of a skill, and a recruiter wouldn't know about it.
+- **Learning** changes nothing.
+- Shown in the app as “Verified in a skill sprint” on a job's details. A practised skill still shows under “Listed, not shown”, with the same tip.
+
+**After a sprint.** When finishing a sprint changes how Job Fit sees its skill (Practised or Verified for the first time), the sprint function re-scores the person's open jobs that name the skill (the 25 newest of their 50 newest open, checked jobs), saves the new scores, and the “Sprint done” screen shows the biggest gains (“Data Analyst · Zomato: 62% → 68%”). Before and after differ only in that skill, so the gain is the sprint's own. When nothing went up yet (a skill the person doesn't list, still at Basics or Practice), the screen shows what verifying it would do instead, and saves nothing.
 
 ### Ex: relevant experience
 
@@ -354,4 +365,4 @@ The formula always gives one answer for one job, but the job itself is read by A
 - Keep ATS weights summing to 100 and each Job Fit weight set summing to 1 (tests enforce both).
 - Never add an input from the “What is never read” list.
 - If you change a threshold, re-run `npx jest` and check the fixture scores above still meet their rules, then update this page.
-- Job Fit results carry `formulaVersion` (now 5). Bump it if a change would make stored scores misleading; the app re-checks older scores on its own.
+- Job Fit results carry `formulaVersion` (now 6). Bump it if a change would make stored scores misleading; the app re-checks older scores on its own.
