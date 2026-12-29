@@ -12,8 +12,8 @@ const USER_AGENT = 'Mozilla/5.0 (compatible; NaukriSwitchBot/1.0; +https://naukr
  * A board that says it is busy (429: Greenhouse does when one address asks too fast, and Supabase's
  * functions share addresses) or is briefly down (500, 502, 503, 504), or a dropped connection, is
  * asked again: after about 1 second, then 3, or after the wait its Retry-After asks, up to 5. Then
- * the read fails ("unreachable") and the board is read again within the hour. A timeout is not
- * asked again: it has already taken 20 seconds.
+ * the read fails, as "busy" if the board's last answer was 429 and "unreachable" otherwise, and the
+ * board is read again within the hour. A timeout is not asked again: it has already taken 20 seconds.
  */
 export const RETRY_WAITS_MS = [1_000, 3_000];
 export const MAX_RETRY_AFTER_MS = 5_000;
@@ -34,7 +34,7 @@ export async function fetchJson(link: string, fetcher: typeof fetch = fetch, wai
   for (let attempt = 0; ; attempt++) {
     const answer = await askOnce(url, fetcher);
     if (!('retry' in answer)) return answer;
-    if (attempt >= RETRY_WAITS_MS.length) return { kind: 'error', reason: 'unreachable' };
+    if (attempt >= RETRY_WAITS_MS.length) return { kind: 'error', reason: answer.busy ? 'busy' : 'unreachable' };
     await wait(answer.retry ?? RETRY_WAITS_MS[attempt]);
   }
 }
@@ -47,15 +47,15 @@ export function retryAfterMs(header: string | null, now = Date.now()): number | 
   return Number.isFinite(ms) ? Math.min(Math.max(ms, 0), MAX_RETRY_AFTER_MS) : null;
 }
 
-/** One request: the answer, or `retry` (with the wait the board asked for, if it said). */
-async function askOnce(url: URL, fetcher: typeof fetch): Promise<JsonResult | { retry: number | null }> {
+/** One request: the answer, or `retry` (with the wait the board asked for, if it said; `busy`: a 429). */
+async function askOnce(url: URL, fetcher: typeof fetch): Promise<JsonResult | { retry: number | null; busy: boolean }> {
   try {
     // No redirects: a board's API answers where it is asked.
     const res = await fetcher(url.href, { redirect: 'manual', signal: AbortSignal.timeout(TIMEOUT_MS), headers: { 'User-Agent': USER_AGENT, Accept: 'application/json' } });
     if (res.status === 404 || res.status === 410) return discard(res, 'not_found');
     if (RETRY_STATUSES.has(res.status)) {
       await res.body?.cancel().catch(() => {});
-      return { retry: retryAfterMs(res.headers.get('retry-after')) };
+      return { retry: retryAfterMs(res.headers.get('retry-after')), busy: res.status === 429 };
     }
     if (!res.ok) return discard(res, 'unreachable');
     if (Number(res.headers.get('content-length') ?? '0') > MAX_FEED_BYTES) return discard(res, 'bad_response');
@@ -71,7 +71,7 @@ async function askOnce(url: URL, fetcher: typeof fetch): Promise<JsonResult | { 
     }
   } catch (err) {
     // fetch rejects with a TypeError when the connection fails or drops; a timeout is a TimeoutError.
-    return err instanceof TypeError ? { retry: null } : { kind: 'error', reason: 'unreachable' };
+    return err instanceof TypeError ? { retry: null, busy: false } : { kind: 'error', reason: 'unreachable' };
   }
 }
 

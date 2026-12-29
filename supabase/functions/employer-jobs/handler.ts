@@ -40,8 +40,16 @@ export const SOURCES_PER_RUN = 10;
  * newest first in each (as they are queued). The rest come in the next hourly reads.
  */
 export const NEW_PER_READ = 40;
-/** Job pages read at the same time, for a board that lists jobs without their text. */
-export const BODIES_AT_ONCE = 4;
+/**
+ * For a board that lists jobs without their text (Greenhouse; SmartRecruiters, whose list is India's
+ * jobs only), each job's own page is one more request. New jobs in India are all read (up to
+ * NEW_PER_READ); those elsewhere, at most OTHER_PAGES_PER_READ a read: the queue lets at most a
+ * quarter of the jobs listed come from outside India (of 300 a day), so 40 a board an hour asked
+ * Greenhouse for thousands of pages an hour that would never be listed, and it said "too many
+ * requests". The rest come in later reads. Pages are read BODIES_AT_ONCE at a time.
+ */
+export const OTHER_PAGES_PER_READ = 5;
+export const BODIES_AT_ONCE = 2;
 /** Only jobs posted in the last 30 days are new. */
 export const FRESH_DAYS = 30;
 
@@ -269,9 +277,12 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
       inFeed: feed.jobs.length,
       indiaInFeed: feed.jobs.filter((j) => j.in_india).length,
     };
+    let otherPages = 0;
     const fresh: FeedEntry[] = feed.jobs
       .filter((j) => !known.has(j.external_id) && Date.parse(j.posted_at) >= since)
       .sort((x, y) => Number(y.in_india) - Number(x.in_india) || Number(y.remote) - Number(x.remote) || y.posted_at.localeCompare(x.posted_at))
+      // In this order, so the pages outside India read are the remote ones first, then the newest.
+      .filter((j) => j.in_india || j.body !== null || otherPages++ < OTHER_PAGES_PER_READ)
       .slice(0, NEW_PER_READ)
       .map((j) => {
         const text = j.body ? j.body() : undefined;

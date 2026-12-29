@@ -256,11 +256,20 @@ Deno.test('fetch: a board that says it is busy (429) is asked again, and read', 
   assertEquals([twice.count(), w2.asked], [3, RETRY_WAITS_MS]);
 });
 
-Deno.test('fetch: still busy after the tries again: unreachable, after three requests in all', async () => {
+Deno.test('fetch: still busy after the tries again: "busy", after three requests in all', async () => {
   const always = inTurn(busy());
   const w = waits();
-  assertEquals(await fetchJson('https://boards-api.greenhouse.io/v1/boards/x/jobs', always.fetcher, w.wait), { kind: 'error', reason: 'unreachable' });
+  // "busy" since migration 20270114000002 (before it, "unreachable"), so a failed read says why.
+  assertEquals(await fetchJson('https://boards-api.greenhouse.io/v1/boards/x/jobs', always.fetcher, w.wait), { kind: 'error', reason: 'busy' });
   assertEquals([always.count(), w.asked], [RETRY_WAITS_MS.length + 1, RETRY_WAITS_MS]);
+});
+
+Deno.test('fetch: "busy" only when the last answer was 429; down at the end is "unreachable"', async () => {
+  const url = 'https://boards-api.greenhouse.io/v1/boards/x/jobs';
+  const down = () => Promise.resolve(new Response('down', { status: 503 }));
+  assertEquals(await fetchJson(url, inTurn(busy(), busy(), down).fetcher, noWait), { kind: 'error', reason: 'unreachable' });
+  assertEquals(await fetchJson(url, inTurn(down, down, busy()).fetcher, noWait), { kind: 'error', reason: 'busy' });
+  assertEquals(await fetchJson(url, inTurn(busy(), () => Promise.reject(new TypeError('reset'))).fetcher, noWait), { kind: 'error', reason: 'unreachable' });
 });
 
 Deno.test('fetch: the wait a busy board asks for (Retry-After) is kept, up to 5 seconds', async () => {

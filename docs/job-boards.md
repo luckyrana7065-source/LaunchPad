@@ -65,7 +65,11 @@ Supabase Cron calls `employer-jobs` every 10 minutes (`run_found_jobs()`, migrat
    - takes up to 40 jobs posted in the last 30 days that it hasn't seen before: those in India
      first, then remote ones, then the rest, newest first in each (so a big company's few Indian
      jobs aren't left behind its newest ones elsewhere), and reads each one's post (from the list,
-     or from the job's own page on Greenhouse and SmartRecruiters);
+     or from the job's own page on Greenhouse and SmartRecruiters). A job's own page is one more
+     request, so of the new jobs outside India at most 5 pages are read a read, 2 at a time
+     (`OTHER_PAGES_PER_READ` in `handler.ts`); those in India are all read. At 40 a board an hour,
+     Greenhouse was asked for thousands of pages an hour, mostly for jobs abroad that the queue
+     (below) would never list, and it turned many reads away;
    - builds each one's text: title, company, location, work mode, then the post;
    - records them (`record_job_feed`): what's in India comes from the location and country
      (`inIndia` in `feeds.ts`: Indian cities, states and "India"; not Indiana).
@@ -76,9 +80,10 @@ Supabase Cron calls `employer-jobs` every 10 minutes (`run_found_jobs()`, migrat
    turned away 78 of them with "too many requests", and they all came due together again.)
    A board that answers "too many requests" (429) or is briefly down (500, 502, 503, 504), or a
    dropped connection, is asked again after about 1 second and then 3, or after the wait its
-   `Retry-After` asks, up to 5 (`fetch-feed.ts`). Still no answer: the read is noted as
-   `unreachable` and tried again within the hour. A board is switched off only after answering
-   "no such company" three times in a row.
+   `Retry-After` asks, up to 5 (`fetch-feed.ts`). Still no answer: the read is noted in
+   `last_error` as `busy` (the board's last answer was 429, migration `20270114000002`) or
+   `unreachable` (down, a timeout, a dropped connection, a refusal), and tried again within the
+   hour. A board is switched off only after answering "no such company" three times in a row.
 2. **Queue** (`queue_found_jobs()`, after each discover). The newest found jobs go on the queue
    that employers' links use (`employer_job_links`), under NaukriSwitch's own account (`finds_jobs`):
    - at most `found_jobs_per_day()` a day, India time (300; each is one AI reading);

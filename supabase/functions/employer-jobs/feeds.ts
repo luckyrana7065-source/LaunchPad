@@ -11,7 +11,8 @@ export type Source = { id: string; company_name: string; board: Board; board_tok
 
 export type JsonResult = { kind: 'ok'; data: unknown } | { kind: 'error'; reason: FeedError };
 /** not_found: the board has no such company. */
-export type FeedError = 'not_found' | 'unreachable' | 'bad_response';
+/** `busy`: the board said "too many requests" (429), still after asking again (fetch-feed.ts). */
+export type FeedError = 'not_found' | 'unreachable' | 'busy' | 'bad_response';
 export type GetJson = (url: string) => Promise<JsonResult>;
 
 /**

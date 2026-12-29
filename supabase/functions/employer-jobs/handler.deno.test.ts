@@ -3,7 +3,7 @@ import type { ExtractedJob } from '../_shared/contracts/job.ts';
 import { HttpError } from '../_shared/http.ts';
 import { extracted } from '../job-from-screenshot/testing.ts';
 import type { PageResult } from './fetch-page.ts';
-import { type Company, createHandler, type EmployerJob, type EmployerJobsStore, type FeedRecord, type FoundItem, type LinkError, type LinkRow, CHECKS_PER_RUN, LINKS_PER_RUN, NEW_PER_READ, SOURCES_PER_RUN } from './handler.ts';
+import { type Company, createHandler, type EmployerJob, type EmployerJobsStore, type FeedRecord, type FoundItem, type LinkError, type LinkRow, BODIES_AT_ONCE, CHECKS_PER_RUN, LINKS_PER_RUN, NEW_PER_READ, OTHER_PAGES_PER_READ, SOURCES_PER_RUN } from './handler.ts';
 import { ASHBY, GREENHOUSE_LIST, greenhouseJob, LEVER, LONG_POST, smartRecruitersJob, smartRecruitersPage } from './feed-samples.ts';
 import { fetchJson } from './fetch-feed.ts';
 import type { FeedError, GetJson, JsonResult, Source } from './feeds.ts';
@@ -517,6 +517,49 @@ Deno.test('discover: a board that is busy at first (429), and a job page briefly
   assertEquals(store.reads[0].read.items.map((i) => i.external_id), ['7001', '7002'], 'the job whose page was down once is recorded too');
   assertEquals([asked[GH], asked[`${GH}/7002`]], [2, 2]);
   assertEquals(waited.sort(), [1_000, 1_000], 'the wait the board asked for, and the first wait for the page');
+});
+
+Deno.test('discover: on a board whose list has no texts (Greenhouse), every new job in India has its page read, and at most 5 others a read, 2 pages at a time', async () => {
+  const BIG = { id: 'src-big', company_name: 'BigCo', board: 'greenhouse' as const, board_token: 'bigco' };
+  const base = 'https://boards-api.greenhouse.io/v1/boards/bigco/jobs';
+  const day = (n: number) => new Date(Date.parse('2027-01-09T12:00:00Z') - n * 3_600_000).toISOString();
+  const job = (id: number, place: string, n: number) => ({ id, title: `Engineer ${id}`, absolute_url: `https://bigco.example/jobs/${id}`, location: { name: place }, updated_at: day(n), first_published: day(n) });
+  // 3 jobs in India (the oldest of all), 2 remote ones, 30 in New York (the newest).
+  const list = {
+    jobs: [
+      ...[8001, 8002, 8003].map((id, i) => job(id, 'Bengaluru, India', 60 + i)),
+      ...[8201, 8202].map((id, i) => job(id, 'Remote - US', 50 + i)),
+      ...Array.from({ length: 30 }, (_, i) => job(8101 + i, 'New York, NY', i)),
+    ],
+  };
+  const pagesAsked: string[] = [];
+  let open = 0;
+  let mostOpen = 0;
+  const getJson: GetJson = async (url) => {
+    if (url === base) return { kind: 'ok', data: list };
+    pagesAsked.push(url);
+    open++;
+    mostOpen = Math.max(mostOpen, open);
+    await new Promise((done) => setTimeout(done, 1));
+    open--;
+    const id = Number(url.split('/').pop());
+    return { kind: 'ok', data: { ...list.jobs.find((j) => j.id === id), content: `&lt;p&gt;${LONG_POST}&lt;/p&gt;` } };
+  };
+  const { handler, store } = setup({ getJson });
+  store.sources = [{ ...BIG }];
+
+  await call(handler, { action: 'discover' }, schedule);
+  const first = store.reads[0].read.items.map((i) => i.external_id);
+  assertEquals(first, ['8001', '8002', '8003', '8201', '8202', '8101', '8102', '8103'], 'India\'s three, then 5 others: the remote ones, then the newest');
+  assertEquals(pagesAsked.length, 3 + OTHER_PAGES_PER_READ, 'pages asked for jobs that were not taken');
+  assertEquals(mostOpen, BODIES_AT_ONCE);
+  assertEquals(store.reads[0].read.inFeed, 35, 'every job is still seen (for closing)');
+
+  // The next read takes the next 5, newest first.
+  store.sources[0].tried = false;
+  await call(handler, { action: 'discover' }, schedule);
+  assertEquals(store.reads[1].read.items.map((i) => i.external_id), ['8104', '8105', '8106', '8107', '8108']);
+  assertEquals(pagesAsked.length, 3 + 2 * OTHER_PAGES_PER_READ);
 });
 
 Deno.test('discover: a run reads a few boards and says how many are still due', async () => {

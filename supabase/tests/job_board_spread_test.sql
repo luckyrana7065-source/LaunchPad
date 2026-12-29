@@ -1,5 +1,6 @@
 -- Job boards are read spread over the hour (migration 20270114000001): a 10-minute run reads at most
--- a fifth of the list, and every company is still read about once an hour. Run on the seeded list.
+-- a fifth of the list, and every company is still read about once an hour; a busy board is noted as
+-- busy (20270114000002). Run on the seeded list.
 -- Changes nothing: everything happens in a transaction that is rolled back.
 begin;
 
@@ -52,6 +53,19 @@ do $$ begin
   assert (select prosrc from pg_proc where oid = 'public.run_found_jobs()'::regprocedure) like '%found_jobs_discover_calls(due,%',
     'the schedule does not use found_jobs_discover_calls';
   assert not has_function_privilege('anon', 'public.found_jobs_discover_calls(int, int)', 'execute'), 'anyone can call found_jobs_discover_calls';
+end $$;
+
+-- A board still saying "too many requests" after the function asked again (migration 20270114000002):
+-- noted as busy, counted, and never switched off; a good read clears it.
+do $$
+declare s uuid := (select id from public.job_sources where board = 'greenhouse' order by rank limit 1);
+begin
+  for i in 1..5 loop perform public.record_job_feed_error(s, 'busy'); end loop;
+  assert (select last_error = 'busy' and failures = 5 and enabled from public.job_sources where id = s), 'a busy board was not noted as busy, or was switched off';
+  perform public.record_job_feed_error(s, 'something else');
+  assert (select last_error from public.job_sources where id = s) = 'bad_response', 'an unknown error was stored as it came';
+  perform public.record_job_feed(s, '{}', '[]', true, 0, 0);
+  assert (select last_error is null and failures = 0 from public.job_sources where id = s), 'a good read did not clear the error';
 end $$;
 
 rollback;
