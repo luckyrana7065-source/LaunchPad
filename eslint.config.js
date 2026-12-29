@@ -49,7 +49,8 @@ const sameOnBothPhones = [
 
 module.exports = defineConfig([
   expoConfig,
-  { ignores: ['dist/*', 'supabase/functions/**', '.claude/**', 'web/**'] },
+  // .expo/ is written by `expo start` on a developer's machine (never in CI): not ours to lint.
+  { ignores: ['dist/*', 'supabase/functions/**', '.claude/**', 'web/**', '.expo/**'] },
   // The bridge has its own package.json, installed only where it runs (not in the app's CI job).
   {
     files: ['tools/claude-bridge/**'],

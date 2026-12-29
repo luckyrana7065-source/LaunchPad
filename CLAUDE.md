@@ -21,7 +21,7 @@ finished, however small. Say in the summary which tests were added and that they
 
 ```bash
 npx tsc --noEmit                    # typecheck
-npx expo lint --max-warnings 0      # lint
+npx eslint . --max-warnings 0       # lint, exactly as CI runs it
 npx jest                            # app and server tests (unit and integration)
 npm run test:db                     # database: migrations, security, data (needs local Postgres)
 npm run test:functions              # Edge Functions (needs Deno)

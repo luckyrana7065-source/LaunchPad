@@ -1,5 +1,7 @@
 // Runs before every app test file.
 import './src/i18n';
+// FlashList measures the screen natively: its own stand-in gives it a phone-sized one.
+import '@shopify/flash-list/jestSetup';
 
 // AsyncStorage has no native module under Jest: use the library's in-memory mock.
 // (jest.mock is hoisted above the import, so i18n loads with the mock in place.)
@@ -12,9 +14,6 @@ jest.mock('react-native-reanimated', () => jest.requireActual('react-native-rean
 // Reanimated 4.7's phone start-up asks its Jest stand-in for CSS events, which it doesn't have,
 // and throws; its web start-up, which skips that, is the one that suits Jest.
 jest.mock('react-native-reanimated/src/initializers', () => jest.requireActual('react-native-reanimated/src/initializers.ts'));
-
-// FlashList measures the screen natively: its own stand-in gives it a phone-sized one.
-require('@shopify/flash-list/jestSetup');
 
 // Crash reports and analytics talk to native modules and the network: never under Jest.
 jest.mock('@sentry/react-native', () => ({ init: jest.fn(), close: jest.fn(() => Promise.resolve()), captureException: jest.fn() }));
