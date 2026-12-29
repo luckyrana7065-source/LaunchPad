@@ -48,7 +48,7 @@ export function SuggestedJobsPanel({ onSeeAll }: { onSeeAll: () => void }) {
   // Applied jobs are left out, so wait for the person's list (or its failure) before picking.
   const ready = list.data !== undefined && profile.data !== undefined && isSettled(mine);
   const suggestions = useMemo(
-    () => (ready ? suggestJobs(list.data!, profile.data, { listed: (id) => listedOf.get(id)?.trackerStatus ?? null }) : null),
+    () => (ready ? suggestJobs(list.data!.jobs, profile.data, { listed: (id) => listedOf.get(id)?.trackerStatus ?? null }) : null),
     [ready, list.data, profile.data, listedOf],
   );
   const left = checksLeft(checks.data);
@@ -104,7 +104,7 @@ export function SuggestedJobsPanel({ onSeeAll }: { onSeeAll: () => void }) {
       </View>
     );
   }
-  if (list.data!.length === 0) {
+  if (list.data!.jobs.length === 0) {
     return (
       <View style={styles.content}>
         <RefreshFailed lists={[list]} />
@@ -119,7 +119,7 @@ export function SuggestedJobsPanel({ onSeeAll }: { onSeeAll: () => void }) {
         <EmptyState
           art="magnifier"
           title={t('suggested.noMatchTitle')}
-          body={t('suggested.noMatchBody', { count: list.data!.length })}
+          body={t('suggested.noMatchBody', { count: list.data!.jobs.length })}
           actionLabel={t('suggested.seeAll')}
           onAction={onSeeAll}
           testID="suggested-no-match"

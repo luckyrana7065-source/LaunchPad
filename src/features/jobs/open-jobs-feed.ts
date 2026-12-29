@@ -10,7 +10,12 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 const CACHE_KEY = 'naukriswitch.openJobsFeed.v1';
 const TIMEOUT_MS = 8000;
 
-type Kept = { url: string; etag: string; jobs: unknown[] };
+type Kept = { url: string; etag: string; jobs: unknown[]; total?: number | null };
+
+/** The feed: the newest jobs (unmapped) and how many are live in all (null: an older feed without it). */
+export type Feed = { jobs: unknown[]; total: number | null };
+
+const totalOf = (value: unknown): number | null => (typeof value === 'number' && Number.isInteger(value) && value >= 0 ? value : null);
 
 /** The feed's address, or '' when this build reads the database directly (development, tests). */
 export function feedUrl(): string {
@@ -43,19 +48,20 @@ async function getJson(url: string): Promise<Record<string, unknown>> {
 }
 
 /**
- * The feed's job rows (unmapped). Throws when the feed can't be read, so the caller can fall back
- * to the database: a feed that is down never empties the list.
+ * The feed's job rows (unmapped) and its count. Throws when the feed can't be read, so the caller
+ * can fall back to the database: a feed that is down never empties the list.
  */
-export async function readFeed(url: string): Promise<unknown[]> {
+export async function readFeed(url: string): Promise<Feed> {
   const last = await kept(url);
   if (last) {
     const now = await getJson(`${url.replace(/\/?$/, '/')}version/`).catch(() => null);
-    if (now?.etag === last.etag) return last.jobs;
+    if (now?.etag === last.etag) return { jobs: last.jobs, total: totalOf(last.total) };
   }
   const body = await getJson(url);
   if (!Array.isArray(body.jobs)) throw new Error('feed in an unknown shape');
+  const total = totalOf(body.total);
   if (typeof body.etag === 'string') {
-    AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ url, etag: body.etag, jobs: body.jobs } satisfies Kept)).catch(() => undefined);
+    AsyncStorage.setItem(CACHE_KEY, JSON.stringify({ url, etag: body.etag, jobs: body.jobs, total } satisfies Kept)).catch(() => undefined);
   }
-  return body.jobs;
+  return { jobs: body.jobs, total };
 }

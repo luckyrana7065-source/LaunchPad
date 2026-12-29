@@ -1,5 +1,5 @@
-// A stand-in for the database's two public job reads (public_jobs, public_job), answering from
-// jobs.json, so the layout tests build and open the real website with jobs in it. The jobs are
+// A stand-in for the database's public job reads (public_jobs, public_job, public_jobs_count),
+// answering from jobs.json, so the browser tests build and open the real website with jobs in it. The jobs are
 // real posts' text that makes a page wider: a title with no space in "Troubleshooting/Automation)",
 // a long list of cities, a long "X or Y" skill, a long link, and (made longer on purpose) a
 // board's title joined by underscores.
@@ -22,6 +22,7 @@ createServer((req, res) => {
     const list = jobs.slice(0, Number(url.searchParams.get('max_jobs') ?? 500));
     body = url.searchParams.get('with_description') === 'true' ? list : list.map(withoutText);
   } else if (url.pathname === '/rest/v1/rpc/public_job') body = jobs.filter((j) => j.id === url.searchParams.get('job'));
+  else if (url.pathname === '/rest/v1/rpc/public_jobs_count') body = jobs.length;
   else {
     res.writeHead(404, { 'content-type': 'application/json' });
     return res.end('{}');

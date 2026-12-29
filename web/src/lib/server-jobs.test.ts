@@ -3,7 +3,7 @@ import { afterEach, test } from 'node:test';
 
 process.env.NEXT_PUBLIC_SUPABASE_URL = 'https://demo.supabase.co';
 process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_test';
-const { feedJobs, liveJob, liveJobs } = await import('./server-jobs.ts');
+const { feedJobs, liveJob, liveJobCount, liveJobs } = await import('./server-jobs.ts');
 
 const ID = '0b7c3c1e-1111-4222-8333-444455556666';
 const row = { id: ID, title: 'Data Analyst', company_name: 'Acme', created_at: '2026-12-20T10:00:00Z', apply_url: 'https://acme.example/jobs/1', required_skills: ['SQL'] };
@@ -60,4 +60,30 @@ test("the app's feed asks for the newest 100 with descriptions", async () => {
   const jobs = await feedJobs();
   assert.equal(jobs[0].description_text, 'Full post');
   assert.match(calls[0], /\/rpc\/public_jobs\?max_jobs=100&with_description=true$/);
+});
+
+test('how many jobs are live is read with a GET the CDN can cache, with no query', async () => {
+  answer(() => Response.json(1234));
+  assert.equal(await liveJobCount(), 1234);
+  assert.equal(calls[0], 'https://demo.supabase.co/rest/v1/rpc/public_jobs_count');
+});
+
+test('a count in another shape, or one that can’t be read, is no count: the feed still goes out', async () => {
+  const warn = console.warn;
+  const warned: string[] = [];
+  console.warn = (message: string) => void warned.push(message);
+  try {
+    answer(() => Response.json([{ count: 5 }]));
+    assert.equal(await liveJobCount(), null);
+    // Before the migration has run, the database doesn't know the function.
+    answer(() => Response.json({ code: 'PGRST202', message: 'Could not find the function' }, { status: 404 }));
+    assert.equal(await liveJobCount(), null);
+    answer(() => new Response('down', { status: 503 }));
+    assert.equal(await liveJobCount(), null);
+  } finally {
+    console.warn = warn;
+  }
+  assert.equal(warned.length, 3);
+  assert.match(warned[0], /public_jobs_count answered something else/);
+  assert.match(warned[1], /public_jobs_count answered 404/);
 });

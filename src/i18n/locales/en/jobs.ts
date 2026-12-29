@@ -157,12 +157,21 @@ const jobs = {
     suggested: 'For you',
     open: 'Open jobs',
     mine: 'My jobs',
-    withCount: '{{label}} · {{count}}',
+    // `number`: the count with its digits grouped (1,234).
+    withCount: '{{label}} · {{number}}',
   },
   // Jobs employers posted on NaukriSwitch.
   open: {
-    countNewest_one: '{{count}} open job · newest first',
-    countNewest_other: '{{count}} open jobs · newest first',
+    // `number`: the count with its digits grouped (1,234).
+    countLive_one: '{{number}} live job · newest first',
+    countLive_other: '{{number}} live jobs · newest first',
+    shownOf: 'Showing {{shown}} of {{total}}',
+    loadMore: 'Load more',
+    loadMoreHint_one: 'Shows the next job',
+    loadMoreHint_other: 'Shows the next {{count}} jobs',
+    loadMoreFailed: 'We couldn’t load more jobs. {{message}}',
+    allShown_one: 'That’s the only live job',
+    allShown_other: 'That’s all {{number}} live jobs',
     checksLeft_one: '{{count}} Job Fit check left this month',
     checksLeft_other: '{{count}} Job Fit checks left this month',
     checksNone: 'No Job Fit checks left this month · they come back on the 1st',

@@ -9,6 +9,12 @@ describe('JobsTabs', () => {
     expect(screen.getAllByRole('tab').map((tab) => tab.props.accessibilityLabel)).toEqual(['For you', 'Open jobs · 7', 'My jobs · 0']);
   });
 
+  it('groups the digits of a long count, as the rest of the app writes numbers', async () => {
+    await render(<JobsTabs value="open" onChange={jest.fn()} counts={{ open: 123456, mine: 1200 }} />);
+    expect(screen.getByRole('tab', { name: 'Open jobs · 1,23,456' })).toBeSelected();
+    expect(screen.getByRole('tab', { name: 'My jobs · 1,200' })).toBeOnTheScreen();
+  });
+
   it('marks the chosen tab as selected', async () => {
     await render(<JobsTabs value="open" onChange={jest.fn()} counts={counts} />);
     expect(screen.getByRole('tab', { name: 'Open jobs · 7' })).toBeSelected();

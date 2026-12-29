@@ -30,9 +30,10 @@ const JOBS = [
 ];
 
 /** A person whose goal is Data Analyst, with SQL and Excel, and nothing on their list yet. */
-function backend({ goal = 'Data Analyst', skills = ['SQL', 'Excel'] }: { goal?: string; skills?: string[] } = {}) {
+function backend({ goal = 'Data Analyst', skills = ['SQL', 'Excel'], live }: { goal?: string; skills?: string[]; live?: number } = {}) {
   answerWith((request) => {
     if (request.on === 'jobs') return { data: JOBS };
+    if (request.on === 'rpc:public_jobs_count' && live !== undefined) return { data: live };
     if (request.on === 'onboarding_profiles') {
       const columns = String(argsOf(request, 'select')?.[0] ?? '');
       return { data: columns.includes('target_role_id') ? { target_role_id: 'role-1', daily_minutes: 15, roles: { title: goal } } : { preferred_city: 'Pune' } };
@@ -62,6 +63,15 @@ describe('Jobs page', () => {
     expect(tab(/^My jobs/)).toHaveAccessibleName('My jobs · 0');
     expect(screen.getByTestId('open-job-analyst')).toBeOnTheScreen();
     expect(screen.queryByTestId('open-job-frontend')).toBeNull();
+  });
+
+  it('counts every live job in the Open jobs tab, not only those loaded', async () => {
+    backend({ live: 1234 });
+    const user = userEvent.setup();
+    await renderScreen(<JobsListScreen />);
+    await waitFor(() => expect(tab(/^Open jobs/)).toHaveAccessibleName('Open jobs · 1,234'));
+    await user.press(tab(/^Open jobs/));
+    expect(await screen.findByRole('header', { name: '1,234 live jobs · newest first' })).toBeOnTheScreen();
   });
 
   it('switches to Open jobs, which shows every job, and remembers it for next time', async () => {

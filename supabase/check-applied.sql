@@ -54,7 +54,8 @@ with facts as (
     ('20270113000001', 'job_boards', to_regclass('public.found_job_items') is not null and to_regprocedure('public.queue_found_jobs()') is not null),
     ('20270113000002', 'seed_job_sources', coalesce(f.stripe_board, 0) > 0),
     ('20270114000001', 'spread_job_board_reads', to_regprocedure('public.found_jobs_discover_calls(integer,integer)') is not null),
-    ('20270114000002', 'job_board_busy', exists (select 1 from pg_constraint where conname = 'job_sources_last_error_check' and pg_get_constraintdef(oid) like '%busy%'))
+    ('20270114000002', 'job_board_busy', exists (select 1 from pg_constraint where conname = 'job_sources_last_error_check' and pg_get_constraintdef(oid) like '%busy%')),
+    ('20270115000001', 'open_jobs_pages', to_regprocedure('public.public_jobs_count()') is not null and to_regprocedure('public.public_jobs_after(timestamptz,uuid,integer)') is not null)
   ) as v
 )
 select version, name, case when coalesce(found, false) then 'yes' else 'MISSING' end as applied from checks order by version;

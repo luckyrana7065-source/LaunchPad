@@ -216,7 +216,7 @@ export function JobsListScreen() {
       <BannerSlot style={[styles.content, styles.bannerBox]} />
       <View style={[styles.content, styles.topBox]}>
         <ScanBar />
-        <JobsTabs value={tab} onChange={changeTab} counts={{ open: open.data?.length, mine: items?.length }} />
+        <JobsTabs value={tab} onChange={changeTab} counts={{ open: open.data ? (open.data.total ?? open.data.jobs.length) : undefined, mine: items?.length }} />
       </View>
       {tab === 'suggested' ? (
         <SuggestedJobsPanel onSeeAll={() => changeTab('open')} />

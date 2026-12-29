@@ -23,7 +23,8 @@ const building = () => process.env.NEXT_PHASE === 'phase-production-build';
 
 async function rpc(name: string, params: Record<string, string>): Promise<unknown> {
   // GET (the functions are read-only), so the response can be cached and shared by every page.
-  const res = await fetch(`${URL_BASE}/rest/v1/rpc/${name}?${new URLSearchParams(params)}`, {
+  const query = new URLSearchParams(params).toString();
+  const res = await fetch(`${URL_BASE}/rest/v1/rpc/${name}${query ? `?${query}` : ''}`, {
     headers: { apikey: KEY, Accept: 'application/json' },
     next: { revalidate: REVALIDATE_SECONDS, tags: ['jobs'] },
     signal: AbortSignal.timeout(8000),
@@ -55,6 +56,23 @@ export const liveJobs = (max = BOARD_LIMIT): Promise<PublicJob[]> => read([], as
 /** The newest live jobs with descriptions, for the app's feed (Job Fit reads the post's text). */
 export const feedJobs = (): Promise<PublicJob[]> =>
   read([], async () => toPublicJobs(await rpc('public_jobs', { max_jobs: String(FEED_LIMIT), with_description: 'true' })).slice(0, FEED_LIMIT));
+
+/**
+ * How many jobs are live: all of them, not only the newest the feed carries. The app shows it on
+ * Open jobs. Null when it can't be read (or before the migration that adds it has run): the feed
+ * still goes out, and the app counts the jobs it has.
+ */
+export const liveJobCount = async (): Promise<number | null> => {
+  if (!configured) return null;
+  try {
+    const n = await rpc('public_jobs_count', {});
+    if (typeof n !== 'number' || !Number.isInteger(n) || n < 0) throw new Error('public_jobs_count answered something else');
+    return n;
+  } catch (err) {
+    console.warn(`[jobs] ${err instanceof Error ? err.message : err}: the feed goes out without the count`);
+    return null;
+  }
+};
 
 /**
  * One live job with its description, or null. An id that isn't on the cached list is answered

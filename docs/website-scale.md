@@ -40,9 +40,11 @@ On one 4-core test machine, with no CDN in front and the load tester on the same
 
 ## The app's Open jobs
 
-The app reads the same cached list as the website, from `naukriswitch.com/api/open-jobs/` (the newest 100 live jobs, with descriptions, because Job Fit reads the post's text). It is rebuilt at most every 5 minutes and served from the CDN, so **100,000 people opening Jobs at once make no database query**.
+The app reads the same cached list as the website, from `naukriswitch.com/api/open-jobs/` (the newest 100 live jobs, with descriptions, because Job Fit reads the post's text, and `total`, how many jobs are live in all). It is rebuilt at most every 5 minutes and served from the CDN, so **100,000 people opening Jobs at once make no database query**.
 
-- The phone keeps the last feed. Each refresh first reads `…/api/open-jobs/version/` (70 bytes) and downloads the feed again only when the jobs changed.
+- The phone keeps the last feed. Each refresh first reads `…/api/open-jobs/version/` (70 bytes) and downloads the feed again only when the jobs or the count changed.
+- Open jobs shows 50 jobs, and each **Load more** 50 more: the first 100 come with the feed. Past them, each Load more reads the next 50 from the database (`public_jobs_after`, after the last job shown, newest first, then by id). Only people who scroll past 100 jobs ask the database, one small read per tap.
+- The heading says how many jobs are live ("1,234 live jobs · newest first"), from the feed's `total` (`public_jobs_count`, read by the website at most every 5 minutes, so up to 5 minutes old). At the end of the list the count becomes the number actually there, so the two always agree.
 - Opening a job from the list needs no query of its own; its description came with the feed. A job opened from a link is read from the database, as before.
 - If the feed is down, slow (over 8 s) or in a shape the app doesn't know, the app reads the database directly, so the list never empties.
 - Switched on by `EXPO_PUBLIC_JOBS_FEED_URL` in the app's build settings, only for builds that use the same Supabase project as the live site. Without it (development), the app reads the database as before.

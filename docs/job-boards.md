@@ -114,8 +114,9 @@ To change the numbers, a new migration redefines `found_jobs_per_day()` or `foun
 
 ## What people see
 
-- **App:** Open jobs and For you, newest first, with the usual Check your Job Fit and Apply. The
-  app shows the newest 100 open jobs (`OPEN_JOBS_LIMIT`), so older ones are on the website only.
+- **App:** Open jobs and For you, newest first, with the usual Check your Job Fit and Apply. Open
+  jobs says how many are live, shows 50, and 50 more on each Load more, all the way to the oldest.
+  For you ranks among the newest 100 (`OPEN_JOBS_LIMIT`).
 - **Website:** `naukriswitch.com/jobs/`, with a page per job and Google JobPosting markup.
 
 ## Where things are

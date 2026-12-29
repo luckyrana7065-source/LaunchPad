@@ -53,7 +53,7 @@ export function OpenJobScreen() {
   const id = typeof params.id === 'string' ? params.id : '';
   const { colors } = useTheme();
   const { t } = useTranslation('jobs');
-  const [job, setJob] = useState<JobSummary | null>(() => openJobs.snapshot().data?.find((j) => j.id === id) ?? null);
+  const [job, setJob] = useState<JobSummary | null>(() => openJobs.snapshot().data?.jobs.find((j) => j.id === id) ?? null);
   const [load, setLoad] = useState<Load>(() => (job ? 'ready' : 'loading'));
   const checks = useResource(fitChecks);
   const [error, setError] = useState<string | null>(null);

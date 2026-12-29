@@ -8,6 +8,7 @@ import { Text } from '@/components/ui/text';
 import { minTouch, radius, spacing } from '@/theme/tokens';
 import { shadow } from '@/theme/shadow';
 import { useTheme } from '@/theme/use-theme';
+import { groupDigits } from '../format';
 
 export type JobsTab = 'suggested' | 'open' | 'mine';
 export const JOBS_TABS: readonly JobsTab[] = ['suggested', 'open', 'mine'];
@@ -39,7 +40,7 @@ export function JobsTabs({ value, onChange, counts }: { value: JobsTab; onChange
       {TABS.map((id) => {
         const active = id === value;
         const count = counts[id];
-        const label = count === undefined ? t(`tabs.${id}`) : t('tabs.withCount', { label: t(`tabs.${id}`), count });
+        const label = count === undefined ? t(`tabs.${id}`) : t('tabs.withCount', { label: t(`tabs.${id}`), number: groupDigits(count, true) });
         return (
           <Pressable
             key={id}
