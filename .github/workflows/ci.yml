@@ -56,6 +56,10 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      # The pages in a browser at phone and laptop widths: a long job title must not push a page
+      # past the screen's edge. Builds again with jobs from a stand-in database (web/e2e).
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:layout
 
   database:
     name: Database (migrations + security tests)

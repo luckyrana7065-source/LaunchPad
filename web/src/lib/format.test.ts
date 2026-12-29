@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { formatDeadline, formatExperience, formatPosted, formatSalary } from './format.ts';
+import { formatDeadline, formatExperience, formatPosted, formatSalary, wrapPoints } from './format.ts';
 
 const pay = (salary_min: number | null, salary_max: number | null, salary_period = 'year', salary_currency = 'INR') => ({ salary_min, salary_max, salary_period, salary_currency });
 
@@ -40,4 +40,21 @@ test('when a job was posted and when it closes', () => {
   assert.equal(formatDeadline('2027-01-19', now), 'Closed');
   assert.equal(formatDeadline('2027-01-31', now), 'Apply by 31 Jan');
   assert.equal(formatDeadline(null, now), null);
+});
+
+test('long titles can wrap after a slash or an underscore, and nowhere else', () => {
+  assert.deepEqual(wrapPoints('Sr. Site Reliability Engineer (Linux/Network Troubleshooting/Automation)'), [
+    'Sr. Site Reliability Engineer (Linux/',
+    'Network Troubleshooting/',
+    'Automation)',
+  ]);
+  assert.deepEqual(wrapPoints('IN_RBIN_Area Sales Manager_Siliguri'), ['IN_', 'RBIN_', 'Area Sales Manager_', 'Siliguri']);
+  // Already free to wrap at the space, or with nothing after it: left whole.
+  assert.deepEqual(wrapPoints('Sales / Marketing'), ['Sales / Marketing']);
+  assert.deepEqual(wrapPoints('CI/CD'), ['CI/', 'CD']);
+  assert.deepEqual(wrapPoints('Data Analyst'), ['Data Analyst']);
+  assert.deepEqual(wrapPoints('a//b__c/'), ['a//', 'b__', 'c/']);
+  assert.deepEqual(wrapPoints(''), ['']);
+  // Joined back, the parts are always the title.
+  for (const t of ['Linux/Network Troubleshooting/Automation', 'x_/y', '/lead', '__init__']) assert.equal(wrapPoints(t).join(''), t);
 });

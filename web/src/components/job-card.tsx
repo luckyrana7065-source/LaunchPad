@@ -3,8 +3,9 @@ import { employmentLabel, formatDeadline, formatExperience, formatPosted, format
 import { jobPath, type BoardJob } from '@/lib/jobs';
 import { CompanyMark } from './company-mark';
 import { Icon } from './icon';
+import { Wrappable } from './wrappable';
 
-/** One open job on the board: what it is, where, the pay and the skills it asks for. */
+/** One open job on the board: what it is, where, the pay and the skills it asks for. A long title wraps after its slashes (Wrappable), or inside a word if it must (wrap-anywhere), rather than widening the card. */
 export function JobCard({ job, now }: { job: BoardJob; now: Date }) {
   const salary = formatSalary(job);
   const facts = [workModeLabel(job.work_mode), employmentLabel(job.employment_type), formatExperience(job.experience_min, job.experience_max)].filter(Boolean);
@@ -15,9 +16,9 @@ export function JobCard({ job, now }: { job: BoardJob; now: Date }) {
       <div className="flex items-start gap-3">
         <CompanyMark name={job.company_name ?? job.company_domain ?? job.title} />
         <div className="min-w-0 flex-1">
-          <h3 className="text-[1.05rem] leading-snug font-semibold text-brand-600 group-hover:underline">
+          <h3 className="text-[1.05rem] leading-snug font-semibold wrap-anywhere text-brand-600 group-hover:underline">
             <Link href={jobPath(job.id)} className="after:absolute after:inset-0 after:rounded-xl focus:outline-none">
-              {job.title}
+              <Wrappable text={job.title} />
             </Link>
           </h3>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-muted">

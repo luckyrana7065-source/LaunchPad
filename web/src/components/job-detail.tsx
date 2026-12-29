@@ -6,8 +6,14 @@ import { CompanyMark } from './company-mark';
 import { Icon, type IconName } from './icon';
 import { JobDescription } from './job-description';
 import { StoreButtons } from './store-buttons';
+import { Wrappable } from './wrappable';
 
-/** One job's page: the full post, its facts, Apply, and JobPosting markup for search engines (in the HTML itself). */
+/**
+ * One job's page: the full post, its facts, Apply, and JobPosting markup for search engines (in the HTML itself).
+ * The columns can shrink (min-w-0) and a long title wraps after its slashes (Wrappable), or inside a
+ * word if it must (wrap-anywhere): a board's title such as "(Linux/Network Troubleshooting/Automation)"
+ * must not push the page past a phone's edge.
+ */
 export function JobDetail({ job, now }: { job: PublicJob; now: Date }) {
   const salary = formatSalary(job);
   const deadline = formatDeadline(job.deadline, now);
@@ -21,14 +27,16 @@ export function JobDetail({ job, now }: { job: PublicJob; now: Date }) {
 
   return (
     <div className="grid gap-10 lg:grid-cols-[1fr_22rem]">
-      <article>
+      <article className="min-w-0">
         <Link href="/jobs/" className="inline-flex items-center gap-1 text-sm font-semibold text-brand-700 hover:underline">
           <Icon name="arrow" className="size-4 rotate-180" /> All open jobs
         </Link>
         <div className="mt-6 flex items-start gap-4">
           <CompanyMark name={job.company_name ?? job.company_domain ?? job.title} size="lg" />
-          <div>
-            <h1 className="text-2xl leading-tight font-bold sm:text-3xl">{job.title}</h1>
+          <div className="min-w-0">
+            <h1 className="text-2xl leading-tight font-bold wrap-anywhere sm:text-3xl">
+              <Wrappable text={job.title} />
+            </h1>
             <p className="mt-2 flex flex-wrap items-center gap-x-2 text-muted">
               <span className="font-semibold text-ink-soft">{job.company_name ?? job.company_domain}</span>
               {job.found_by_naukriswitch ? (
@@ -54,7 +62,7 @@ export function JobDetail({ job, now }: { job: PublicJob; now: Date }) {
                   <Icon name={f.icon} className="size-5 shrink-0 text-brand-600" />
                   {f.label}
                 </dt>
-                <dd className="mt-0.5 pl-8 font-medium text-ink">{f.value}</dd>
+                <dd className="mt-0.5 pl-8 font-medium wrap-anywhere text-ink">{f.value}</dd>
               </div>
             ))}
         </dl>
@@ -103,7 +111,7 @@ export function JobDetail({ job, now }: { job: PublicJob; now: Date }) {
         ) : null}
       </article>
 
-      <aside className="lg:pt-14">
+      <aside className="min-w-0 lg:pt-14">
         <div className="space-y-4 lg:sticky lg:top-24">
           <div className="card p-6">
             {deadline ? <p className={`text-sm font-semibold ${deadline === 'Closes today' ? 'text-warn' : 'text-ink-soft'}`}>{deadline}</p> : null}

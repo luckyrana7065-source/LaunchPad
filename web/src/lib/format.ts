@@ -84,3 +84,12 @@ export function formatDeadline(date: string | null, now: Date = new Date()): str
 function startOfDay(d: Date): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 }
+
+/**
+ * A title cut after each "/" or "_" that runs straight on into a word, so a long run such as
+ * "Troubleshooting/Automation" or "IN_RBIN_Plant_Logistics" can wrap there (the page puts a <wbr>
+ * between the parts) before it has to break inside a word. Joined back, the parts are the title.
+ */
+export function wrapPoints(text: string): string[] {
+  return text.split(/(?<=[/_])(?=[^\s/_])/);
+}

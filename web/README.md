@@ -25,6 +25,11 @@ npm run dev                  # http://localhost:3000
 
 Checks (also run by CI): `npm run typecheck && npm run lint && npm test && npm run build`. Built without Supabase settings, the pages show no jobs; with them, `npm run build && npm start` runs the production site locally.
 
+Layout (also run by CI): `npm run test:layout` builds the site with jobs from a stand-in database
+(`e2e/fake-db.mjs`, `e2e/jobs.json`) and opens the board and each job in Chromium at 320, 360, 390
+and 1280px: no page may scroll sideways, and a long title wraps after its slashes. It uses ports
+3100 and 54329. The first time on a new computer: `npx playwright install chromium`.
+
 ## Put it live on naukriswitch.com (Vercel Pro: the free plan is for non-commercial sites)
 
 1. On vercel.com, **Add New → Project**, import this GitHub repository.
