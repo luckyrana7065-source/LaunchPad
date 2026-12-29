@@ -14,7 +14,7 @@ type Sheet = 'quota' | 'no_profile' | null;
  * job on the person's list and opens it there, with their score and why. No checks left, or
  * nothing to score against yet (no résumé or skills): says so in a sheet, and nothing is used.
  */
-export function useCheckFit(opts: { onError: (message: string) => void }) {
+export function useCheckFit(opts: { onError: (message: string) => void; from?: 'suggested' | 'open' }) {
   const { t } = useTranslation('jobs');
   const [checking, setChecking] = useState<string | null>(null);
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -25,20 +25,20 @@ export function useCheckFit(opts: { onError: (message: string) => void }) {
     try {
       const fit = await checkOpenJobFit(jobId);
       if (!fit) {
-        track('job_fit_checked', { result: 'no_profile', fit: null });
+        track('job_fit_checked', { result: 'no_profile', fit: null, from: opts.from });
         setSheet('no_profile');
         return;
       }
       haptic.success();
-      track('job_fit_checked', { result: 'scored', fit: scoreBand(fit.score) });
+      track('job_fit_checked', { result: 'scored', fit: scoreBand(fit.score), from: opts.from });
       router.push({ pathname: '/(app)/jobs/[id]', params: { id: jobId } });
     } catch (err) {
       haptic.error();
       if (err instanceof JobError && err.code === 'quota_exceeded') {
-        track('job_fit_checked', { result: 'quota', fit: null });
+        track('job_fit_checked', { result: 'quota', fit: null, from: opts.from });
         setSheet('quota');
       } else {
-        track('job_fit_checked', { result: 'failed', fit: null });
+        track('job_fit_checked', { result: 'failed', fit: null, from: opts.from });
         opts.onError(friendlyJobError(err instanceof JobError ? err.code : 'internal_error').message);
       }
     } finally {

@@ -33,8 +33,8 @@ export function OpenJobsPanel() {
   const [refreshing, setRefreshing] = useState(false);
   const [retrying, setRetrying] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { apply, sheet } = useOpenJobApply({ onError: setError });
-  const { check, checking, sheets } = useCheckFit({ onError: setError });
+  const { apply, sheet } = useOpenJobApply({ onError: setError, from: 'open' });
+  const { check, checking, sheets } = useCheckFit({ onError: setError, from: 'open' });
 
   // Checks used elsewhere (a scan) since the last visit.
   useFocusEffect(
@@ -74,25 +74,7 @@ export function OpenJobsPanel() {
       </View>
     );
   }
-  if (items === null) {
-    return (
-      <View style={styles.content}>
-        <Skeleton label={t('open.listLoadingA11y')}>
-          <View style={styles.skeleton}>
-            {[0, 1, 2].map((i) => (
-              <View key={i} style={[styles.skelRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-                <SkeletonBlock width={56} height={56} round />
-                <View style={styles.skelLines}>
-                  <SkeletonBlock width="70%" height={16} />
-                  <SkeletonBlock width="45%" height={12} />
-                </View>
-              </View>
-            ))}
-          </View>
-        </Skeleton>
-      </View>
-    );
-  }
+  if (items === null) return <OpenJobsSkeleton label={t('open.listLoadingA11y')} />;
   if (items.length === 0) {
     return (
       <View style={styles.content}>
@@ -143,6 +125,28 @@ export function OpenJobsPanel() {
 
 function Separator() {
   return <View style={styles.sep} />;
+}
+
+/** Three placeholder rows shaped like OpenJobRow, while open jobs (or suggestions) load. */
+export function OpenJobsSkeleton({ label }: { label: string }) {
+  const { colors } = useTheme();
+  return (
+    <View style={styles.content}>
+      <Skeleton label={label}>
+        <View style={styles.skeleton}>
+          {[0, 1, 2].map((i) => (
+            <View key={i} style={[styles.skelRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+              <SkeletonBlock width={56} height={56} round />
+              <View style={styles.skelLines}>
+                <SkeletonBlock width="70%" height={16} />
+                <SkeletonBlock width="45%" height={12} />
+              </View>
+            </View>
+          ))}
+        </View>
+      </Skeleton>
+    </View>
+  );
 }
 
 const styles = StyleSheet.create({

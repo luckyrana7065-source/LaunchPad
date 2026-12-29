@@ -26,9 +26,10 @@ import { iconSize, maxContentWidth, radius, spacing } from '@/theme/tokens';
 import { shadow } from '@/theme/shadow';
 import { useTheme } from '@/theme/use-theme';
 import { myJobs, setTrackerStatus } from './api';
-import { JobsTabs, type JobsTab } from './components/jobs-tabs';
+import { JOBS_TABS, JobsTabs, type JobsTab } from './components/jobs-tabs';
 import { openJobs } from './open-jobs';
 import { OpenJobsPanel } from './open-jobs-panel';
+import { SuggestedJobsPanel } from './suggested-jobs-panel';
 import { Board } from './components/board';
 import { JobRow } from './components/job-row';
 import { MoveSheet } from './components/move-sheet';
@@ -118,8 +119,9 @@ const TAB_KEY = 'jobs:tab';
 const jobErrorText = (err: unknown) => (err instanceof JobError ? friendlyJobError(err.code).message : toFriendlyError(err).message);
 
 /**
- * Jobs: "Scan a job" at the top for posts found anywhere else, then employers' open jobs on
- * NaukriSwitch (with the person's Job Fit) or their own list, the application tracker.
+ * Jobs: "Scan a job" at the top for posts found anywhere else, then the open jobs picked for the
+ * person ("For you"), all employers' open jobs on NaukriSwitch (with the person's Job Fit once they
+ * check one) or their own list, the application tracker.
  */
 export function JobsListScreen() {
   const { colors } = useTheme();
@@ -137,7 +139,8 @@ export function JobsListScreen() {
   const [stage, setStage] = useState<StageFilter>('all');
   const [view, setView] = useState<TrackerView>('list');
   const [moving, setMoving] = useState<JobListItem | null>(null);
-  const [tab, setTab] = useState<JobsTab>('open');
+  // Opens on the jobs picked for the person, unless they last chose another tab.
+  const [tab, setTab] = useState<JobsTab>('suggested');
   const open = useResource(openJobs);
 
   useEffect(() => {
@@ -145,7 +148,7 @@ export function JobsListScreen() {
       .then((v) => (v === 'board' || v === 'list') && setView(v))
       .catch(() => {});
     AsyncStorage.getItem(TAB_KEY)
-      .then((v) => (v === 'open' || v === 'mine') && setTab(v))
+      .then((v) => JOBS_TABS.includes(v as JobsTab) && setTab(v as JobsTab))
       .catch(() => {});
   }, []);
 
@@ -215,7 +218,9 @@ export function JobsListScreen() {
         <ScanBar />
         <JobsTabs value={tab} onChange={changeTab} counts={{ open: open.data?.length, mine: items?.length }} />
       </View>
-      {tab === 'open' ? (
+      {tab === 'suggested' ? (
+        <SuggestedJobsPanel onSeeAll={() => changeTab('open')} />
+      ) : tab === 'open' ? (
         <OpenJobsPanel />
       ) : (
         <>

@@ -12,14 +12,14 @@ import { listedStatus, saveOpenJob } from './open-jobs';
  * Apply on an open job: opens the employer's own page. When the person comes back, asks whether
  * they applied; yes puts the job on their list as Applied (with the résumé sent), to track it.
  */
-export function useOpenJobApply(opts: { onError: (message: string) => void; onApplied?: (jobId: string) => void }) {
+export function useOpenJobApply(opts: { onError: (message: string) => void; onApplied?: (jobId: string) => void; from?: 'suggested' | 'open' }) {
   const { t } = useTranslation('jobs');
   const [asking, setAsking] = useState<JobSummary | null>(null);
   const [saving, setSaving] = useState(false);
 
   async function apply(job: JobSummary) {
     if (!job.apply_url) return;
-    track('open_job_apply', {});
+    track('open_job_apply', opts.from ? { from: opts.from } : {});
     try {
       await WebBrowser.openBrowserAsync(job.apply_url, { presentationStyle: WebBrowser.WebBrowserPresentationStyle.PAGE_SHEET });
     } catch {

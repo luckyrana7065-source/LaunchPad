@@ -6,6 +6,8 @@ import { z } from 'zod';
  * content can leak through an event. A property that doesn't fit is a bug: the event is dropped.
  */
 const band = z.enum(['low', 'mid', 'high']);
+/** Which list of open jobs an action came from: the ones picked for the person, or all of them. */
+const openJobList = z.enum(['suggested', 'open']);
 
 export const ANALYTICS_EVENTS = {
   /** A screen was shown. `screen` is the route pattern, e.g. "/resume/[id]", never real ids. */
@@ -37,16 +39,18 @@ export const ANALYTICS_EVENTS = {
   application_date_set: z.object({ kind: z.enum(['followup', 'interview', 'applied']), reminders: z.enum(['on', 'off', 'unsupported']) }),
   /** The tracker was viewed as a list or a board. */
   tracker_view_changed: z.object({ view: z.enum(['list', 'board']) }),
-  /** The Jobs page was switched between employers' open jobs and the person's own list. */
-  jobs_tab_changed: z.object({ tab: z.enum(['open', 'mine']) }),
-  /** Apply was tapped on an open job (an employer's own page opened). */
-  open_job_apply: z.object({}),
+  /** The Jobs page was switched between jobs picked for the person, employers' open jobs and their own list. */
+  jobs_tab_changed: z.object({ tab: z.enum(['suggested', 'open', 'mine']) }),
+  /** Apply was tapped on an open job (an employer's own page opened), from the suggested or the full list. */
+  open_job_apply: z.object({ from: openJobList.optional() }),
   /** The person said they applied to an open job (it went on their list as Applied). */
   open_job_applied: z.object({}),
   /** An open job was saved to the person's list without applying. */
   open_job_saved: z.object({}),
-  /** "Check your Job Fit" on an open job: the outcome only (no job or score details beyond the band). */
-  job_fit_checked: z.object({ result: z.enum(['scored', 'no_profile', 'quota', 'failed']), fit: band.nullable() }),
+  /** "Check your Job Fit" on an open job: the outcome only (no job or score details beyond the band), and which list it was on. */
+  job_fit_checked: z.object({ result: z.enum(['scored', 'no_profile', 'quota', 'failed']), fit: band.nullable(), from: openJobList.optional() }),
+  /** The jobs picked for the person were shown: how many (no job or profile details). */
+  suggested_jobs_shown: z.object({ count: z.number().int().min(0).max(100) }),
   /** A mock interview round was started: its length and whether it was for a saved job. */
   interview_started: z.object({ length: z.union([z.literal(3), z.literal(5)]), forJob: z.boolean() }),
   /** Feedback on one answer: its score band and which try it was. */

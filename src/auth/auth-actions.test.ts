@@ -6,6 +6,7 @@ import { myFitInput, myGoal } from '@/features/career/api';
 import { mySessions } from '@/features/interview/api';
 import { clearJobCache, myJobs, peekJobDetail, primeJobDetail } from '@/features/jobs/api';
 import { clearAllReminders } from '@/features/jobs/reminders';
+import { mySuggestionProfile } from '@/features/jobs/suggestion-profile';
 import type { UserJobDetail } from '@/features/jobs/types';
 import { myResumes } from '@/features/resume/api';
 import { myBadges, mySkillGaps, mySprints, myStreak } from '@/features/sprints/api';
@@ -30,7 +31,7 @@ Object.assign(supabase.auth, { signOut: signOutCall, signInWithOtp });
 /** Every list kept on the phone. A new one belongs here and in `lists` in auth-actions.ts. */
 const keptLists: Record<string, Resource<never>> = {
   jobs: myJobs, resumes: myResumes, goal: myGoal, fit: myFitInput, streak: myStreak, gaps: mySkillGaps,
-  badges: myBadges, sprints: mySprints, interviews: mySessions, banners: runningBanners,
+  badges: myBadges, sprints: mySprints, interviews: mySessions, banners: runningBanners, suggest: mySuggestionProfile,
 } as never;
 const savedNames = async () => (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith('launchpad.saved.')).map((k) => k.split(':')[1]).sort();
 

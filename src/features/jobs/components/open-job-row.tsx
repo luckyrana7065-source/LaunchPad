@@ -22,6 +22,8 @@ type Props = {
   index: number;
   /** This job's check is running. */
   checking: boolean;
+  /** Why it's suggested ("Matches your goal · You have SQL"), on suggested jobs only. */
+  why?: string;
   onPress: () => void;
   onCheck: () => void;
   onApply: () => void;
@@ -32,15 +34,16 @@ type Props = {
  * blue, the company, the city, mode and pay, and when it was posted. Below it, "Check your Job Fit" (one of the
  * day's checks; once checked, the score shows instead) and Apply (opens the employer's own page).
  */
-export function OpenJobRow({ job, fit, listed, index, checking, onPress, onCheck, onApply }: Props) {
+export function OpenJobRow({ job, fit, listed, index, checking, why, onPress, onCheck, onApply }: Props) {
   const { colors } = useTheme();
   const { t } = useTranslation('jobs');
   const where = [job.company_name, job.location].filter(Boolean).join(' · ');
   const facts = [job.location, workModeLabel(job.work_mode), formatSalary(job)].filter(Boolean).join(' · ');
   const posted = job.created_at ? formatAddedAt(job.created_at) : '';
-  const a11y = fit == null
+  const base = fit == null
     ? t('open.rowA11yNoFit', { title: job.title, where: where || t('header.companyMissing') })
     : t('open.rowA11y', { title: job.title, where: where || t('header.companyMissing'), fit: t('badge.percent', { score: fit }) });
+  const a11y = why ? `${base} ${t('suggested.whyA11y', { why })}` : base;
   return (
     <Animated.View entering={FadeInDown.delay(Math.min(index, 8) * motion.stagger).duration(motion.slow)}>
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
@@ -66,6 +69,14 @@ export function OpenJobRow({ job, fit, listed, index, checking, onPress, onCheck
               <Text variant="caption" muted numberOfLines={2}>
                 {facts}
               </Text>
+            ) : null}
+            {why ? (
+              <View style={styles.why}>
+                <Ionicons name="checkmark-circle" size={iconSize.sm} color={colors.success} />
+                <Text variant="caption" color={colors.success} numberOfLines={3} style={styles.flex}>
+                  {why}
+                </Text>
+              </View>
             ) : null}
             {job.found_by_naukriswitch || listed || posted ? (
               <View style={styles.meta}>
@@ -134,6 +145,8 @@ const styles = StyleSheet.create({
   body: { flex: 1, gap: spacing.xs },
   meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, marginTop: spacing.xs },
   found: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  why: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.xs, marginTop: spacing.xs },
+  flex: { flex: 1 },
   actions: { flexDirection: 'row', alignItems: 'stretch', borderTopWidth: 1 },
   action: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.sm, minHeight: minTouch, paddingHorizontal: spacing.sm },
   divider: { width: 1 },
