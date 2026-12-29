@@ -28,9 +28,13 @@ export function reasonText(reason: SuggestionReason): string {
     case 'remote':
       return i18n.t('jobs:suggested.why.remote');
     case 'city':
-      return i18n.t('jobs:suggested.why.city', { city: reason.city });
+      // The card already names the city: say that it's theirs.
+      return i18n.t('jobs:suggested.why.city');
   }
 }
 
-/** Why a job is suggested, in one line: "Matches your goal · You have SQL and Excel · In Pune". */
-export const suggestionWhy = (reasons: readonly SuggestionReason[]): string => reasons.slice(0, WHY_REASONS).map(reasonText).join(' · ');
+/** The reasons shown for a job, most telling first: "Matches your goal", "You have SQL and Excel"… */
+export const suggestionReasons = (reasons: readonly SuggestionReason[]): string[] => reasons.slice(0, WHY_REASONS).map(reasonText);
+
+/** Why a job is suggested, in one line: "Matches your goal · You have SQL and Excel · In your city". */
+export const suggestionWhy = (reasons: readonly SuggestionReason[]): string => suggestionReasons(reasons).join(' · ');

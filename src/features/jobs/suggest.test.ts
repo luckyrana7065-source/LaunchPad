@@ -159,7 +159,7 @@ describe('suggestionWhy', () => {
   it('says why in one line, at most three reasons', () => {
     expect(
       suggestionWhy([{ kind: 'goal' }, { kind: 'skills', matched: ['SQL', 'Excel'], count: 2 }, { kind: 'city', city: 'Pune' }, { kind: 'remote' }]),
-    ).toBe('Matches your goal · You have SQL and Excel · In Pune');
+    ).toBe('Matches your goal · You have SQL and Excel · In your city');
     expect(suggestionWhy([{ kind: 'skills', matched: ['SQL', 'Excel'], count: 3 }])).toBe('You have SQL, Excel and 1 more');
     expect(suggestionWhy([{ kind: 'skills', matched: ['SQL', 'Excel'], count: 5 }])).toBe('You have SQL, Excel and 3 more');
     expect(suggestionWhy([{ kind: 'role', role: 'Business Analyst' }, { kind: 'experience', years: 2 }])).toBe('Close to Business Analyst · Fits your 2 years');

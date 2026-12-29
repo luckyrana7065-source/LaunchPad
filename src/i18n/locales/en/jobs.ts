@@ -150,7 +150,7 @@ const jobs = {
   },
   scanBar: {
     title: 'Scan a job',
-    body: 'Found a job elsewhere? Screenshot or paste it to see your Job Fit.',
+    body: 'See your Job Fit for any job',
     a11y: 'Scan a job you found elsewhere: add a screenshot or paste the post to see your Job Fit',
   },
   tabs: {
@@ -202,10 +202,19 @@ const jobs = {
     foundBy: 'Found by NaukriSwitch',
   },
   // Open jobs picked for the person from their goal, skills, experience and city (no Job Fit used).
+  // Above a list of open jobs.
+  summary: {
+    checksLeft_one: '{{count}} Job Fit check left',
+    checksLeft_other: '{{count}} Job Fit checks left',
+    checksNone: 'No Job Fit checks left',
+  },
   suggested: {
-    count_one: '{{count}} job picked for you',
-    count_other: '{{count}} jobs picked for you',
-    basis: 'Picked from your goal, skills, experience and city. This isn’t your Job Fit: check a job to see your score.',
+    title_one: '{{count}} job for you',
+    title_other: '{{count}} jobs for you',
+    note: 'Matched to your goal, skills, experience and city. Not a Job Fit score: check a job to see that.',
+    footerTitle: 'Want different picks?',
+    footerBody: 'They follow your career quiz answers, your skills and your résumé. Change any of them for new picks.',
+    footerAction: 'Update my answers',
     loadingA11y: 'Loading jobs picked for you',
     profileFailed: 'We couldn’t load your profile',
     noProfileTitle: 'Tell us what you’re looking for',
@@ -227,7 +236,7 @@ const jobs = {
       experience_other: 'Fits your {{count}} years',
       fresher: 'Open to freshers',
       remote: 'Remote',
-      city: 'In {{city}}',
+      city: 'In your city',
     },
   },
   board: {

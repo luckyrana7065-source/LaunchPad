@@ -302,8 +302,9 @@ const styles = StyleSheet.create({
   list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxxl },
   sep: { height: spacing.md },
   header: { marginBottom: spacing.md },
-  scanBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.xl, overflow: 'hidden' },
-  scanIcon: { width: 40, height: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  // Slim: the jobs below are what the page is for.
+  scanBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, paddingVertical: spacing.md, paddingHorizontal: spacing.lg, borderRadius: radius.xl, overflow: 'hidden' },
+  scanIcon: { width: 36, height: 36, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   skeleton: { gap: spacing.md },
   skelRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.lg, padding: spacing.lg, borderRadius: radius.lg, borderWidth: 1 },
   skelLines: { flex: 1, gap: spacing.sm },

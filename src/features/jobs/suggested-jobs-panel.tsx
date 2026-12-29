@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { RefreshControl, StyleSheet, View } from 'react-native';
+import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { ErrorBanner } from '@/components/ui/error-banner';
 import { ErrorState } from '@/components/ui/error-state';
@@ -12,14 +13,15 @@ import { toFriendlyError } from '@/lib/errors';
 import { track } from '@/lib/observability';
 import { isSettled } from '@/lib/store/resource';
 import { useResource } from '@/lib/store/use-resource';
-import { maxContentWidth, spacing } from '@/theme/tokens';
+import { maxContentWidth, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { myJobs } from './api';
+import { ListSummary } from './components/list-summary';
 import { OpenJobRow } from './components/open-job-row';
 import { checksLeft, fitChecks, openJobs } from './open-jobs';
 import { OpenJobsSkeleton } from './open-jobs-panel';
 import { hasSuggestionProfile, suggestJobs } from './suggest';
-import { suggestionWhy } from './suggest-copy';
+import { suggestionReasons } from './suggest-copy';
 import { mySuggestionProfile } from './suggestion-profile';
 import type { JobListItem } from './types';
 import { useCheckFit } from './use-check-fit';
@@ -140,7 +142,7 @@ export function SuggestedJobsPanel({ onSeeAll }: { onSeeAll: () => void }) {
               listed={listed?.trackerStatus ?? null}
               index={index}
               checking={checking === item.job.id}
-              why={suggestionWhy(item.reasons)}
+              why={suggestionReasons(item.reasons)}
               onPress={() => open(item.job.id)}
               onCheck={() => check(item.job.id)}
               onApply={() => apply(item.job)}
@@ -152,15 +154,10 @@ export function SuggestedJobsPanel({ onSeeAll }: { onSeeAll: () => void }) {
         ListHeaderComponent={
           <View style={styles.header}>
             {error ? <ErrorBanner message={error} /> : <RefreshFailed lists={[list, profile]} />}
-            <Text variant="caption" muted>
-              {t('suggested.count', { count: suggestions.length })}
-              {left === null ? '' : ` · ${left === 0 ? t('open.checksNone') : t('open.checksLeft', { count: left })}`}
-            </Text>
-            <Text variant="caption" muted>
-              {t('suggested.basis')}
-            </Text>
+            <ListSummary title={t('suggested.title', { count: suggestions.length })} note={t('suggested.note')} checksLeft={left} />
           </View>
         }
+        ListFooterComponent={<MorePicks onSeeAll={onSeeAll} />}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]} />}
         testID="suggested-jobs"
       />
@@ -174,9 +171,31 @@ function Separator() {
   return <View style={styles.sep} />;
 }
 
+/** After the last pick: how to get different ones, or see every open job. */
+function MorePicks({ onSeeAll }: { onSeeAll: () => void }) {
+  const { colors } = useTheme();
+  const { t } = useTranslation('jobs');
+  return (
+    <View style={[styles.footer, { borderColor: colors.border }]} testID="suggested-more">
+      <Text variant="label" center accessibilityRole="header">
+        {t('suggested.footerTitle')}
+      </Text>
+      <Text variant="caption" muted center>
+        {t('suggested.footerBody')}
+      </Text>
+      <View style={styles.footerActions}>
+        <Button variant="secondary" title={t('suggested.footerAction')} onPress={() => router.push('/(app)/career/quiz')} testID="suggested-update" />
+        <Button variant="ghost" title={t('suggested.seeAll')} onPress={onSeeAll} testID="suggested-see-all" />
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: maxContentWidth, alignSelf: 'center', paddingHorizontal: spacing.lg, paddingVertical: spacing.lg },
   list: { paddingHorizontal: spacing.lg, paddingBottom: spacing.xxxl },
   sep: { height: spacing.md },
   header: { gap: spacing.sm, marginBottom: spacing.md },
+  footer: { marginTop: spacing.xl, padding: spacing.lg, gap: spacing.sm, borderRadius: radius.xl, borderWidth: 1, borderStyle: 'dashed' },
+  footerActions: { gap: spacing.sm, marginTop: spacing.sm },
 });

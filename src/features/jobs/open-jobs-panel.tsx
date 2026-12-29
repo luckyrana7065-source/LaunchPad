@@ -8,12 +8,12 @@ import { ErrorBanner } from '@/components/ui/error-banner';
 import { ErrorState } from '@/components/ui/error-state';
 import { RefreshFailed } from '@/components/ui/refresh-failed';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
-import { Text } from '@/components/ui/text';
 import { toFriendlyError } from '@/lib/errors';
 import { useResource } from '@/lib/store/use-resource';
 import { maxContentWidth, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 import { myJobs } from './api';
+import { ListSummary } from './components/list-summary';
 import { OpenJobRow } from './components/open-job-row';
 import { checksLeft, fitChecks, openJobs } from './open-jobs';
 import type { JobListItem } from './types';
@@ -109,10 +109,7 @@ export function OpenJobsPanel() {
         ListHeaderComponent={
           <View style={styles.header}>
             {error ? <ErrorBanner message={error} /> : <RefreshFailed lists={[list]} />}
-            <Text variant="caption" muted>
-              {t('open.countNewest', { count: items.length })}
-              {left === null ? '' : ` · ${left === 0 ? t('open.checksNone') : t('open.checksLeft', { count: left })}`}
-            </Text>
+            <ListSummary title={t('open.countNewest', { count: items.length })} checksLeft={left} />
           </View>
         }
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={colors.primary} colors={[colors.primary]} />}
