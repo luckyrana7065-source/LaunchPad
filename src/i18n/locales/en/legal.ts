@@ -55,7 +55,7 @@ const legal = {
           'AI use: how many times you used each AI feature, and whether it worked. Not what you wrote.',
           'AI feedback, if you give it: your thumbs up or down, the reason you picked, and whether you used a suggestion. Not what you wrote, unless you choose to share an example.',
           'Crash reports, if switched on: what went wrong in the app and the phone model. Never your name, contact details or résumé.',
-          'Usage stats, unless you switch them off: anonymous counts of which features are used. They don’t include your name, contact details or résumé.',
+          'Usage stats, unless you switch them off: which days you open the app and how often you use its features, kept with your account as daily counts, plus anonymous counts of screens and features. Never what you write, your contact details or your résumé.',
         ],
       },
       {
@@ -63,7 +63,7 @@ const legal = {
         paragraphs: [
           'To run NaukriSwitch for you: build and score résumés, match jobs, suggest career paths and track applications.',
           'To verify your email and keep accounts safe, including stopping misuse of free AI limits.',
-          'To fix crashes and, unless you switch usage stats off, to learn which features help most.',
+          'To fix crashes and, unless you switch usage stats off, to learn which features help most and whether people come back. We only look at totals across everyone.',
           'To make the AI better: your feedback shows us where suggestions go wrong, so we can improve the instructions we give the AI.',
           'We don’t sell your data, use it for advertising, or show it to employers without your clear permission.',
         ],
@@ -87,6 +87,7 @@ const legal = {
         heading: 'How long we keep it',
         paragraphs: [
           'We keep your data while you have an account. When you delete your account, your data is erased straight away from our live systems and from backups within {{backupDays}} days.',
+          'Daily usage counts are deleted after 13 months, or with your account.',
           'Records of AI use and AI feedback are kept without anything linking them to you, so they no longer identify you. Shared examples are deleted with your account.',
           'Payment records (plan, amount, date, reference) are kept without anything linking them to you, as tax law requires.',
           'Notes and résumé changes that haven’t reached our servers yet (for example while you’re offline) are kept on your phone, for your account only, so they aren’t lost. They are deleted once saved, after 30 days, or when you delete your account.',

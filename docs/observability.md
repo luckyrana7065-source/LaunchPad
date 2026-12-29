@@ -57,6 +57,12 @@ Three separate things, each with its own rules about what may leave the phone.
 To add an event: add it to the catalogue with the narrowest schema that works, call `track()`,
 and add a row here.
 
+## Usage stats in our own database (`usage_days`)
+
+Separate from PostHog, and behind the same "Share usage stats" switch: daily counts kept with the account, for the
+numbers PostHog's anonymous events can't give (who came back). Seven counts, in `src/lib/observability/usage.ts`;
+no content. They feed the admin dashboard: `docs/insights.md`.
+
 ## AI cost (`ai_calls` table)
 
 Server-side, no consent needed: it holds no content, only feature, model, tokens, latency,

@@ -25,7 +25,7 @@ const settings = {
     },
     analytics: {
       label: 'Share usage stats',
-      body: 'Anonymous counts of which features get used, so we know what to improve. You can turn this off.',
+      body: 'Counts of the days you open the app and the features you use, so we know what to improve. Never what you write. You can turn this off.',
     },
   },
   signOut: 'Sign out',
