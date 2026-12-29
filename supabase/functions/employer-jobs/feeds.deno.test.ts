@@ -1,8 +1,8 @@
 // Unit tests: reading each job board's feed, where a job is, and the text the job reader gets.
 import { assert, assertEquals } from 'jsr:@std/assert@1';
 import { ASHBY, GREENHOUSE, GREENHOUSE_LIST, greenhouseJob, LEVER, smartRecruitersJob, smartRecruitersPage } from './feed-samples.ts';
-import { fetchJson, MAX_FEED_BYTES } from './fetch-feed.ts';
-import { feedUrl, type GetJson, postUrl, inIndia, isRemote, type JsonResult, MAX_TEXT_CHARS, parseFeed, placesLine, postingText, readBody, readFeed, type Source } from './feeds.ts';
+import { fetchJson, MAX_FEED_BYTES, MAX_RETRY_AFTER_MS, RETRY_WAITS_MS, retryAfterMs } from './fetch-feed.ts';
+import { feedUrl, type FeedError, type GetJson, postUrl, inIndia, isRemote, type JsonResult, MAX_TEXT_CHARS, parseFeed, placesLine, postingText, readBody, readFeed, type Source } from './feeds.ts';
 
 const source = (board: Source['board'], token: string, company = 'Acme'): Source => ({ id: 's1', company_name: company, board, board_token: token });
 const answers = (map: Record<string, unknown>): { getJson: GetJson; asked: string[] } => {
@@ -215,15 +215,95 @@ Deno.test('fetch: only the boards\' API hosts, over https', async () => {
   assertEquals(await fetchJson('https://api.lever.co/v0/postings/x?mode=json', fetcher), { kind: 'ok', data: {} });
 });
 
+// Stands in for the wait between tries, and notes how long each would be.
+const waits = () => {
+  const asked: number[] = [];
+  return { asked, wait: (ms: number) => (asked.push(ms), Promise.resolve()) };
+};
+const noWait = () => Promise.resolve();
+
 Deno.test('fetch: no such board, a board that is down, HTML instead of JSON, broken JSON, too big', async () => {
   const url = 'https://boards-api.greenhouse.io/v1/boards/x/jobs';
   assertEquals(await fetchJson(url, respond('{"status":404}', { status: 404 }) as typeof fetch), { kind: 'error', reason: 'not_found' });
-  assertEquals(await fetchJson(url, respond('oops', { status: 503 }) as typeof fetch), { kind: 'error', reason: 'unreachable' });
+  // Still down after the tries again (below): unreachable.
+  assertEquals(await fetchJson(url, respond('oops', { status: 503 }) as typeof fetch, noWait), { kind: 'error', reason: 'unreachable' });
   assertEquals(await fetchJson(url, respond('<html></html>', { headers: { 'content-type': 'text/html' } }) as typeof fetch), { kind: 'error', reason: 'bad_response' });
   assertEquals(await fetchJson(url, respond('{"jobs": [', json) as typeof fetch), { kind: 'error', reason: 'bad_response' });
   assertEquals(await fetchJson(url, respond('{}', { headers: { ...json.headers, 'content-length': String(MAX_FEED_BYTES + 1) } }) as typeof fetch), { kind: 'error', reason: 'bad_response' });
-  assertEquals(await fetchJson(url, (() => Promise.reject(new TypeError('network'))) as typeof fetch), { kind: 'error', reason: 'unreachable' });
+  assertEquals(await fetchJson(url, (() => Promise.reject(new TypeError('network'))) as typeof fetch, noWait), { kind: 'error', reason: 'unreachable' });
   assertEquals(await fetchJson(url, respond(JSON.stringify(GREENHOUSE), json) as typeof fetch), { kind: 'ok', data: GREENHOUSE });
+});
+
+/** Answers in turn, then the last one again; counts the requests. */
+const inTurn = (...answers: (() => Promise<Response>)[]) => {
+  let n = 0;
+  const fetcher = (() => answers[Math.min(n++, answers.length - 1)]()) as typeof fetch;
+  return { fetcher, count: () => n };
+};
+const busy = (headers: Record<string, string> = {}) => () => Promise.resolve(new Response('{"status":429}', { status: 429, headers }));
+const ok = () => Promise.resolve(new Response(JSON.stringify(GREENHOUSE), json));
+
+Deno.test('fetch: a board that says it is busy (429) is asked again, and read', async () => {
+  const url = 'https://boards-api.greenhouse.io/v1/boards/mixpanel/jobs';
+  const once = inTurn(busy(), ok);
+  const w = waits();
+  assertEquals(await fetchJson(url, once.fetcher, w.wait), { kind: 'ok', data: GREENHOUSE });
+  assertEquals([once.count(), w.asked], [2, [RETRY_WAITS_MS[0]]]);
+
+  const twice = inTurn(busy(), busy(), ok);
+  const w2 = waits();
+  assertEquals(await fetchJson(url, twice.fetcher, w2.wait), { kind: 'ok', data: GREENHOUSE });
+  assertEquals([twice.count(), w2.asked], [3, RETRY_WAITS_MS]);
+});
+
+Deno.test('fetch: still busy after the tries again: unreachable, after three requests in all', async () => {
+  const always = inTurn(busy());
+  const w = waits();
+  assertEquals(await fetchJson('https://boards-api.greenhouse.io/v1/boards/x/jobs', always.fetcher, w.wait), { kind: 'error', reason: 'unreachable' });
+  assertEquals([always.count(), w.asked], [RETRY_WAITS_MS.length + 1, RETRY_WAITS_MS]);
+});
+
+Deno.test('fetch: the wait a busy board asks for (Retry-After) is kept, up to 5 seconds', async () => {
+  const url = 'https://boards-api.greenhouse.io/v1/boards/x/jobs';
+  const w = waits();
+  await fetchJson(url, inTurn(busy({ 'retry-after': '2' }), busy({ 'retry-after': '120' }), ok).fetcher, w.wait);
+  assertEquals(w.asked, [2_000, MAX_RETRY_AFTER_MS]);
+
+  const now = Date.parse('2027-01-14T10:00:00Z');
+  assertEquals(retryAfterMs('3', now), 3_000);
+  assertEquals(retryAfterMs('Thu, 14 Jan 2027 10:00:04 GMT', now), 4_000);
+  assertEquals(retryAfterMs('Thu, 14 Jan 2027 09:59:00 GMT', now), 0, 'a time already past: ask again at once');
+  assertEquals(retryAfterMs('soon', now), null);
+  assertEquals(retryAfterMs(null, now), null);
+});
+
+Deno.test('fetch: a board briefly down (500, 502, 503, 504) or a dropped connection is asked again', async () => {
+  const url = 'https://api.lever.co/v0/postings/cred?mode=json';
+  for (const status of [500, 502, 503, 504]) {
+    const t = inTurn(() => Promise.resolve(new Response('down', { status })), ok);
+    assertEquals(await fetchJson(url, t.fetcher, noWait), { kind: 'ok', data: GREENHOUSE }, `status ${status}`);
+    assertEquals(t.count(), 2, `status ${status}`);
+  }
+  const dropped = inTurn(() => Promise.reject(new TypeError('connection reset')), ok);
+  assertEquals(await fetchJson(url, dropped.fetcher, noWait), { kind: 'ok', data: GREENHOUSE });
+  assertEquals(dropped.count(), 2);
+});
+
+Deno.test('fetch: no second try for an answer that won\'t change (404, 403, a redirect, bad JSON) or a timeout', async () => {
+  const url = 'https://api.ashbyhq.com/posting-api/job-board/x';
+  const cases: [() => Promise<Response>, FeedError][] = [
+    [() => Promise.resolve(new Response('gone', { status: 404 })), 'not_found'],
+    [() => Promise.resolve(new Response('no', { status: 403 })), 'unreachable'],
+    [() => Promise.resolve(new Response(null, { status: 302, headers: { location: 'https://evil.example/' } })), 'unreachable'],
+    [() => Promise.resolve(new Response('{"jobs": [', json)), 'bad_response'],
+    [() => Promise.reject(new DOMException('took too long', 'TimeoutError')), 'unreachable'],
+  ];
+  for (const [answer, reason] of cases) {
+    const t = inTurn(answer, ok);
+    const w = waits();
+    assertEquals(await fetchJson(url, t.fetcher, w.wait), { kind: 'error', reason }, reason);
+    assertEquals([t.count(), w.asked.length], [1, 0], reason);
+  }
 });
 
 Deno.test('fetch: a redirect is not followed', async () => {

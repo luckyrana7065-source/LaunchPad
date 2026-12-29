@@ -52,7 +52,8 @@ with facts as (
     ('20270111000001', 'monthly_ai_limits', to_regprocedure('public.ai_spend_ok(uuid)') is not null and exists (select 1 from pg_attribute where attrelid = to_regclass('public.ai_quota_limits') and attname = 'monthly_limit')),
     ('20270112000001', 'product_insights', to_regclass('public.usage_days') is not null and to_regprocedure('public.admin_insights(integer)') is not null),
     ('20270113000001', 'job_boards', to_regclass('public.found_job_items') is not null and to_regprocedure('public.queue_found_jobs()') is not null),
-    ('20270113000002', 'seed_job_sources', coalesce(f.stripe_board, 0) > 0)
+    ('20270113000002', 'seed_job_sources', coalesce(f.stripe_board, 0) > 0),
+    ('20270114000001', 'spread_job_board_reads', to_regprocedure('public.found_jobs_discover_calls(integer,integer)') is not null)
   ) as v
 )
 select version, name, case when coalesce(found, false) then 'yes' else 'MISSING' end as applied from checks order by version;

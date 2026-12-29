@@ -5,7 +5,8 @@ import { extracted } from '../job-from-screenshot/testing.ts';
 import type { PageResult } from './fetch-page.ts';
 import { type Company, createHandler, type EmployerJob, type EmployerJobsStore, type FeedRecord, type FoundItem, type LinkError, type LinkRow, CHECKS_PER_RUN, LINKS_PER_RUN, NEW_PER_READ, SOURCES_PER_RUN } from './handler.ts';
 import { ASHBY, GREENHOUSE_LIST, greenhouseJob, LEVER, LONG_POST, smartRecruitersJob, smartRecruitersPage } from './feed-samples.ts';
-import type { FeedError, JsonResult, Source } from './feeds.ts';
+import { fetchJson } from './fetch-feed.ts';
+import type { FeedError, GetJson, JsonResult, Source } from './feeds.ts';
 
 const EMPLOYER = '11111111-1111-4111-8111-111111111111';
 const ADMIN = '22222222-2222-4222-8222-222222222222';
@@ -113,7 +114,7 @@ class FakeStore implements EmployerJobsStore {
 const LONG = 'You will build dashboards in SQL and Power BI for our sales team. '.repeat(6);
 const page = (body: string): PageResult => ({ kind: 'ok', html: `<html><body><main>${body}</main></body></html>`, url: 'https://x' });
 
-function setup(opts: { pages?: Record<string, PageResult | (() => PageResult)>; feeds?: Record<string, unknown>; extract?: (text: string) => ExtractedJob | Promise<ExtractedJob> } = {}) {
+function setup(opts: { pages?: Record<string, PageResult | (() => PageResult)>; feeds?: Record<string, unknown>; getJson?: GetJson; extract?: (text: string) => ExtractedJob | Promise<ExtractedJob> } = {}) {
   const store = new FakeStore();
   const read: string[] = [];
   const fetched: string[] = [];
@@ -133,6 +134,7 @@ function setup(opts: { pages?: Record<string, PageResult | (() => PageResult)>; 
     // A board's feed: the sample answer for its link, else "no such company".
     getJson: (url) => {
       fetched.push(url);
+      if (opts.getJson) return opts.getJson(url);
       const answer = opts.feeds?.[url];
       if (answer === undefined) return Promise.resolve({ kind: 'error', reason: 'not_found' });
       return Promise.resolve(answer && typeof answer === 'object' && 'kind' in answer ? (answer as JsonResult) : { kind: 'ok', data: answer });
@@ -491,6 +493,30 @@ Deno.test('discover: a board with no such company, or one that is down, is noted
   assertEquals([res.json.read, res.json.failed], [1, 2]);
   assertEquals(store.feedErrors, [{ sourceId: GONE.id, reason: 'not_found' }, { sourceId: NOTION.id, reason: 'unreachable' }]);
   assertEquals(store.reads.map((r) => r.sourceId), [STRIPE.id]);
+});
+
+Deno.test('discover: a board that is busy at first (429), and a job page briefly down (503), are still read, through the real fetcher', async () => {
+  // Greenhouse's own answers, through fetchJson: the list says "too many requests" once, as it does
+  // when many reads come from one address, and one job's page is down once.
+  const asked: Record<string, number> = {};
+  const fetcher = ((link: string) => {
+    asked[link] = (asked[link] ?? 0) + 1;
+    if (link === GH && asked[link] === 1) return Promise.resolve(new Response('{"status":429}', { status: 429, headers: { 'retry-after': '1' } }));
+    if (link === `${GH}/7002` && asked[link] === 1) return Promise.resolve(new Response('down', { status: 503 }));
+    const body = (STRIPE_BOARD as Record<string, unknown>)[link];
+    if (body === undefined) return Promise.resolve(new Response('{"status":404}', { status: 404 }));
+    return Promise.resolve(new Response(JSON.stringify(body), { headers: { 'content-type': 'application/json' } }));
+  }) as typeof fetch;
+  const waited: number[] = [];
+  const { handler, store } = setup({ getJson: (url) => fetchJson(url, fetcher, (ms) => (waited.push(ms), Promise.resolve())) });
+  store.sources = [{ ...STRIPE }];
+  const res = await call(handler, { action: 'discover' }, schedule);
+  // As in a read with no trouble (above): 7001 and 7002 (7003 is too old, 7004 too short).
+  assertEquals([res.json.read, res.json.failed, res.json.found], [1, 0, 2]);
+  assertEquals(store.feedErrors, [], 'no failed read is noted');
+  assertEquals(store.reads[0].read.items.map((i) => i.external_id), ['7001', '7002'], 'the job whose page was down once is recorded too');
+  assertEquals([asked[GH], asked[`${GH}/7002`]], [2, 2]);
+  assertEquals(waited.sort(), [1_000, 1_000], 'the wait the board asked for, and the first wait for the page');
 });
 
 Deno.test('discover: a run reads a few boards and says how many are still due', async () => {

@@ -69,7 +69,16 @@ Supabase Cron calls `employer-jobs` every 10 minutes (`run_found_jobs()`, migrat
    - builds each one's text: title, company, location, work mode, then the post;
    - records them (`record_job_feed`): what's in India comes from the location and country
      (`inIndia` in `feeds.ts`: Indian cities, states and "India"; not Indiana).
-   Up to 16 calls run at once, so about 960 companies can be read an hour.
+   A 10-minute run sends one call per 10 companies due, and at most a fifth of the list
+   (`found_jobs_discover_calls`, migration `20270114000001`): 7 calls for 308 companies, at most
+   16. So the reads are spread over the hour, and each company is still read about once an hour.
+   (The first round, at up to 16 calls at once, read every company within minutes: Greenhouse
+   turned away 78 of them with "too many requests", and they all came due together again.)
+   A board that answers "too many requests" (429) or is briefly down (500, 502, 503, 504), or a
+   dropped connection, is asked again after about 1 second and then 3, or after the wait its
+   `Retry-After` asks, up to 5 (`fetch-feed.ts`). Still no answer: the read is noted as
+   `unreachable` and tried again within the hour. A board is switched off only after answering
+   "no such company" three times in a row.
 2. **Queue** (`queue_found_jobs()`, after each discover). The newest found jobs go on the queue
    that employers' links use (`employer_job_links`), under NaukriSwitch's own account (`finds_jobs`):
    - at most `found_jobs_per_day()` a day, India time (300; each is one AI reading);
