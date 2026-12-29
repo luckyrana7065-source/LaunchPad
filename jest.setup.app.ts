@@ -5,6 +5,17 @@ import './src/i18n';
 // (jest.mock is hoisted above the import, so i18n loads with the mock in place.)
 jest.mock('@react-native-async-storage/async-storage', () => jest.requireActual('@react-native-async-storage/async-storage/jest/async-storage-mock'));
 
+// Animations run on a native thread that Jest doesn't have: the libraries' own stand-ins, which
+// apply each change at once, so a rendered screen can be tested.
+jest.mock('react-native-worklets', () => jest.requireActual('react-native-worklets/src/mock'));
+jest.mock('react-native-reanimated', () => jest.requireActual('react-native-reanimated/mock'));
+// Reanimated 4.7's phone start-up asks its Jest stand-in for CSS events, which it doesn't have,
+// and throws; its web start-up, which skips that, is the one that suits Jest.
+jest.mock('react-native-reanimated/src/initializers', () => jest.requireActual('react-native-reanimated/src/initializers.ts'));
+
+// FlashList measures the screen natively: its own stand-in gives it a phone-sized one.
+require('@shopify/flash-list/jestSetup');
+
 // Crash reports and analytics talk to native modules and the network: never under Jest.
 jest.mock('@sentry/react-native', () => ({ init: jest.fn(), close: jest.fn(() => Promise.resolve()), captureException: jest.fn() }));
 jest.mock('posthog-react-native', () => ({

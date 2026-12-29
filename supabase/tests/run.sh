@@ -15,6 +15,7 @@ psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/employer_test.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/fit_checks_test.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/daily_check_test.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/found_jobs_test.sql
+psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/suggestions_test.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/payments_test.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/ai_limits_test.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/insights_test.sql

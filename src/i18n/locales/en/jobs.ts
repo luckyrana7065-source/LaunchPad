@@ -183,7 +183,8 @@ const jobs = {
     listFailed: 'We couldn’t load open jobs',
     emptyTitle: 'No open jobs yet',
     emptyBody: 'Companies are adding jobs to NaukriSwitch. Until then, scan any job you find on LinkedIn, Naukri or WhatsApp to see how well you fit.',
-    rowA11y: '{{title}}, {{where}}. Job Fit {{fit}}.',
+    // fit: "82 percent fit".
+    rowA11y: '{{title}}, {{where}}. {{fit}}.',
     rowA11yNoFit: '{{title}}, {{where}}.',
     rowHint: 'Shows the full job post',
     apply: 'Apply',
