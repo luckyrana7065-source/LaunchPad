@@ -1,8 +1,10 @@
 name: Employer jobs (hourly)
 
-# Publishes employer job links nobody published from the portal. Backup for the daily job check:
-# Supabase Cron checks every live job from 05:00 IST (migration 20270107000002); this checks any
-# still due after that. Optional: the portal's "Publish to app" button publishes at once.
+# Backup for the schedules in the database. Supabase Cron reads the companies' job boards and
+# publishes what it finds every 10 minutes (docs/job-boards.md, migration 20270113000001), and checks
+# every live job from 05:00 IST (migration 20270107000002). Each hour this reads any job boards not
+# read in the last hour, publishes links still waiting (employers' and the boards'), and checks live
+# jobs still due. Optional: the portal's "Publish to app" button publishes at once.
 # Needs (Settings → Secrets and variables → Actions):
 #   secret   EMPLOYER_JOBS_CRON_SECRET  the same long random value as the Edge Function secret
 #   variable SUPABASE_PROJECT_REF       already set for "Deploy Edge Functions"
@@ -22,9 +24,9 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     steps:
-      - name: Publish waiting links, then check live ones
+      - name: Read job boards, publish waiting links, then check live ones
         env:
           SECRET: ${{ secrets.EMPLOYER_JOBS_CRON_SECRET }}
           PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
@@ -34,6 +36,12 @@ jobs:
           fi
           url="https://$PROJECT_REF.supabase.co/functions/v1/employer-jobs"
           call() { curl -sS --fail-with-body --max-time 200 -X POST "$url" -H "x-cron-secret: $SECRET" -H 'Content-Type: application/json' -d "$1"; }
+          # Job boards not read in the last hour: 10 a call, 8 calls at once, while any are left.
+          for i in $(seq 1 12); do
+            outs=$(for j in 1 2 3 4 5 6 7 8; do call '{"action":"discover"}' & done; wait)
+            echo "$outs"
+            echo "$outs" | grep -q '"remaining":0' && break
+          done
           # A run reads a few links; keep going while some are left (at most 10 runs an hour).
           for i in $(seq 1 10); do
             out=$(call '{"action":"process"}'); echo "$out"

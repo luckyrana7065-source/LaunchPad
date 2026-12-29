@@ -1,0 +1,173 @@
+// The companies to look for, top first (docs/job-boards.md). npm run job-boards keeps those that
+// publish their jobs on Greenhouse, Lever, Ashby or SmartRecruiters and have open jobs: up to 500
+// worldwide and 300 in India. To add a company, add its name where it ranks; if its board knows it
+// by another name, give it: "Weights & Biases [greenhouse:wandb]". A company founded in India goes
+// on the India list only.
+
+# top_global
+// Technology, the largest first
+Apple · Microsoft · Google · Amazon · Meta · NVIDIA · Tesla · Broadcom · Oracle · Netflix · Adobe · Salesforce
+AMD · Intel · Qualcomm · Cisco · IBM · Texas Instruments · Micron · Applied Materials · Lam Research · KLA · Analog Devices
+Marvell · Arm · ASML · TSMC · Samsung · Sony · SAP · ServiceNow [smartrecruiters:ServiceNow] · Intuit · Workday · Snowflake · Palantir
+Uber · Airbnb · Booking Holdings · PayPal · Shopify · Spotify · Block · Stripe · ByteDance · TikTok · Snap · Pinterest · Reddit
+LinkedIn · Dell · HP · Hewlett Packard Enterprise · Lenovo · Xiaomi · Western Digital [smartrecruiters:WesternDigital] · Seagate · NetApp
+Pure Storage · VMware · Nutanix · Fortinet · Palo Alto Networks · CrowdStrike · Zscaler · Cloudflare · Okta · Datadog · MongoDB
+Elastic · Confluent · HashiCorp · GitLab · GitHub · Atlassian · Twilio · Zoom · DocuSign · Dropbox · Box · HubSpot · Zendesk
+Autodesk · Synopsys · Cadence · Ansys · PTC · Siemens · Bosch [smartrecruiters:BoschGroup] · Schneider Electric · ABB · Honeywell
+Philips · Ericsson · Nokia · Juniper Networks · Arista Networks · Akamai · Equinix · Digital Realty · Motorola Solutions · Garmin
+Logitech · Western Union · Visa [smartrecruiters:Visa] · Mastercard · American Express · Fiserv · FIS · Global Payments · Worldline
+// Artificial intelligence
+OpenAI [ashby:openai] · Anthropic · Google DeepMind · Mistral AI · Cohere · Perplexity · Scale AI · Hugging Face · Databricks
+Character.AI · Runway · Stability AI · ElevenLabs · Glean · Harvey · Anysphere · Cognition · Replit · Sierra · Writer · Jasper
+Synthesia · DeepL · Weights & Biases [greenhouse:wandb] · Pinecone · Weaviate · LangChain · Together AI · Fireworks AI · Groq
+Cerebras · SambaNova · Lambda · CoreWeave · Crusoe · Modal · Baseten · Anyscale · Abridge · Hebbia · Moveworks · Gong · Clari
+Figure AI · Physical Intelligence · Skild AI · Suno · Pika · Luma AI · Midjourney · xAI · Safe Superintelligence · Thinking Machines Lab
+Decagon · Hippocratic AI · Tome · Typeface · Adept · Imbue · Reka · Sakana AI · Aleph Alpha · Poolside · Magic · Lovable · Bolt
+// Software and developer tools
+Notion [ashby:notion] · Figma · Canva · Miro · Airtable · Asana · monday.com · ClickUp · Smartsheet · Linear · Vercel · Netlify
+Supabase · PlanetScale · Neon · Sentry · PagerDuty · New Relic · Dynatrace · Splunk · Sumo Logic · Grafana Labs · Snyk · 1Password
+Wiz · Tanium · Rubrik · Cohesity · Veeam · Commvault · SentinelOne · Arctic Wolf · Netskope · Illumio · Abnormal Security · Vanta
+Drata · Rippling · Deel · Remote · Gusto · Justworks · Lattice · Culture Amp · Greenhouse · Lever · Ashby · SmartRecruiters
+Workato · Zapier · Retool · Airbyte · Fivetran · dbt Labs · Starburst · ClickHouse · Cockroach Labs · Redis · Couchbase · Yugabyte
+SingleStore · Temporal · Kong · Algolia · Contentful · Sanity · Webflow · Framer · Squarespace · Wix · GoDaddy · Automattic
+Intercom · Front · Gorgias · Braze · Amplitude · Mixpanel · Heap · FullStory · Segment · Iterable · Klaviyo · Attentive · Yotpo
+Hootsuite · Sprout Social · Calendly · Loom · Grammarly · Duolingo · Coursera · Udemy · Chegg · Quizlet · Babbel · Brainly
+Docker · JetBrains · Unity [greenhouse:unity3d] · Epic Games · Sourcegraph · Harness · CircleCI · LaunchDarkly
+Chainguard · Tailscale · Fly.io · Render · Railway · DigitalOcean · Akuity · Grafana · Honeycomb · Chronosphere · Observe
+Gitpod · Coder · Mux · Twitch · Discord · Slack · Asana · Dialpad · RingCentral · Five9 · Talkdesk · Genesys · Aircall · Vonage
+Bandwidth · Sinch · MessageBird · Plivo · Telnyx · Kaleyra · Toptal · Upwork · Fiverr
+Coupa · Anaplan · Workiva · BlackLine · Avalara · Vertex · Paylocity · Paycom · Paychex · ADP · Ceridian · UKG · BambooHR
+Personio · HiBob · Factorial · Pipedrive · Freshsales · Close · Outreach · Salesloft · Apollo.io · ZoomInfo · 6sense · Demandbase
+Seismic · Highspot · Showpad · Gainsight · Totango · Pendo · WalkMe · Userpilot · Appcues · Qualtrics
+Medallia · SurveyMonkey · Typeform · Jotform · Calendly · Doodle · Dropbox · Egnyte · Bitwarden · Dashlane · LastPass · Keeper
+Auth0 · Ping Identity · SailPoint · CyberArk · BeyondTrust · Delinea · Okta · Duo · Yubico · Proofpoint · Mimecast · KnowBe4
+Darktrace · Recorded Future · Rapid7 · Tenable · Qualys · Imperva · F5 · Fastly · Vercel · Sophos · Trend Micro · Check Point
+// Finance and crypto
+Plaid · Brex · Ramp [ashby:ramp] · Chime · Robinhood · Coinbase · Kraken · Binance · OKX · Crypto.com · Gemini · Ripple · Circle
+Chainalysis · Fireblocks · Consensys · Alchemy · Revolut · Wise · Monzo · Klarna · Affirm · Afterpay · Adyen · Checkout.com
+Marqeta · SoFi · Nubank · Mercury · Carta · Addepar · Betterment · Wealthfront · Toast · Bill.com · Navan · Airwallex · Rapyd
+dLocal · Payoneer · Remitly · N26 · Starling Bank · Wealthsimple · Upstart · Dave · MoneyLion · Varo · Greenlight · Paxos
+Anchorage Digital · BitGo · Ledger · Blockchain.com · OpenSea · Uniswap Labs · Solana Labs · Aptos · Mysten Labs · Flashbots
+Jane Street · Citadel · Citadel Securities · Two Sigma · Hudson River Trading · Jump Trading · Optiver · IMC Trading · DRW
+Virtu Financial · Tower Research Capital · Five Rings · SIG · D. E. Shaw · Point72 · Millennium · Bridgewater Associates · AQR
+Goldman Sachs · JPMorgan Chase · Morgan Stanley · Citi · Bank of America · Wells Fargo · HSBC · Barclays · Deutsche Bank · UBS
+BNY · State Street · BlackRock · Fidelity · Vanguard · Charles Schwab · Capital One · Discover · Synchrony · Standard Chartered
+BNP Paribas · Societe Generale · Nomura · Macquarie · ING · ABN AMRO · Rabobank · Santander · BBVA · Lloyds Banking Group
+NatWest · Credit Agricole · Allianz · AXA · Zurich Insurance · Swiss Re · Munich Re · Prudential · MetLife · AIG · Chubb · Aon
+Marsh McLennan · Willis Towers Watson · Gallagher · Moody's · S&P Global · MSCI · FactSet · Bloomberg · Refinitiv · LSEG
+Nasdaq · ICE · CME Group · Broadridge · SS&C · Envestnet · Morningstar · Experian · Equifax · TransUnion · FICO
+// Internet and consumer
+DoorDash [greenhouse:doordashusa] · Instacart · Lyft · Grab · Gojek · Sea · Shopee · Rakuten · Mercado Libre · Zalando · Delivery Hero
+Deliveroo · Just Eat Takeaway · Wolt · Glovo · Bolt · BlaBlaCar · Booking.com · Expedia · Trip.com · Agoda · Tripadvisor · Etsy
+eBay · Wayfair · Chewy · Peloton · Strava · Match Group · Tinder · Bumble · Hinge · Roblox · Riot Games · Activision Blizzard
+Electronic Arts · Ubisoft [smartrecruiters:Ubisoft2] · Niantic · Supercell · Rovio · King · Zynga · Scopely · Playtika · Take-Two
+CD Projekt · Valve · Nintendo · Krafton · Nexon · NetEase · Tencent · Alibaba · Baidu · JD.com · Meituan · Pinduoduo · Temu
+Shein · Coupang · Naver · Kakao · LINE · Mercari · SmartNews · Canva · Afterpay · Atlassian · Xero · Culture Amp · SafetyCulture
+Airtasker · Envato · Linktree · Employment Hero · Deputy · Rokt · Judo Bank · Zip · Tyro · WiseTech Global · Seek
+Faire · Whatnot · StockX · GOAT · Poshmark · ThredUp · Depop · Vinted · Farfetch · ASOS · Boohoo · Allbirds · Warby Parker
+Glossier · Rent the Runway · Stitch Fix · HelloFresh · Gopuff · Getir · Flink · Picnic · Ocado · Rappi · iFood · Uala
+Kavak · Clip · Konfio · Bitso · Nuvemshop · Loft · QuintoAndar · Creditas · VTEX · Totvs · Globant · EPAM · Endava · Thoughtworks
+Grid Dynamics · SoftServe · Luxoft · DataArt · N-iX · Andela · Turing · Toptal · Crossover · BairesDev · 10up · Automattic
+Spotify · SoundCloud · Deezer · Audible · Patreon · Substack · Medium · Quora · Nextdoor · Yelp · Zillow · Redfin · Opendoor
+Compass · Airbnb · Vrbo · Sonder · Hostaway · Guesty · TravelPerk · Hopper · Kayak · Skyscanner · Omio · GetYourGuide · Klook
+// Mobility, energy, space and hardware
+Rivian · Lucid · Waymo · Cruise [greenhouse:getcruise] · Aurora Innovation [greenhouse:aurorainnovation] · Nuro · Zoox · Motional
+Wayve · Mobileye · SpaceX · Blue Origin · Rocket Lab · Relativity Space · Anduril · Shield AI · Skydio · Joby Aviation · Archer
+Northvolt · Redwood Materials · QuantumScape · ChargePoint · Tesla Energy · Sunrun · Enphase · Octopus Energy · Ørsted · Vestas
+Samsara · Verkada · Rokid · Ouster · Luminar · Aeva · Applied Intuition · Scale AI · Zipline · Wing · Starship Technologies
+Boston Dynamics · Agility Robotics · 1X · Apptronik · Sanctuary AI · Formlabs · Desktop Metal · Markforged · Carbon
+// Health and science
+Oscar Health · Ro · Hims & Hers · Headspace · Calm · Noom · Flatiron Health · Tempus · Benchling · Veeva · Doximity · Zocdoc
+Teladoc · Komodo Health · Color · 23andMe · Grail · Illumina · Moderna · Pfizer · Johnson & Johnson · Novartis · Roche
+AstraZeneca · GSK · Sanofi · Merck · Abbott · Medtronic · GE HealthCare · Siemens Healthineers · Thermo Fisher Scientific
+Danaher · Novo Nordisk · Eli Lilly · Bayer · Boehringer Ingelheim · Takeda · Amgen · Gilead · Regeneron · Vertex Pharmaceuticals
+Biogen · BioNTech · Insitro · Recursion · Insilico Medicine · Freenome · Guardant Health · Natera · Exact Sciences · Cerebral
+Spring Health · Lyra Health · Modern Health · Hinge Health · Sword Health · Omada Health · Included Health · Carbon Health
+Devoted Health · Cityblock Health · Commure · Athenahealth · Epic Systems · Cerner · Health Catalyst · Olive
+// Large companies with teams in India
+Accenture · Deloitte · PwC · EY · KPMG · McKinsey & Company · Boston Consulting Group · Bain & Company · Capgemini · Cognizant
+Genpact · EXL · WNS · Concentrix · Teleperformance · TaskUs · Conduent · NTT Data · Fujitsu · DXC Technology · Kyndryl · Unisys
+Walmart · Target · Costco · Home Depot · Lowe's · Nike · Adidas · Unilever · Procter & Gamble · Nestlé · PepsiCo · Coca-Cola
+Mondelez · Kraft Heinz · L'Oréal · Estée Lauder · LVMH · IKEA · H&M · Inditex · Starbucks · McDonald's [smartrecruiters:McDonaldsCorporation]
+Yum! Brands · Domino's · Marriott · Hilton · Accor · IHG · Hyatt · Shell · BP · ExxonMobil · Chevron · TotalEnergies · Saudi Aramco
+Boeing · Airbus · Lockheed Martin · Rolls-Royce · Caterpillar · John Deere · 3M · Dow · BASF · DuPont · Maersk · DHL · FedEx · UPS
+Ford · General Motors · Toyota · Volkswagen · BMW · Mercedes-Benz · Stellantis · Hyundai · Honda · Volvo · Continental · ZF
+Michelin · Bridgestone · Valeo · Aptiv · Lear · Magna · Denso · Panasonic · LG Electronics · Hitachi · Toshiba · Canon · Ricoh
+Kone · Otis · Carrier · Trane · Johnson Controls · Emerson · Rockwell Automation · Eaton · Legrand · Signify · Hilti · Atlas Copco
+Sandvik · SKF · Electrolux · Husqvarna · Ericsson · Nokia · Telstra · Vodafone · Orange · Deutsche Telekom · Telefonica · BT
+Verizon · AT&T · T-Mobile · Comcast · Charter · Disney · Warner Bros. Discovery · Paramount · NBCUniversal · Fox · Sony Pictures
+Publicis Groupe [smartrecruiters:PublicisGroupe] · WPP · Omnicom · Interpublic · Dentsu · Havas · Nielsen · NielsenIQ · Kantar · Ipsos
+Gartner · Forrester · IDC · Thomson Reuters · RELX · Wolters Kluwer · Pearson · McGraw Hill · Wiley · Elsevier · Springer Nature
+Equinox [smartrecruiters:Equinox] · Skechers · Under Armour · Lululemon · Puma · Levi Strauss · PVH · Ralph Lauren · Tapestry · Kering
+Sephora · Ulta Beauty · Avery Dennison [smartrecruiters:AveryDennison] · Colgate-Palmolive · Kimberly-Clark · Reckitt · Henkel · Beiersdorf
+Diageo · Heineken · AB InBev · Carlsberg · Pernod Ricard · Danone · General Mills · Kellogg · Mars · Ferrero · Cargill · ADM
+Sodexo · Compass Group · Aramark · ISS · Securitas · G4S · Adecco · Randstad · ManpowerGroup · Kelly Services · Hays · Robert Half
+Siemens Energy · GE Vernova · Hitachi Energy · Wärtsilä · Alstom · Thales · Safran · Leonardo · BAE Systems · Raytheon · Northrop Grumman
+Atos · Sopra Steria · CGI · Tieto · Nagarro · Ness · Virtusa · Hitachi Vantara · UST · Sutherland · Startek · Firstsource
+
+# top_india
+// The largest Indian companies, and the tech companies founded in India
+Reliance Industries · Tata Consultancy Services · HDFC Bank · Infosys · ICICI Bank · State Bank of India · Bharti Airtel · Hindustan Unilever
+ITC · Larsen & Toubro · HCLTech · Bajaj Finance · Kotak Mahindra Bank · Axis Bank · Wipro · Tech Mahindra · LTIMindtree · Asian Paints
+Maruti Suzuki · Mahindra & Mahindra · Tata Motors · Titan · Sun Pharma · UltraTech Cement · Adani Group · JSW Steel · Tata Steel
+Nestlé India · Bajaj Auto · Hero MotoCorp · Eicher Motors · TVS Motor · Dr. Reddy's · Cipla · Lupin · Zydus · Biocon · Divi's
+Godrej · Dabur · Marico · Britannia · Tata Consumer Products · Pidilite · Havells · Voltas · Siemens India · ABB India · Bosch India
+Jio · Reliance Retail · Tata Digital · Tata 1mg · Tata Neu · Tata Elxsi · Tata Communications · Tata Power · Tata Projects · Tata AIG
+Persistent Systems · Coforge · Mphasis · Hexaware · Zensar · Cyient · KPIT · Birlasoft · Sonata Software · Mastek · Happiest Minds
+L&T Technology Services · Tata Technologies · Infoedge · Intellect Design Arena · Nucleus Software · Newgen · Ramco Systems · 3i Infotech
+Freshworks · Zoho · Postman · BrowserStack · Druva · Icertis · Sprinklr · Darwinbox · Chargebee · Hasura · Innovaccer · Mindtickle
+Whatfix · LeadSquared · CleverTap · MoEngage · WebEngage · Netcore Cloud · Haptik · Yellow.ai · Gupshup · Exotel · Ozonetel · Uniphore
+Observe.AI · Sigmoid · Fractal Analytics · Tiger Analytics · Mu Sigma · LatentView · Tredence · Quantiphi · Mad Street Den · Locus
+Fyle · Zluri · Atlan · Rocketlane · Hevo Data · Signzy · IDfy · Perfios · Setu · M2P Fintech · Zeta · Simpl · Yubi · smallcase
+Razorpay · CRED · Meesho · Swiggy · Zomato · PhonePe · Paytm · Groww · Zerodha · Upstox · Dream11 · Dream Sports · MPL
+Games24x7 · ShareChat · Moj · InMobi · Glance · Ola · Ola Electric · Ather Energy · Rapido · Zepto · Blinkit · BigBasket · Dunzo
+Flipkart · Myntra · Nykaa · Lenskart · Mamaearth · Honasa Consumer · boAt · Licious · FreshToHome · Urban Company · NoBroker
+Housing.com · Cars24 · Spinny · CarDekho · Droom · OYO · MakeMyTrip · ixigo · EaseMyTrip · Cleartrip · Yatra · PolicyBazaar
+PB Fintech · Acko · Digit Insurance · InsuranceDekho · Paisabazaar · BharatPe · MobiKwik · Pine Labs · Juspay · Cashfree Payments
+PayU · Instamojo · Open Financial · Jupiter · Fi Money · Slice · OneCard · KreditBee · Navi · Lendingkart · Rupeek · Khatabook
+OkCredit · Vyapar · Dukaan · Udaan · Moglix · OfBusiness · Infra.Market · Zetwerk · Bizongo · Jumbotail · Ninjacart · DeHaat
+AgroStar · Country Delight · Delhivery · Shiprocket · Ecom Express · Xpressbees · Shadowfax · Porter · BlackBuck · Rivigo
+Unacademy · BYJU'S · upGrad · Vedantu · PhysicsWallah · Eruditus · Great Learning · Simplilearn · Scaler · Coding Ninjas
+Newton School · Masai School · Doubtnut · Cuemath · Classplus · Teachmint · LEAD School · Practo · PharmEasy · MediBuddy
+HealthifyMe · Cult.fit · Curefit · Pristyn Care · Awfis · Livspace · HomeLane · Pepperfry · FirstCry · Purplle · SUGAR Cosmetics
+Bewakoof · Rebel Foods · magicpin · Pocket FM · Kuku FM · JioSaavn · JioHotstar · Disney+ Hotstar · ZEE5 · SonyLIV · Dailyhunt
+VerSe Innovation · Inshorts · Times Internet · Info Edge · Naukri · IndiaMART · Justdial · Koo · apna · WorkIndia · Internshala
+HackerEarth · HackerRank · Unstop · Testbook · Adda247 · Leap · Leverage Edu · Ultraviolette · Bounce · Yulu · Euler Motors
+Log9 Materials · Agnikul · Skyroot Aerospace · Pixxel · ideaForge · Tonbo Imaging · SigTuple · Qure.ai · Niramai · CureBay
+CarTrade · Angel One · 5paisa · Motilal Oswal · ICICI Securities · HDFC Securities · INDmoney · ET Money · Scripbox · Kuvera · Dhan
+Fampay · Junio · Uni Cards · Kiwi · Payme · Avail Finance · Kissht · Fibe · MoneyView · Moneyview · Stashfin · Indifi · FlexiLoans
+Aye Finance · Vastu Housing · Aavas · Five Star · Ugro · NeoGrowth · Capital Float · Axio · ZestMoney · LazyPay · Simpl
+InCred · Piramal Finance · Tata Capital · Aditya Birla Capital · Bajaj Finserv · Mahindra Finance · Shriram Finance · Muthoot Finance
+Manappuram · Cholamandalam · L&T Finance · IIFL · Edelweiss · Nuvama · JM Financial · Kotak Securities · Groww · Sharekhan
+Vedanta · Hindalco · Aditya Birla Group · Grasim · Ambuja Cements · ACC · Shree Cement · Dalmia Bharat · JK Cement · Birla Opus
+Bajaj Electricals · Crompton · Polycab · KEI · Finolex · V-Guard · Orient Electric · Blue Star · Whirlpool India · IFB · Godrej Appliances
+Amul · Haldiram's · Parle · ITC Foods · Jubilant FoodWorks · Devyani International · Westlife Foodworld · Barbeque Nation · Wow! Momo
+Zydus Wellness · Emami · Jyothy Labs · Bajaj Consumer · Patanjali · Himalaya · Forest Essentials · Kama Ayurveda · The Man Company
+Raymond · Aditya Birla Fashion · Trent · Shoppers Stop · Lifestyle · Max Fashion · FabIndia · Manyavar · Bata India · Relaxo
+Paragon · Campus · Metro Brands · Liberty · Woodland · Wildcraft · Decathlon India · Croma · Reliance Digital · Vijay Sales
+Apollo Hospitals · Fortis · Max Healthcare · Manipal Hospitals · Narayana Health · Aster DM · Medanta · Rainbow · Cloudnine · Dr Lal PathLabs
+Metropolis · Thyrocare · Redcliffe Labs · Healthians · Netmeds · Medlife · Truemeds · Practo · Eka Care · Innov8
+IndiGo · Air India · Akasa Air · SpiceJet · Vistara · GMR · GVK · Adani Airports · Indian Railways · IRCTC · Mahindra Logistics
+TCI · Gati · Allcargo · VRL · Safexpress · Blue Dart · DTDC · Ekart · Amazon India · Flipkart Wholesale · Walmart India
+Paytm Money · Paytm Payments Bank · Airtel Payments Bank · Jio Financial Services · Fino Payments Bank · India Post Payments Bank
+Ola Krutrim · Sarvam AI · Krutrim · CoRover · Gnani.ai · Rephrase.ai · Wysa · Mihup · Vernacular.ai · Skit.ai · Avaamo · Senseforth
+Fractal · Mindtree · Tavant · Altimetrik · Publicis Sapient · ThoughtWorks India · Nagarro India · GlobalLogic · Ness Digital · Quess
+TeamLease · Randstad India · Adecco India · CIEL HR · Xpheno · Taggd · Ikigai · iimjobs · hirist · CutShort · Instahyre
+Swiggy Instamart · Zepto Cafe · BluSmart · Shuttl · Chalo · Cityflo · ZoomCar · Revv · Drivezy · Vogo · Park+ · Spinny
+Nobroker · MagicBricks · 99acres · Square Yards · Anarock · Stanza Living · Zolo · OYO Life · Colive · NestAway · Housr
+// More software, fintech and consumer companies founded in India
+Tekion · Eightfold · Amagi · Fynd · Plum · Jar · Clear · Pepper Content · Leena AI · Kissflow · Capillary Technologies
+Mswipe · Ultrahuman · Gameskraft · Eloelo · Springworks · SpotDraft · Sprinto · Scapia · Kapture CX · Facilio · Wingify
+LambdaTest · Nium · Ditto Insurance · Turtlemint · Recko · Bijak · Arzooo · Vahan · super.money · Zepto · Rapido
+Sharechat · PhysicsWallah · Dream11 · Freshworks · Postman · Gupshup · Innovaccer · Mindtickle · Whatfix
+Sarvam · Uniphore · Exotel · Ozonetel · CleverTap · MoEngage · Hasura · Chargebee · BrowserStack · Druva · Icertis
+Razorpay · PhonePe · Zerodha · CRED · Meesho · Swiggy · Zomato · Groww · Upstox · Paytm · Ola · Flipkart · Myntra · Nykaa
+Atlan · Rocketlane · Zluri · Hevo Data · Fyle · Setu · Signzy · Perfios · Zeta · M2P Fintech · Simpl · Yubi · smallcase
+Juspay · Cashfree · Pine Labs · BharatPe · MobiKwik · Jupiter · Fi · slice · OneCard · Navi · KreditBee · Rupeek · Khatabook
+Unacademy · upGrad · Vedantu · Scaler · Eruditus · Great Learning · Simplilearn · Classplus · Teachmint · Cuemath
+InMobi · Glance · Dailyhunt · Pocket FM · Kuku FM · Games24x7 · MPL · Nazara · Zupee · WinZO · Junglee Games · Rooter
+Urban Company · Lenskart · Licious · boAt · Mamaearth · Purplle · FirstCry · Cars24 · Spinny · CarDekho · OYO · MakeMyTrip
+Delhivery · Shiprocket · Porter · BlackBuck · Zetwerk · Udaan · Moglix · OfBusiness · Infra.Market · Ninjacart · DeHaat
+Practo · PharmEasy · Tata 1mg · HealthifyMe · Cult.fit · Pristyn Care · Innovaccer · Qure.ai · Niramai · Even Healthcare
+Sigmoid · Fractal Analytics · Tiger Analytics · LatentView · Tredence · Quantiphi · MathCo · Course5 Intelligence · Absolutdata
+Persistent Systems · Coforge · Mphasis · Hexaware · Zensar · Cyient · KPIT · Birlasoft · Happiest Minds · Sasken · Tata Elxsi

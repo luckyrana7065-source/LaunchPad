@@ -7,9 +7,12 @@ const role = (title: string, family: string) => ({ title, family });
 describe('family pictures', () => {
   it('has a picture for every field in the seeded roles', () => {
     const dir = 'supabase/migrations';
+    // Only the migrations that add roles: other seeds have rows of the same shape (the job-board
+    // list's "('ixigo', 'smartrecruiters', …)" is a company, not a role in a field called smartrecruiters).
     const sql = readdirSync(dir)
       .filter((f) => f.endsWith('.sql'))
       .map((f) => readFileSync(`${dir}/${f}`, 'utf8'))
+      .filter((text) => /insert into public\.roles/i.test(text))
       .join('\n');
     const families = new Set([...sql.matchAll(/^ *\('[a-z0-9-]+', *'[^']+', *'([a-z]+)'/gm)].map((m) => m[1]));
     expect(families.size).toBeGreaterThan(10);

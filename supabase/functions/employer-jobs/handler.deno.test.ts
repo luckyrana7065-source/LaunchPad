@@ -3,7 +3,9 @@ import type { ExtractedJob } from '../_shared/contracts/job.ts';
 import { HttpError } from '../_shared/http.ts';
 import { extracted } from '../job-from-screenshot/testing.ts';
 import type { PageResult } from './fetch-page.ts';
-import { type Company, createHandler, type EmployerJob, type EmployerJobsStore, type LinkError, type LinkRow, CHECKS_PER_RUN, LINKS_PER_RUN } from './handler.ts';
+import { type Company, createHandler, type EmployerJob, type EmployerJobsStore, type FeedRecord, type FoundItem, type LinkError, type LinkRow, CHECKS_PER_RUN, LINKS_PER_RUN, NEW_PER_READ, SOURCES_PER_RUN } from './handler.ts';
+import { ASHBY, GREENHOUSE_LIST, greenhouseJob, LEVER, LONG_POST, smartRecruitersJob, smartRecruitersPage } from './feed-samples.ts';
+import type { FeedError, JsonResult, Source } from './feeds.ts';
 
 const EMPLOYER = '11111111-1111-4111-8111-111111111111';
 const ADMIN = '22222222-2222-4222-8222-222222222222';
@@ -66,8 +68,43 @@ class FakeStore implements EmployerJobsStore {
     if (j && j.status === 'active') j.status = 'closed';
     return Promise.resolve();
   }
+  // Job boards: the database's rules (due once an hour, India's share, the day's number, closing)
+  // are tested against Postgres in supabase/tests/job_boards_test.sql; here they are kept simple.
+  sources: (Source & { tried?: boolean })[] = [];
+  items = new Map<string, FoundItem[]>();
+  reads: { sourceId: string; read: FeedRecord }[] = [];
+  feedErrors: { sourceId: string; reason: FeedError }[] = [];
+  claimSources(max: number) {
+    const due = this.sources.filter((s) => !s.tried).slice(0, max);
+    for (const s of due) s.tried = true;
+    return Promise.resolve(due.map(({ id, company_name, board, board_token }) => ({ id, company_name, board, board_token })));
+  }
+  countDueSources = () => Promise.resolve(this.sources.filter((s) => !s.tried).length);
+  knownItems = (id: string) => Promise.resolve(new Set((this.items.get(id) ?? []).map((i) => i.external_id)));
+  recordFeed(sourceId: string, read: FeedRecord) {
+    this.reads.push({ sourceId, read });
+    this.items.set(sourceId, [...(this.items.get(sourceId) ?? []), ...read.items]);
+    return Promise.resolve({ added: read.items.length, closed: 0 });
+  }
+  recordFeedError(sourceId: string, reason: FeedError) {
+    this.feedErrors.push({ sourceId, reason });
+    return Promise.resolve();
+  }
+  private queuedUrls = new Set<string>();
+  queueFound() {
+    let queued = 0;
+    for (const [sourceId, items] of this.items) {
+      const company = this.sources.find((s) => s.id === sourceId)!.company_name;
+      for (const item of items.filter((i) => !this.queuedUrls.has(i.url))) {
+        this.queuedUrls.add(item.url);
+        this.add(item.url, { org_id: NAUKRISWITCH, pasted_text: item.posting_text, submitted_by: null, source_id: sourceId, company_name: company });
+        queued++;
+      }
+    }
+    return Promise.resolve(queued);
+  }
   add(url: string, extra: Partial<Link> = {}): Link {
-    const link: Link = { id: crypto.randomUUID(), org_id: ACME, url, pasted_text: null, job_id: null, submitted_by: EMPLOYER, status: 'waiting', ...extra };
+    const link: Link = { id: crypto.randomUUID(), org_id: ACME, url, pasted_text: null, job_id: null, submitted_by: EMPLOYER, source_id: null, company_name: null, status: 'waiting', ...extra };
     this.links.push(link);
     return link;
   }
@@ -76,7 +113,7 @@ class FakeStore implements EmployerJobsStore {
 const LONG = 'You will build dashboards in SQL and Power BI for our sales team. '.repeat(6);
 const page = (body: string): PageResult => ({ kind: 'ok', html: `<html><body><main>${body}</main></body></html>`, url: 'https://x' });
 
-function setup(opts: { pages?: Record<string, PageResult | (() => PageResult)>; extract?: (text: string) => ExtractedJob | Promise<ExtractedJob> } = {}) {
+function setup(opts: { pages?: Record<string, PageResult | (() => PageResult)>; feeds?: Record<string, unknown>; extract?: (text: string) => ExtractedJob | Promise<ExtractedJob> } = {}) {
   const store = new FakeStore();
   const read: string[] = [];
   const fetched: string[] = [];
@@ -92,6 +129,13 @@ function setup(opts: { pages?: Record<string, PageResult | (() => PageResult)>; 
       fetched.push(url);
       const answer = opts.pages?.[url];
       return Promise.resolve((typeof answer === 'function' ? answer() : answer) ?? page(`<h1>Data Analyst</h1><p>${LONG}</p>`));
+    },
+    // A board's feed: the sample answer for its link, else "no such company".
+    getJson: (url) => {
+      fetched.push(url);
+      const answer = opts.feeds?.[url];
+      if (answer === undefined) return Promise.resolve({ kind: 'error', reason: 'not_found' });
+      return Promise.resolve(answer && typeof answer === 'object' && 'kind' in answer ? (answer as JsonResult) : { kind: 'ok', data: answer });
     },
     extract: async (text) => {
       read.push(text);
@@ -335,4 +379,151 @@ Deno.test('check: down or blocked pages stay open; remaining counts jobs still d
   const second = await check(handler);
   assertEquals(second.json.remaining, 0);
   assertEquals(store.jobs.every((j) => j.status === 'active'), true);
+});
+
+// ---- Job boards (docs/job-boards.md) ------------------------------------------------------------
+// Integration: the real feed readers and the real job reading, from a board's answer to a job on the
+// Jobs page. Only the boards' answers, the AI and the database are stand-ins.
+
+const STRIPE = { id: 'src-stripe', company_name: 'Stripe', board: 'greenhouse' as const, board_token: 'stripe' };
+const CRED = { id: 'src-cred', company_name: 'CRED', board: 'lever' as const, board_token: 'cred' };
+const NOTION = { id: 'src-notion', company_name: 'Notion', board: 'ashby' as const, board_token: 'notion' };
+const VISA = { id: 'src-visa', company_name: 'Visa', board: 'smartrecruiters' as const, board_token: 'Visa' };
+const GONE = { id: 'src-gone', company_name: 'Gone Ltd', board: 'lever' as const, board_token: 'gone-ltd' };
+const SR = 'https://api.smartrecruiters.com/v1/companies/Visa/postings';
+const SR_LIST = `${SR}?country=in&limit=100&offset=0`;
+const GH = 'https://boards-api.greenhouse.io/v1/boards/stripe/jobs';
+// Stripe's list, and the pages of its jobs (7003 is too old to be read).
+const STRIPE_BOARD = { [GH]: GREENHOUSE_LIST, [`${GH}/7001`]: greenhouseJob(7001), [`${GH}/7002`]: greenhouseJob(7002), [`${GH}/7004`]: greenhouseJob(7004) };
+const BOARDS = {
+  ...STRIPE_BOARD,
+  'https://api.lever.co/v0/postings/cred?mode=json': LEVER,
+  'https://api.ashbyhq.com/posting-api/job-board/notion?includeCompensation=true': ASHBY,
+  [SR_LIST]: smartRecruitersPage(['744001', '744002'], 2),
+  // 744002's own page can't be read: it is seen, but not recorded until it can be.
+  [`${SR}/744001`]: smartRecruitersJob('744001'),
+};
+const schedule = { 'x-cron-secret': SECRET };
+
+Deno.test('discover: only the schedule and admins read the boards', async () => {
+  const { handler, store } = setup({ feeds: BOARDS });
+  store.sources = [{ ...STRIPE }];
+  assertEquals((await call(handler, { action: 'discover' }, as(EMPLOYER))).status, 403);
+  assertEquals((await call(handler, { action: 'discover' })).status, 401);
+  assertEquals((await call(handler, { action: 'discover' }, { 'x-cron-secret': 'wrong-secret-wrong-secret-wrong-secret' })).status, 401);
+  assertEquals((await call(handler, { action: 'discover' }, as(ADMIN))).status, 200);
+  assertEquals((await call(handler, { action: 'discover' }, schedule)).status, 200);
+});
+
+Deno.test('discover: every board due is read; each job seen is noted, and new ones from the last 30 days are recorded with their text', async () => {
+  const { handler, store } = setup({ feeds: BOARDS });
+  store.sources = [{ ...STRIPE }, { ...CRED }, { ...NOTION }, { ...VISA }];
+  const res = await call(handler, { action: 'discover' }, schedule);
+  assertEquals(res.status, 200);
+  assertEquals(res.json, { sources: 4, read: 4, failed: 0, found: 7, queued: 7, closed: 0, remaining: 0 });
+
+  const stripe = store.reads.find((r) => r.sourceId === STRIPE.id)!.read;
+  assertEquals(stripe.seen, ['7002', '7001', '7004', '7003'], 'every job in the feed is seen, the old and the unreadable too');
+  // 7003 was posted in November; 7004 says only "Apply now". The job in India (7001) is read
+  // before the newer one in New York (7002): India's jobs come first.
+  assertEquals(stripe.items.map((i) => i.external_id), ['7001', '7002']);
+  assertEquals([stripe.inFeed, stripe.indiaInFeed, stripe.complete], [4, 3, true]);
+  const analyst = stripe.items.find((i) => i.external_id === '7001')!;
+  assert(analyst.in_india);
+  assertEquals(analyst.url, 'https://stripe.com/jobs/listing/data-analyst/7001');
+  assert(analyst.posting_text.startsWith('Job title: Data Analyst\nCompany: Stripe\nLocation: Bengaluru, India;'), analyst.posting_text);
+  assert(analyst.posting_text.includes('About the role'));
+
+  assertEquals(store.reads.find((r) => r.sourceId === VISA.id)!.read.items.map((i) => i.external_id), ['744001']);
+  assertEquals(store.reads.find((r) => r.sourceId === VISA.id)!.read.seen, ['744001', '744002']);
+  const notion = store.reads.find((r) => r.sourceId === NOTION.id)!.read.items;
+  assert(notion.find((i) => i.external_id === '5f0c-ashby-1')!.posting_text.includes('Compensation: ₹18L – ₹24L'));
+});
+
+Deno.test('discover: a job already recorded is not read again, and its job page is not fetched again', async () => {
+  const { handler, store, fetched } = setup({ feeds: BOARDS });
+  store.sources = [{ ...VISA }];
+  await call(handler, { action: 'discover' }, schedule);
+  store.sources[0].tried = false;
+  fetched.length = 0;
+  const again = await call(handler, { action: 'discover' }, schedule);
+  assertEquals(again.json.found, 0);
+  assertEquals(fetched, [SR_LIST, `${SR}/744002`], 'only the list, and the page that could not be read before');
+});
+
+Deno.test(`discover: at most ${NEW_PER_READ} new jobs a board a read, the newest; the rest come next hour`, async () => {
+  const ids = Array.from({ length: 100 }, (_, i) => `p${String(i).padStart(3, '0')}`);
+  const feeds: Record<string, unknown> = { [SR_LIST]: smartRecruitersPage(ids, 100) };
+  for (const id of ids) feeds[`${SR}/${id}`] = smartRecruitersJob(id);
+  const { handler, store } = setup({ feeds });
+  store.sources = [{ ...VISA }];
+  const res = await call(handler, { action: 'discover' }, schedule);
+  assertEquals(res.json.found, NEW_PER_READ);
+  const recorded = store.reads[0].read.items.map((i) => i.external_id).sort();
+  assertEquals(recorded, ids.slice(0, NEW_PER_READ), 'the newest first');
+  assertEquals(store.reads[0].read.seen.length, 100);
+});
+
+Deno.test('discover: a big board\'s jobs in India come first, then remote ones, then the newest', async () => {
+  // 50 new jobs: 45 in London, the newest; 3 remote; 2 in Pune, the oldest.
+  const job = (i: number, place: string, country: string, workplaceType: string) => ({
+    id: `job-${i}`, text: `Engineer ${i}`, hostedUrl: `https://jobs.lever.co/cred/job-${i}`, createdAt: Date.parse('2027-01-09T00:00:00Z') - i * 3_600_000,
+    categories: { location: place }, country, workplaceType, descriptionPlain: LONG_POST,
+  });
+  const feed = [
+    ...Array.from({ length: 45 }, (_, i) => job(i, 'London', 'GB', 'onsite')),
+    ...[45, 46, 47].map((i) => job(i, 'Remote', 'US', 'remote')),
+    ...[48, 49].map((i) => job(i, 'Pune', 'IN', 'onsite')),
+  ];
+  const { handler, store } = setup({ feeds: { 'https://api.lever.co/v0/postings/cred?mode=json': feed } });
+  store.sources = [{ ...CRED }];
+  await call(handler, { action: 'discover' }, schedule);
+  const recorded = store.reads[0].read.items.map((i) => i.external_id);
+  assertEquals(recorded.length, NEW_PER_READ);
+  assertEquals(recorded.slice(0, 5), ['job-48', 'job-49', 'job-45', 'job-46', 'job-47'], 'India first, then remote, newest first in each');
+  assertEquals(recorded.slice(5), Array.from({ length: NEW_PER_READ - 5 }, (_, i) => `job-${i}`), 'then the newest');
+});
+
+Deno.test('discover: a board with no such company, or one that is down, is noted; the others are still read', async () => {
+  const { handler, store } = setup({ feeds: { ...BOARDS, 'https://api.ashbyhq.com/posting-api/job-board/notion?includeCompensation=true': { kind: 'error', reason: 'unreachable' } } });
+  store.sources = [{ ...GONE }, { ...NOTION }, { ...STRIPE }];
+  const res = await call(handler, { action: 'discover' }, schedule);
+  assertEquals([res.json.read, res.json.failed], [1, 2]);
+  assertEquals(store.feedErrors, [{ sourceId: GONE.id, reason: 'not_found' }, { sourceId: NOTION.id, reason: 'unreachable' }]);
+  assertEquals(store.reads.map((r) => r.sourceId), [STRIPE.id]);
+});
+
+Deno.test('discover: a run reads a few boards and says how many are still due', async () => {
+  const { handler, store } = setup({ feeds: BOARDS });
+  store.sources = Array.from({ length: SOURCES_PER_RUN + 5 }, (_, i) => ({ ...STRIPE, id: `s${i}`, board_token: `co${i}` }));
+  const res = await call(handler, { action: 'discover' }, schedule);
+  assertEquals([res.json.sources, res.json.remaining], [SOURCES_PER_RUN, 5]);
+});
+
+Deno.test('a job found on a board goes live under the company on the list, with its own page to apply on', async () => {
+  const seen: string[] = [];
+  const { handler, store } = setup({
+    feeds: STRIPE_BOARD,
+    // The reader names whichever company it likes; the list's name wins.
+    extract: (text) => {
+      seen.push(text);
+      return extracted({ companyName: text.includes('Account Executive') ? null : 'Someone Else', applyUrl: 'https://evil.example/apply' });
+    },
+  });
+  store.sources = [{ ...STRIPE }];
+  // Even with NaukriSwitch's own jobs waiting for review, a board's job goes live: the board is the company's.
+  store.companies.find((c) => c.id === NAUKRISWITCH)!.jobsNeedReview = true;
+  const byHand = store.add('https://careers.epam.com/job/1', { org_id: NAUKRISWITCH, pasted_text: LONG, submitted_by: ADMIN });
+
+  await call(handler, { action: 'discover' }, schedule);
+  const res = await call(handler, { action: 'process' }, schedule);
+  assertEquals(res.json.published, 3);
+
+  const found = store.jobs.filter((j) => store.links.find((l) => l.job_id === j.id)?.source_id === STRIPE.id);
+  assertEquals(found.map((j) => j.company_name), ['Stripe', 'Stripe']);
+  assertEquals(found.map((j) => j.apply_url).sort(), ['https://stripe.com/jobs/listing/account-executive/7002', 'https://stripe.com/jobs/listing/data-analyst/7001']);
+  assert(found.every((j) => j.found_by_naukriswitch && j.status === 'active' && j.org === NAUKRISWITCH));
+  assert(seen.some((t) => t.startsWith('Job title: Data Analyst\nCompany: Stripe\n')), 'the reader got the labelled text');
+  const handJob = store.jobs.find((j) => j.id === store.links.find((l) => l.id === byHand.id)!.job_id)!;
+  assertEquals(handJob.status, 'pending_review', 'a job added by hand still waits for review');
 });

@@ -77,6 +77,7 @@
     "test": "jest",
     "test:db": "bash supabase/tests/run.sh",
     "test:functions": "cd supabase/functions && deno test --allow-env --allow-read=. --allow-net=127.0.0.1 --permit-no-files $(find . -name \"*.deno.test.ts\")",
+    "job-boards": "npx --yes deno@2 run --no-lock --config supabase/functions/deno.json --allow-read=. --allow-write=supabase/migrations,docs --allow-net=boards-api.greenhouse.io,api.lever.co,api.eu.lever.co,api.ashbyhq.com,api.smartrecruiters.com supabase/functions/_tools/job-boards/main.ts",
     "evals": "npx --yes deno@2 run --no-lock --config supabase/functions/deno.json --allow-env --allow-read=. --allow-write=eval-results --allow-net=127.0.0.1,localhost,api.anthropic.com supabase/functions/_tools/evals/main.ts"
   },
   "private": true,

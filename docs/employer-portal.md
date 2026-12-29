@@ -20,6 +20,10 @@ Employers post jobs on NaukriSwitch by pasting links to them. Candidates see tho
 
 Links left waiting are published by the hourly schedule (`.github/workflows/employer-jobs.yml`), so nothing is stuck if the employer closes the tab.
 
+## Jobs NaukriSwitch finds
+
+Besides employers' links, NaukriSwitch's own account (`finds_jobs`) lists jobs from the job boards of top companies worldwide and in India, read every hour from Greenhouse, Lever, Ashby and SmartRecruiters, at least 75% of them in India: `docs/job-boards.md`. They go on the same queue after employers' links, show under the company's own name marked "Found by NaukriSwitch", go live without review, and close when they leave the company's feed, so the daily page check skips them. They don't count towards the 50 links a day.
+
 ## What employers see
 
 Only their company's links and jobs. Nothing about candidates: not who viewed, saved or applied. Sharing candidates' results with employers is ROADMAP Phase 6 and needs candidates' consent first.
@@ -32,6 +36,7 @@ Only their company's links and jobs. Nothing about candidates: not who viewed, s
 | Reading links | `supabase/functions/employer-jobs/` (`handler.ts`, `page.ts`, `fetch-page.ts`) |
 | Company verification | `supabase/functions/employer-verify-email/` |
 | Hourly schedule | `.github/workflows/employer-jobs.yml` |
+| Jobs found on companies' job boards | `docs/job-boards.md` |
 | App: Open jobs | `src/features/jobs/open-jobs.ts`, `open-jobs-panel.tsx`, `open-job-screen.tsx`, `use-open-job-apply.tsx` |
 | App: For you (suggested jobs) | `src/features/jobs/suggest.ts` (ranking), `suggestion-profile.ts` (what it reads), `suggested-jobs-panel.tsx` |
 | Website and portal | `web/` (see `web/README.md`) |

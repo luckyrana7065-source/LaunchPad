@@ -12,7 +12,9 @@ with facts as (
     case when to_regclass('public.plans') is not null then
       (xpath('/row/n/text()', query_to_xml($$select price_inr n from public.plans where id = 'pro_monthly'$$, false, true, '')))[1]::text::int end as price,
     case when to_regclass('public.ai_quota_limits') is not null then
-      (xpath('/row/n/text()', query_to_xml($$select coalesce(max(daily_limit), 0) n from public.ai_quota_limits where feature = 'skill_check' and tier = 'free'$$, false, true, '')))[1]::text::int end as skill_check_quota
+      (xpath('/row/n/text()', query_to_xml($$select coalesce(max(daily_limit), 0) n from public.ai_quota_limits where feature = 'skill_check' and tier = 'free'$$, false, true, '')))[1]::text::int end as skill_check_quota,
+    case when to_regclass('public.job_sources') is not null then
+      (xpath('/row/n/text()', query_to_xml($$select count(*) n from public.job_sources where board = 'greenhouse' and board_token = 'stripe'$$, false, true, '')))[1]::text::int end as stripe_board
 ), checks (version, name, found) as (
   select v.* from facts f, lateral (values
     ('20261218000001', 'init', to_regclass('public.feature_flags') is not null and to_regclass('public.org_members') is not null),
@@ -48,7 +50,9 @@ with facts as (
     ('20270109000002', 'launch_checks', not has_function_privilege('anon', to_regprocedure('public.is_pro(uuid)'), 'execute')),
     ('20270110000001', 'experience_months', exists (select 1 from pg_attribute where attrelid = 'public.onboarding_profiles'::regclass and attname = 'experience_months')),
     ('20270111000001', 'monthly_ai_limits', to_regprocedure('public.ai_spend_ok(uuid)') is not null and exists (select 1 from pg_attribute where attrelid = to_regclass('public.ai_quota_limits') and attname = 'monthly_limit')),
-    ('20270112000001', 'product_insights', to_regclass('public.usage_days') is not null and to_regprocedure('public.admin_insights(integer)') is not null)
+    ('20270112000001', 'product_insights', to_regclass('public.usage_days') is not null and to_regprocedure('public.admin_insights(integer)') is not null),
+    ('20270113000001', 'job_boards', to_regclass('public.found_job_items') is not null and to_regprocedure('public.queue_found_jobs()') is not null),
+    ('20270113000002', 'seed_job_sources', coalesce(f.stripe_board, 0) > 0)
   ) as v
 )
 select version, name, case when coalesce(found, false) then 'yes' else 'MISSING' end as applied from checks order by version;

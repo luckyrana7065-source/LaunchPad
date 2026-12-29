@@ -2,6 +2,7 @@
 // names the company or link it is for, and the handler checks who may ask first.
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2';
 import type { EmployerJobsStore, LinkRow } from './handler.ts';
+import type { Board, Source } from './feeds.ts';
 
 
 export function supabaseStore(admin: SupabaseClient): EmployerJobsStore {
@@ -18,6 +19,8 @@ export function supabaseStore(admin: SupabaseClient): EmployerJobsStore {
       pasted_text: (r.pasted_text as string | null) ?? null,
       job_id: (r.job_id as string | null) ?? null,
       submitted_by: (r.submitted_by as string | null) ?? null,
+      source_id: (r.source_id as string | null) ?? null,
+      company_name: (r.company_name as string | null) ?? null,
     }));
 
   return {
@@ -110,6 +113,55 @@ export function supabaseStore(admin: SupabaseClient): EmployerJobsStore {
     async closeJob(jobId) {
       const { error } = await admin.from('jobs').update({ status: 'closed' }).eq('id', jobId).eq('source', 'employer_posted').eq('status', 'active');
       if (error) throw error;
+    },
+
+    async claimSources(max) {
+      const { data, error } = await admin.rpc('claim_job_sources', { max_sources: max });
+      if (error) throw error;
+      return ((data ?? []) as Record<string, unknown>[]).map((r): Source => ({
+        id: r.id as string,
+        company_name: r.company_name as string,
+        board: r.board as Board,
+        board_token: r.board_token as string,
+      }));
+    },
+
+    async countDueSources() {
+      const { data, error } = await admin.rpc('job_sources_due');
+      if (error) throw error;
+      return Number(data) || 0;
+    },
+
+    async knownItems(sourceId) {
+      // One array, so a big company's thousands of jobs aren't cut at the API's row limit.
+      const { data, error } = await admin.rpc('found_job_ids', { source: sourceId });
+      if (error) throw error;
+      return new Set((data ?? []) as string[]);
+    },
+
+    async recordFeed(sourceId, read) {
+      const { data, error } = await admin.rpc('record_job_feed', {
+        source: sourceId,
+        seen: read.seen,
+        items: read.items,
+        complete: read.complete,
+        in_feed: read.inFeed,
+        india_in_feed: read.indiaInFeed,
+      });
+      if (error) throw error;
+      const row = ((data ?? []) as { added?: number; closed?: number }[])[0];
+      return { added: Number(row?.added) || 0, closed: Number(row?.closed) || 0 };
+    },
+
+    async recordFeedError(sourceId, reason) {
+      const { error } = await admin.rpc('record_job_feed_error', { source: sourceId, err: reason });
+      if (error) throw error;
+    },
+
+    async queueFound() {
+      const { data, error } = await admin.rpc('queue_found_jobs');
+      if (error) throw error;
+      return Number(data) || 0;
     },
   };
 }
