@@ -96,18 +96,21 @@ type Person = {
   /** Live jobs older than `jobs`, read 50 at a time (public_jobs_after); `failPages` of those reads fail first. */
   older?: ReturnType<typeof jobRow>[];
   failPages?: number;
+  /** The open jobs can't be read until `heal()`. */
+  jobsFail?: boolean;
 };
 
 const selectOf = (request: FakeRequest) => String(argsOf(request, 'select')?.[0] ?? '');
 
 /** Answers every request the tab makes, for one person. */
-function backend({ goal = 'Data Analyst', answers = {}, skills = ['SQL', 'Excel'], listed = [listedRow('applied', 'applied')], jobs = JOBS, older, failPages = 0 }: Person = {}) {
+function backend({ goal = 'Data Analyst', answers = {}, skills = ['SQL', 'Excel'], listed = [listedRow('applied', 'applied')], jobs = JOBS, older, failPages = 0, jobsFail = false }: Person = {}) {
   const all = [...(jobs as ReturnType<typeof jobRow>[]), ...(older ?? [])];
   let failing = failPages;
+  let jobsFailing = jobsFail;
   answerWith((request) => {
     switch (request.on) {
       case 'jobs':
-        return { data: jobs };
+        return jobsFailing ? { error: { code: '42501', message: 'permission denied for table jobs' } } : { data: jobs };
       case 'rpc:public_jobs_count':
         return older ? { data: all.length } : undefined;
       case 'rpc:public_jobs_after': {
@@ -133,6 +136,7 @@ function backend({ goal = 'Data Analyst', answers = {}, skills = ['SQL', 'Excel'
         return undefined;
     }
   });
+  return { heal: () => void (jobsFailing = false) };
 }
 
 async function showTab() {
@@ -269,10 +273,13 @@ describe('For you', () => {
   });
 
   it('says when the open jobs can’t be loaded, and tries again', async () => {
-    answerWith((request) => (request.on === 'jobs' ? { error: { code: '42501', message: 'permission denied for table jobs' } } : undefined));
+    // Only the jobs fail: the person's answers and skills are read as usual. (This test used to
+    // answer nothing else until the retry, so the profile loaded empty unless it was still loading
+    // when the answers came back: a race it lost when run alone or on a slower machine.)
+    const db = backend({ jobsFail: true });
     const { user } = await showTab();
     expect(await screen.findByText('We couldn’t load open jobs')).toBeOnTheScreen();
-    backend();
+    db.heal();
     await user.press(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByTestId('suggested-jobs')).toBeOnTheScreen();
   });
