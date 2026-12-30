@@ -87,16 +87,38 @@ const listedRow = (jobId: string, status: string) => {
   };
 };
 
-type Person = { goal?: string | null; answers?: Record<string, unknown> | null; skills?: string[]; listed?: ReturnType<typeof listedRow>[]; jobs?: unknown[] };
+type Person = {
+  goal?: string | null;
+  answers?: Record<string, unknown> | null;
+  skills?: string[];
+  listed?: ReturnType<typeof listedRow>[];
+  jobs?: unknown[];
+  /** Live jobs older than `jobs`, read 50 at a time (public_jobs_after); `failPages` of those reads fail first. */
+  older?: ReturnType<typeof jobRow>[];
+  failPages?: number;
+};
 
 const selectOf = (request: FakeRequest) => String(argsOf(request, 'select')?.[0] ?? '');
 
 /** Answers every request the tab makes, for one person. */
-function backend({ goal = 'Data Analyst', answers = {}, skills = ['SQL', 'Excel'], listed = [listedRow('applied', 'applied')], jobs = JOBS }: Person = {}) {
+function backend({ goal = 'Data Analyst', answers = {}, skills = ['SQL', 'Excel'], listed = [listedRow('applied', 'applied')], jobs = JOBS, older, failPages = 0 }: Person = {}) {
+  const all = [...(jobs as ReturnType<typeof jobRow>[]), ...(older ?? [])];
+  let failing = failPages;
   answerWith((request) => {
     switch (request.on) {
       case 'jobs':
         return { data: jobs };
+      case 'rpc:public_jobs_count':
+        return older ? { data: all.length } : undefined;
+      case 'rpc:public_jobs_after': {
+        if (failing > 0) {
+          failing -= 1;
+          return { error: { code: 'PGRST202', message: 'Could not find the function public.public_jobs_after' } };
+        }
+        const [{ after_id, max_jobs }] = argsOf(request, 'rpc') as [{ after_id: string; max_jobs: number }];
+        const at = all.findIndex((j) => j.id === after_id);
+        return { data: all.slice(at + 1, at + 1 + max_jobs) };
+      }
       case 'onboarding_profiles':
         // The career goal and the quiz answers are read from the same row.
         if (selectOf(request).includes('target_role_id')) return { data: goal ? { target_role_id: 'role-1', daily_minutes: 15, roles: { title: goal } } : null };
@@ -253,5 +275,132 @@ describe('For you', () => {
     backend();
     await user.press(screen.getByRole('button', { name: 'Try again' }));
     expect(await screen.findByTestId('suggested-jobs')).toBeOnTheScreen();
+  });
+});
+
+describe('For you: Show more', () => {
+  const minutesAgo = (n: number) => new Date(Date.now() - 24 * 60 * 60 * 1000 - n * 60_000).toISOString();
+  /** `n` live jobs from minute `from` on, newest first: `suits` of them (every `step`th) suit the person. */
+  function jobsAt(from: number, n: number, suits: (i: number) => boolean) {
+    return Array.from({ length: n }, (_, k) => {
+      const i = from + k;
+      return suits(i)
+        ? jobRow(`p${i}`, { title: 'Data Analyst', required_skills: ['SQL', 'Excel'], created_at: minutesAgo(i) })
+        : jobRow(`p${i}`, { title: 'Frontend Developer', company_name: 'Pixel Forge', required_skills: ['React', 'JavaScript', 'CSS'], created_at: minutesAgo(i) });
+    });
+  }
+  const showMore = () => screen.getByRole('button', { name: 'Show more' });
+  const pagesAfter = () => requestsOn('rpc:public_jobs_after').map((r) => (argsOf(r, 'rpc') as [{ after_id: string }])[0].after_id);
+  const moreEvents = () => tracked.mock.calls.filter(([event]) => event === 'suggested_jobs_more').map(([, props]) => props);
+
+  it('shows 20 picks, then 20 more from the jobs loaded, without asking the database', async () => {
+    // The newest 100 hold 45 picks (every other job but the last ten), and nothing older.
+    backend({ jobs: jobsAt(0, 100, (i) => i % 2 === 0 && i < 90), older: [], listed: [] });
+    const { user } = await showTab();
+    expect(await screen.findByRole('header', { name: '45 jobs for you' })).toBeOnTheScreen();
+    expect(screen.getByText('Showing 20 of 45')).toBeOnTheScreen();
+    expect(screen.getByHintText('Shows up to 20 more jobs that suit you')).toBe(showMore());
+    expect(tracked).toHaveBeenCalledWith('suggested_jobs_shown', { count: 20 });
+
+    await user.press(showMore());
+    expect(await screen.findByText('Showing 40 of 45')).toBeOnTheScreen();
+    expect(screen.getByHintText('Shows up to 5 more jobs that suit you')).toBe(showMore());
+    await user.press(showMore());
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
+    expect(screen.queryByText(/^Showing/)).toBeNull();
+    // The way to different picks is still there at the end.
+    expect(within(screen.getByTestId('suggested-more')).getByRole('button', { name: 'See all open jobs' })).toBeOnTheScreen();
+    expect(pagesAfter()).toEqual([]);
+    expect(moreEvents()).toEqual([
+      { shown: 40, lookedFurther: false },
+      { shown: 45, lookedFurther: false },
+    ]);
+    expect(tracked.mock.calls.filter(([event]) => event === 'suggested_jobs_shown')).toHaveLength(1);
+  });
+
+  it('when the jobs loaded run out of picks, looks through older ones, 50 at a time, until 20 more are found', async () => {
+    // 30 picks in the newest 100; none in the next 50, 15 in the 50 after, 10 in the last 30.
+    backend({ jobs: jobsAt(0, 100, (i) => i < 30), older: jobsAt(100, 130, (i) => (i >= 150 && i < 165) || (i >= 200 && i < 210)), listed: [] });
+    const { user } = await showTab();
+    expect(await screen.findByRole('header', { name: '30 jobs for you' })).toBeOnTheScreen();
+    expect(screen.getByText('Showing 20 of 30')).toBeOnTheScreen();
+
+    await user.press(showMore());
+    expect(await screen.findByText('Showing 40 of 45')).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: '45 jobs for you' })).toBeOnTheScreen();
+    expect(pagesAfter()).toEqual(['p99', 'p149']);
+
+    await user.press(showMore());
+    expect(await screen.findByRole('header', { name: '55 jobs for you' })).toBeOnTheScreen();
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
+    expect(pagesAfter()).toEqual(['p99', 'p149', 'p199']);
+    expect(moreEvents()).toEqual([
+      { shown: 40, lookedFurther: true },
+      { shown: 55, lookedFurther: true },
+    ]);
+    // The jobs read are on Open jobs too: one list for both tabs.
+    expect(openJobs.snapshot().data!.jobs).toHaveLength(230);
+  });
+
+  it('says when 150 older jobs held nothing new, and the next tap looks further', async () => {
+    // 20 picks in the newest 100; none in the next 150; 5 in the 50 after those.
+    backend({ jobs: jobsAt(0, 100, (i) => i < 20), older: jobsAt(100, 200, (i) => i >= 250 && i < 255), listed: [] });
+    const { user } = await showTab();
+    expect(await screen.findByText('Showing all 20 found so far')).toBeOnTheScreen();
+
+    await user.press(showMore());
+    expect(await screen.findByText('Nothing new for you in the next 150 jobs. Tap again to look at older ones.')).toBeOnTheScreen();
+    expect(pagesAfter()).toEqual(['p99', 'p149', 'p199']);
+    expect(screen.getByText('Showing all 20 found so far')).toBeOnTheScreen();
+
+    await user.press(showMore());
+    expect(await screen.findByRole('header', { name: '25 jobs for you' })).toBeOnTheScreen();
+    expect(pagesAfter()).toEqual(['p99', 'p149', 'p199', 'p249']);
+    expect(screen.queryByText(/Nothing new for you/)).toBeNull();
+    // That was the last live job: nothing more to look through.
+    await waitFor(() => expect(screen.queryByRole('button', { name: 'Show more' })).toBeNull());
+  });
+
+  it('with no picks among the newest jobs, offers to look through older ones, and lists what it finds', async () => {
+    backend({ jobs: jobsAt(0, 100, () => false), older: jobsAt(100, 50, (i) => i >= 140), listed: [] });
+    const { user } = await showTab();
+    expect(await screen.findByTestId('suggested-no-match')).toBeOnTheScreen();
+    await user.press(screen.getByRole('button', { name: 'Look through older jobs' }));
+    expect(await screen.findByRole('header', { name: '10 jobs for you' })).toBeOnTheScreen();
+    expect(screen.getByTestId('open-job-p140')).toBeOnTheScreen();
+    expect(pagesAfter()).toEqual(['p99']);
+  });
+
+  it('with no picks and nothing older, offers only all open jobs', async () => {
+    backend({ goal: 'Pastry Chef', skills: ['Baking'] });
+    await showTab();
+    expect(await screen.findByTestId('suggested-no-match')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Look through older jobs' })).toBeNull();
+  });
+
+  it('when older jobs can’t be read, says so, keeps the picks shown, and tries again on the next tap', async () => {
+    backend({ jobs: jobsAt(0, 100, (i) => i < 20), older: jobsAt(100, 50, (i) => i < 110), failPages: 1, listed: [] });
+    const { user } = await showTab();
+    await screen.findByText('Showing all 20 found so far');
+    await user.press(showMore());
+    expect(await screen.findByText(/^We couldn’t look for more jobs\./)).toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: '20 jobs for you' })).toBeOnTheScreen();
+    expect(moreEvents()).toEqual([]);
+
+    await user.press(showMore());
+    expect(await screen.findByRole('header', { name: '30 jobs for you' })).toBeOnTheScreen();
+    expect(screen.queryByText(/^We couldn’t look for more jobs\./)).toBeNull();
+  });
+
+  it('pulling to refresh starts again from the first 20', async () => {
+    backend({ jobs: jobsAt(0, 100, (i) => i % 2 === 0 && i < 90), older: [], listed: [] });
+    const { user } = await showTab();
+    await screen.findByText('Showing 20 of 45');
+    await user.press(showMore());
+    await screen.findByText('Showing 40 of 45');
+    await user.pullToRefresh(screen.getByTestId('suggested-jobs'));
+    expect(await screen.findByText('Showing 20 of 45')).toBeOnTheScreen();
+    expect(tracked.mock.calls.filter(([event]) => event === 'suggested_jobs_shown')).toHaveLength(2);
   });
 });

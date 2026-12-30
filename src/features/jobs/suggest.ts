@@ -45,7 +45,7 @@ export type SuggestionReason =
 
 export type Suggestion = { job: JobSummary; reasons: SuggestionReason[] };
 
-/** How many suggestions are shown at most. */
+/** How many suggestions For you shows at first, and each "Show more" adds. */
 export const SUGGESTIONS_LIMIT = 20;
 
 /** A title this close to the goal or a liked role counts as the same kind of job (role words, 0..1). */

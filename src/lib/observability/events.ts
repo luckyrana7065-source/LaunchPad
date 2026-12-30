@@ -51,6 +51,8 @@ export const ANALYTICS_EVENTS = {
   job_fit_checked: z.object({ result: z.enum(['scored', 'no_profile', 'quota', 'failed']), fit: band.nullable(), from: openJobList.optional() }),
   /** The jobs picked for the person were shown: how many (no job or profile details). */
   suggested_jobs_shown: z.object({ count: z.number().int().min(0).max(100) }),
+  /** "Show more" on For you: picks on screen after it, and whether it read older jobs to find them. */
+  suggested_jobs_more: z.object({ shown: z.number().int().min(0).max(100_000), lookedFurther: z.boolean() }),
   /** A mock interview round was started: its length and whether it was for a saved job. */
   interview_started: z.object({ length: z.union([z.literal(3), z.literal(5)]), forJob: z.boolean() }),
   /** Feedback on one answer: its score band and which try it was. */

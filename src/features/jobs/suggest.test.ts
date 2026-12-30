@@ -146,6 +146,13 @@ describe('suggestJobs', () => {
     expect(list[0].job.id).toBe(`j${SUGGESTIONS_LIMIT + 4}`);
     expect(suggestJobs(jobs, profile({ goal: 'Data Analyst' }), { limit: 3 })).toHaveLength(3);
   });
+
+  it('with no limit, every pick, best first: what "Show more" pages through', () => {
+    const jobs = Array.from({ length: 250 }, (_, i) => job(`j${i}`, { created_at: new Date(Date.UTC(2027, 0, 1) + i * 60_000).toISOString() }));
+    const list = suggestJobs(jobs, profile({ goal: 'Data Analyst' }), { limit: Infinity });
+    expect(list).toHaveLength(250);
+    expect(list.map((s) => s.job.id).slice(0, 2)).toEqual(['j249', 'j248']);
+  });
 });
 
 describe('suggestionWhy', () => {

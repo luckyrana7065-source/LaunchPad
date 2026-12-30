@@ -245,6 +245,17 @@ describe('loadMoreOpenJobs', () => {
     expect(pages()).toHaveLength(3);
   });
 
+  it('stops when it has every job the count says, with no empty read after', async () => {
+    const all = live(200);
+    await openJobs.load();
+    await loadMoreOpenJobs();
+    await loadMoreOpenJobs();
+    expect(openJobs.snapshot().data).toMatchObject({ total: 200, more: false });
+    expect(ids(openJobs.snapshot().data!.jobs)).toEqual(ids(all));
+    await loadMoreOpenJobs();
+    expect(pages()).toHaveLength(2);
+  });
+
   it('at the end the count is what was read, so the list and its count agree', async () => {
     // The count said 230 (the feed's, minutes old); two jobs closed since.
     const all = live(228, { counted: 230 });

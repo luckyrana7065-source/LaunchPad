@@ -219,8 +219,9 @@ const jobs = {
     checksNone: 'No Job Fit checks left',
   },
   suggested: {
-    title_one: '{{count}} job for you',
-    title_other: '{{count}} jobs for you',
+    // `number`: the count with its digits grouped (1,234).
+    title_one: '{{number}} job for you',
+    title_other: '{{number}} jobs for you',
     note: 'Matched to your goal, skills, experience and city. Not a Job Fit score: check a job to see that.',
     footerTitle: 'Want different picks?',
     footerBody: 'They follow your career quiz answers, your skills and your résumé. Change any of them for new picks.',
@@ -234,6 +235,17 @@ const jobs = {
     noMatchBody_one: 'The {{count}} open job doesn’t match your goal or skills yet. New jobs come in every week, and adding skills widens what we can pick.',
     noMatchBody_other: 'None of the {{count}} open jobs match your goal or skills yet. New jobs come in every week, and adding skills widens what we can pick.',
     seeAll: 'See all open jobs',
+    // `shown`, `found`: counts with their digits grouped (1,234).
+    shownOf: 'Showing {{shown}} of {{found}}',
+    shownAllSoFar: 'Showing all {{found}} found so far',
+    showMore: 'Show more',
+    lookFurther: 'Look through older jobs',
+    showMoreHint_one: 'Shows 1 more job that suits you',
+    showMoreHint_other: 'Shows up to {{count}} more jobs that suit you',
+    lookFurtherHint: 'Looks for jobs that suit you among older open jobs',
+    nothingNew_one: 'Nothing new for you in the next job. Tap again to look at older ones.',
+    nothingNew_other: 'Nothing new for you in the next {{count}} jobs. Tap again to look at older ones.',
+    moreFailed: 'We couldn’t look for more jobs. {{message}}',
     whyA11y: 'Suggested because: {{why}}.',
     listAnd: '{{first}} and {{last}}',
     why: {

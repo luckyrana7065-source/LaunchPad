@@ -101,7 +101,8 @@ export function loadMoreOpenJobs(): Promise<void> {
       if (prev.jobs[prev.jobs.length - 1]?.id !== last.id) return prev;
       const seen = new Set(prev.jobs.map((j) => j.id));
       const jobs = [...prev.jobs, ...page.filter((j) => !seen.has(j.id))];
-      const more = rows.length >= OPEN_JOBS_PAGE;
+      // A full page, and fewer jobs than the count: more may be left (no empty read at the end).
+      const more = rows.length >= OPEN_JOBS_PAGE && (prev.total === null || jobs.length < prev.total);
       // At the end, the count is what was read: the list and its count always agree there.
       return { jobs, total: more ? prev.total : jobs.length, more };
     });
