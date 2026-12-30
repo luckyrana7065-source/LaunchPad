@@ -5,13 +5,15 @@
 -- start from none, so the counts below are this test's own.
 delete from public.free_use_holds;
 
--- One inbox, one address.
+-- Only the exact same email: dots and +tags make another address; capital letters and spaces don't.
 do $$ begin
-  assert public.free_use_email('J.Smith+jobs@GMail.com') = 'jsmith@gmail.com', 'Gmail: case, dots and +tag';
-  assert public.free_use_email('j.smith@googlemail.com') = 'jsmith@gmail.com', 'googlemail is Gmail';
-  assert public.free_use_email('  Asha.K+x@Outlook.com ') = 'asha.k@outlook.com', 'elsewhere dots are kept, +tag and case are not';
+  assert public.free_use_email('j.smith+jobs@gmail.com') = 'j.smith+jobs@gmail.com', 'kept as it is';
+  assert public.free_use_email('  J.Smith+Jobs@GMail.com ') = 'j.smith+jobs@gmail.com', 'case and spaces';
+  assert public.free_use_keys('jsmith@gmail.com', null) <> public.free_use_keys('j.smith@gmail.com', null), 'BROKEN: Gmail dots ignored';
+  assert public.free_use_keys('jsmith@gmail.com', null) <> public.free_use_keys('jsmith+jobs@gmail.com', null), 'BROKEN: +tag ignored';
+  assert public.free_use_keys('jsmith@gmail.com', null) <> public.free_use_keys('jsmith@googlemail.com', null), 'BROKEN: googlemail taken for gmail';
+  assert public.free_use_keys('JSmith@Gmail.com', null) = public.free_use_keys('jsmith@gmail.com', null), 'capital letters are the same address';
   assert public.free_use_email('not-an-email') is null, 'not an email';
-  assert public.free_use_email('+only@example.com') is null, 'nothing before the +tag';
   assert public.free_use_email('') is null and public.free_use_email(null) is null, 'empty';
   assert cardinality(public.free_use_keys(null, null)) = 0, 'no address, no key';
   assert cardinality(public.free_use_keys('a@example.com', '+91 98765 43210')) = 2, 'email and phone: two keys';
@@ -22,7 +24,7 @@ do $$ begin
 end $$;
 
 -- Asha uses her free allowance this month, then deletes her account.
-insert into auth.users (id, email) values ('fd000000-0000-0000-0000-0000000000a1', 'Asha.K+jobs@GMail.com');
+insert into auth.users (id, email) values ('fd000000-0000-0000-0000-0000000000a1', 'asha.k@gmail.com');
 do $$
 declare
   asha uuid := 'fd000000-0000-0000-0000-0000000000a1';
@@ -45,7 +47,7 @@ declare
 begin
   assert (select count(*) from public.free_use_holds) = 1, 'one record kept, under the email';
   select * into h from public.free_use_holds;
-  assert h.key = (public.free_use_keys('ashak@gmail.com', null))[1], 'kept under the key of her inbox';
+  assert h.key = (public.free_use_keys('asha.k@gmail.com', null))[1], 'kept under the key of her email';
   assert h.month = public.free_use_month(), 'this month';
   assert h.expires_at between now() + interval '29 days 23 hours' and now() + interval '30 days 1 minute', 'for 30 days';
   assert h.interview_rounds = 1 and h.ai_spend_usd_micros = 100000, 'interview round and AI spend kept';
@@ -56,8 +58,21 @@ begin
   assert not exists (select 1 from public.interview_sessions where user_id = 'fd000000-0000-0000-0000-0000000000a1'), 'interviews deleted';
 end $$;
 
--- She signs up again with the same inbox, written differently: the month's free uses are spent.
-insert into auth.users (id, email) values ('fd000000-0000-0000-0000-0000000000b1', 'ashak@gmail.com');
+-- Another address, even one Gmail delivers to the same inbox, is another person: it starts fresh,
+-- and doesn't use up her record.
+insert into auth.users (id, email) values
+  ('fd000000-0000-0000-0000-0000000000a2', 'ashak@gmail.com'),
+  ('fd000000-0000-0000-0000-0000000000a3', 'asha.k+jobs@gmail.com');
+do $$ begin
+  assert public.consume_ai_quota('fd000000-0000-0000-0000-0000000000a2', 'job_screenshot'), 'BROKEN: an address without the dot counted as hers';
+  assert public.consume_ai_quota('fd000000-0000-0000-0000-0000000000a3', 'job_screenshot'), 'BROKEN: an address with a +tag counted as hers';
+  assert (select count(*) from public.free_use_holds) = 1, 'BROKEN: her record picked up by another address';
+end $$;
+delete from public.ai_usage where user_id in ('fd000000-0000-0000-0000-0000000000a2', 'fd000000-0000-0000-0000-0000000000a3');
+delete from auth.users where id in ('fd000000-0000-0000-0000-0000000000a2', 'fd000000-0000-0000-0000-0000000000a3');
+
+-- She signs up again with the same email: the month's free uses are spent.
+insert into auth.users (id, email) values ('fd000000-0000-0000-0000-0000000000b1', 'Asha.K@gmail.com');
 do $$
 declare
   again uuid := 'fd000000-0000-0000-0000-0000000000b1';
@@ -110,7 +125,7 @@ reset role;
 
 -- Deleted a second time: what both accounts used is kept, so a third sign-up is no way round it either.
 delete from auth.users where id = 'fd000000-0000-0000-0000-0000000000b1';
-insert into auth.users (id, email) values ('fd000000-0000-0000-0000-0000000000c1', 'a.s.h.a.k@gmail.com');
+insert into auth.users (id, email) values ('fd000000-0000-0000-0000-0000000000c1', 'asha.k@gmail.com');
 do $$
 declare
   third uuid := 'fd000000-0000-0000-0000-0000000000c1';

@@ -21,9 +21,10 @@ What the app does today, and what the owner still has to do before launch.
   again doesn't give the month's free AI uses back, deleting keeps, for 30 days, only how many free
   uses the account had that month (counts per feature and day, interview rounds, AI spend) in
   `free_use_holds`, under a SHA-256 of a random database secret and the email (and phone number, if
-  any). The address itself is not kept and can't be worked out from the key. Emails are compared
-  without case, "+tag" or, for Gmail, dots. An account that signs up, or changes its email, to that
-  address within the 30 days starts with those uses spent, as if it had never been deleted; the record
+  any). The address itself is not kept and can't be worked out from the key. Only the exact same
+  email counts (owner, 2026-12-30): with a dot or a "+tag" it is another address, though capital
+  letters don't make one. An account that signs up, or changes its email, to that address within
+  the 30 days starts with those uses spent, as if it had never been deleted; the record
   is then deleted, and a record from a month that is over limits nothing. A daily job
   (`purge_free_use()`) deletes records after 30 days. The notice says so under "How long we keep it",
   the terms and the delete question say it too, and Download my data includes what was carried over

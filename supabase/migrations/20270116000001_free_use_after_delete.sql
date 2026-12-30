@@ -13,8 +13,9 @@
 -- 30 days starts with those uses spent: the limits are what they would have been had it never been
 -- deleted. The record is deleted then, or after 30 days.
 --
--- Emails are compared without case, without a "+tag", and for Gmail without dots
--- (J.Smith+jobs@GMail.com is jsmith@gmail.com), the ways one inbox gets several addresses.
+-- Only the exact same email counts (owner, 2026-12-30): jsmith@gmail.com, j.smith@gmail.com and
+-- jsmith+jobs@gmail.com are three addresses. Capital letters and spaces around it don't make another
+-- address (sign-in saves emails in lower case anyway).
 -- ---------------------------------------------------------------------------
 
 -- The secret, made here once at random. Only the functions below read it.
@@ -68,15 +69,10 @@ returns date language sql stable set search_path = public as $$
   select date_trunc('month', now() at time zone 'Asia/Kolkata')::date
 $$;
 
--- One inbox, one address: lower case, no "+tag", and for Gmail no dots. Null if it isn't an email.
+-- The email as sign-in saves it: lower case, no spaces around it. Null if it isn't an email.
 create or replace function public.free_use_email(email text)
 returns text language sql immutable set search_path = public as $$
-  with a as (select lower(btrim(email)) as e),
-       p as (select split_part(split_part(e, '@', 1), '+', 1) as local, split_part(e, '@', 2) as domain from a
-              where e ~ '^[^@\s]+@[^@\s]+$')
-  select case when domain in ('gmail.com', 'googlemail.com') then replace(local, '.', '') || '@gmail.com'
-              else local || '@' || domain end
-    from p where local <> ''
+  select e from (select lower(btrim(email)) as e) a where e ~ '^[^@\s]+@[^@\s]+$'
 $$;
 
 -- The keys for an email and a phone number (digits only). None for neither.
