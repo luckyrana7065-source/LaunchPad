@@ -44,3 +44,9 @@ In a cloud session without a database running: `pg_ctlcluster 16 main start`, th
 - Analytics: mock `track` and check each call with `validateEvent` (`@/lib/observability/events`);
   an event that doesn't match its schema is silently dropped in the app.
 - Reanimated, Worklets and FlashList are set up for Jest in `jest.setup.app.ts`.
+
+## Screenshots of the app
+
+The current screens (Home, Jobs For you, Job Fit, résumé ATS score, interview debrief) are in
+`docs/screenshots/current/`, with how they were made. Use them for decks and docs, and replace one when
+its screen changes. The other folders in `docs/screenshots/` are older and show screens since redesigned.
