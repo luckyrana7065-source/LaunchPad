@@ -1,3 +1,6 @@
+/// <reference types="node" />
+import { readFileSync } from 'fs';
+import { join } from 'path';
 import { i18n } from '@/i18n';
 import { exportFileName } from './api';
 import { LEGAL_ENTITY } from './entity';
@@ -31,4 +34,28 @@ it('says 18+ everywhere, never 16', () => {
 
 it('names the export file by date', () => {
   expect(exportFileName(new Date('2026-12-23T10:00:00Z'))).toBe('naukriswitch-my-data-2026-12-23.json');
+});
+
+describe('what is kept after Delete my account', () => {
+  const privacy = JSON.stringify(i18n.t('legal:privacy.sections', { returnObjects: true, ...LEGAL_ENTITY }));
+  const terms = JSON.stringify(i18n.t('legal:terms.sections', { returnObjects: true, ...LEGAL_ENTITY }));
+
+  it('is in the privacy notice: what, for how long, and why', () => {
+    expect(privacy).toContain('One thing is kept for 30 days after you delete your account: how many free uses you had that month');
+    expect(privacy).toContain('under a scrambled code made from your email (and phone number, if you added one) that can’t be turned back into it');
+    expect(privacy).toContain('It stops free limits being claimed again by deleting the account and signing up again.');
+    // Still true for everything else.
+    expect(privacy).toContain('your data is erased straight away from our live systems');
+  });
+
+  it('is in the terms and in the question before deleting', () => {
+    expect(terms).toContain('Deleting your account and signing up again doesn’t reset the month’s free uses.');
+    expect(i18n.t('settings:delete.body')).toContain('For 30 days we keep only how many free uses you had this month, under a scrambled code of your email');
+  });
+
+  it('says the 30 days the database keeps it for', () => {
+    const sql = readFileSync(join(__dirname, '../../../supabase/migrations/20270116000001_free_use_after_delete.sql'), 'utf8');
+    const days = [...sql.matchAll(/now\(\) \+ interval '(\d+) days'/g)].map((m) => m[1]);
+    expect(days).toEqual(['30']);
+  });
 });

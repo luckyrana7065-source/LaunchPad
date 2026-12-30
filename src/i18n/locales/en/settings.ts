@@ -32,7 +32,7 @@ const settings = {
   delete: {
     button: 'Delete my account',
     title: 'Delete account?',
-    body: 'This permanently deletes your account, résumés, interview history and all other data. This can’t be undone.',
+    body: 'This permanently deletes your account, résumés, interview history and all other data. This can’t be undone. For 30 days we keep only how many free uses you had this month, under a scrambled code of your email, so signing up again doesn’t restart them.',
     confirm: 'Delete',
   },
 } as const;

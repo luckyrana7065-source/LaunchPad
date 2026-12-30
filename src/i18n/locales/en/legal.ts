@@ -87,6 +87,7 @@ const legal = {
         heading: 'How long we keep it',
         paragraphs: [
           'We keep your data while you have an account. When you delete your account, your data is erased straight away from our live systems and from backups within {{backupDays}} days.',
+          'One thing is kept for 30 days after you delete your account: how many free uses you had that month, under a scrambled code made from your email (and phone number, if you added one) that can’t be turned back into it. It stops free limits being claimed again by deleting the account and signing up again. If you sign up again with the same email within those 30 days, the uses count towards that month as before; otherwise the record is deleted after 30 days.',
           'Daily usage counts are deleted after 13 months, or with your account.',
           'Records of AI use and AI feedback are kept without anything linking them to you, so they no longer identify you. Shared examples are deleted with your account.',
           'Payment records (plan, amount, date, reference) are kept without anything linking them to you, as tax law requires.',
@@ -160,7 +161,7 @@ const legal = {
       {
         heading: 'Free and Pro plans',
         paragraphs: [
-          'NaukriSwitch is free with monthly limits on AI features, and Pro has higher ones. Both are listed on the NaukriSwitch website, and they come back on the 1st of each month (India time). To keep the service fair for everyone, AI help on an account may also pause until the 1st if its AI use in a month is unusually heavy; everything that doesn’t need AI keeps working.',
+          'NaukriSwitch is free with monthly limits on AI features, and Pro has higher ones. Both are listed on the NaukriSwitch website, and they come back on the 1st of each month (India time). To keep the service fair for everyone, AI help on an account may also pause until the 1st if its AI use in a month is unusually heavy; everything that doesn’t need AI keeps working. Deleting your account and signing up again doesn’t reset the month’s free uses.',
           'Pro is a pass for 1 month (₹499) or 6 months (₹2,499), bought once on the NaukriSwitch website. Prices include any tax due. Pro turns on as soon as the payment goes through, for the account you signed in with.',
           'A pass doesn’t renew by itself: nothing more is charged unless you buy again, and buying again adds the time on after your current Pro ends.',
           'Payments are final: we don’t refund a pass once it’s bought, including time you don’t use. If money left your account but Pro didn’t turn on, email us and we’ll turn it on. The full policy is on our website, under Payments and refunds. Nothing here limits a right you have under Indian law.',

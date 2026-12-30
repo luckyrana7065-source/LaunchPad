@@ -1,5 +1,7 @@
 // Permanently deletes the caller's account and all their data (required by
 // the App Store and Google Play). Every user table cascades from auth.users.
+// Before it goes, the database keeps how many free uses it had this month, for
+// 30 days, under a key made from its email (20270116000001_free_use_after_delete.sql).
 // POST { confirm: "DELETE" }
 import { adminClient } from '../_shared/admin.ts';
 import { errorResponse, json, preflight, requireFreshUser } from '../_shared/http.ts';

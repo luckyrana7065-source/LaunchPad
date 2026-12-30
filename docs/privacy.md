@@ -17,6 +17,18 @@ What the app does today, and what the owner still has to do before launch.
   file with everything stored about the person), read both documents. Settings > Delete my account
   erases everything at once, including the job posts and private skills only that person had (AI cost rows
   are kept with the user link removed, for at most 90 days).
+- **Free uses after Delete my account** (owner, 2026-12-30). So deleting the account and signing up
+  again doesn't give the month's free AI uses back, deleting keeps, for 30 days, only how many free
+  uses the account had that month (counts per feature and day, interview rounds, AI spend) in
+  `free_use_holds`, under a SHA-256 of a random database secret and the email (and phone number, if
+  any). The address itself is not kept and can't be worked out from the key. Emails are compared
+  without case, "+tag" or, for Gmail, dots. An account that signs up, or changes its email, to that
+  address within the 30 days starts with those uses spent, as if it had never been deleted; the record
+  is then deleted, and a record from a month that is over limits nothing. A daily job
+  (`purge_free_use()`) deletes records after 30 days. The notice says so under "How long we keep it",
+  the terms and the delete question say it too, and Download my data includes what was carried over
+  (`free_uses_carried`). Migration `20270116000001_free_use_after_delete.sql`, test
+  `supabase/tests/free_use_after_delete_test.sql`.
 - **Drafts on the phone.** Unsent rough notes and unsaved résumé edits are kept in the app's local
   storage, keyed by user id, so they survive closing the app, going offline and signing out. They are
   deleted once saved, after 30 days, when the résumé is deleted, and on Delete my account. The notice

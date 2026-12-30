@@ -75,6 +75,10 @@ export default function DeleteAccountPage() {
           <h2 id="kept" className="text-2xl font-semibold">What is kept</h2>
           <ul className="mt-4 list-disc space-y-2 pl-6 leading-relaxed text-ink-soft">
             <li>Counts of AI use and AI feedback, with nothing that links them to you, so they no longer identify you.</li>
+            <li>
+              For 30 days: how many free uses you had that month, under a scrambled code made from your email that can’t be turned back into it. Signing up
+              again with the same email in those 30 days doesn’t restart the month’s free uses.
+            </li>
             <li>If you paid for Pro: the payment record that tax law requires, held by our payment provider. It doesn’t include your résumé or career data.</li>
           </ul>
         </section>
