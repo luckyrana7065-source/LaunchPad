@@ -72,8 +72,21 @@ export default function Settings() {
     <Screen>
       <Card padding="md">
         <Row label={t('account.name')} value={profile?.full_name ?? '-'} />
-        {/* Mobile numbers aren't asked for now (sign-in is by email): shown only for accounts that have one. */}
-        {profile?.phone ? <Row label={t('account.mobile')} value={formatPhoneForDisplay(profile.phone)} verified={!!profile.phone_verified} /> : null}
+        {/* A verified number (SMS sign-in, later) is shown as it is; otherwise the one typed in, with no code to check it. */}
+        {profile?.phone && profile.phone_verified ? (
+          <Row label={t('account.mobile')} value={formatPhoneForDisplay(profile.phone)} verified />
+        ) : (
+          <>
+            <Row label={t('account.mobile')} value={profile?.mobile ? formatPhoneForDisplay(profile.mobile) : t('account.notAdded')} />
+            <Button
+              title={profile?.mobile ? t('account.mobileChange') : t('account.mobileAdd')}
+              variant="secondary"
+              onPress={() => router.push('/(app)/mobile')}
+              disabled={deleting || signingOut}
+              testID="settings-mobile"
+            />
+          </>
+        )}
         <Row
           label={t('account.email')}
           value={profile?.email ?? t('account.notAdded')}

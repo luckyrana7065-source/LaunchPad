@@ -17,6 +17,16 @@ What the app does today, and what the owner still has to do before launch.
   file with everything stored about the person), read both documents. Settings > Delete my account
   erases everything at once, including the job posts and private skills only that person had (AI cost rows
   are kept with the user link removed, for at most 90 days).
+- **Mobile number** (owner, 2026-12-30). After agreeing to the notice, everyone without a verified
+  number is asked once for a mobile number, with **Skip for now** (existing accounts too, on their next
+  open). No SMS code checks it until MSG91 is set up, so it is kept in `profiles.mobile`, apart from
+  `profiles.phone` (verified by Supabase Auth, unique). Saved only through `save_my_mobile()` (E.164;
+  null on Skip or to remove it); `profiles.mobile_asked_at` records the answer so it is asked once.
+  Settings shows it (never marked verified) and can add, change or remove it. Used only to contact the
+  person about their account or a support request: never for marketing, never shown to employers, and
+  not used for the 30-day free-use record (anyone could type another person's number). Included in
+  Download my data, deleted with the account, and never kept in the phone's copy of the profile.
+  Migration `20270117000001_mobile_number.sql`, test `supabase/tests/mobile_number_test.sql`.
 - **Free uses after Delete my account** (owner, 2026-12-30). So deleting the account and signing up
   again doesn't give the month's free AI uses back, deleting keeps, for 30 days, only how many free
   uses the account had that month (counts per feature and day, interview rounds, AI spend) in

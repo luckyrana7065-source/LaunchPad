@@ -48,6 +48,7 @@ const legal = {
         heading: 'What we collect',
         paragraphs: [
           'Account: your name, email and how you sign in.',
+          'Mobile number, if you give it: the number you type in after signing in or in Settings. We don’t check it with a code.',
           'Payments, if you buy Pro: the plan, the amount, the date and the payment’s reference. Never your card, bank or UPI details: our payment service handles those. The mobile number you type at checkout goes to the payment service for that payment only; we don’t keep it.',
           'Career profile: your quiz answers, interests, skills, education, experience and the role you’re aiming for.',
           'Résumés: everything you write or upload into the résumé builder.',
@@ -63,6 +64,7 @@ const legal = {
         paragraphs: [
           'To run NaukriSwitch for you: build and score résumés, match jobs, suggest career paths and track applications.',
           'To verify your email and keep accounts safe, including stopping misuse of free AI limits.',
+          'To contact you about your account or a support request, by the mobile number you gave us. Never for marketing, and it is never shown to employers.',
           'To fix crashes and, unless you switch usage stats off, to learn which features help most and whether people come back. We only look at totals across everyone.',
           'To make the AI better: your feedback shows us where suggestions go wrong, so we can improve the instructions we give the AI.',
           'We don’t sell your data, use it for advertising, or show it to employers without your clear permission.',
@@ -87,7 +89,7 @@ const legal = {
         heading: 'How long we keep it',
         paragraphs: [
           'We keep your data while you have an account. When you delete your account, your data is erased straight away from our live systems and from backups within {{backupDays}} days.',
-          'One thing is kept for 30 days after you delete your account: how many free uses you had that month, under a scrambled code made from your email (and phone number, if you added one) that can’t be turned back into it. It stops free limits being claimed again by deleting the account and signing up again. If you sign up again with the same email within those 30 days, the uses count towards that month as before; otherwise the record is deleted after 30 days.',
+          'One thing is kept for 30 days after you delete your account: how many free uses you had that month, under a scrambled code made from your email (and phone number, if you sign in with one) that can’t be turned back into it. It stops free limits being claimed again by deleting the account and signing up again. If you sign up again with the same email within those 30 days, the uses count towards that month as before; otherwise the record is deleted after 30 days.',
           'Daily usage counts are deleted after 13 months, or with your account.',
           'Records of AI use and AI feedback are kept without anything linking them to you, so they no longer identify you. Shared examples are deleted with your account.',
           'Payment records (plan, amount, date, reference) are kept without anything linking them to you, as tax law requires.',

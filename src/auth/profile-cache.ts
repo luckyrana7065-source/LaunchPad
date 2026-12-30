@@ -18,6 +18,8 @@ const CachedProfileSchema = z.object({
   auth_providers: z.array(z.string()),
   onboarding_completed_at: z.string().nullable(),
   policy_version: z.string().nullable(),
+  // When they were asked for a mobile number (not the number itself). Missing in copies from older apps.
+  mobile_asked_at: z.string().nullable().optional(),
 });
 
 export async function writeProfileCache(profile: Profile): Promise<void> {

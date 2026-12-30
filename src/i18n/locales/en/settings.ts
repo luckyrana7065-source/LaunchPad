@@ -4,6 +4,9 @@ const settings = {
   account: {
     name: 'Name',
     mobile: 'Mobile',
+    mobileTitle: 'Mobile number',
+    mobileAdd: 'Add mobile number',
+    mobileChange: 'Change mobile number',
     email: 'Email',
     notAdded: 'Not added',
     verified: 'Verified',

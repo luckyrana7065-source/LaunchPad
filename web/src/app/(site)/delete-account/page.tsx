@@ -61,7 +61,7 @@ export default function DeleteAccountPage() {
         <section className="mt-10" aria-labelledby="what">
           <h2 id="what" className="text-2xl font-semibold">What is deleted</h2>
           <ul className="mt-4 list-disc space-y-2 pl-6 leading-relaxed text-ink-soft">
-            <li>Your account: your name, email and how you sign in.</li>
+            <li>Your account: your name, email, mobile number and how you sign in.</li>
             <li>Your career profile, quiz answers, skills and goals.</li>
             <li>Every résumé, every job you scanned or saved, your applications and notes.</li>
             <li>Your mock interviews, skill sprints and Job Fit results.</li>

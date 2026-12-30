@@ -26,6 +26,17 @@ const auth = {
     smsRates: 'Standard SMS rates may apply.',
     signOut: 'Not now, sign out',
   },
+  mobile: {
+    titleAsk: 'Add your mobile number',
+    titleSettings: 'Your mobile number',
+    why: 'So we can reach you about your account or a support request. We never use it for marketing or share it with employers.',
+    save: 'Save',
+    skip: 'Skip for now',
+    skipHint: 'Continues without a mobile number. You can add one later in Settings.',
+    remove: 'Remove my number',
+    laterInSettings: 'You can add or change it anytime in Settings.',
+    noCode: 'We don’t send a code to check it.',
+  },
   country: {
     triggerLabel: 'Country code {{country}} plus {{dial}}. Tap to change',
     title: 'Choose country',

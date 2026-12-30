@@ -24,6 +24,7 @@ export default function AppLayout() {
       {/* Home, Jobs, Résumés and Career. Screen readers say its title for "back" from any tab, so it's the app's name, not one tab's. */}
       <Stack.Screen name="(tabs)" options={{ headerShown: false, title: t('common:appName') }} />
       <Stack.Screen name="settings" options={{ title: t('title') }} />
+      <Stack.Screen name="mobile" options={{ title: t('account.mobileTitle') }} />
       {/* The quiz has its own back and close buttons; a swipe back would skip its "close without saving" step. */}
       <Stack.Screen name="career/quiz" options={{ headerShown: false, gestureEnabled: false }} />
       {/* Résumé screens draw the title bar themselves: theirs holds the save status and renaming. */}

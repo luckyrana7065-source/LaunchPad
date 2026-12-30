@@ -18,3 +18,11 @@ test('the privacy notice says the same, with its new date', async ({ page }) => 
   await expect(page.getByText('One thing is kept for 30 days after you delete your account', { exact: false })).toBeVisible();
   await expect(page.getByText('Last updated 30 December 2026')).toBeVisible();
 });
+
+test('the delete page and the privacy notice name the mobile number, and what it is for', async ({ page }) => {
+  await page.goto('/delete-account/');
+  await expect(page.getByRole('listitem').filter({ hasText: 'Your account: your name, email, mobile number and how you sign in.' })).toBeVisible();
+  await page.goto('/privacy/');
+  await expect(page.getByText('Mobile number, if you give it:', { exact: false })).toBeVisible();
+  await expect(page.getByText('Never for marketing, and it is never shown to employers.', { exact: false })).toBeVisible();
+});

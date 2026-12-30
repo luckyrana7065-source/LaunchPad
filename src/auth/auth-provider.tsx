@@ -29,12 +29,20 @@ const COLUMNS = 'id, full_name, email, email_verified, phone, phone_verified, au
 
 async function fetchProfile(userId: string): Promise<Profile> {
   const read = (columns: string) => runQuery<Partial<Profile> | null>(() => supabase.from('profiles').select(columns).eq('id', userId).maybeSingle());
-  const profile = await read(`${COLUMNS}, policy_version`).catch((err: { code?: string }) => {
-    // Database not yet migrated (no policy_version column): load the rest so the app still
-    // opens; the person is asked to agree, and agreeing works once the migration has run.
-    if (err.code === '42703') return read(COLUMNS);
+  // Database not yet migrated (a column missing): load what is there, so the app still opens.
+  const unmigrated = (next: () => Promise<Partial<Profile> | null>) => (err: { code?: string }) => {
+    if (err.code === '42703') return next();
     throw err;
-  });
+  };
+  const profile = await read(`${COLUMNS}, policy_version, mobile, mobile_asked_at`).catch(
+    // No mobile columns: the number isn't asked for (it couldn't be saved).
+    unmigrated(() =>
+      read(`${COLUMNS}, policy_version`).catch(
+        // No policy_version either: the person is asked to agree, which works once the migration has run.
+        unmigrated(() => read(COLUMNS)),
+      ),
+    ),
+  );
   if (!profile) throw new Error('profile_missing');
   return { policy_version: null, ...profile } as Profile;
 }
