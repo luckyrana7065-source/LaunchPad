@@ -9,7 +9,7 @@ export function AdminHeader() {
   return (
     <header className="border-b border-line bg-white">
       <div className="container-x flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-3">
-        <Logo className="h-5 w-auto sm:h-7" />
+        <Logo className="h-[25px] w-auto sm:h-[35px]" />
         <nav aria-label="Admin" className="-mx-2 flex flex-wrap items-center text-sm sm:mx-0 sm:gap-2">
           {admin ? (
             <>

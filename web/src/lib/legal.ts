@@ -30,7 +30,7 @@ export const EMPLOYER_TERMS: LegalSection = {
     'Only people who recruit for a company may post its jobs, signed in with an email at the company’s own website domain.',
     'Jobs must be real, open and lawful. Never ask candidates for money, and don’t post jobs that discriminate against anyone unlawfully.',
     'By adding a link, you let us read the page at that link (now and later, to check it is still open) and show the job’s details, with a link to apply, in the app and on our website.',
-    'We may decline, edit the formatting of, or remove any job, and suspend a company, to keep NaukriSwitch trustworthy for job seekers.',
-    'You see nothing about candidates through NaukriSwitch unless they choose to apply to you on your own site.',
+    'We may decline, edit the formatting of, or remove any job, and suspend a company, to keep Aspirole trustworthy for job seekers.',
+    'You see nothing about candidates through Aspirole unless they choose to apply to you on your own site.',
   ],
 };

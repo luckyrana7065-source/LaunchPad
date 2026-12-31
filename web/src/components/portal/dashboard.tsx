@@ -211,7 +211,7 @@ export function Dashboard({ company }: { company: Company }) {
           </button>
           <button type="button" className="btn-primary" onClick={publish} disabled={publishing || toPublish === 0}>
             {publishing ? <Spinner /> : <Icon name="rocket" className="size-4" />}
-            {publishing ? 'Publishing…' : `Publish to NaukriSwitch${toPublish ? ` (${toPublish})` : ''}`}
+            {publishing ? 'Publishing…' : `Publish to Aspirole${toPublish ? ` (${toPublish})` : ''}`}
           </button>
           <p className="text-sm text-muted">Waiting links also publish on their own within the hour.</p>
         </div>
@@ -296,7 +296,7 @@ export function Dashboard({ company }: { company: Company }) {
                   <div className="mt-3 flex flex-wrap gap-2">
                     {state === 'live' && l.job ? (
                       <Link href={jobPath(l.job.id)} className="btn-ghost min-h-9 px-3 text-sm" target="_blank">
-                        <Icon name="eye" className="size-4" /> View on NaukriSwitch
+                        <Icon name="eye" className="size-4" /> View on Aspirole
                       </Link>
                     ) : null}
                     {state === 'needs_attention' && (why?.paste ?? true) ? (

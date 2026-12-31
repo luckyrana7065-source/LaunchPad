@@ -1,13 +1,13 @@
 # Employer portal and open jobs
 
-Employers post jobs on NaukriSwitch by pasting links to them. Candidates see those jobs on the app's Jobs page, check their Job Fit on any of them in a tap, and Apply opens the employer's own page.
+Employers post jobs on Aspirole by pasting links to them. Candidates see those jobs on the app's Jobs page, check their Job Fit on any of them in a tap, and Apply opens the employer's own page.
 
 ## The whole path
 
 1. **Sign in.** The employer opens `naukriswitch.com/employer` and signs in with a one-time code sent to their work email (Supabase email sign-in; a new account is made the first time).
 2. **Verify the company, once.** They enter the company's name and website. `employer-verify-email` (action `signed_in_email`) accepts the sign-in as proof when the session began with a code or link sent to that email within the hour, the email is at the website's domain, and the domain isn't a free or disposable provider. Otherwise a 6-digit code is sent to the work email (actions `send` and `verify`). The first person to verify a domain makes the company and becomes its owner; later people join it as recruiters. Nobody can take over a company someone else set up.
 3. **Add links.** `add_job_link` stores each link as *waiting* (https only, the `#fragment` dropped, the same link twice is one row, up to 50 new links a company a day).
-4. **Publish.** The **Publish to NaukriSwitch** button calls `employer-jobs` (action `process`) again and again until no link is waiting, showing progress. Each call reads up to 6 links (3 at a time):
+4. **Publish.** The **Publish to Aspirole** button calls `employer-jobs` (action `process`) again and again until no link is waiting, showing progress. Each call reads up to 6 links (3 at a time):
    - The page is fetched with a guard against private addresses, at most 4 redirects, 12 seconds and 2 MB.
    - The posting's own JobPosting data (JSON-LD) is used first, else the page's text. LinkedIn, Naukri, Indeed and similar sites don't allow reading, so the employer pastes the job's text instead.
    - The AI job reader (`EXTRACTION_TEXT_SYSTEM_PROMPT`) turns it into a job; the same code as for candidates' scans normalises it.
@@ -20,9 +20,9 @@ Employers post jobs on NaukriSwitch by pasting links to them. Candidates see tho
 
 Links left waiting are published by the hourly schedule (`.github/workflows/employer-jobs.yml`), so nothing is stuck if the employer closes the tab.
 
-## Jobs NaukriSwitch finds
+## Jobs Aspirole finds
 
-Besides employers' links, NaukriSwitch's own account (`finds_jobs`) lists jobs from the job boards of top companies worldwide and in India, read every hour from Greenhouse, Lever, Ashby and SmartRecruiters, at least 75% of them in India: `docs/job-boards.md`. They go on the same queue after employers' links, show under the company's own name marked "Found by NaukriSwitch", go live without review, and close when they leave the company's feed, so the daily page check skips them. They don't count towards the 50 links a day.
+Besides employers' links, Aspirole's own account (`finds_jobs`) lists jobs from the job boards of top companies worldwide and in India, read every hour from Greenhouse, Lever, Ashby and SmartRecruiters, at least 75% of them in India: `docs/job-boards.md`. They go on the same queue after employers' links, show under the company's own name marked "Found by Aspirole", go live without review, and close when they leave the company's feed, so the daily page check skips them. They don't count towards the 50 links a day.
 
 ## What employers see
 

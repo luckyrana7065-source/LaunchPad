@@ -1,6 +1,6 @@
 # AI Edge Functions
 
-LaunchPad's AI features run as Supabase Edge Functions (Deno). Every AI call goes through
+Aspirole's AI features run as Supabase Edge Functions (Deno). Every AI call goes through
 `supabase/functions/_shared/claude.ts` to the **Claude bridge**: the Claude Agent SDK on the
 owner's own computer, signed in with their Claude subscription ([claude-bridge.md](claude-bridge.md)).
 There is no API key anywhere. The app never talks to Claude directly.

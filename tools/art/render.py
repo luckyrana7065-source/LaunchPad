@@ -13,7 +13,7 @@ from mathutils import Vector
 SIZE = 384
 PI = math.pi
 
-# NaukriSwitch's colours (src/theme/tokens.ts): professional blue with orange, softened a little for clay.
+# Aspirole's colours (src/theme/tokens.ts): professional blue with orange, softened a little for clay.
 # The names are the parts' roles, kept from the first palette: "indigo" is the main blue, "lav" its light tint.
 C = dict(
     indigo="#2F86E0", deep="#0A5AB8", lav="#9CC8F5", pale="#D6E8FB", navy="#0B2E5C",

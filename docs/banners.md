@@ -10,7 +10,7 @@ Supabase dashboard → **Table Editor** → `banners` → **Insert row**. Or in 
 
 ```sql
 insert into public.banners (kind, title, body, code, link, ends_at)
-values ('offer', '50% off interview coaching', 'For LaunchPad members, this week only.', 'LAUNCH50',
+values ('offer', '50% off interview coaching', 'For Aspirole members, this week only.', 'LAUNCH50',
         'https://example.com/offer', now() + interval '7 days');
 ```
 

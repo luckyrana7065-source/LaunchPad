@@ -63,7 +63,7 @@ export function SiteFooter() {
       </div>
       <div className="border-t border-white/10">
         <div className="container-x flex flex-col gap-2 py-6 text-sm text-white/50 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} NaukriSwitch. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} Aspirole. All rights reserved.</p>
           <p>Your data is handled under India’s DPDP Act, 2023.</p>
         </div>
       </div>

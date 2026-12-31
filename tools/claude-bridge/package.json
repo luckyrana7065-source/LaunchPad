@@ -2,7 +2,7 @@
   "name": "launchpad-claude-bridge",
   "private": true,
   "version": "1.0.0",
-  "description": "Runs LaunchPad's AI calls through the Claude Agent SDK on your own computer, signed in with your Claude subscription.",
+  "description": "Runs Aspirole's AI calls through the Claude Agent SDK on your own computer, signed in with your Claude subscription.",
   "type": "module",
   "engines": {
     "node": ">=20"

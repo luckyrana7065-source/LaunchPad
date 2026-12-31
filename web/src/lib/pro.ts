@@ -93,7 +93,7 @@ export async function payOrder(order: Order, description: string): Promise<{ pro
       amount: order.amountPaise,
       currency: order.currency,
       order_id: order.orderId,
-      name: 'NaukriSwitch',
+      name: 'Aspirole',
       description,
       prefill: { ...(order.email ? { email: order.email } : {}), ...(order.phone ? { contact: order.phone } : {}) },
       theme: { color: '#0A66C2' },

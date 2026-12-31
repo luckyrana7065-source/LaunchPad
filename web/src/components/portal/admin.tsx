@@ -9,7 +9,7 @@ import { Icon } from '../icon';
 import { Notice, Spinner } from './ui';
 import { useSession } from './use-session';
 
-/** NaukriSwitch admins: approve or reject employer jobs waiting for review, and trust companies. */
+/** Aspirole admins: approve or reject employer jobs waiting for review, and trust companies. */
 export function AdminReview() {
   const { loading, user } = useSession();
   const [allowed, setAllowed] = useState<boolean | null>(null);
@@ -56,7 +56,7 @@ export function AdminReview() {
     return (
       <div className="card mx-auto max-w-md p-8 text-center">
         <p className="font-display text-xl font-semibold">Sign in first</p>
-        <p className="mt-2 text-muted">Sign in on the employer portal with your NaukriSwitch admin email, then come back here.</p>
+        <p className="mt-2 text-muted">Sign in on the employer portal with your Aspirole admin email, then come back here.</p>
         <Link href="/employer/" className="btn-primary mt-6">
           Go to sign in
         </Link>

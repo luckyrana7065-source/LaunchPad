@@ -1,20 +1,20 @@
 /**
- * Creates the "Join the NaukriSwitch waitlist" Google Form and sends its
- * responses to the NaukriSwitch Waitlist spreadsheet.
+ * Creates the "Join the Aspirole waitlist" Google Form and sends its
+ * responses to the waitlist spreadsheet (still named "NaukriSwitch Waitlist" in Drive).
  *
  * Run createWaitlistForm once. Running it again makes no second form: it only
  * tidies the response tab and prints the links again.
  */
 
-// The NaukriSwitch Waitlist spreadsheet. Its Summary and Beta customers tabs
+// The waitlist spreadsheet. Its Summary and Beta customers tabs
 // read from the tab named RESPONSES_TAB, so keep that name.
 const SPREADSHEET_ID = '1-taV7p2wf3K0RVcpeKEoEu33oPahhuCNv-Pw0wsQYvI';
 const RESPONSES_TAB = 'Waitlist';
 const BRAND_BLUE = '#0A66C2';
 
-const FORM_TITLE = 'Join the NaukriSwitch waitlist';
+const FORM_TITLE = 'Join the Aspirole waitlist';
 const FORM_DESCRIPTION = [
-  'NaukriSwitch is an AI career coach for students and early-career job seekers. ' +
+  'Aspirole is an AI career coach for students and early-career job seekers. ' +
     'It suggests careers that suit your skills and personality, gives you an honest ' +
     'Job Fit score from 0 to 100 for any job, and helps you tailor your résumé, learn ' +
     'the skills you are missing and practise the interview before you apply.',
@@ -22,7 +22,7 @@ const FORM_DESCRIPTION = [
   'Privacy policy: https://naukriswitch.com/privacy',
 ].join('\n\n');
 const CONFIRMATION =
-  'You are on the NaukriSwitch waitlist. We will email you when it is ready. ' +
+  'You are on the Aspirole waitlist. We will email you when it is ready. ' +
   'If you ticked the beta box, look out for your early-access invite.';
 const BETA_CHOICE = 'Yes, make me a beta customer';
 
@@ -61,7 +61,7 @@ function buildForm_() {
   form
     .addTextItem()
     .setTitle('Email address')
-    .setHelpText('We will only email you about NaukriSwitch.')
+    .setHelpText('We will only email you about Aspirole.')
     .setRequired(true)
     .setValidation(
       FormApp.createTextValidation()
@@ -74,7 +74,7 @@ function buildForm_() {
     .addCheckboxItem()
     .setTitle('Beta customer')
     .setHelpText(
-      'Beta customers use NaukriSwitch before everyone else and tell us what to improve. ' +
+      'Beta customers use Aspirole before everyone else and tell us what to improve. ' +
         'Tick the box to opt in.',
     )
     .setChoiceValues([BETA_CHOICE]);

@@ -2,7 +2,7 @@ import { employmentLabel, formatSalary } from './format.ts';
 
 /**
  * A live job, as the website's job board shows it (public.public_jobs): posted by a verified
- * company, or found by NaukriSwitch on the company's own careers site (found_by_naukriswitch).
+ * company, or found by Aspirole on the company's own careers site (found_by_naukriswitch).
  */
 export type PublicJob = {
   id: string;

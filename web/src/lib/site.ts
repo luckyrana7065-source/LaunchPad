@@ -1,15 +1,15 @@
 /** Site-wide facts: the address, contact emails and store links. */
 export const SITE = {
-  name: 'NaukriSwitch',
+  name: 'Aspirole',
   url: 'https://naukriswitch.com',
   tagline: 'Know your fit before you apply',
   description:
-    'NaukriSwitch reads any job post (a LinkedIn or Naukri screenshot, a link, a WhatsApp forward) and shows how well you fit, what is missing and how to close the gap. Then it tailors your résumé, runs mock interviews for that job and tracks every application.',
+    'Aspirole reads any job post (a LinkedIn or Naukri screenshot, a link, a WhatsApp forward) and shows how well you fit, what is missing and how to close the gap. Then it tailors your résumé, runs mock interviews for that job and tracks every application.',
   /** One inbox for candidates and employers alike. (Privacy and grievance questions: the legal pages' own address.) */
   email: 'admin@naukriswitch.com',
   playStoreUrl: process.env.NEXT_PUBLIC_PLAY_STORE_URL ?? '',
   appStoreUrl: process.env.NEXT_PUBLIC_APP_STORE_URL ?? '',
-  /** The waitlist Google Form (tools/waitlist-form). Its responses go to the NaukriSwitch Waitlist spreadsheet. */
+  /** The waitlist Google Form (tools/waitlist-form). Its responses go to the waitlist spreadsheet in Google Drive. */
   waitlistUrl: 'https://forms.gle/ktTN37K6RAmbeGSV8',
 } as const;
 

@@ -1,10 +1,10 @@
 # naukriswitch.com
 
-The NaukriSwitch website and employer portal: a [Next.js](https://nextjs.org) site served from Vercel's CDN. Pages are rendered once, cached at the edge and refreshed in the background every 5 minutes, so it stays fast with very many visitors at once and the database is barely touched ([`docs/website-scale.md`](../docs/website-scale.md)).
+The Aspirole website and employer portal: a [Next.js](https://nextjs.org) site served from Vercel's CDN. Pages are rendered once, cached at the edge and refreshed in the background every 5 minutes, so it stays fast with very many visitors at once and the database is barely touched ([`docs/website-scale.md`](../docs/website-scale.md)).
 
 | Page | What it is |
 |---|---|
-| `/` | Home: what NaukriSwitch does, how Job Fit is scored, open jobs, pricing, FAQ |
+| `/` | Home: what Aspirole does, how Job Fit is scored, open jobs, pricing, FAQ |
 | `/jobs/` | Job board: live jobs from verified companies, with search and filters |
 | `/jobs/<id>/` | One job, with Google JobPosting markup and Apply on the company's site |
 | `/employers/` | For employers: how posting works, FAQ |
@@ -45,4 +45,4 @@ Every push to `main` then deploys the site; every pull request gets a preview li
 
 ## Brand
 
-Logos, favicons and the web manifest come from the brand kit (`../assets/brand/naukriswitch/`). Colours and fonts (Outfit for headings, Inter for text) are in `src/app/globals.css`. `public/og.png` is the picture shown when a link is shared.
+Logos, favicons and the web manifest come from the brand kit (`../assets/brand/aspirole/`). Colours and fonts (Outfit for headings, Inter for text) are in `src/app/globals.css`. `public/og.png` is the picture shown when a link is shared.

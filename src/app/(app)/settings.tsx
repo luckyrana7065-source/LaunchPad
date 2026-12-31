@@ -144,7 +144,7 @@ function PrivacyCard() {
   );
 }
 
-/** Saves everything LaunchPad stores about the person as a JSON file. */
+/** Saves everything Aspirole stores about the person as a JSON file. */
 function DownloadMyData() {
   const { t } = useTranslation('legal');
   const [busy, setBusy] = useState(false);

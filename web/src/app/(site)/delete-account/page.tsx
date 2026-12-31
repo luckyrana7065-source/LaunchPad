@@ -6,12 +6,12 @@ import { SITE } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'Delete your account',
-  description: 'How to delete your NaukriSwitch account and all its data, in the app or by email, and what happens to it.',
+  description: 'How to delete your Aspirole account and all its data, in the app or by email, and what happens to it.',
   alternates: { canonical: '/delete-account/' },
 };
 
-const subject = encodeURIComponent('Delete my NaukriSwitch account');
-const body = encodeURIComponent('Please delete my NaukriSwitch account and all its data. I sign in with this email address.');
+const subject = encodeURIComponent('Delete my Aspirole account');
+const body = encodeURIComponent('Please delete my Aspirole account and all its data. I sign in with this email address.');
 
 /**
  * Account deletion outside the app, which Google Play asks for: in the app first, else by email
@@ -21,8 +21,8 @@ export default function DeleteAccountPage() {
   return (
     <div className="container-x py-14">
       <article className="max-w-3xl">
-        <p className="eyebrow">NaukriSwitch</p>
-        <h1 className="mt-3 text-3xl font-bold">Delete your NaukriSwitch account</h1>
+        <p className="eyebrow">Aspirole</p>
+        <h1 className="mt-3 text-3xl font-bold">Delete your Aspirole account</h1>
         <p className="mt-4 text-lg text-muted">
           You can delete your account and everything in it at any time. It’s free, and you don’t need to give a reason.
         </p>
@@ -32,7 +32,7 @@ export default function DeleteAccountPage() {
             <Icon name="trash" className="size-6 text-brand-700" /> In the app (the quickest)
           </h2>
           <ol className="mt-4 list-decimal space-y-2 pl-6 leading-relaxed text-ink-soft">
-            <li>Open NaukriSwitch and sign in.</li>
+            <li>Open Aspirole and sign in.</li>
             <li>
               Go to <strong>Settings</strong>, then <strong>Delete my account</strong>.
             </li>

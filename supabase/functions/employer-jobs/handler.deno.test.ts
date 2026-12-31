@@ -13,7 +13,7 @@ const ADMIN = '22222222-2222-4222-8222-222222222222';
 const STRANGER = '33333333-3333-4333-8333-333333333333';
 const ACME = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const GLOBEX = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-const NAUKRISWITCH = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
+const ASPIROLE = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc';
 const SECRET = 'a-very-long-schedule-secret-0123456789';
 const NOW = new Date('2027-01-10T06:00:00Z');
 
@@ -26,7 +26,7 @@ class FakeStore implements EmployerJobsStore {
   companies: Company[] = [
     { id: ACME, name: 'Acme Analytics Pvt Ltd', jobsNeedReview: true, findsJobs: false },
     { id: GLOBEX, name: 'Globex', jobsNeedReview: false, findsJobs: false },
-    { id: NAUKRISWITCH, name: 'Naukri Switch', jobsNeedReview: false, findsJobs: true },
+    { id: ASPIROLE, name: 'Aspirole', jobsNeedReview: false, findsJobs: true },
   ];
   review = true;
   isMember = (userId: string, orgId: string) => Promise.resolve(userId === EMPLOYER && orgId === ACME);
@@ -98,7 +98,7 @@ class FakeStore implements EmployerJobsStore {
       const company = this.sources.find((s) => s.id === sourceId)!.company_name;
       for (const item of items.filter((i) => !this.queuedUrls.has(i.url))) {
         this.queuedUrls.add(item.url);
-        this.add(item.url, { org_id: NAUKRISWITCH, pasted_text: item.posting_text, submitted_by: null, source_id: sourceId, company_name: company });
+        this.add(item.url, { org_id: ASPIROLE, pasted_text: item.posting_text, submitted_by: null, source_id: sourceId, company_name: company });
         queued++;
       }
     }
@@ -172,9 +172,9 @@ Deno.test('an employer publishes their own company\'s links, with their company\
   assertEquals(store.links[1].status, 'waiting');
 });
 
-Deno.test('a job NaukriSwitch found shows under the company it belongs to, marked found', async () => {
+Deno.test('a job Aspirole found shows under the company it belongs to, marked found', async () => {
   const { store, handler } = setup({ extract: () => extracted({ companyName: 'EPAM Systems' }) });
-  store.add('https://careers.epam.com/en/vacancy/1', { org_id: NAUKRISWITCH });
+  store.add('https://careers.epam.com/en/vacancy/1', { org_id: ASPIROLE });
   await call(handler, { action: 'process' }, as(ADMIN));
   const [job] = store.jobs;
   assertEquals(job.company_name, 'EPAM Systems');
@@ -184,7 +184,7 @@ Deno.test('a job NaukriSwitch found shows under the company it belongs to, marke
 
 Deno.test('a found posting that names no company takes the name in its link', async () => {
   const { store, handler } = setup({ extract: () => extracted({ companyName: null }) });
-  store.add('https://www.google.com/about/careers/applications/jobs/results/1', { org_id: NAUKRISWITCH });
+  store.add('https://www.google.com/about/careers/applications/jobs/results/1', { org_id: ASPIROLE });
   await call(handler, { action: 'process' }, as(ADMIN));
   assertEquals(store.jobs[0].company_name, 'Google');
 });
@@ -580,9 +580,9 @@ Deno.test('a job found on a board goes live under the company on the list, with 
     },
   });
   store.sources = [{ ...STRIPE }];
-  // Even with NaukriSwitch's own jobs waiting for review, a board's job goes live: the board is the company's.
-  store.companies.find((c) => c.id === NAUKRISWITCH)!.jobsNeedReview = true;
-  const byHand = store.add('https://careers.epam.com/job/1', { org_id: NAUKRISWITCH, pasted_text: LONG, submitted_by: ADMIN });
+  // Even with Aspirole's own jobs waiting for review, a board's job goes live: the board is the company's.
+  store.companies.find((c) => c.id === ASPIROLE)!.jobsNeedReview = true;
+  const byHand = store.add('https://careers.epam.com/job/1', { org_id: ASPIROLE, pasted_text: LONG, submitted_by: ADMIN });
 
   await call(handler, { action: 'discover' }, schedule);
   const res = await call(handler, { action: 'process' }, schedule);
@@ -591,7 +591,7 @@ Deno.test('a job found on a board goes live under the company on the list, with 
   const found = store.jobs.filter((j) => store.links.find((l) => l.job_id === j.id)?.source_id === STRIPE.id);
   assertEquals(found.map((j) => j.company_name), ['Stripe', 'Stripe']);
   assertEquals(found.map((j) => j.apply_url).sort(), ['https://stripe.com/jobs/listing/account-executive/7002', 'https://stripe.com/jobs/listing/data-analyst/7001']);
-  assert(found.every((j) => j.found_by_naukriswitch && j.status === 'active' && j.org === NAUKRISWITCH));
+  assert(found.every((j) => j.found_by_naukriswitch && j.status === 'active' && j.org === ASPIROLE));
   assert(seen.some((t) => t.startsWith('Job title: Data Analyst\nCompany: Stripe\n')), 'the reader got the labelled text');
   const handJob = store.jobs.find((j) => j.id === store.links.find((l) => l.id === byHand.id)!.job_id)!;
   assertEquals(handJob.status, 'pending_review', 'a job added by hand still waits for review');

@@ -43,7 +43,7 @@ for (const width of [320, 360, 390]) {
     });
     expect(automationLines).toBe(1);
 
-    for (const text of ['Zscaler', 'Found by NaukriSwitch', 'Bangalore, IND · Hybrid', 'Terraform']) {
+    for (const text of ['Zscaler', 'Found by Aspirole', 'Bangalore, IND · Hybrid', 'Terraform']) {
       const b = (await page.getByText(text, { exact: true }).first().boundingBox())!;
       expect(b.x + b.width, `${text} inside the screen`).toBeLessThanOrEqual(width);
     }

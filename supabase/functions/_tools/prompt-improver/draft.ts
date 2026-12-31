@@ -42,7 +42,7 @@ export type DraftInput = {
   examples: SharedExample[];
 };
 
-const DRAFT_SYSTEM = `You improve the system prompts of LaunchPad, an AI career coach for young job seekers in India (students, freshers and early-career workers). You are given one feature's current system prompt, what people disliked about its answers, and a few answers they reported as bad. Write a revised system prompt that fixes the most common complaints.
+const DRAFT_SYSTEM = `You improve the system prompts of Aspirole, an AI career coach for young job seekers in India (students, freshers and early-career workers). You are given one feature's current system prompt, what people disliked about its answers, and a few answers they reported as bad. Write a revised system prompt that fixes the most common complaints.
 
 Hard rules (a draft that breaks any of them is thrown away automatically):
 - Return the complete prompt, not a diff.

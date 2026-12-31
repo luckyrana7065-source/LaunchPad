@@ -1,4 +1,4 @@
-# How LaunchPad scores résumés and job fit
+# How Aspirole scores résumés and job fit
 
 This page explains the two scores users see:
 
@@ -24,7 +24,7 @@ If you change a number on this page, change it in the code too (and the other wa
 
 ### What it promises
 
-A résumé built well in LaunchPad should score **85 or higher** (“ATS-ready”). A weak résumé should not. The test fixtures prove this every build:
+A résumé built well in Aspirole should score **85 or higher** (“ATS-ready”). A weak résumé should not. The test fixtures prove this every build:
 
 | Fixture | Score | Rule |
 | --- | --- | --- |

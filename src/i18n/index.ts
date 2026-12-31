@@ -1,4 +1,4 @@
-// App text. LaunchPad is English only; every string lives in locales/en so the
+// App text. Aspirole is English only; every string lives in locales/en so the
 // wording is in one place and another language can be added later. Guide: docs/i18n.md.
 import i18next from 'i18next';
 import { initReactI18next } from 'react-i18next';

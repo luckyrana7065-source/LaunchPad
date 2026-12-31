@@ -1,6 +1,6 @@
 /** English strings used across the app. English is the source of truth: add keys here first. */
 const common = {
-  appName: 'NaukriSwitch',
+  appName: 'Aspirole',
   actions: {
     continue: 'Continue',
     cancel: 'Cancel',
@@ -35,7 +35,7 @@ const common = {
     body: 'Sorry about that. Your data is safe. Tap below to try again.',
     goHome: 'Go to Home',
   },
-  logoLabel: 'NaukriSwitch logo',
+  logoLabel: 'Aspirole logo',
   aiFeedback: {
     questions: {
       rewrite: 'Are these suggestions helpful?',

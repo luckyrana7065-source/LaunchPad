@@ -1,6 +1,6 @@
 # Decisions
 
-This file records the choices made while building LaunchPad: what was decided, why, and who decided.
+This file records the choices made while building Aspirole (called LaunchPad, then NaukriSwitch, until 2026-12-31): what was decided, why, and who decided.
 **Owner** decisions were made by the product owner. **Eng** decisions were made during the build and can be revisited.
 The open questions waiting on the owner are at the end.
 
@@ -8,6 +8,7 @@ The open questions waiting on the owner are at the end.
 
 | Date | Decision |
 |---|---|
+| 2026-12-31 | **The app is now called Aspirole** (was NaukriSwitch: "Naukri" is Info Edge's trademark). Done: every name people see (app name, screens, privacy notice and terms, photo permission, website and employer portal, the sender name on emails, "Found by Aspirole"), the wordmark in the brand kit, now `assets/brand/aspirole/` (Outfit, "aspi" Medium and "role" ExtraBold, as before), the share picture, the data download's format line and the house account's name (migration 20270118000001), the job-board reader's name (AspiroleBot), the AI instructions ("You are Aspirole's…": run `npm run evals` before deploying the functions), the decks and the docs. **Kept on purpose:** the domain naukriswitch.com and its email addresses, until a new domain is bought and the site moves; the URL scheme `naukriswitch`, the bundle id and package `com.naukriswitch.app` and the Expo slug, which need new store listings and new sign-in redirect URLs, so they change in one go before the first store release, if at all; the `found_by_naukriswitch` column; on-phone storage keys; package names; applied migrations. The mark is still the n-and-s line: a mark for Aspirole is a separate design change. The privacy notice and terms only change the name, so the policy version stays (as at the last rename). |
 | 2026-12-20 | **Pricing: free plan; Pro at ₹499/month or ₹2,499 for 6 months** (prices include GST). Replaces ₹199/month or ₹1,999/year. The 6-month plan matches one placement season. The terms state the price, so the policy version was bumped and everyone agrees again. |
 | 2026-12 | ~~No ads in any plan.~~ Replaced on 2026-12-24 (banner space). The free plan is generous but limited, and leads to Pro at clear moments. |
 | 2026-12-24 | **The app is now called NaukriSwitch** (was LaunchPad); domain naukriswitch.com. Done: every name people see (app name, screens, privacy notice and terms, photo permission, data-export file name, employer verification email from `verify@naukriswitch.com`). **Still to change, on purpose, in one go before the first store release:** the URL scheme `launchpad` (Google/Apple sign-in redirect URLs in Supabase must change with it), the bundle id / package `app.launchpad.mobile` (fixed for ever once published), the Expo slug, and the AI instructions that say "You are LaunchPad's…" (a prompt change, so it goes through the evals). On-phone storage keys (`launchpad.*`) stay: renaming them would wipe saved drafts and settings. |

@@ -174,7 +174,7 @@ export function seedSql(found: readonly Found[], when: string): string {
   const rows = [...byList('top_global'), ...byList('top_india')]
     .map((f) => `  (${q(f.name)}, ${q(f.board)}, ${q(f.token)}, ${q(f.list)}, ${f.place})`)
     .join(',\n');
-  return `-- The companies whose job boards NaukriSwitch reads every hour (docs/job-boards.md): the top
+  return `-- The companies whose job boards Aspirole reads every hour (docs/job-boards.md): the top
 -- companies worldwide and in India that publish their open jobs on Greenhouse, Lever, Ashby or
 -- SmartRecruiters, each checked to be that company and to have open jobs on ${when}.
 -- Made by supabase/functions/_tools/job-boards (npm run job-boards); safe to run again.

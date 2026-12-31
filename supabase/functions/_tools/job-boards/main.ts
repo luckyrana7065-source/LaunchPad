@@ -17,7 +17,7 @@ const HERE = new URL('.', import.meta.url);
 const ROOT = new URL('../../../../', HERE);
 const LIMITS = { top_global: 500, top_india: 300 } as const;
 const AT_ONCE = 12;
-const USER_AGENT = 'Mozilla/5.0 (compatible; NaukriSwitchBot/1.0; +https://naukriswitch.com/bot)';
+const USER_AGENT = 'Mozilla/5.0 (compatible; AspiroleBot/1.0; +https://naukriswitch.com/bot)';
 
 type Answer = { status: number; data: unknown };
 
@@ -129,7 +129,7 @@ function companiesDoc(kept: Found[], found: Found[], candidates: Candidate[], wh
   }
   const left = [...reasons].map(([why, names]) => `- ${names.length} ${why}: ${names.slice(0, 12).join(', ')}${names.length > 12 ? '…' : ''}`).join('\n');
   const sum = (l: 'top_global' | 'top_india', k: 'jobs' | 'indiaJobs') => kept.filter((f) => f.list === l).reduce((n, f) => n + f[k], 0);
-  return `# Companies whose job boards NaukriSwitch reads
+  return `# Companies whose job boards Aspirole reads
 
 Made by \`npm run job-boards\` on ${when} (docs/job-boards.md). Each board was checked to be the
 company's own and to have open jobs that day; the numbers are that day's. On SmartRecruiters only

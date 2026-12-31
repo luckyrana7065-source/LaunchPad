@@ -1,7 +1,7 @@
-// The Agent SDK side of LaunchPad's AI calls. server.mjs wraps these in HTTP; tests pass a fake query().
+// The Agent SDK side of Aspirole's AI calls. server.mjs wraps these in HTTP; tests pass a fake query().
 //
 // Each request is one single-turn query with no tools, no settings files, no MCP servers, no skills and
-// no saved session: the model gets LaunchPad's own system prompt and content. Claude Code adds a few lines
+// no saved session: the model gets Aspirole's own system prompt and content. Claude Code adds a few lines
 // of its own (the date, the operating system, the name of an empty temporary folder), and no files.
 
 /** @typedef {{ model: string, system: string, content: unknown[], schema?: Record<string, unknown>, effort?: 'low' | 'medium' | 'high' }} BridgeRequest */
@@ -33,7 +33,7 @@ export function readRequest(body, { stream = false } = {}) {
 
 /**
  * Claude Code checks the schema as draft-07 and refuses one that names another dialect in "$schema"
- * (e.g. zod's default, 2020-12), so the line is dropped. LaunchPad's schemas use nothing that
+ * (e.g. zod's default, 2020-12), so the line is dropped. Aspirole's schemas use nothing that
  * differs between the two.
  */
 export function forClaudeCode(schema) {
@@ -75,7 +75,7 @@ export function queryOptions(req, ctx) {
     settingSources: [],
     persistSession: false,
     // Without a title, Claude Code makes a second call for each request, to Haiku, just to name the session.
-    title: 'LaunchPad',
+    title: 'Aspirole',
     // Résumé text goes to the model as written: no @file expansion or slash commands.
     verbatimPrompts: true,
     // Structured output takes a round trip, and more when an answer doesn't fit the schema and is

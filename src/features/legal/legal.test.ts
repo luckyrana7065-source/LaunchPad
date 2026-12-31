@@ -33,7 +33,7 @@ it('says 18+ everywhere, never 16', () => {
 });
 
 it('names the export file by date', () => {
-  expect(exportFileName(new Date('2026-12-23T10:00:00Z'))).toBe('naukriswitch-my-data-2026-12-23.json');
+  expect(exportFileName(new Date('2026-12-23T10:00:00Z'))).toBe('aspirole-my-data-2026-12-23.json');
 });
 
 describe('what is kept after Delete my account', () => {

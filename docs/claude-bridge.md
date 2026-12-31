@@ -4,13 +4,13 @@
 > the `ANTHROPIC_API_KEY` secret in Supabase and every call goes there, for everyone. The bridge is
 > used only while that secret is not set. Steps: `docs/go-live.md`, step 17.
 
-Without the API key, every AI call LaunchPad makes goes through the **bridge**: the **Claude Agent
+Without the API key, every AI call Aspirole makes goes through the **bridge**: the **Claude Agent
 SDK** on your own computer, signed in with your Claude subscription. Without the bridge either, AI
 features show "AI unavailable".
 
 **Use it only for yourself.** A Claude subscription is for your own use. Anthropic's terms don't let
 an app offer claude.ai sign-in, or a subscription's usage, to other people. Before anyone else uses
-LaunchPad, it needs a different setup: [ai-at-scale.md](ai-at-scale.md).
+Aspirole, it needs a different setup: [ai-at-scale.md](ai-at-scale.md).
 
 ## How it works
 
@@ -23,7 +23,7 @@ App ─▶ Supabase Edge Function ─▶ tunnel (https) ─▶ bridge on your co
 - The Edge Functions decide everything as before: prompts, models per feature
   (`_shared/models.ts`), quotas, input checks and output schemas. `_shared/claude.ts` sends each
   call to the bridge (`_shared/claude-bridge.ts`).
-- Each call is one Agent SDK `query()` with LaunchPad's own system prompt. It has **no tools**, no
+- Each call is one Agent SDK `query()` with Aspirole's own system prompt. It has **no tools**, no
   MCP servers, no skills or plugins, no settings files and no saved session, and it runs in an empty
   temporary folder. Nothing on your computer is in reach. Structured answers use the SDK's JSON
   Schema output, which is made from the same zod schema, and the Edge Function still checks them
@@ -160,7 +160,7 @@ npm run up
 
 After a `git pull` that changed the bridge, stop it with Ctrl+C and start it again: it keeps running the old code until then.
 
-It shows `LaunchPad Claude bridge on …` and `Tunnel: https://…`. Ctrl+C stops both. Nothing needs
+It shows `Aspirole Claude bridge on …` and `Tunnel: https://…`. Ctrl+C stops both. Nothing needs
 changing in Supabase.
 
 To check it, open `https://something-something.ngrok-free.app/health` in a browser on your phone.

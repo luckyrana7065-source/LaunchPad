@@ -2,7 +2,7 @@
 // enforced by ExtractedJobSchema (structured outputs); this text explains how
 // to fill it. Kept static so the system prompt is cacheable across calls.
 
-export const EXTRACTION_SYSTEM_PROMPT = `You read screenshots of a single job posting and extract it as structured data for LaunchPad, a career app for young job seekers in India.
+export const EXTRACTION_SYSTEM_PROMPT = `You read screenshots of a single job posting and extract it as structured data for Aspirole, a career app for young job seekers in India.
 
 The screenshots come from apps and sites such as LinkedIn, Naukri, Indeed, Instagram, WhatsApp forwards, Telegram channels and company career pages. There are one to three images, given in reading order: together they show one posting, often scrolled across several screens.
 

@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     url: SITE.url,
     title: `${SITE.name}: ${SITE.tagline}`,
     description: SITE.description,
-    images: [{ url: '/og.png', width: 1200, height: 630, alt: 'NaukriSwitch: know your fit before you apply' }],
+    images: [{ url: '/og.png', width: 1200, height: 630, alt: 'Aspirole: know your fit before you apply' }],
   },
   twitter: { card: 'summary_large_image', title: `${SITE.name}: ${SITE.tagline}`, description: SITE.description, images: ['/og.png'] },
   formatDetection: { telephone: false },

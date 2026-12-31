@@ -1,8 +1,8 @@
 # Jobs found on companies' job boards
 
-Every hour NaukriSwitch reads the open jobs of a list of top companies, straight from the hiring
+Every hour Aspirole reads the open jobs of a list of top companies, straight from the hiring
 software they post jobs with, and lists the newest on the app's Jobs page and the website's job
-board. Each shows under the company's own name, marked **Found by NaukriSwitch**, and Apply opens
+board. Each shows under the company's own name, marked **Found by Aspirole**, and Apply opens
 the company's own page. At least 75% of the jobs listed this way are in India (owner, 2026-12-29:
 `docs/DECISIONS.md`).
 
@@ -85,7 +85,7 @@ Supabase Cron calls `employer-jobs` every 10 minutes (`run_found_jobs()`, migrat
    `unreachable` (down, a timeout, a dropped connection, a refusal), and tried again within the
    hour. A board is switched off only after answering "no such company" three times in a row.
 2. **Queue** (`queue_found_jobs()`, after each discover). The newest found jobs go on the queue
-   that employers' links use (`employer_job_links`), under NaukriSwitch's own account (`finds_jobs`):
+   that employers' links use (`employer_job_links`), under Aspirole's own account (`finds_jobs`):
    - at most `found_jobs_per_day()` a day, India time (300; each is one AI reading);
    - jobs outside India never pass a quarter of those listed (live, or waiting to be read): with
      the 75% share, every 3 jobs listed in India let 1 other in, remote ones first. If India runs

@@ -6,7 +6,7 @@ import { FEED_HOSTS, type JsonResult } from './feeds.ts';
 
 export const MAX_FEED_BYTES = 20 * 1024 * 1024;
 const TIMEOUT_MS = 20_000;
-const USER_AGENT = 'Mozilla/5.0 (compatible; NaukriSwitchBot/1.0; +https://naukriswitch.com/bot)';
+const USER_AGENT = 'Mozilla/5.0 (compatible; AspiroleBot/1.0; +https://naukriswitch.com/bot)';
 
 /**
  * A board that says it is busy (429: Greenhouse does when one address asks too fast, and Supabase's

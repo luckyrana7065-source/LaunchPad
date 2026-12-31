@@ -11,7 +11,7 @@ delete from public.job_sources;
 insert into auth.users (id, email, email_confirmed_at) values
   ('0b000000-0000-4000-8000-0000000000e1', 'owner@naukriswitch.example', now()),  -- admin
   ('0b000000-0000-4000-8000-0000000000e2', 'cand@example.com', now()),            -- candidate
-  ('0b000000-0000-4000-8000-0000000000e3', 'team@naukriswitch.example', now());   -- NaukriSwitch's own portal member
+  ('0b000000-0000-4000-8000-0000000000e3', 'team@naukriswitch.example', now());   -- Aspirole's own portal member
 insert into public.admins (user_id) values ('0b000000-0000-4000-8000-0000000000e1');
 insert into public.org_members (org_id, user_id, role, work_email)
   select id, '0b000000-0000-4000-8000-0000000000e3', 'owner', 'team@naukriswitch.com' from public.organizations where website_domain = 'naukriswitch.com';
@@ -23,7 +23,7 @@ insert into public.job_sources (id, company_name, board, board_token, list_name,
   ('0b000000-0000-4000-8000-000000000004', 'Old Co', 'lever', 'old-co', 'top_global', 9, null, false);
 
 do $$ begin
-  assert (select finds_jobs and verified_at is not null from public.organizations where website_domain = 'naukriswitch.com'), 'NaukriSwitch''s own account is missing';
+  assert (select finds_jobs and verified_at is not null from public.organizations where website_domain = 'naukriswitch.com'), 'Aspirole''s own account is missing';
   assert public.found_jobs_per_day() = 300 and public.found_jobs_india_share() = 0.75, 'the owner''s numbers changed';
 end $$;
 
@@ -111,7 +111,7 @@ begin
   select count(*) filter (where in_india), count(*) filter (where not in_india) into india, other from public.found_job_items where queued_at is not null;
   assert n = 13 and india = 10 and other = 3, format('queued %s: %s in India, %s elsewhere (want 10 and 3)', n, india, other);
   assert (select bool_and(remote) from public.found_job_items where queued_at is not null and not in_india), 'remote jobs outside India go first';
-  -- On the queue as a link of NaukriSwitch's account, with the company's name and the post's text.
+  -- On the queue as a link of Aspirole's account, with the company's name and the post's text.
   select l.* into r from public.employer_job_links l join public.found_job_items i on i.link_id = l.id where i.external_id = 'a1';
   assert r.org_id = (select id from public.organizations where website_domain = 'naukriswitch.com'), 'queued under another account';
   assert r.status = 'waiting' and r.company_name = 'Stripe' and r.source_id = '0b000000-0000-4000-8000-000000000001' and r.url = 'https://jobs.example/a1', 'the link lost its company or board';

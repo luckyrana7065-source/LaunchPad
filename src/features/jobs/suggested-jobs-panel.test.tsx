@@ -184,7 +184,7 @@ describe('For you', () => {
       expect(requestsOn(table).length).toBeGreaterThan(0);
       for (const request of requestsOn(table)) expect(argsOf(request, 'eq')).toEqual(['user_id', 'user-1']);
     }
-    // Only live jobs employers posted on NaukriSwitch.
+    // Only live jobs employers posted on Aspirole.
     const jobs = requestsOn('jobs')[0];
     expect(jobs.calls.filter(([m]) => m === 'eq').map(([, args]) => args)).toEqual([
       ['source', 'employer_posted'],

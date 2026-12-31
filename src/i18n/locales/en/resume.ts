@@ -111,7 +111,7 @@ const resume = {
     options: {
       profile: {
         title: 'Start from my profile',
-        body: 'We’ll fill in your name, contact, education and skills from NaukriSwitch. Instant.',
+        body: 'We’ll fill in your name, contact, education and skills from Aspirole. Instant.',
         badge: 'FASTEST',
       },
       pdf: {

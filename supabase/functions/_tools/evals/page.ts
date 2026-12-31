@@ -76,7 +76,7 @@ export type SuiteView = { feature: string; title: string; goal: string; cases: C
 export function casesPage(suites: readonly SuiteView[]): string {
   const total = suites.reduce((n, s) => n + s.cases.length, 0);
   return page(
-    'LaunchPad: what the AI is tested on',
+    'Aspirole: what the AI is tested on',
     `<h1>What the AI is tested on</h1>
 <p>${total} cases for the ${suites.length} things the app's AI does. The people and the jobs are made up, also where a well-known company is named. Each case shows what the person gave, a right answer, and what is checked.</p>
 <p class="soft">Something unlike the people who will use the app, or a right answer you disagree with? Note the name of the case, and it can be changed.</p>

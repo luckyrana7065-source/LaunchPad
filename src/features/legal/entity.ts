@@ -1,16 +1,16 @@
 import { FEEDBACK_EXAMPLE_RETENTION_DAYS } from '@contracts/retention.ts';
 
 /**
- * Who runs NaukriSwitch, as the privacy notice and terms say it (legal text is the owner's
- * decision). For now NaukriSwitch is run by its founder as an individual, not a registered
+ * Who runs Aspirole, as the privacy notice and terms say it (legal text is the owner's
+ * decision). For now Aspirole is run by its founder as an individual, not a registered
  * company (owner, 2026-12-25). When a company is registered, change `operator` and
  * `operatorNote`, add its registered address, and bump POLICY_VERSION (version.ts).
  */
 export const LEGAL_ENTITY = {
-  /** Reads after "run by": "NaukriSwitch is run by its founder, as an individual". */
+  /** Reads after "run by": "Aspirole is run by its founder, as an individual". */
   operator: 'its founder, as an individual',
-  operatorNote: 'NaukriSwitch is not yet a registered company; when it becomes one, we’ll update this document and tell you.',
-  officer: 'the founder of NaukriSwitch',
+  operatorNote: 'Aspirole is not yet a registered company; when it becomes one, we’ll update this document and tell you.',
+  officer: 'the founder of Aspirole',
   email: 'luckyrana@naukriswitch.com',
   city: 'India',
   region: 'Mumbai, India',

@@ -10,7 +10,7 @@ export function PortalHeader() {
     <header className="border-b border-line bg-white">
       <div className="container-x flex h-16 items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <Logo employers href="/employer/" label="Employer portal home" className="h-4 w-auto sm:h-6" />
+          <Logo employers href="/employer/" label="Employer portal home" className="h-[17px] w-auto sm:h-[25px]" />
         </div>
         <div className="flex items-center gap-2 text-sm">
           <Link href="/employers/" className="hidden rounded-full px-3 py-2 font-medium text-ink-soft hover:bg-brand-50 sm:inline">

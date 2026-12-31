@@ -1,4 +1,4 @@
-# LaunchPad roadmap
+# Aspirole roadmap
 
 The plan from here to launch. Each phase ends with a device run, screenshots, a critical review and green CI.
 **Phase 2 starts only after the owner approves this document.** Choices are recorded in [DECISIONS.md](DECISIONS.md).
@@ -102,7 +102,7 @@ Goal: résumé → match → tailor → apply → track feels effortless and tru
 ## Phase 6: employers (after Phases 3 and 4, about year 2)
 
 **Started early (2026-12-24), the posting half only:** employers verify their company and post jobs by link on naukriswitch.com/employer; candidates see them on the Jobs page with their Job Fit and apply on the employer's own site (`docs/employer-portal.md`). Employers see nothing about candidates. Everything below, sharing results with employers, is still to come.
-Employers post jobs in LaunchPad. When a candidate applies, the employer sees the candidate's verified results, but only the ones the candidate chose to share.
+Employers post jobs in Aspirole. When a candidate applies, the employer sees the candidate's verified results, but only the ones the candidate chose to share.
 
 **Start only when** there are enough active candidates in a few launch cities or colleges for employers to get good applicants. Begin with startups and small companies hiring freshers and interns. Large companies come through college placement cells, so college partnerships come first.
 

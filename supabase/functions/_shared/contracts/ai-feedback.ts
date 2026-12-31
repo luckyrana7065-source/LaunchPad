@@ -1,4 +1,4 @@
-// Feedback on AI suggestions: the signal LaunchPad learns from. The app sends these shapes to
+// Feedback on AI suggestions: the signal Aspirole learns from. The app sends these shapes to
 // public.submit_ai_feedback(); the weekly prompt improver reads them (docs/ai-feedback-loop.md).
 import { z } from 'zod';
 import { AI_FEATURES } from './ai-api.ts';

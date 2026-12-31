@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "NaukriSwitch",
+    "name": "Aspirole",
     "slug": "naukriswitch",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -51,7 +51,7 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "NaukriSwitch reads the job posting screenshots you choose, to match them against your résumé.",
+          "photosPermission": "Aspirole reads the job posting screenshots you choose, to match them against your résumé.",
           "cameraPermission": false,
           "microphonePermission": false
         }

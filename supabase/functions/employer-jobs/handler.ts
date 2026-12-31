@@ -71,7 +71,7 @@ export type LinkRow = {
 export type FoundItem = Omit<FeedEntry, 'body'> & { posting_text: string };
 export type FeedRecord = { seen: string[]; items: FoundItem[]; complete: boolean; inFeed: number; indiaInFeed: number };
 
-/** findsJobs: NaukriSwitch's own account, which adds jobs it found at other companies. */
+/** findsJobs: Aspirole's own account, which adds jobs it found at other companies. */
 export type Company = { id: string; name: string; jobsNeedReview: boolean; findsJobs: boolean };
 
 export type EmployerJob = NormalizedJob & { apply_url: string; found_by_naukriswitch: boolean };
@@ -217,7 +217,7 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
       const normalized = groundJob(normalizeJob(extracted, now()));
       const job: EmployerJob = {
         ...normalized,
-        // The verified company's own name, and the employer's own link to apply on. A job NaukriSwitch
+        // The verified company's own name, and the employer's own link to apply on. A job Aspirole
         // found is the other company's: the name on the list for a job board's job (the board's site,
         // boards.greenhouse.io, is not the company), else the name its posting gives, else its link's.
         company_name: company.findsJobs ? (link.company_name ?? normalized.company_name ?? companyFromUrl(link.url)) : company.name,

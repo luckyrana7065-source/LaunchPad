@@ -114,7 +114,7 @@ export async function closeLink(linkId: string, remove: boolean): Promise<void> 
 export type PublishRun = { processed: number; published: number; failed: number; remaining: number };
 
 /**
- * "Publish to NaukriSwitch": reads every waiting link of the company, a few at a time, until none
+ * "Publish to Aspirole": reads every waiting link of the company, a few at a time, until none
  * is left. Each round reports progress. The hourly schedule does the same for links left over.
  */
 export async function publishWaiting(orgId: string, onRound: (sofar: PublishRun) => void, maxRounds = 25): Promise<PublishRun> {

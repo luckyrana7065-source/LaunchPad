@@ -1,4 +1,4 @@
-# Launching NaukriSwitch: every step, in order
+# Launching Aspirole: every step, in order
 
 This guide covers everything left before the first 100–500 customers, one click at a time.
 **You** marks steps only you can do; **Claude** marks the ones I do. Each step says where to go,
@@ -49,7 +49,7 @@ yes. Vercel then updates the website by itself in about 2 minutes.
 - https://naukriswitch.com/refunds: it should say **"Payments are final"**.
 - https://naukriswitch.com/delete-account: it should open.
 
-**0.3 You. Update the copy on your computer.** Open the terminal in the NaukriSwitch folder, the
+**0.3 You. Update the copy on your computer.** Open the terminal in the Aspirole folder, the
 same place you ran `npx supabase db push` before. Run:
 ```
 git checkout claude/sharp-planck-1gaofn
@@ -100,11 +100,11 @@ It stays the same on that computer. Don't add `exp://**`, which would accept any
 **1.6 You. The code in the emails.** Authentication → **Emails** → **Templates**. Do this for
 **both** "Confirm signup" and "Magic Link": new people get the first, returning people the second.
 
-Subject: `Your NaukriSwitch code: {{ .Token }}`
+Subject: `Your Aspirole code: {{ .Token }}`
 
 Body (replace everything that's there):
 ```html
-<h2>Your NaukriSwitch sign-in code</h2>
+<h2>Your Aspirole sign-in code</h2>
 <p style="font-size:28px;font-weight:bold;letter-spacing:4px">{{ .Token }}</p>
 <p>Type this code in the app or on the website. It works for one hour.</p>
 <p>If you didn't ask for it, ignore this email.</p>
@@ -113,14 +113,14 @@ Click **Save** on each.
 
 **1.7 You. Who the emails come from.** Authentication → Emails → **SMTP Settings**:
 - Sender email: `admin@naukriswitch.com`
-- Sender name: `NaukriSwitch`
+- Sender name: `Aspirole`
 
 The host, port and password stay as they are (Resend). Save.
 
 **1.8 You. The same sender for the server's emails.** Supabase → **Edge Functions** → **Secrets**
 → Add new secret:
 - Name: `EMAIL_FROM`
-- Value: `NaukriSwitch <admin@naukriswitch.com>`
+- Value: `Aspirole <admin@naukriswitch.com>`
 
 Save.
 
@@ -173,7 +173,7 @@ shows a Client ID. In console.cloud.google.com, pick the project (top-left list)
 Auth Platform → Clients** shows that same ID.
 
 **3.2 You. Branding.** Google Auth Platform → **Branding**:
-- App name: `NaukriSwitch`
+- App name: `Aspirole`
 - User support email: your Gmail, or admin@ if it's a Google account
 - App logo: leave empty for now (a logo needs step 3.5 first)
 - Application home page: `https://naukriswitch.com`
@@ -386,7 +386,7 @@ pay $25.
 - This takes 2–7 days.
 
 **8.2 You. Create the app.** Play Console → **Create app**:
-- App name: `NaukriSwitch`
+- App name: `Aspirole`
 - Default language: **English (India)**
 - **App**, **Free**
 - Tick the declarations → **Create app**
@@ -453,7 +453,7 @@ It ends with a link to an `.aab` file. Download it.
     | Device or other IDs | Analytics (a random id) | Optional |
 
 **8.7 You. Store listing** (Grow → Store presence → **Main store listing**):
-- App name: `NaukriSwitch: Job Fit & Résumé`
+- App name: `Aspirole: Job Fit & Résumé`
 - Short description: `Know your fit for any job, fix your résumé and practise interviews, with AI.`
 - Full description: the text below. Don't mention Pro's price or the website: Play doesn't allow
   pointing to another way to pay.
@@ -464,10 +464,10 @@ It ends with a link to an `.aab` file. Download it.
 
 Full description to paste:
 ```
-NaukriSwitch is your career coach for India's job market. Know how well you fit a job before you apply, fix what's missing, and walk into interviews prepared.
+Aspirole is your career coach for India's job market. Know how well you fit a job before you apply, fix what's missing, and walk into interviews prepared.
 
 CHECK YOUR JOB FIT
-Paste a job link or scan a screenshot of a job post. NaukriSwitch compares it with your résumé and shows what matches, what's missing and what to change.
+Paste a job link or scan a screenshot of a job post. Aspirole compares it with your résumé and shows what matches, what's missing and what to change.
 
 A RÉSUMÉ THAT GETS PAST THE FILTERS
 Import your résumé as a PDF and get an ATS grade with clear fixes. Rewrite bullet points so they show results, not duties.
@@ -476,7 +476,7 @@ PRACTISE INTERVIEWS
 Mock interview rounds for the role you want, with feedback on every answer.
 
 OPEN JOBS
-Jobs from verified employers, and jobs NaukriSwitch finds on company career sites. Apply on the company's own page.
+Jobs from verified employers, and jobs Aspirole finds on company career sites. Apply on the company's own page.
 
 YOUR DATA, YOUR CHOICE
 No ads tracking you. Download your data or delete your account at any time from Settings.
@@ -516,10 +516,10 @@ npx eas-cli build -p ios --profile production
 ```
 npx eas-cli submit -p ios --latest
 ```
-If it asks to create the app in App Store Connect, answer **Y**, with name `NaukriSwitch`. After
+If it asks to create the app in App Store Connect, answer **Y**, with name `Aspirole`. After
 about 15 minutes Apple emails "processing complete".
 
-**9.5 You. TestFlight.** appstoreconnect.apple.com → **Apps** → NaukriSwitch → **TestFlight**.
+**9.5 You. TestFlight.** appstoreconnect.apple.com → **Apps** → Aspirole → **TestFlight**.
 1. **Test Information:**
    - Beta App Description: "Know your fit for any job and fix your résumé. Please try Job Fit,
      the résumé grade and a mock interview."
@@ -533,7 +533,7 @@ about 15 minutes Apple emails "processing complete".
    Apple's Beta App Review usually takes a day.
 4. Once approved: in the group → **Enable Public Link** → copy it.
 5. Share the link. People install **TestFlight** from the App Store, open your link, and install
-   NaukriSwitch.
+   Aspirole.
 
 **9.6 Keep in mind:**
 - Each build expires after **90 days**. Build and submit a new one before then.

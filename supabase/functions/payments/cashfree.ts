@@ -49,7 +49,7 @@ export function cashfreeFromEnv(env: Env, fetcher: typeof fetch = fetch): Gatewa
             return_url: `${site}/pro/?order=${orderId}`,
             ...(supabaseUrl.startsWith('https://') ? { notify_url: `${supabaseUrl}/functions/v1/payments/webhook` } : {}),
           },
-          order_note: `NaukriSwitch ${o.plan}`,
+          order_note: `Aspirole ${o.plan}`,
           order_tags: { plan: o.plan, payment: o.id },
         },
         // A retry of the same order never makes a second one.

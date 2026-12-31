@@ -97,7 +97,7 @@ select set_config('request.jwt.claim.sub', 'e3000000-0000-0000-0000-000000000003
 do $$ begin
   assert public.is_admin(), 'admin not recognised';
   assert (select count(*) from public.employer_job_links) = 2, 'admin should see every link';
-  -- The three above, and NaukriSwitch's own account (made by 20270113000001_job_boards).
+  -- The three above, and Aspirole's own account (made by 20270113000001_job_boards).
   assert (select count(*) from public.organizations) = 4, 'admin should see every company';
 end $$;
 reset role;

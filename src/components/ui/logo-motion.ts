@@ -1,4 +1,4 @@
-// The NaukriSwitch mark and its motion. "The One Line": the n flows into the s in one
+// The Aspirole mark and its motion. "The One Line": the n flows into the s in one
 // unbroken line that ends in an orange dot moving forward, one continuous career, not a
 // restart. The line is drawn from its start, then the dot arrives. Kept apart from the
 // component so tests can check each moment. The still artwork in assets/brand is the same shape.

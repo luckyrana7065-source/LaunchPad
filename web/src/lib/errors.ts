@@ -28,8 +28,8 @@ export async function errorCode(err: unknown): Promise<string> {
 }
 
 const MESSAGES: Record<string, string> = {
-  not_configured: 'This site isn’t connected to NaukriSwitch yet. Please try again later.',
-  network: 'We couldn’t reach NaukriSwitch. Check your connection and try again.',
+  not_configured: 'This site isn’t connected to Aspirole yet. Please try again later.',
+  network: 'We couldn’t reach Aspirole. Check your connection and try again.',
   internal_error: 'Something went wrong on our side. Please try again.',
   not_signed_in: 'Your session ended. Please sign in again.',
   rate_limited: 'Too many tries in a short time. Please wait a little and try again.',
@@ -46,12 +46,12 @@ const MESSAGES: Record<string, string> = {
   already_used: 'That code was already used. Ask for a new one.',
   not_found: 'We couldn’t find that. Refresh the page and try again.',
   try_again: 'Please try that again.',
-  not_a_member: 'You’re not a member of this company on NaukriSwitch.',
+  not_a_member: 'You’re not a member of this company on Aspirole.',
   invalid_link: 'That isn’t a job link. Paste the full address, starting with https://',
   text_too_long: 'The pasted text is too long. Paste only the job post (up to 20,000 characters).',
-  not_admin: 'Only NaukriSwitch admins can do that.',
+  not_admin: 'Only Aspirole admins can do that.',
   not_pending: 'That job was already reviewed.',
-  no_account: 'No NaukriSwitch account uses this email. Sign up in the app first, then buy Pro here with the same email.',
+  no_account: 'No Aspirole account uses this email. Sign up in the app first, then buy Pro here with the same email.',
   payments_off: 'Pro can’t be bought just yet. Please check back soon.',
   payments_unavailable: 'The payment service didn’t answer. Nothing was charged. Please try again in a minute.',
   too_many_orders: 'Too many checkouts in a short time. Please wait a few minutes and try again.',

@@ -120,7 +120,7 @@ const jobErrorText = (err: unknown) => (err instanceof JobError ? friendlyJobErr
 
 /**
  * Jobs: "Scan a job" at the top for posts found anywhere else, then the open jobs picked for the
- * person ("For you"), all employers' open jobs on NaukriSwitch (with the person's Job Fit once they
+ * person ("For you"), all employers' open jobs on Aspirole (with the person's Job Fit once they
  * check one) or their own list, the application tracker.
  */
 export function JobsListScreen() {

@@ -4,8 +4,8 @@ import { PortalHeader } from '@/components/portal/portal-header';
 import { SITE } from '@/lib/site';
 
 export const metadata: Metadata = {
-  title: { default: 'Employer portal', template: '%s | NaukriSwitch for employers' },
-  description: 'Post your jobs on NaukriSwitch: sign in with your work email, paste job links and publish.',
+  title: { default: 'Employer portal', template: '%s | Aspirole for employers' },
+  description: 'Post your jobs on Aspirole: sign in with your work email, paste job links and publish.',
   robots: { index: false, follow: false },
   alternates: { canonical: '/employer/' },
 };

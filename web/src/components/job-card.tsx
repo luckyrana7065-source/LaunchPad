@@ -24,9 +24,9 @@ export function JobCard({ job, now }: { job: BoardJob; now: Date }) {
           <p className="mt-0.5 flex flex-wrap items-center gap-x-1.5 text-sm text-muted">
             <span className="font-medium text-ink-soft">{job.company_name ?? job.company_domain}</span>
             {job.found_by_naukriswitch ? (
-              <span className="inline-flex items-center gap-0.5 text-brand-700" title="Found by NaukriSwitch on the company’s own careers site">
+              <span className="inline-flex items-center gap-0.5 text-brand-700" title="Found by Aspirole on the company’s own careers site">
                 <Icon name="search" className="size-3.5" />
-                <span className="text-xs font-medium">Found by NaukriSwitch</span>
+                <span className="text-xs font-medium">Found by Aspirole</span>
               </span>
             ) : (
               <span className="inline-flex items-center gap-0.5 text-good" title="Company verified by work email">

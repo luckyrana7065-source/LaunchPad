@@ -1,6 +1,6 @@
 import { Platform } from 'react-native';
 
-// The NaukriSwitch design system: professional blue on warm paper grey. Rules: docs/design-system.md.
+// The Aspirole design system: professional blue on warm paper grey. Rules: docs/design-system.md.
 // Screens use the semantic tokens below (colors.*, spacing.*, typography, motion),
 // never raw hex values, raw font sizes or ad-hoc durations. Lint and
 // src/theme/tokens.test.ts enforce this, including AA contrast for every text pair.
@@ -61,7 +61,7 @@ export const palette = {
   nightInk: '#0B1B2B',
   white: '#FFFFFF',
   black: '#000000',
-  /** The brand kit's logo colour (assets/brand/naukriswitch): only the logo uses it. */
+  /** The brand kit's logo colour (assets/brand/aspirole): only the logo uses it. */
   brandIndigo: '#4338CA',
 } as const;
 
@@ -107,7 +107,7 @@ export type ColorTokens = {
   /** Brand gradient, deep navy to blue (welcome hero, Home’s hero card, AI-working). White text on it is AA. */
   heroGradient: [string, string, string];
   /**
-   * The logo's tile and its orange dot, in the brand kit's colours (assets/brand/naukriswitch), the
+   * The logo's tile and its orange dot, in the brand kit's colours (assets/brand/aspirole), the
    * same as the app icon. The same in light and dark: it is the brand.
    */
   logoTile: string;

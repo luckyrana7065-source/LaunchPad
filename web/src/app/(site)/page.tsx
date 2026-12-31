@@ -17,7 +17,7 @@ const STEPS: { icon: IconName; title: string; body: string }[] = [
   {
     icon: 'scan',
     title: 'Scan any job, or pick one here',
-    body: 'Take a screenshot of a post on LinkedIn or Naukri, paste its text or a WhatsApp forward, or open a job a verified company posted on NaukriSwitch.',
+    body: 'Take a screenshot of a post on LinkedIn or Naukri, paste its text or a WhatsApp forward, or open a job a verified company posted on Aspirole.',
   },
   {
     icon: 'target',
@@ -94,19 +94,19 @@ const COMPARE: { row: string; us: boolean; builders: boolean; portals: boolean }
 
 const FAQS: Faq[] = [
   {
-    q: 'Is NaukriSwitch free?',
+    q: 'Is Aspirole free?',
     a: `Yes, to start. The free plan includes ${FREE_LIMITS.fitChecksPerMonth} Job Fit checks a month (checking a job posted here or scanning one from anywhere each use one), ${FREE_LIMITS.resumes} résumés, ${FREE_LIMITS.interviewRoundsPerMonth} mock interview round a month, skill sprints and the tracker. Pro, for heavier job searches, is coming soon at ₹${PRICES.proMonthly} a month.`,
   },
   {
     q: 'Which jobs can I check my fit for?',
-    a: 'Any job you find. Take a screenshot of a post on LinkedIn, Naukri, Indeed or a careers page, or paste its text or a WhatsApp forward. Jobs listed on NaukriSwitch need no scan: check your Job Fit on them in a tap.',
+    a: 'Any job you find. Take a screenshot of a post on LinkedIn, Naukri, Indeed or a careers page, or paste its text or a WhatsApp forward. Jobs listed on Aspirole need no scan: check your Job Fit on them in a tap.',
   },
   {
     q: 'How is Job Fit worked out? Is it just AI guessing?',
     a: 'No. AI only reads the job post into a list of requirements. The score itself comes from fixed rules: seven parts (must-have skills, nice-to-have skills, relevant experience, role fit, education, keywords and location), weighted by the job’s level, minus any deal-breakers. You see every part, so you know what to fix.',
   },
   {
-    q: 'Does NaukriSwitch apply to jobs for me?',
+    q: 'Does Aspirole apply to jobs for me?',
     a: 'No, and on purpose. You apply on the company’s own site, with a résumé tailored for that job. Mass auto-applying gets candidates ignored; we help you send fewer, stronger applications.',
   },
   {
@@ -118,8 +118,8 @@ const FAQS: Faq[] = [
     a: 'Both. The Job Fit weights change with the job’s level: for entry-level jobs, skills and education count most; for senior ones, what you have done and at what level.',
   },
   {
-    q: 'Who can post jobs on NaukriSwitch?',
-    a: 'Only verified companies. An employer signs in with an email at the company’s own domain, and new jobs are checked before they go live. NaukriSwitch also lists openings it found on company careers sites, marked “Found by NaukriSwitch”. See the page for employers.',
+    q: 'Who can post jobs on Aspirole?',
+    a: 'Only verified companies. An employer signs in with an email at the company’s own domain, and new jobs are checked before they go live. Aspirole also lists openings it found on company careers sites, marked “Found by Aspirole”. See the page for employers.',
   },
 ];
 
@@ -138,11 +138,11 @@ export default function HomePage() {
               Know your fit <span className="text-brand-600">before</span> you apply.
             </h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted">
-              NaukriSwitch reads any job post, from a LinkedIn screenshot to a WhatsApp forward, and shows how well you match, what’s missing and how to close the gap. Then it tailors your résumé, rehearses the interview and tracks every application.
+              Aspirole reads any job post, from a LinkedIn screenshot to a WhatsApp forward, and shows how well you match, what’s missing and how to close the gap. Then it tailors your résumé, rehearses the interview and tracks every application.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link href="#download" className="btn-primary min-h-12 px-6 text-base">
-                Get NaukriSwitch free <Icon name="arrow" className="size-4" />
+                Get Aspirole free <Icon name="arrow" className="size-4" />
               </Link>
               <Link href="/jobs/" className="btn-ghost min-h-12 px-6 text-base">
                 Browse open jobs
@@ -179,7 +179,7 @@ export default function HomePage() {
       {/* How it works */}
       <section className="container-x py-24" aria-labelledby="how">
         <SectionHeading id="how" eyebrow="How it works" title="From “should I apply?” to a strong application">
-          Most applications fail before a person reads them. NaukriSwitch tells you where you stand first, and helps you fix it.
+          Most applications fail before a person reads them. Aspirole tells you where you stand first, and helps you fix it.
         </SectionHeading>
         <ol className="mt-14 grid gap-6 md:grid-cols-3">
           {STEPS.map((s, i) => (
@@ -270,7 +270,7 @@ export default function HomePage() {
       <section className="border-y border-line bg-[linear-gradient(180deg,#eaf3fc,transparent)] py-24" aria-labelledby="jobs-title">
         <div className="container-x">
           <SectionHeading id="jobs-title" eyebrow="Open jobs" title="Open jobs, and your fit in a tap">
-            Jobs from verified companies, and openings NaukriSwitch found on company careers sites, each marked. In the app, check your Job Fit on any of them, and Apply takes you straight to the company’s own page: no middlemen, no spam.
+            Jobs from verified companies, and openings Aspirole found on company careers sites, each marked. In the app, check your Job Fit on any of them, and Apply takes you straight to the company’s own page: no middlemen, no spam.
           </SectionHeading>
           <LatestJobs />
         </div>
@@ -278,19 +278,19 @@ export default function HomePage() {
 
       {/* Comparison */}
       <section className="container-x py-24" aria-labelledby="compare-title">
-        <SectionHeading id="compare-title" eyebrow="Why NaukriSwitch" title="More than a résumé builder. Not another job portal.">
-          Résumé builders stop at the résumé. Job portals stop at the listing. NaukriSwitch covers the part in between, where most applications are won or lost.
+        <SectionHeading id="compare-title" eyebrow="Why Aspirole" title="More than a résumé builder. Not another job portal.">
+          Résumé builders stop at the résumé. Job portals stop at the listing. Aspirole covers the part in between, where most applications are won or lost.
         </SectionHeading>
         <div className="relative mt-12 overflow-x-auto rounded-2xl border border-line bg-white shadow-card">
           <table className="w-full min-w-[40rem] text-left">
-            <caption className="sr-only">What NaukriSwitch does compared with typical résumé builders and job portals</caption>
+            <caption className="sr-only">What Aspirole does compared with typical résumé builders and job portals</caption>
             <thead>
               <tr className="border-b border-line text-sm">
                 <th scope="col" className="px-6 py-5 font-semibold text-muted">
                   What you get
                 </th>
                 <th scope="col" className="bg-brand-600 px-6 py-5 text-center font-display font-semibold text-white">
-                  NaukriSwitch
+                  Aspirole
                 </th>
                 <th scope="col" className="px-6 py-5 text-center font-semibold text-muted">
                   Résumé builders
@@ -424,7 +424,7 @@ export default function HomePage() {
           <h2 id="download-title" className="mx-auto mt-6 max-w-2xl text-2xl font-bold sm:text-3xl">
             Your next job starts with knowing where you stand.
           </h2>
-          <p className="mx-auto mt-4 max-w-xl text-lg text-muted">NaukriSwitch for Android and iPhone. Free to start.</p>
+          <p className="mx-auto mt-4 max-w-xl text-lg text-muted">Aspirole for Android and iPhone. Free to start.</p>
           {SHOW_WAITLIST && (
             <div className="mt-8">
               <a href={SITE.waitlistUrl} target="_blank" rel="noopener" className="btn-primary min-h-12 px-6 text-base">

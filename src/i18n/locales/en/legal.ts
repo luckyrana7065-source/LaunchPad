@@ -13,9 +13,9 @@ const legal = {
   },
   consent: {
     title: 'Before we start',
-    intro: 'NaukriSwitch needs some of your details to coach you. Here’s the short version:',
+    intro: 'Aspirole needs some of your details to coach you. Here’s the short version:',
     points: [
-      'We use your profile, résumés and the jobs you scan only to run NaukriSwitch for you.',
+      'We use your profile, résumés and the jobs you scan only to run Aspirole for you.',
       'AI features send the text you’re working on to our AI provider to get suggestions. It isn’t used to train their models.',
       'We never sell your data or show it to employers without asking you.',
       'You can download or delete everything at any time in Settings.',
@@ -30,9 +30,9 @@ const legal = {
   },
   export: {
     button: 'Download my data',
-    hint: 'A file with everything NaukriSwitch stores about you.',
+    hint: 'A file with everything Aspirole stores about you.',
     done: 'Your data is ready.',
-    fileName: 'naukriswitch-my-data',
+    fileName: 'aspirole-my-data',
   },
   privacy: {
     title: 'Privacy notice',
@@ -40,7 +40,7 @@ const legal = {
       {
         heading: 'Who we are',
         paragraphs: [
-          'NaukriSwitch (“we”) is run by {{operator}}. {{operatorNote}} Under India’s Digital Personal Data Protection Act, 2023, we are the Data Fiduciary for the personal data you give us.',
+          'Aspirole (“we”) is run by {{operator}}. {{operatorNote}} Under India’s Digital Personal Data Protection Act, 2023, we are the Data Fiduciary for the personal data you give us.',
           'Questions or complaints: our Grievance Officer, {{officer}}, at {{email}}.',
         ],
       },
@@ -62,7 +62,7 @@ const legal = {
       {
         heading: 'Why we use it',
         paragraphs: [
-          'To run NaukriSwitch for you: build and score résumés, match jobs, suggest career paths and track applications.',
+          'To run Aspirole for you: build and score résumés, match jobs, suggest career paths and track applications.',
           'To verify your email and keep accounts safe, including stopping misuse of free AI limits.',
           'To contact you about your account or a support request, by the mobile number you gave us. Never for marketing, and it is never shown to employers.',
           'To fix crashes and, unless you switch usage stats off, to learn which features help most and whether people come back. We only look at totals across everyone.',
@@ -109,7 +109,7 @@ const legal = {
       },
       {
         heading: 'Age',
-        paragraphs: ['NaukriSwitch is for people aged 18 or older. We don’t knowingly collect data from anyone younger.'],
+        paragraphs: ['Aspirole is for people aged 18 or older. We don’t knowingly collect data from anyone younger.'],
       },
       {
         heading: 'Security',
@@ -130,41 +130,41 @@ const legal = {
       {
         heading: 'About these terms',
         paragraphs: [
-          'These terms are an agreement between you and NaukriSwitch, which is run by {{operator}}. By using NaukriSwitch you agree to them. {{operatorNote}}',
+          'These terms are an agreement between you and Aspirole, which is run by {{operator}}. By using Aspirole you agree to them. {{operatorNote}}',
         ],
       },
       {
-        heading: 'Who can use NaukriSwitch',
+        heading: 'Who can use Aspirole',
         paragraphs: [
           'You must be 18 or older and use your own, accurate details. One account per person, with an email address you control.',
         ],
       },
       {
-        heading: 'What NaukriSwitch does',
+        heading: 'What Aspirole does',
         paragraphs: [
-          'NaukriSwitch gives career guidance: résumé building, ATS scores, job matching and suggestions. It does not promise you a job, an interview or a salary.',
+          'Aspirole gives career guidance: résumé building, ATS scores, job matching and suggestions. It does not promise you a job, an interview or a salary.',
           'ATS scores, fit scores and salary figures are estimates to help you decide. Employers use their own systems and judgement.',
         ],
       },
       {
         heading: 'Your content and AI suggestions',
         paragraphs: [
-          'You own your résumés and everything you write. You allow us to store and process it only to run NaukriSwitch for you.',
+          'You own your résumés and everything you write. You allow us to store and process it only to run Aspirole for you.',
           'AI suggestions can be wrong. Check them before you use them, and only include things that are true about you. You are responsible for what you send to employers.',
         ],
       },
       {
         heading: 'Fair use',
         paragraphs: [
-          'Don’t create fake or misleading résumés, use someone else’s details, try to get around free limits, copy NaukriSwitch’s content in bulk, or interfere with the service.',
+          'Don’t create fake or misleading résumés, use someone else’s details, try to get around free limits, copy Aspirole’s content in bulk, or interfere with the service.',
           'We may limit or close accounts that break these rules, and will tell you why where we can.',
         ],
       },
       {
         heading: 'Free and Pro plans',
         paragraphs: [
-          'NaukriSwitch is free with monthly limits on AI features, and Pro has higher ones. Both are listed on the NaukriSwitch website, and they come back on the 1st of each month (India time). To keep the service fair for everyone, AI help on an account may also pause until the 1st if its AI use in a month is unusually heavy; everything that doesn’t need AI keeps working. Deleting your account and signing up again doesn’t reset the month’s free uses.',
-          'Pro is a pass for 1 month (₹499) or 6 months (₹2,499), bought once on the NaukriSwitch website. Prices include any tax due. Pro turns on as soon as the payment goes through, for the account you signed in with.',
+          'Aspirole is free with monthly limits on AI features, and Pro has higher ones. Both are listed on the Aspirole website, and they come back on the 1st of each month (India time). To keep the service fair for everyone, AI help on an account may also pause until the 1st if its AI use in a month is unusually heavy; everything that doesn’t need AI keeps working. Deleting your account and signing up again doesn’t reset the month’s free uses.',
+          'Pro is a pass for 1 month (₹499) or 6 months (₹2,499), bought once on the Aspirole website. Prices include any tax due. Pro turns on as soon as the payment goes through, for the account you signed in with.',
           'A pass doesn’t renew by itself: nothing more is charged unless you buy again, and buying again adds the time on after your current Pro ends.',
           'Payments are final: we don’t refund a pass once it’s bought, including time you don’t use. If money left your account but Pro didn’t turn on, email us and we’ll turn it on. The full policy is on our website, under Payments and refunds. Nothing here limits a right you have under Indian law.',
         ],
@@ -176,7 +176,7 @@ const legal = {
       {
         heading: 'Our responsibility',
         paragraphs: [
-          'We work hard to keep NaukriSwitch running and accurate, but we provide it “as is”. As far as the law allows, we are not responsible for decisions made by employers or for indirect losses.',
+          'We work hard to keep Aspirole running and accurate, but we provide it “as is”. As far as the law allows, we are not responsible for decisions made by employers or for indirect losses.',
           'Nothing in these terms limits rights you have under Indian consumer law.',
         ],
       },

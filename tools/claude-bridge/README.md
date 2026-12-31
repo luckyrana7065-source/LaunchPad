@@ -1,6 +1,6 @@
-# LaunchPad Claude bridge
+# Aspirole Claude bridge
 
-Runs LaunchPad's AI calls through the Claude Agent SDK on your own computer, signed in with your
+Runs Aspirole's AI calls through the Claude Agent SDK on your own computer, signed in with your
 Claude subscription, in place of the API key. For personal use only.
 
 Setup, how it works, limits and security: [docs/claude-bridge.md](../../docs/claude-bridge.md).

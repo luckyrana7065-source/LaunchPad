@@ -8,14 +8,14 @@ import { SITE } from '@/lib/site';
 export const metadata: Metadata = {
   title: 'Post jobs free: for employers',
   description:
-    'Post your jobs on NaukriSwitch for free by pasting their links. We publish them in the app and on the web, show each candidate their fit, and send applicants to your own careers page.',
+    'Post your jobs on Aspirole for free by pasting their links. We publish them in the app and on the web, show each candidate their fit, and send applicants to your own careers page.',
   alternates: { canonical: '/employers/' },
 };
 
 const STEPS: { icon: IconName; title: string; body: string }[] = [
   { icon: 'mail', title: 'Sign in with your work email', body: 'A one-time code to you@yourcompany.com proves you work there. No password to remember, no sales call.' },
   { icon: 'link', title: 'Paste your job links', body: 'The links of the jobs on your careers page or ATS: Greenhouse, Lever, Workday, Zoho Recruit, Keka, Darwinbox or your own site. Up to 50 a day.' },
-  { icon: 'rocket', title: 'Publish', body: 'We read each post (title, skills, experience, pay, deadline) and publish it in the NaukriSwitch app and on our job board.' },
+  { icon: 'rocket', title: 'Publish', body: 'We read each post (title, skills, experience, pay, deadline) and publish it in the Aspirole app and on our job board.' },
   { icon: 'users', title: 'Candidates apply on your site', body: 'Each candidate sees how well they fit before applying. Apply opens your own page, so applicants arrive in the ATS you already use.' },
 ];
 
@@ -29,7 +29,7 @@ const BENEFITS: { icon: IconName; title: string; body: string }[] = [
 ];
 
 const FAQS: Faq[] = [
-  { q: 'What does it cost?', a: 'Nothing. Posting jobs on NaukriSwitch is free.' },
+  { q: 'What does it cost?', a: 'Nothing. Posting jobs on Aspirole is free.' },
   {
     q: 'Which links work?',
     a: 'The page of one job on your careers site or ATS. Most ATS pages include the job in a standard format we read directly. Where a site doesn’t let us read its pages (LinkedIn and Naukri, for example), paste the job’s text instead and we’ll use that.',
@@ -43,8 +43,8 @@ const FAQS: Faq[] = [
     a: 'Reading a link takes seconds once you press Publish. A new company’s first jobs are reviewed by our team, usually within a working day; trusted companies go live straight away.',
   },
   {
-    q: 'Do I receive applications on NaukriSwitch?',
-    a: 'No. Apply takes candidates to your own job page, so applications arrive wherever they do today. NaukriSwitch never stands between you and the candidate.',
+    q: 'Do I receive applications on Aspirole?',
+    a: 'No. Apply takes candidates to your own job page, so applications arrive wherever they do today. Aspirole never stands between you and the candidate.',
   },
   {
     q: 'Can I see who viewed or applied?',
@@ -64,7 +64,7 @@ export default function EmployersPage() {
         <div aria-hidden className="absolute bottom-0 -left-20 size-80 rounded-full bg-spark/20 blur-3xl" />
         <div className="container-x relative grid items-center gap-14 py-20 lg:grid-cols-[1.2fr_1fr] lg:py-28">
           <div className="min-w-0 animate-rise">
-            <p className="text-sm font-semibold tracking-wide text-lilac uppercase">NaukriSwitch for employers</p>
+            <p className="text-sm font-semibold tracking-wide text-lilac uppercase">Aspirole for employers</p>
             <h1 className="mt-4 text-4xl leading-[1.1] font-bold sm:text-5xl">Post your jobs in a minute. Free.</h1>
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-white/75 sm:text-xl">
               Paste the links of jobs on your careers page. We publish them where job seekers check their fit, and send every applicant to your own site.
@@ -87,7 +87,7 @@ export default function EmployersPage() {
                 <p className="truncate">https://boards.greenhouse.io/acme/jobs/4821</p>
               </div>
               <div className="mt-4 flex h-11 items-center justify-center gap-2 rounded-full bg-brand-600 text-sm font-semibold text-white">
-                <Icon name="rocket" className="size-4" /> Publish to NaukriSwitch
+                <Icon name="rocket" className="size-4" /> Publish to Aspirole
               </div>
               <ul className="mt-5 space-y-2.5 text-sm">
                 {[

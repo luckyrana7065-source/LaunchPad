@@ -40,8 +40,8 @@ export function JobDetail({ job, now }: { job: PublicJob; now: Date }) {
             <p className="mt-2 flex flex-wrap items-center gap-x-2 text-muted">
               <span className="font-semibold text-ink-soft">{job.company_name ?? job.company_domain}</span>
               {job.found_by_naukriswitch ? (
-                <span className="chip bg-brand-50 text-brand-700" title="NaukriSwitch found this job on the company’s own careers site. The company didn’t post it here.">
-                  <Icon name="search" className="size-3.5" /> Found by NaukriSwitch
+                <span className="chip bg-brand-50 text-brand-700" title="Aspirole found this job on the company’s own careers site. The company didn’t post it here.">
+                  <Icon name="search" className="size-3.5" /> Found by Aspirole
                 </span>
               ) : (
                 <span className="chip bg-good-soft text-good">
@@ -121,8 +121,8 @@ export function JobDetail({ job, now }: { job: PublicJob; now: Date }) {
               </a>
             ) : null}
             <p className="mt-3 text-xs leading-relaxed text-muted">
-              You’ll apply on {job.company_domain ? `the company’s own site (${job.company_domain})` : 'the company’s own site'}. NaukriSwitch never charges candidates to apply.
-              {job.found_by_naukriswitch ? ' NaukriSwitch found this job on the company’s careers site; the company didn’t post it here.' : null}
+              You’ll apply on {job.company_domain ? `the company’s own site (${job.company_domain})` : 'the company’s own site'}. Aspirole never charges candidates to apply.
+              {job.found_by_naukriswitch ? ' Aspirole found this job on the company’s careers site; the company didn’t post it here.' : null}
             </p>
           </div>
           <div className="bg-hero rounded-xl p-6 text-white">
@@ -130,7 +130,7 @@ export function JobDetail({ job, now }: { job: PublicJob; now: Date }) {
               <Icon name="target" className="size-5 text-spark" /> What’s your fit?
             </p>
             <p className="mt-2 text-sm leading-relaxed text-white/75">
-              Open this job in the NaukriSwitch app to see your Job Fit, the skills you’re missing, a résumé tailored for it and a mock interview.
+              Open this job in the Aspirole app to see your Job Fit, the skills you’re missing, a résumé tailored for it and a mock interview.
             </p>
             <StoreButtons className="mt-4 [&>*]:min-w-0 [&>*]:flex-1 [&>*]:border-white/25 [&>*]:text-white" />
           </div>

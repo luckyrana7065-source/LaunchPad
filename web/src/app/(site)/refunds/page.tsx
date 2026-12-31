@@ -4,7 +4,7 @@ import { PRICES, SITE } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'Payments, cancellation and refunds',
-  description: 'How NaukriSwitch Pro is paid for and delivered, cancellation, and our refund policy.',
+  description: 'How Aspirole Pro is paid for and delivered, cancellation, and our refund policy.',
   alternates: { canonical: '/refunds/' },
 };
 
@@ -12,14 +12,14 @@ const SECTIONS: { heading: string; paragraphs: string[] }[] = [
   {
     heading: 'What you pay for',
     paragraphs: [
-      `NaukriSwitch Pro is a pass: ₹${PRICES.proMonthly} for 1 month or ₹${PRICES.proSixMonths.toLocaleString('en-IN')} for 6 months. Prices are in Indian rupees and include any tax due.`,
+      `Aspirole Pro is a pass: ₹${PRICES.proMonthly} for 1 month or ₹${PRICES.proSixMonths.toLocaleString('en-IN')} for 6 months. Prices are in Indian rupees and include any tax due.`,
       'You pay once, on naukriswitch.com/pro, by UPI, card or net banking through our payment service, Cashfree Payments. We never see your card, bank or UPI details.',
     ],
   },
   {
     heading: 'Delivery',
     paragraphs: [
-      'Pro is a digital service: nothing is shipped. It turns on in the app as soon as the payment goes through, for the NaukriSwitch account you signed in with, on every phone you use it on.',
+      'Pro is a digital service: nothing is shipped. It turns on in the app as soon as the payment goes through, for the Aspirole account you signed in with, on every phone you use it on.',
       `If Pro hasn’t turned on within an hour of paying, email ${SITE.email} with the payment reference from your receipt and we’ll turn it on.`,
     ],
   },

@@ -46,7 +46,7 @@ export function ProCheckout() {
   return user ? <Buy email={user.email ?? ''} /> : (
     <CodeSignIn
       title="Sign in to buy Pro"
-      intro="Use the email of your NaukriSwitch account (the one you sign in to the app with, or your Google account’s)."
+      intro="Use the email of your Aspirole account (the one you sign in to the app with, or your Google account’s)."
       path="/pro/"
     />
   );

@@ -55,6 +55,18 @@ describe('OpenJobRow', () => {
     ).toBeOnTheScreen();
   });
 
+  it('marks a job found on the company’s own careers site as found by Aspirole', async () => {
+    await show({ job: { ...job, found_by_naukriswitch: true } });
+    expect(screen.getByText('Found by Aspirole')).toBeOnTheScreen();
+    expect(screen.getByText('Kiran Retail')).toBeOnTheScreen();
+    expect(screen.queryByText(/naukri ?switch/i)).toBeNull();
+  });
+
+  it('a job the company posted itself has no "Found by" mark', async () => {
+    await show();
+    expect(screen.queryByText(/Found by/)).toBeNull();
+  });
+
   it('has no why on Open jobs, nor when there is no reason to give', async () => {
     await show();
     expect(screen.queryByTestId('open-job-why-j1')).toBeNull();

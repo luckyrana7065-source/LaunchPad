@@ -1,6 +1,6 @@
 # Waitlist form
 
-`Code.gs` is a Google Apps Script that creates the **Join the NaukriSwitch waitlist** Google Form and sends its responses to the **NaukriSwitch Waitlist** spreadsheet in Google Drive.
+`Code.gs` is a Google Apps Script that creates the **Join the Aspirole waitlist** Google Form and sends its responses to the waitlist spreadsheet in Google Drive (still named **NaukriSwitch Waitlist** there; rename it in Drive if you like, the script finds it by its ID). A form made before the rename keeps its old title until you edit it in Google Forms.
 
 The form asks for three things:
 

@@ -3,8 +3,8 @@ import type { ReactNode } from 'react';
 import { AdminHeader } from '@/components/admin/admin-header';
 
 export const metadata: Metadata = {
-  title: { default: 'Admin', template: '%s | NaukriSwitch admin' },
-  description: 'For the NaukriSwitch team.',
+  title: { default: 'Admin', template: '%s | Aspirole admin' },
+  description: 'For the Aspirole team.',
   robots: { index: false, follow: false },
   alternates: { canonical: '/admin/' },
 };

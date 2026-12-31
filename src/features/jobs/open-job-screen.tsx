@@ -44,7 +44,7 @@ async function readOpenJob(id: string): Promise<JobSummary | null> {
 const toListedJob = (id: string) => router.replace({ pathname: '/(app)/jobs/[id]', params: { id } });
 
 /**
- * A job an employer posted on NaukriSwitch: what it asks for and the post, with "Check your Job
+ * A job an employer posted on Aspirole: what it asks for and the post, with "Check your Job
  * Fit" (one of the day's checks). Apply opens the employer's own page; Save puts it on their list.
  * Once it's on their list, its page there is the one shown, with the fit once checked.
  */

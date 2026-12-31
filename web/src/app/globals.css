@@ -3,7 +3,7 @@
 /*
  * The same look as the app (src/theme/tokens.ts): a professional blue on a warm paper background
  * with white cards, near-black text, orange only for small highlights. Inter for all text, as in
- * the app. The logo keeps the brand kit's own colours (assets/brand/naukriswitch).
+ * the app. The logo keeps the brand kit's own colours (assets/brand/aspirole).
  */
 @theme {
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;

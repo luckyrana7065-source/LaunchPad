@@ -1,4 +1,4 @@
-# LaunchPad
+# Aspirole
 
 An AI career coach for students and early-career job seekers: career path finder, ATS-friendly résumés, job match from a screenshot or pasted text, personalized mock interviews, daily skill sprints and an application tracker.
 
@@ -55,4 +55,4 @@ How the app holds up with a million people, and what to set before a launch: [do
 3. **Auth → Providers:** enable Phone (connect an SMS provider such as MSG91 or Twilio), Email, Google and Apple.
 4. **Auth → URL configuration:** add `naukriswitch://auth/callback` as a redirect URL. To sign in with Google or Apple while running the app in **Expo Go**, start it with `npx expo start --tunnel` and open it from that QR code: Supabase never accepts an IP address as a return address (only 127.0.0.1), so Expo Go on Wi-Fi (`exp://192.168.…`) always ends on the website, whatever the Redirect URLs list says. Tap Continue with Google once; the Metro terminal then shows a line starting `WARN [auth] Expo Go:` with the address to add, ending in `/--/auth/callback`, like `exps://c-yourname-abc123.on.expo.app/--/auth/callback`. Add that exact address as a redirect URL, ending included: the project address on the "Metro waiting on" line, without `/--/auth/callback`, doesn't match. It stays the same on that computer. Don't add `exp://**`: it would let anyone's Expo tunnel receive your users' sign-ins.
 5. Deploy functions: `npx supabase functions deploy employer-verify-email delete-account`, then set secrets:
-   `npx supabase secrets set EMPLOYER_OTP_SECRET=<long random string> RESEND_API_KEY=<key> EMAIL_FROM="LaunchPad <verify@yourdomain>"`.
+   `npx supabase secrets set EMPLOYER_OTP_SECRET=<long random string> RESEND_API_KEY=<key> EMAIL_FROM="Aspirole <verify@yourdomain>"`.

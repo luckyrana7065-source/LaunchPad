@@ -52,9 +52,9 @@ export function AdminDashboard() {
     return (
       <CodeSignIn
         title="Admin sign-in"
-        intro="For the NaukriSwitch team. Use the email of your admin account."
+        intro="For the Aspirole team. Use the email of your admin account."
         path="/admin/"
-        noAccount="No NaukriSwitch account uses this email. Sign up in the app first, then ask to be made an admin."
+        noAccount="No Aspirole account uses this email. Sign up in the app first, then ask to be made an admin."
       />
     );
   if (error) return <Notice>{message ?? errorMessage('internal_error')}</Notice>;
@@ -109,7 +109,7 @@ function Dashboard() {
     <div>
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold sm:text-3xl">How NaukriSwitch is doing</h1>
+          <h1 className="text-2xl font-bold sm:text-3xl">How Aspirole is doing</h1>
           <p className="mt-1 text-sm text-muted">
             {shown && !example ? `Updated ${new Date(shown.generated_at).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' })}. ` : ''}
             Job seekers only: admins, employers and test accounts aren’t counted.

@@ -1,6 +1,8 @@
-# NaukriSwitch logo
+# Aspirole logo
 
 **The One Line.** The n flows into the s in one unbroken line that ends in an orange dot moving forward: one continuous career, not a restart.
+
+**Renamed to Aspirole (2026-12-31).** The name (wordmark, lockups, employer lockups) now reads "aspirole". The mark is still the n-and-s line drawn for NaukriSwitch: a new mark for Aspirole is a separate design change.
 
 ![All logo files at a glance](preview.png)
 
@@ -34,7 +36,7 @@ Put the contents of `web/` at the root of the site, then:
 <meta name="theme-color" content="#4338CA">
 ```
 
-And in the header: `<img src="/logo.svg" alt="NaukriSwitch" height="32">`
+And in the header: `<img src="/logo.svg" alt="Aspirole" height="32">`
 
 ## Mobile app, when you're ready to switch
 
@@ -56,11 +58,11 @@ Copy the files in `app/` over the ones with the same names in `assets/images/`. 
 
 | Name | Hex | Used for |
 |---|---|---|
-| Indigo | `#4338CA` | The tile, the mark on light backgrounds, "switch" |
-| Ink | `#1E1B4B` | "naukri", dark backgrounds |
+| Indigo | `#4338CA` | The tile, the mark on light backgrounds, "role" |
+| Ink | `#1E1B4B` | "aspi", dark backgrounds |
 | Orange | `#FF7A45` | The dot on indigo or dark backgrounds |
 | Deep orange | `#EA580C` | The dot on white (plain orange is too faint there) |
-| Lilac | `#C7CBFF` | "naukri" on dark backgrounds |
+| Lilac | `#C7CBFF` | "aspi" on dark backgrounds |
 
 ## Rules
 
@@ -71,4 +73,4 @@ Copy the files in `app/` over the ones with the same names in `assets/images/`. 
 
 ## Type
 
-The name is set in **Outfit** (Google Fonts, SIL Open Font License): "naukri" in Medium (500), "switch" in ExtraBold (800), letter spacing −2%. In these files the letters are already converted to shapes, so they look the same everywhere without installing the font.
+The name is set in **Outfit** (Google Fonts, SIL Open Font License): "aspi" in Medium (500), "role" in ExtraBold (800), letter spacing −2%. In these files the letters are already converted to shapes, so they look the same everywhere without installing the font.

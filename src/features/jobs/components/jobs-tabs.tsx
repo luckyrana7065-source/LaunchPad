@@ -18,7 +18,7 @@ const INSET = spacing.xs;
 type Box = { x: number; width: number };
 
 /**
- * Jobs picked for the person, all open jobs (posted by employers on NaukriSwitch) or the person's own
+ * Jobs picked for the person, all open jobs (posted by employers on Aspirole) or the person's own
  * list: a segmented control with a sliding thumb. Each tab is as wide as its name plus an equal share
  * of the room left, so "Open jobs · 100" fits beside a short "For you" on a narrow phone; the thumb
  * follows the chosen tab's own width.

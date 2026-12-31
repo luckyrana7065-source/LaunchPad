@@ -1,4 +1,4 @@
-# Companies whose job boards NaukriSwitch reads
+# Companies whose job boards Aspirole reads
 
 Made by `npm run job-boards` on 2026-12-29 (docs/job-boards.md). Each board was checked to be the
 company's own and to have open jobs that day; the numbers are that day's. On SmartRecruiters only

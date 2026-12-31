@@ -1,4 +1,4 @@
-// LaunchPad's Claude bridge: lets the Supabase Edge Functions run their AI calls through the Claude
+// Aspirole's Claude bridge: lets the Supabase Edge Functions run their AI calls through the Claude
 // Agent SDK on this computer, signed in with your own Claude subscription. For personal use only:
 // see README.md.
 //
@@ -123,5 +123,5 @@ const server = createServer(async (req, res) => {
 
 server.requestTimeout = 0; // long lessons can take over a minute
 server.listen(PORT, '127.0.0.1', () => {
-  console.log(`LaunchPad Claude bridge on http://127.0.0.1:${PORT} (up to ${MAX_CONCURRENT} at once). Ctrl+C to stop.`);
+  console.log(`Aspirole Claude bridge on http://127.0.0.1:${PORT} (up to ${MAX_CONCURRENT} at once). Ctrl+C to stop.`);
 });

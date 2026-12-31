@@ -2,7 +2,7 @@
 // one read, the rest a page at a time from the database), and how many jobs are live in the
 // heading. Rows come from a stand-in that answers like Supabase, through the real loaders and
 // shared lists. Only the network, the router and analytics are stand-ins.
-import { screen, userEvent } from '@testing-library/react-native';
+import { screen, userEvent, within } from '@testing-library/react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { track } from '@/lib/observability';
 import { validateEvent, type AnalyticsEvent } from '@/lib/observability/events';
@@ -117,6 +117,32 @@ describe('Open jobs', () => {
     expect(loaded()).toEqual(liveJobs(230).map((j) => j.id));
     expect(await lastRow(user)).toBe('j229');
     expect(screen.getByRole('header', { name: '230 live jobs · newest first' })).toBeOnTheScreen();
+  });
+
+  it('a job found on a company’s careers site shows under that company, marked "Found by Aspirole"', async () => {
+    const found = openJob('jf', { title: 'Platform Engineer', company_name: 'Zscaler', found_by_naukriswitch: true, created_at: '2027-01-10T12:00:00.000Z' });
+    const posted = openJob('jp', { title: 'Store Manager', company_name: 'Kiran Retail', created_at: '2027-01-10T11:00:00.000Z' });
+    answerWith((request: FakeRequest) => {
+      switch (request.on) {
+        case 'jobs':
+          return { data: [found, posted] };
+        case 'rpc:public_jobs_count':
+          return { data: 2 };
+        case 'user_jobs':
+          return { data: [] };
+        case 'rpc:my_fit_checks':
+          return { data: [{ used: 0, monthly_limit: 3 }] };
+        default:
+          return undefined;
+      }
+    });
+    await renderScreen(<OpenJobsPanel />);
+    expect(await heading('2 live jobs · newest first')).toBeOnTheScreen();
+    const foundRow = within(screen.getByTestId('open-job-jf'));
+    expect(foundRow.getByText('Zscaler')).toBeOnTheScreen();
+    expect(foundRow.getByText('Found by Aspirole')).toBeOnTheScreen();
+    expect(within(screen.getByTestId('open-job-jp')).queryByText(/Found by/)).toBeNull();
+    expect(screen.queryAllByText(/naukri ?switch/i)).toEqual([]);
   });
 
   it('a few live jobs: all shown, with no "Load more"', async () => {

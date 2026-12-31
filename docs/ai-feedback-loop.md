@@ -1,6 +1,6 @@
 # AI feedback loop
 
-LaunchPad's AI gets better from what people tell us about its suggestions. People rate
+Aspirole's AI gets better from what people tell us about its suggestions. People rate
 suggestions in the app. Once a week a job finds the weakest AI feature, drafts better
 instructions for it, and tests them against our checks. **Nothing reaches users until the owner
 approves a pull request.**

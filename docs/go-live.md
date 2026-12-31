@@ -1,4 +1,4 @@
-# Launching NaukriSwitch
+# Launching Aspirole
 
 In two parts, each in order. **You** marks what only you can do (your accounts, money, details);
 **Claude** marks code changes in this repository. You are launching as an individual for now, not a
@@ -15,9 +15,9 @@ company: everything in Part 1 works that way.
 
 ### Before you start
 
-1. **You. Your details for the legal pages.** The privacy notice and terms say who runs NaukriSwitch;
+1. **You. Your details for the legal pages.** The privacy notice and terms say who runs Aspirole;
    until filled in they show `[brackets]` and a "draft" note. Send Claude:
-   - the name that runs it: your own name (e.g. "Your Name, trading as NaukriSwitch")
+   - the name that runs it: your own name (e.g. "Your Name, trading as Aspirole")
    - the address to show (it is public: a business or virtual-office address keeps your home private)
    - the Grievance Officer (you can be it) and an email for it, e.g. `grievance@naukriswitch.com`
    - your city (for the courts clause) and the Supabase region you will pick (e.g. Mumbai)
@@ -59,7 +59,7 @@ company: everything in Part 1 works that way.
     the DNS records it shows at your registrar. Create an API key.
 11. **You. Secrets.** Make two long random values (`openssl rand -hex 32`, twice). Then:
     ```bash
-    npx supabase secrets set EMPLOYER_JOBS_CRON_SECRET=<first> EMPLOYER_OTP_SECRET=<second> RESEND_API_KEY=<from Resend> EMAIL_FROM="NaukriSwitch <admin@naukriswitch.com>"
+    npx supabase secrets set EMPLOYER_JOBS_CRON_SECRET=<first> EMPLOYER_OTP_SECRET=<second> RESEND_API_KEY=<from Resend> EMAIL_FROM="Aspirole <admin@naukriswitch.com>"
     ```
     In the SQL editor, for the daily 05:00 job check:
     ```sql

@@ -10,7 +10,7 @@ export type PageResult =
 export const MAX_PAGE_BYTES = 2 * 1024 * 1024;
 const TIMEOUT_MS = 12_000;
 const MAX_REDIRECTS = 4;
-const USER_AGENT = 'Mozilla/5.0 (compatible; NaukriSwitchBot/1.0; +https://naukriswitch.com/bot)';
+const USER_AGENT = 'Mozilla/5.0 (compatible; AspiroleBot/1.0; +https://naukriswitch.com/bot)';
 
 export async function fetchPage(link: string, fetcher: typeof fetch = fetch): Promise<PageResult> {
   let url = fetchableUrl(link);

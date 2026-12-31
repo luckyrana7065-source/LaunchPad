@@ -32,4 +32,4 @@ entry to go back to music only.
 
 The scores, names and jobs shown are examples, not user results.
 
-The characters, jokes, music and effects are our own. The logo is `assets/brand/naukriswitch` and draws itself as it does in the app.
+The characters, jokes, music and effects are our own. The logo is `assets/brand/aspirole` and draws itself as it does in the app.

@@ -160,7 +160,7 @@ const jobs = {
     // `number`: the count with its digits grouped (1,234).
     withCount: '{{label}} · {{number}}',
   },
-  // Jobs employers posted on NaukriSwitch.
+  // Jobs employers posted on Aspirole.
   open: {
     // `number`: the count with its digits grouped (1,234).
     countLive_one: '{{number}} live job · newest first',
@@ -191,7 +191,7 @@ const jobs = {
     listLoadingA11y: 'Loading open jobs',
     listFailed: 'We couldn’t load open jobs',
     emptyTitle: 'No open jobs yet',
-    emptyBody: 'Companies are adding jobs to NaukriSwitch. Until then, scan any job you find on LinkedIn, Naukri or WhatsApp to see how well you fit.',
+    emptyBody: 'Companies are adding jobs to Aspirole. Until then, scan any job you find on LinkedIn, Naukri or WhatsApp to see how well you fit.',
     // fit: "82 percent fit".
     rowA11y: '{{title}}, {{where}}. {{fit}}.',
     rowA11yNoFit: '{{title}}, {{where}}.',
@@ -207,9 +207,9 @@ const jobs = {
     goneTitle: 'This job has closed',
     goneBody: 'The company is no longer taking applications for it.',
     backToJobs: 'Back to jobs',
-    footnote: 'Posted by a verified company on NaukriSwitch. You apply on the company’s own site. Job Fit compares the post with your résumé and skills.',
-    footnoteFound: 'Found by NaukriSwitch on the company’s own careers site: the company didn’t post it here. You apply on the company’s own site. Job Fit compares the post with your résumé and skills.',
-    foundBy: 'Found by NaukriSwitch',
+    footnote: 'Posted by a verified company on Aspirole. You apply on the company’s own site. Job Fit compares the post with your résumé and skills.',
+    footnoteFound: 'Found by Aspirole on the company’s own careers site: the company didn’t post it here. You apply on the company’s own site. Job Fit compares the post with your résumé and skills.',
+    foundBy: 'Found by Aspirole',
   },
   // Open jobs picked for the person from their goal, skills, experience and city (no Job Fit used).
   // Above a list of open jobs.
@@ -304,7 +304,7 @@ const jobs = {
     notesKept: 'We couldn’t save your notes yet. They’re kept on this phone, and we’ll try again.',
     notesCount: '{{count}}/{{max}}',
     edit: 'Change',
-    remindersOff: 'Reminders are off. Turn on notifications for NaukriSwitch in your phone’s settings to get them.',
+    remindersOff: 'Reminders are off. Turn on notifications for Aspirole in your phone’s settings to get them.',
     openSettings: 'Open settings',
     remindersWeb: 'Reminders work in the phone app.',
     remindersOn: 'We’ll remind you on this phone.',

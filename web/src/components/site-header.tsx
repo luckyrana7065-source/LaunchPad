@@ -19,7 +19,7 @@ export function SiteHeader() {
         Skip to content
       </a>
       <div className="container-x flex h-16 items-center justify-between gap-4">
-        <Logo className="h-6 w-auto sm:h-7" />
+        <Logo className="h-[30px] w-auto sm:h-[35px]" />
         <nav aria-label="Main" className="hidden items-center gap-1 xl:flex">
           {NAV.map((n) => (
             <Link key={n.href} href={n.href} className="rounded-full px-3 py-2 text-[0.95rem] font-medium text-ink-soft transition hover:bg-brand-50 hover:text-brand-700">

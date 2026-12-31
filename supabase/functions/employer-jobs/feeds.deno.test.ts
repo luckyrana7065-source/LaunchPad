@@ -215,6 +215,17 @@ Deno.test('fetch: only the boards\' API hosts, over https', async () => {
   assertEquals(await fetchJson('https://api.lever.co/v0/postings/x?mode=json', fetcher), { kind: 'ok', data: {} });
 });
 
+Deno.test('fetch: says who is reading, as AspiroleBot with a page about it', async () => {
+  let sent: Headers | undefined;
+  const fetcher = ((_url: string, init?: RequestInit) => {
+    sent = new Headers(init?.headers);
+    return Promise.resolve(new Response('{}', json));
+  }) as typeof fetch;
+  await fetchJson('https://api.lever.co/v0/postings/x?mode=json', fetcher);
+  assertEquals(sent?.get('user-agent'), 'Mozilla/5.0 (compatible; AspiroleBot/1.0; +https://naukriswitch.com/bot)');
+  assertEquals(sent?.get('accept'), 'application/json');
+});
+
 // Stands in for the wait between tries, and notes how long each would be.
 const waits = () => {
   const asked: number[] = [];

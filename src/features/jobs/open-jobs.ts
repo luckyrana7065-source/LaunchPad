@@ -1,4 +1,4 @@
-// Open jobs: jobs employers posted on NaukriSwitch (through the employer portal), live for every
+// Open jobs: jobs employers posted on Aspirole (through the employer portal), live for every
 // candidate, newest first. No Job Fit until the person asks: "Check your Job Fit" uses one of the
 // day's checks (free: 3, scans included) and puts the job on their list with its fit. Apply opens
 // the employer's own link; saving or applying puts the job on their list without a fit.
