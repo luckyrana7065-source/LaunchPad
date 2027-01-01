@@ -23,7 +23,7 @@ export const privacyDoc = () => doc(legal.privacy);
 export const termsDoc = () => doc(legal.terms);
 export const grievance = { officer: LEGAL_ENTITY.officer, email: LEGAL_ENTITY.email };
 
-/** Extra terms for employers who post jobs (the website only). A draft, like the rest. */
+/** Extra terms for employers who post jobs (the website only), shown after the app's terms. */
 export const EMPLOYER_TERMS: LegalSection = {
   heading: 'Posting jobs (employers)',
   paragraphs: [

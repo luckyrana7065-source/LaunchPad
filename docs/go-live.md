@@ -22,7 +22,7 @@ company: everything in Part 1 works that way.
    - the Grievance Officer (you can be it) and an email for it, e.g. `grievance@aspirole.com`
    - your city (for the courts clause) and the Supabase region you will pick (e.g. Mumbai)
 2. **Claude.** Fills in `src/features/legal/entity.ts`, so the website's legal pages are complete.
-   A lawyer's review is still wise before many people sign up.
+   A lawyer reviewed the documents on 2027-01-01 (owner), so they no longer say "Draft".
 
 ### The website (one afternoon)
 
