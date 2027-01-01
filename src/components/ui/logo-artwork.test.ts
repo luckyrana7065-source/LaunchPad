@@ -18,7 +18,9 @@ const LOCKUPS_DARK = [`${KIT}/lockup-on-dark.svg`, 'web/public/logo-on-dark.svg'
 /** Reels that draw the mark themselves, to animate it. */
 const REELS = ['marketing/instagram/waitlist-reel/reel.html', 'marketing/instagram/waitlist-reel/hinglish.html'];
 /** White wings and the orange badge: on dark or brand backgrounds, and on the app icon's tile. */
-const ON_DARK = [`${KIT}/mark-on-dark.svg`, 'assets/brand/logo-mark.svg', `${KIT}/app-icon.svg`, ...LOCKUPS_DARK, ...REELS];
+/** The WhatsApp and Instagram profile picture: the logo on indigo, cropped to a circle by both apps. */
+const PROFILE = 'assets/brand/aspirole/social/profile-picture';
+const ON_DARK = [`${KIT}/mark-on-dark.svg`, 'assets/brand/logo-mark.svg', `${KIT}/app-icon.svg`, `${PROFILE}.svg`, ...LOCKUPS_DARK, ...REELS];
 /** Indigo wings and the deep orange badge: on white and light backgrounds. */
 const ON_LIGHT = [`${KIT}/mark.svg`, ...LOCKUPS_LIGHT];
 /** Three thicker feathers and a plain badge, for 32 px and under. */
@@ -124,6 +126,37 @@ describe('the app’s icon images', () => {
     expect(png('assets/images/favicon.png')).toMatchObject({ width: 48, height: 48 });
     expect(png('web/public/apple-touch-icon.png')).toEqual({ width: 180, height: 180, alpha: false });
     expect(png('web/public/icon-maskable-512.png')).toEqual({ width: 512, height: 512, alpha: false });
+  });
+});
+
+describe('the profile picture for WhatsApp and Instagram', () => {
+  const svg = read(`${PROFILE}.svg`);
+
+  it('is the logo on a square of brand indigo, with no tile', () => {
+    expect(svg).toMatch(/^<svg [^>]*width="1080" height="1080" viewBox="0 0 1080 1080"/);
+    expect(svg).toContain('<rect width="1080" height="1080" fill="#4338CA"/>');
+    expect(svg).not.toContain('rx=');
+    expect(svg).toContain('aria-label="Aspirole"');
+  });
+
+  it('sits in the middle and fills the circle the apps crop it to, without touching its edge', () => {
+    const [, tx, ty, s] = (svg.match(/<g transform="translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)">/) ?? []).map(Number);
+    expect(s).toBeGreaterThan(0);
+    // The logo's middle (50, 50) lands on the picture's middle.
+    expect(tx + 50 * s).toBeCloseTo(540, 1);
+    expect(ty + 50 * s).toBeCloseTo(540, 1);
+    // The farthest wingtip, round cap included, as a share of the circle's radius: big enough to read
+    // at a chat list's 40 px (the old picture reached 69% and its A all but vanished), never cut off.
+    const tips = feathersIn(svg).flatMap(([x1, y1, x2, y2]) => [Math.hypot(x1 - 50, y1 - 50), Math.hypot(x2 - 50, y2 - 50)]);
+    const reach = (s * (Math.max(...tips) + LOGO_FEATHER_STROKE / 2)) / 540;
+    expect(reach).toBeGreaterThan(0.78);
+    expect(reach).toBeLessThan(0.86);
+  });
+
+  it('is a 1080 × 1080 picture with no see-through pixels, which WhatsApp would show black', () => {
+    const b = readFileSync(join(ROOT, `${PROFILE}.png`));
+    expect([b.readUInt32BE(16), b.readUInt32BE(20)]).toEqual([1080, 1080]);
+    expect(b[25] === 6 || b[25] === 4).toBe(false);
   });
 });
 

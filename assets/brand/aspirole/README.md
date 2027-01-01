@@ -18,7 +18,7 @@ and other icons where the platform needs a square (owner, 2027-01-01). The app d
 
 | Where | File |
 |---|---|
-| Instagram profile picture | `social/instagram-profile.png` (1080 × 1080; the wings stay inside the circle crop) |
+| WhatsApp and Instagram profile picture | `social/profile-picture.png` (1080 × 1080, no see-through pixels; source `social/profile-picture.svg`). Both apps crop it to a circle: the wings reach about 82% of the way to the edge, big enough to read in a chat list, and never cut off |
 | Website header | `web/public/logo.svg` (light) or `web/public/logo-on-dark.svg` (dark) |
 | Browser tab | `web/public/favicon.ico`, `web/public/favicon.svg` |
 | iPhone home screen bookmark | `web/public/apple-touch-icon.png` |
