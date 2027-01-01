@@ -198,6 +198,9 @@ const onboarding = {
   location: {
     cityLabel: 'Preferred city',
     cityPlaceholder: 'e.g. Bengaluru, Pune, Hyderabad',
+    suggestionsA11y: 'Cities that match',
+    also: 'also {{name}}',
+    picked: 'Preferred city: {{city}}',
     relocate: 'Open to relocating',
     relocateHint: 'Show me good roles in other cities too',
     remote: 'Prefer remote work',
