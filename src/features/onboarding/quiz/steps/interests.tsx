@@ -289,19 +289,13 @@ export function RolesStep({ answers, dispatch }: StepProps) {
         subtitle={adding ? undefined : t('roles.sheetSubtitle')}
       >
         {adding ? (
-          <AddRole answers={answers} roles={roles} dispatch={dispatch} onDone={() => setAdding(false)} />
+          // Added: close the sheet, so the role shows where their picks are. Back: the field's roles again.
+          <AddRole answers={answers} roles={roles} dispatch={dispatch} onAdded={closeSheet} onDone={() => setAdding(false)} />
         ) : (
           <>
+            {/* Only this field's roles. Their own roles belong to no field: they show with the picks, above the fields. */}
             <ScrollView style={{ maxHeight: height * SHEET_LIST }} contentContainerStyle={styles.sheetList}>
-              {custom.length > 0 ? (
-                <View style={styles.own}>
-                  <Text variant="caption" muted>
-                    {t('roles.ownTitle')}
-                  </Text>
-                  <ChipGroup label={t('roles.ownTitle')}>{custom.map((name) => ownChip(name, 'sheet-own'))}</ChipGroup>
-                </View>
-              ) : null}
-              <ChipGroup label={t('roles.groupA11y')}>{open?.roles.map(roleChip)}</ChipGroup>
+              <ChipGroup label={open ? t('roles.fieldA11y', { field: familyLabel(open.family) }) : undefined}>{open?.roles.map(roleChip)}</ChipGroup>
             </ScrollView>
             {full ? null : custom.length >= LIMITS.customRoles ? (
               <Text variant="caption" muted center>
@@ -325,5 +319,5 @@ const styles = StyleSheet.create({
   note: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg },
   noteText: { flex: 1 },
   own: { gap: spacing.sm },
-  sheetList: { paddingBottom: spacing.xs, gap: spacing.lg },
+  sheetList: { paddingBottom: spacing.xs },
 });

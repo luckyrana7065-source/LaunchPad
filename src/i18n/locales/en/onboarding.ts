@@ -168,6 +168,7 @@ const onboarding = {
     searchLabel: 'Search roles',
     searchPlaceholder: 'e.g. analyst, or type your own',
     groupA11y: 'Roles',
+    fieldA11y: 'Roles in {{field}}',
     pickedA11y: 'Roles you’ve picked. Tap one to remove it.',
     familyHint: 'Shows the roles in this field',
     sheetSubtitle: 'Tap every role that interests you.',
@@ -182,7 +183,6 @@ const onboarding = {
     addPlaceholder: 'e.g. Site Reliability Engineer',
     addAction: 'Add role',
     similar: 'Already on our list',
-    ownTitle: 'Added by you',
     ownProblem: {
       short: 'Type at least {{min}} characters.',
       long: 'Keep it under {{max}} characters.',
