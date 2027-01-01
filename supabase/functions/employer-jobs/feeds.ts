@@ -98,6 +98,19 @@ export function postingText(entry: Pick<FeedEntry, 'title' | 'location' | 'remot
   return [...head.filter(Boolean), '', body.trim()].join('\n').slice(0, MAX_TEXT_CHARS);
 }
 
+/** "Job title: …": one of the labelled lines postingText (and page.ts's) puts before the post. */
+const HEAD_LINE = /^[A-Z][A-Za-z ]{1,30}: \S/;
+
+/**
+ * The post alone, without the labelled lines the reader puts first (up to the first blank line).
+ * Text with no such lines, pasted by an employer, comes back as it is.
+ */
+export function postingBody(text: string): string {
+  const cut = text.indexOf('\n\n');
+  if (cut < 0 || !text.slice(0, cut).split('\n').every((line) => HEAD_LINE.test(line))) return text.trim();
+  return text.slice(cut + 2).trim();
+}
+
 // ---------------------------------------------------------------------------
 // Reading a board
 // ---------------------------------------------------------------------------

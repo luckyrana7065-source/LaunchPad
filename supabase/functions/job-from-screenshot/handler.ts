@@ -18,6 +18,7 @@ import { checkImages, MAX_BODY_BYTES, type UploadedImage } from './images.ts';
 import { groundJob } from './ground.ts';
 import { type NormalizedJob, normalizeJob } from './normalize.ts';
 import { EXTRACTION_SYSTEM_PROMPT, EXTRACTION_TEXT_SYSTEM_PROMPT, extractionInstruction, extractionTextInstruction } from './prompts.ts';
+import { withPostText } from './transcript.ts';
 import { mergeReadings, samePosting } from './same-posting.ts';
 import type { JobInsert, Store } from './store.ts';
 
@@ -102,7 +103,8 @@ export function createHandler(deps: HandlerDeps): (req: Request) => Promise<Resp
         ...EXTRACTION_CALL,
         userId,
       });
-      const { job, duplicate } = await saveJob(userId, extracted, at, entry);
+      // The description is the posting's own text: pasted text stands in for a copy that isn't it.
+      const { job, duplicate } = await saveJob(userId, withPostText(extracted, images ? null : text!), at, entry);
       // A scan pays for the job's fit: re-checking it later is free.
       const [{ fit }] = await scoreAndLink(deps.store, userId, [job], () => candidate, { unlock: true });
       entry.duplicate = duplicate;

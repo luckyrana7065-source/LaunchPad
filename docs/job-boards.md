@@ -94,6 +94,10 @@ Supabase Cron calls `employer-jobs` every 10 minutes (`run_found_jobs()`, migrat
 3. **Process** (`{"action":"process"}`). The AI job reader turns each into a job, as for an
    employer's link (`docs/employer-portal.md`, step 4), named after the company. Employers' own links
    are read first. Jobs found on boards go live without review: the board is the company's own.
+   A found job's description is the board's own post, exactly as the board gives it, not the
+   reader's retyped copy: on 2027-01-01 the reader wrote "placeholder" for a long InMobi post
+   (`job-from-screenshot/transcript.ts`; jobs saved before were repaired by
+   `20270120000001_job_descriptions.sql`).
 4. **Closing.** A job closes when it is missing from two complete reads of its company's feed in a
    row (a read cut short closes nothing). The daily page check skips these jobs. Jobs found but not
    listed are forgotten after 30 days.

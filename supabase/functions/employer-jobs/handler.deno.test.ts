@@ -596,3 +596,48 @@ Deno.test('a job found on a board goes live under the company on the list, with 
   const handJob = store.jobs.find((j) => j.id === store.links.find((l) => l.id === byHand.id)!.job_id)!;
   assertEquals(handJob.status, 'pending_review', 'a job added by hand still waits for review');
 });
+
+// ---- The description is the post's own text -------------------------------------------------------
+// On 2027-01-01 a job found on InMobi's board showed "placeholder" as its description: the reading model
+// had skipped copying the long post. The reader no longer depends on that copy where it has the post.
+
+Deno.test('a job found on a board shows the board’s own post as its description, whatever the reader copies', async () => {
+  const { handler, store } = setup({ feeds: STRIPE_BOARD, extract: () => extracted({ descriptionText: 'placeholder' }) });
+  store.sources = [{ ...STRIPE }];
+  await call(handler, { action: 'discover' }, schedule);
+  const res = await call(handler, { action: 'process' }, schedule);
+  assertEquals(res.json.published, 2);
+  const found = store.jobs.filter((j) => store.links.find((l) => l.job_id === j.id)?.source_id === STRIPE.id);
+  assertEquals(found.length, 2);
+  for (const job of found) {
+    // The board's text, as the link keeps it: the reader's labelled lines, a blank line, the post.
+    const [head, ...rest] = store.links.find((l) => l.job_id === job.id)!.pasted_text!.split('\n\n');
+    assert(head.startsWith('Job title: '), head);
+    const post = rest.join('\n\n');
+    assert(post.length > 150, 'the sample post is a real one');
+    assertEquals(job.description_text, post);
+  }
+});
+
+Deno.test('an employer’s page: the reader’s copy is kept when it is the post, the page’s text when it isn’t', async () => {
+  // The reader copies the post, leaving out the page's heading: kept as it is.
+  const faithful = setup({ extract: () => extracted({ descriptionText: LONG.trim() }) });
+  faithful.store.add('https://careers.acme.in/jobs/7');
+  await call(faithful.handler, { action: 'process', orgId: ACME }, as(EMPLOYER));
+  assertEquals(faithful.store.jobs[0].description_text, LONG.trim());
+
+  // The reader writes a stand-in: the page's text, as the reader got it, is the description.
+  const standIn = setup({ extract: () => extracted({ descriptionText: 'placeholder' }) });
+  standIn.store.add('https://careers.acme.in/jobs/8');
+  await call(standIn.handler, { action: 'process', orgId: ACME }, as(EMPLOYER));
+  assertEquals(standIn.read.length, 1);
+  assertEquals(standIn.store.jobs[0].description_text, standIn.read[0]);
+  assert(standIn.read[0].startsWith('Data Analyst\nYou will build dashboards'), standIn.read[0]);
+});
+
+Deno.test('text an employer pasted is the description when the reader’s copy isn’t it', async () => {
+  const { handler, store } = setup({ extract: () => extracted({ descriptionText: '[Job description]' }) });
+  store.add('https://www.linkedin.com/jobs/view/1', { pasted_text: 'Hiring a data analyst in Pune. SQL, Excel.' });
+  await call(handler, { action: 'process', orgId: ACME }, as(EMPLOYER));
+  assertEquals(store.jobs[0].description_text, 'Hiring a data analyst in Pune. SQL, Excel.');
+});
