@@ -1,5 +1,5 @@
 import { useTranslation } from 'react-i18next';
-import { StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Keyboard, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Text } from '@/components/ui/text';
 import { TextField } from '@/components/ui/text-field';
@@ -8,6 +8,7 @@ import { useTheme } from '@/theme/use-theme';
 import type { ResumeSource } from '../../types';
 import { RESUME_ART, TIME_ART } from '../art';
 import { Chip, ChipGroup } from '../components/chip';
+import { CitySuggestions } from '../components/city-suggestions';
 import { ChoiceCard } from '../components/choice-card';
 import { EmojiScale, type ScaleOption } from '../components/emoji-scale';
 import { ToggleRow } from '../components/toggle-row';
@@ -20,18 +21,31 @@ export function LocationStep({ answers, dispatch }: StepProps) {
   const tooLong = answers.preferredCity.trim().length > LIMITS.text;
   return (
     <View style={styles.section}>
-      <TextField
-        label={t('location.cityLabel')}
-        value={answers.preferredCity}
-        onChangeText={(preferredCity) => dispatch({ type: 'patch', patch: { preferredCity } })}
-        placeholder={t('location.cityPlaceholder')}
-        autoComplete="postal-address-locality"
-        textContentType="addressCity"
-        autoCapitalize="words"
-        maxLength={LIMITS.text}
-        error={tooLong ? t('tooLong', { max: LIMITS.text }) : null}
-        testID="quiz-city"
-      />
+      <View style={styles.city}>
+        <TextField
+          label={t('location.cityLabel')}
+          value={answers.preferredCity}
+          onChangeText={(preferredCity) => dispatch({ type: 'patch', patch: { preferredCity } })}
+          placeholder={t('location.cityPlaceholder')}
+          autoComplete="postal-address-locality"
+          textContentType="addressCity"
+          autoCapitalize="words"
+          // Their own spelling of a city we list is fine, but autocorrect shouldn't fight the suggestions.
+          autoCorrect={false}
+          maxLength={LIMITS.text}
+          returnKeyType="done"
+          error={tooLong ? t('tooLong', { max: LIMITS.text }) : null}
+          testID="quiz-city"
+        />
+        <CitySuggestions
+          typed={answers.preferredCity}
+          onPick={(city) => {
+            dispatch({ type: 'patch', patch: { preferredCity: city.name } });
+            Keyboard.dismiss();
+            AccessibilityInfo.announceForAccessibility(t('location.picked', { city: city.name }));
+          }}
+        />
+      </View>
       <View style={styles.list}>
         <ToggleRow
           label={t('location.relocate')}
@@ -166,6 +180,7 @@ export function ResumeStep({ answers, dispatch }: StepProps) {
 
 const styles = StyleSheet.create({
   list: { gap: spacing.md },
+  city: { gap: spacing.sm },
   section: { gap: spacing.xl },
   tip: { padding: spacing.md, borderRadius: radius.md },
 });

@@ -241,6 +241,12 @@ describe('locationScore', () => {
     [{ work_mode: 'onsite' as const, location: 'Chennai' }, c({ city: 'Pune', openToRelocate: false }), 0.3],
     [{ work_mode: 'onsite' as const, location: 'Chennai' }, c({ city: 'Pune', openToRelocate: null }), 0.6],
     [{ work_mode: 'onsite' as const, location: 'Jaipur, Rajasthan' }, c({ city: 'Jaipur' }), 1],
+    // Renamed cities: the name onboarding fills in, a job posted under the old one.
+    [{ work_mode: 'onsite' as const, location: 'Hubli, Karnataka' }, c({ city: 'Hubballi', openToRelocate: false }), 1],
+    [{ work_mode: 'onsite' as const, location: 'Calicut' }, c({ city: 'Kozhikode', openToRelocate: false }), 1],
+    [{ work_mode: 'onsite' as const, location: 'Trichy, Tamil Nadu' }, c({ city: 'Tiruchirappalli', openToRelocate: false }), 1],
+    [{ work_mode: 'onsite' as const, location: 'Chinchwad, Pune' }, c({ city: 'Pune', openToRelocate: false }), 1],
+    [{ work_mode: 'onsite' as const, location: 'Belgaum' }, c({ city: 'Hubballi', openToRelocate: false }), 0.3],
     [{ work_mode: 'onsite' as const, location: 'Indore, Madhya Pradesh' }, c({ city: 'Bhopal, Madhya Pradesh', openToRelocate: false }), 0.3],
     [{ work_mode: 'onsite' as const, location: null }, c({ city: 'Pune' }), 0.8],
     [{ work_mode: 'onsite' as const, location: 'Pune' }, c({ city: null }), 0.8],
