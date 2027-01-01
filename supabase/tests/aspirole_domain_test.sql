@@ -1,4 +1,4 @@
--- The site's move to aspirole.com (20270119000001_aspirole_domain.sql). The house account that adds
+-- The site's move to aspirole.com (20270121000001_aspirole_domain.sql). The house account that adds
 -- the found jobs is at aspirole.com, so an employer who signs in as someone@aspirole.com joins it
 -- (employer-verify-email finds a work email's company by this domain). The admin dashboard leaves out
 -- the stores' review account at the new address and the old one. Run after the migrations, inside a
@@ -20,7 +20,7 @@ create temp table house_before as select id, name, verified_at, verification_met
 update public.organizations set website_domain = 'naukriswitch.com' where finds_jobs;
 insert into public.organizations (name, website_domain, verified_at, verification_method, jobs_need_review, finds_jobs)
 values ('Initech', 'initech.example', now(), 'email_otp', true, false);
-\ir ../migrations/20270119000001_aspirole_domain.sql
+\ir ../migrations/20270121000001_aspirole_domain.sql
 do $$ begin
   assert exists (
     select 1 from public.organizations o join house_before h using (id)
@@ -31,7 +31,7 @@ do $$ begin
 end $$;
 
 -- Running it again changes nothing.
-\ir ../migrations/20270119000001_aspirole_domain.sql
+\ir ../migrations/20270121000001_aspirole_domain.sql
 do $$ begin
   assert (select count(*) from public.organizations where finds_jobs) = 1, 'BROKEN: a second house account';
   assert (select id from public.organizations where website_domain = 'aspirole.com') = (select id from house_before), 'BROKEN: aspirole.com changed hands';
@@ -42,7 +42,7 @@ end $$;
 update public.organizations set website_domain = 'naukriswitch.com' where finds_jobs;
 insert into public.organizations (name, website_domain, verified_at, verification_method, jobs_need_review, finds_jobs)
 values ('Aspirole (signed up early)', 'aspirole.com', now(), 'email_otp', true, false);
-\ir ../migrations/20270119000001_aspirole_domain.sql
+\ir ../migrations/20270121000001_aspirole_domain.sql
 do $$ begin
   assert (select website_domain from public.organizations where finds_jobs) = 'naukriswitch.com', 'BROKEN: the house account moved onto a taken domain';
   assert (select name from public.organizations where website_domain = 'aspirole.com') = 'Aspirole (signed up early)', 'BROKEN: the other company lost its domain';

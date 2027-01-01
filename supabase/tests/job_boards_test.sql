@@ -1,7 +1,7 @@
 -- Jobs found on companies' own job boards (docs/job-boards.md): who can see the list, which boards
 -- are due, recording a read, closing jobs that left a feed, India's share and the day's number.
 -- Run after the migrations. Each block raises an exception if a rule is broken. Aspirole's own account
--- is at aspirole.com since 20270119000001_aspirole_domain.sql (aspirole_domain_test.sql).
+-- is at aspirole.com since 20270121000001_aspirole_domain.sql (aspirole_domain_test.sql).
 \set ON_ERROR_STOP 1
 
 -- The companies the seed migration lists (job_sources_seed_test.sql) are set aside while these tests

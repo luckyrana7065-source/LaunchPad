@@ -194,7 +194,7 @@ insert into public.admins (user_id) select id from auth.users where email = 'luc
 - **Server functions:** `supabase/functions/_shared/site.ts` holds the site address (where Cashfree
   sends people back after paying, unless `PUBLIC_SITE_URL` says otherwise), the job readers' name
   `AspiroleBot` with `https://aspirole.com/bot`, and the default sender `Aspirole <admin@aspirole.com>`.
-- **Database** (`20270119000001_aspirole_domain.sql`): the house account moves to the domain
+- **Database** (`20270121000001_aspirole_domain.sql`): the house account moves to the domain
   aspirole.com, keeping its id, so its jobs and members stay with it; the admin dashboard leaves out
   `review@aspirole.com` as well as the old review address.
 - **Kept on purpose:** the app's URL scheme `naukriswitch://` and the store ids `com.naukriswitch.app`

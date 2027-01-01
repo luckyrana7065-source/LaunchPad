@@ -59,9 +59,9 @@ with facts as (
     ('20270116000001', 'free_use_after_delete', to_regclass('public.free_use_holds') is not null and to_regprocedure('public.purge_free_use()') is not null),
     ('20270117000001', 'mobile_number', exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'profiles' and column_name = 'mobile_asked_at') and to_regprocedure('public.save_my_mobile(text)') is not null),
     ('20270118000001', 'aspirole_name', exists (select 1 from public.organizations where finds_jobs and name = 'Aspirole')),
-    ('20270119000001', 'aspirole_domain', exists (select 1 from public.organizations where website_domain = 'aspirole.com' and finds_jobs)
-      and pg_get_functiondef(to_regprocedure('public.admin_insights(integer)')) like '%review@aspirole.com%'),
-    ('20270120000001', 'job_descriptions', not exists (select 1 from public.jobs where description_text ~* '^[[:space:][:punct:]]*placeholder[[:space:][:punct:]]*$'))
+    ('20270120000001', 'job_descriptions', not exists (select 1 from public.jobs where description_text ~* '^[[:space:][:punct:]]*placeholder[[:space:][:punct:]]*$')),
+    ('20270121000001', 'aspirole_domain', exists (select 1 from public.organizations where website_domain = 'aspirole.com' and finds_jobs)
+      and pg_get_functiondef(to_regprocedure('public.admin_insights(integer)')) like '%review@aspirole.com%')
   ) as v
 )
 select version, name, case when coalesce(found, false) then 'yes' else 'MISSING' end as applied from checks order by version;

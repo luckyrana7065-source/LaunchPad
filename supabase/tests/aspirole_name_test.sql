@@ -1,6 +1,6 @@
 -- The product's name in the database (20270118000001_aspirole_name.sql): "Download my data" says
 -- Aspirole, and so does the house account that adds the found jobs. The account was renamed at
--- naukriswitch.com; 20270119000001_aspirole_domain.sql then moved it to aspirole.com, so after every
+-- naukriswitch.com; 20270121000001_aspirole_domain.sql then moved it to aspirole.com, so after every
 -- migration it is found there (its own test: aspirole_domain_test.sql).
 -- Run after the migrations. Each block raises an exception if a rule is broken.
 \set ON_ERROR_STOP 1
