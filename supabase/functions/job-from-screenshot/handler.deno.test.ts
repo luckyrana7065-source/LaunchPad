@@ -489,3 +489,34 @@ Deno.test('error logs carry no job text either', async () => {
 Deno.test('cleanup: fake client removed', () => {
   setClaudeTransportForTests(null);
 });
+
+// ---------------------------------------------------------------------------
+// The description is the posting's own text
+// ---------------------------------------------------------------------------
+// On 2027-01-01 a found job showed "placeholder" as its description: the model had skipped copying a
+// long post. What the person sees, and what is saved, is never such a stand-in.
+
+Deno.test('pasted text: a stand-in from the model gives way to the text itself', async () => {
+  const { handler, store } = setup();
+  installFakeClaude(extracted({ descriptionText: 'placeholder' }));
+  const r = await call(handler, post({ text: POSTING }));
+  assertEquals(r.status, 200);
+  assertEquals(r.json.job.description_text, POSTING);
+  assertEquals(store.jobs[0].description_text, POSTING);
+});
+
+Deno.test('pasted text: the model’s faithful copy is kept, without what isn’t the post', async () => {
+  const { handler } = setup();
+  installFakeClaude(extracted());
+  const r = await call(handler, post({ text: `Easy Apply\nPromoted\n${POSTING}\n12 people clicked apply` }));
+  assertEquals(r.json.job.description_text, DESCRIPTION);
+});
+
+Deno.test('screenshots: a stand-in from the model is dropped, so the job shows no description', async () => {
+  const { handler, store } = setup();
+  installFakeClaude(extracted({ descriptionText: '[Job description]' }));
+  const r = await call(handler, post(body()));
+  assertEquals(r.status, 200);
+  assertEquals(r.json.job.description_text, null);
+  assertEquals(store.jobs[0].description_text, null);
+});

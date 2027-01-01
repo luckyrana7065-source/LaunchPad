@@ -2,7 +2,8 @@
 import { assert, assertEquals } from 'jsr:@std/assert@1';
 import { ASHBY, GREENHOUSE, GREENHOUSE_LIST, greenhouseJob, LEVER, smartRecruitersJob, smartRecruitersPage } from './feed-samples.ts';
 import { fetchJson, MAX_FEED_BYTES, MAX_RETRY_AFTER_MS, RETRY_WAITS_MS, retryAfterMs } from './fetch-feed.ts';
-import { feedUrl, type FeedError, type GetJson, postUrl, inIndia, isRemote, type JsonResult, MAX_TEXT_CHARS, parseFeed, placesLine, postingText, readBody, readFeed, type Source } from './feeds.ts';
+import { feedUrl, type FeedError, type GetJson, postUrl, inIndia, isRemote, type JsonResult, MAX_TEXT_CHARS, parseFeed, placesLine, postingBody, postingText, readBody, readFeed, type Source } from './feeds.ts';
+import { postingText as pagePostingText } from './page.ts';
 
 const source = (board: Source['board'], token: string, company = 'Acme'): Source => ({ id: 's1', company_name: company, board, board_token: token });
 const answers = (map: Record<string, unknown>): { getJson: GetJson; asked: string[] } => {
@@ -332,4 +333,23 @@ Deno.test('fetch: a redirect is not followed', async () => {
     return Promise.resolve(new Response(null, { status: 302, headers: { location: 'https://evil.example/' } }));
   }) as typeof fetch;
   assertEquals(await fetchJson('https://api.ashbyhq.com/posting-api/job-board/x', fetcher), { kind: 'error', reason: 'unreachable' });
+});
+
+Deno.test('postingBody: the post alone, without the labelled lines the reader puts first', () => {
+  const post = 'InMobi (Corporate)\nInMobi Group is a global technology company.\nWhat you will do\n• Own the roadmap.';
+  assertEquals(postingBody(postingText({ title: 'Product Manager- Ad Supply Platform', location: 'Bengaluru', remote: true }, 'InMobi', post)), post);
+  assertEquals(postingBody(postingText({ title: 'T', location: null, remote: false }, 'C', `  ${post}\n`)), post);
+  // A page's posting data has more labelled lines (pay, experience, skills); the post still comes alone.
+  const page = pagePostingText({ title: 'Data Analyst', hiringOrganization: { name: 'Acme' }, baseSalary: { currency: 'INR', value: { minValue: 500000, maxValue: 800000, unitText: 'YEAR' } }, skills: ['SQL'], description: '<p>Build dashboards.</p><ul><li>SQL</li></ul>' });
+  assert(page.startsWith('Job title: Data Analyst\n'), page);
+  assertEquals(postingBody(page), 'Build dashboards.\n• SQL');
+});
+
+Deno.test('postingBody: text an employer pasted comes back as it is, blank lines and all', () => {
+  assertEquals(postingBody('Hiring a data analyst in Pune. SQL, Excel.'), 'Hiring a data analyst in Pune. SQL, Excel.');
+  const pasted = 'We are hiring!\nData Analyst, Pune\n\nJob title: Data Analyst\nApply by 30 Jan.';
+  assertEquals(postingBody(pasted), pasted);
+  // A first paragraph that merely starts with a label isn't the reader's lines.
+  const note = 'Note: we reply to everyone.\nThanks for reading the whole post, it matters to us\n\nThe role.';
+  assertEquals(postingBody(note), note.trim());
 });

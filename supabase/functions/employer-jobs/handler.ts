@@ -19,10 +19,11 @@ import { MAX_JOB_TEXT_CHARS } from '../_shared/contracts/ai-api.ts';
 import { errorResponse, HttpError, json, preflight, readJsonBody } from '../_shared/http.ts';
 import { groundJob } from '../job-from-screenshot/ground.ts';
 import { type NormalizedJob, normalizeJob } from '../job-from-screenshot/normalize.ts';
+import { withPostText } from '../job-from-screenshot/transcript.ts';
 import type { PageResult } from './fetch-page.ts';
 import { MIN_POSTING_CHARS, needsPostingText, pagePosting, pageSaysClosed, postingDeadline, postingExpired, redirectedAway } from './page.ts';
 import { companyFromUrl } from './company.ts';
-import { type FeedEntry, type FeedError, type GetJson, postingText, readBody, readFeed, type Source } from './feeds.ts';
+import { type FeedEntry, type FeedError, type GetJson, postingBody, postingText, readBody, readFeed, type Source } from './feeds.ts';
 
 /** Links read per request, and at the same time: an AI reading takes 5-15 seconds. */
 export const LINKS_PER_RUN = 6;
@@ -214,7 +215,13 @@ export function createHandler(deps: Deps): (req: Request) => Promise<Response> {
       }
       const extracted = await deps.extract(text.slice(0, MAX_JOB_TEXT_CHARS), today, link.submitted_by);
       if (!extracted.isJobPosting) return { error: 'not_a_job_posting' };
-      const normalized = groundJob(normalizeJob(extracted, now()));
+      // The description is the post's own text. A job board's post is the company's, already plain,
+      // so it is used as it is; the model's copy of it can be a stand-in ("placeholder" on a long
+      // post). From a page or pasted text, the model's copy leaves out what isn't the post, so it is
+      // kept when it is the post's own words (transcript.ts).
+      const post = postingBody(text);
+      const described = link.source_id ? { ...extracted, descriptionText: post } : withPostText(extracted, post);
+      const normalized = groundJob(normalizeJob(described, now()));
       const job: EmployerJob = {
         ...normalized,
         // The verified company's own name, and the employer's own link to apply on. A job Aspirole
