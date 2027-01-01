@@ -1,33 +1,26 @@
 /// <reference types="node" />
 // Every copy of the logo is the one the app draws (logo-motion.ts): the brand kit, the website,
 // the employer portal, the app's icon images and the marketing pages. The pilot's-wings mark
-// replaced the n-and-s line (owner, 2027-01-01; docs/DECISIONS.md), and none of the old one is left.
+// replaced the n-and-s line, and it sits straight on the page: the rounded tile is only for app
+// icons and favicons, where the platform needs a square (owner, 2027-01-01; docs/DECISIONS.md).
 import { readdirSync, readFileSync, statSync } from 'fs';
 import { extname, join } from 'path';
-import { LOGO_BADGE, LOGO_FEATHER_STROKE, LOGO_FEATHERS, LOGO_GRID, LOGO_LETTER, LOGO_LETTER_STROKE, LOGO_PLACEMENT } from './logo-motion';
+import { LOGO_ASPECT, LOGO_BADGE, LOGO_BOUNDS, LOGO_FEATHER_STROKE, LOGO_FEATHERS, LOGO_LETTER, LOGO_LETTER_STROKE } from './logo-motion';
 
 const ROOT = join(__dirname, '../../..');
 const read = (path: string) => readFileSync(join(ROOT, path), 'utf8');
 const KIT = 'assets/brand/aspirole/svg';
+const TILE = '<rect width="100" height="100" rx="22.37" fill="#4338CA"/>';
 
-/** White wings and an orange badge: on the indigo tile or a dark background. */
-const ON_TILE = [
-  `${KIT}/app-icon.svg`,
-  `${KIT}/mark-on-dark.svg`,
-  `${KIT}/lockup.svg`,
-  `${KIT}/lockup-on-dark.svg`,
-  'assets/brand/logo.svg',
-  'assets/brand/logo-mark.svg',
-  'web/public/logo.svg',
-  'web/public/logo-on-dark.svg',
-  'web/public/brand/employer-logo.svg',
-  'web/public/brand/employer-logo-on-dark.svg',
-  'marketing/instagram/waitlist-poster/poster.html',
-  'marketing/instagram/waitlist-reel/reel.html',
-  'marketing/instagram/waitlist-reel/hinglish.html',
-];
-/** The copies that carry the tile itself, placed as the app places the mark on it. */
-const WITH_TILE = ON_TILE.filter((f) => !/mark-on-dark|logo-mark/.test(f));
+/** The lockups: the mark beside the name. */
+const LOCKUPS_LIGHT = [`${KIT}/lockup.svg`, 'assets/brand/logo.svg', 'web/public/logo.svg', 'web/public/brand/employer-logo.svg'];
+const LOCKUPS_DARK = [`${KIT}/lockup-on-dark.svg`, 'web/public/logo-on-dark.svg', 'web/public/brand/employer-logo-on-dark.svg'];
+/** Reels that draw the mark themselves, to animate it. */
+const REELS = ['marketing/instagram/waitlist-reel/reel.html', 'marketing/instagram/waitlist-reel/hinglish.html'];
+/** White wings and the orange badge: on dark or brand backgrounds, and on the app icon's tile. */
+const ON_DARK = [`${KIT}/mark-on-dark.svg`, 'assets/brand/logo-mark.svg', `${KIT}/app-icon.svg`, ...LOCKUPS_DARK, ...REELS];
+/** Indigo wings and the deep orange badge: on white and light backgrounds. */
+const ON_LIGHT = [`${KIT}/mark.svg`, ...LOCKUPS_LIGHT];
 /** Three thicker feathers and a plain badge, for 32 px and under. */
 const SMALL = [`${KIT}/mark-small.svg`, `${KIT}/mark-small-on-dark.svg`, `${KIT}/app-icon-small.svg`, 'web/public/favicon.svg'];
 
@@ -36,7 +29,7 @@ const badgeFill = (text: string) => text.match(new RegExp(`<circle[^>]*cx="${LOG
 const feathersIn = (text: string) => [...text.matchAll(/M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)(?=M|")/g)].map((m) => m.slice(1, 5).map(Number));
 
 describe('every full-size copy of the logo', () => {
-  it.each([...ON_TILE, `${KIT}/mark.svg`, `${KIT}/mark-black.svg`, `${KIT}/mark-white.svg`])('%s draws the app’s feathers, badge and A', (file) => {
+  it.each([...ON_DARK, ...ON_LIGHT, `${KIT}/mark-black.svg`, `${KIT}/mark-white.svg`])('%s draws the app’s feathers, badge and A', (file) => {
     const text = read(file);
     for (const f of LOGO_FEATHERS) expect(text).toContain(f.d);
     expect(text).toMatch(new RegExp(`stroke-width="${LOGO_FEATHER_STROKE}"`));
@@ -45,21 +38,15 @@ describe('every full-size copy of the logo', () => {
     expect(text).toMatch(new RegExp(`stroke-width="${LOGO_LETTER_STROKE}"`));
   });
 
-  it.each(ON_TILE)('%s has white wings and the orange badge', (file) => {
+  it.each(ON_DARK)('%s has white wings and the orange badge', (file) => {
     const text = read(file);
     expect(badgeFill(text)).toBe('#FF7A45');
     expect(text).toMatch(/stroke="#(FFFFFF|fff)" stroke-width="9"/i);
     expect(text).not.toMatch(/stroke="#4338CA" stroke-width="9"/i);
   });
 
-  it.each(WITH_TILE)('%s sits on the indigo tile, placed as in the app', (file) => {
+  it.each(ON_LIGHT)('%s has indigo wings and the deep orange badge that shows on white', (file) => {
     const text = read(file);
-    expect(text).toContain('<rect width="100" height="100" rx="22.37" fill="#4338CA"/>');
-    expect(text).toContain(`transform="${LOGO_PLACEMENT}"`);
-  });
-
-  it('on white without the tile, the wings turn indigo and the badge a deeper orange that shows on white', () => {
-    const text = read(`${KIT}/mark.svg`);
     expect(text).toMatch(/stroke="#4338CA" stroke-width="9"/);
     expect(badgeFill(text)).toBe('#EA580C');
   });
@@ -70,13 +57,52 @@ describe('every full-size copy of the logo', () => {
   });
 });
 
+describe('the tile', () => {
+  it('is only on the app icon, with the mark placed on it with room all round', () => {
+    const text = read(`${KIT}/app-icon.svg`);
+    expect(text).toContain(TILE);
+    const [, tx, ty, k] = text.match(/transform="translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)"/)!.map(Number);
+    for (const v of [tx + k * LOGO_BOUNDS.x, ty + k * LOGO_BOUNDS.y]) expect(v).toBeGreaterThanOrEqual(5);
+    for (const v of [tx + k * (LOGO_BOUNDS.x + LOGO_BOUNDS.width), ty + k * (LOGO_BOUNDS.y + LOGO_BOUNDS.height)]) expect(v).toBeLessThanOrEqual(95);
+  });
+
+  it.each([...LOCKUPS_LIGHT, ...LOCKUPS_DARK, `${KIT}/mark.svg`, `${KIT}/mark-on-dark.svg`, 'assets/brand/logo-mark.svg', ...REELS, 'marketing/instagram/waitlist-poster/poster.html'])(
+    '%s has none: the mark sits straight on the page',
+    (file) => expect(read(file)).not.toContain('rx="22.37"'),
+  );
+
+  it('the poster uses the brand kit’s lockup for dark backgrounds, not a copy of its own', () => {
+    expect(read('marketing/instagram/waitlist-poster/poster.html')).toContain('src="../../../assets/brand/aspirole/svg/lockup-on-dark.svg"');
+  });
+});
+
+describe('the lockups', () => {
+  it.each([...LOCKUPS_LIGHT, ...LOCKUPS_DARK])('%s sizes the mark to the name the same way: the badge 0.85 of the x-height, centred on it', (file) => {
+    const [, tx, ty, s] = read(file).match(/<g transform="translate\(([-\d.]+) ([-\d.]+)\) scale\(([\d.]+)\)">/)!.map(Number);
+    const X_HEIGHT = 46; // Outfit's x-height at the wordmark's 100 px type
+    const BASELINE = 72.9;
+    expect(2 * LOGO_BADGE.r * s).toBeCloseTo(0.85 * X_HEIGHT, 1);
+    expect(ty + LOGO_BADGE.cy * s).toBeCloseTo(BASELINE - X_HEIGHT / 2, 1);
+    // The wingtip starts the lockup: nothing to its left.
+    expect(tx + LOGO_BOUNDS.x * s).toBeCloseTo(0, 2);
+  });
+
+  it.each(REELS)('%s draws the mark in exactly its own area, at its own proportions', (file) => {
+    const text = read(file);
+    const { x, y, width, height } = LOGO_BOUNDS;
+    const svg = text.match(new RegExp(`<svg width="([\\d.]+)" height="([\\d.]+)" viewBox="${x} ${y} ${width} ${height}">`));
+    expect(svg).not.toBeNull();
+    expect(Number(svg![1]) / Number(svg![2])).toBeCloseTo(LOGO_ASPECT, 1);
+  });
+});
+
 describe('the small cut', () => {
   it.each(SMALL)('%s has three feathers a side, mirrored, thicker, and no A', (file) => {
     const text = read(file);
     const feathers = feathersIn(text);
     expect(feathers).toHaveLength(6);
     const left = feathers.slice(0, 3);
-    feathers.slice(3).forEach(([x1, y1, x2, y2], i) => expect([x1, y1, x2, y2]).toEqual([LOGO_GRID - left[i][0], left[i][1], LOGO_GRID - left[i][2], left[i][3]]));
+    feathers.slice(3).forEach(([x1, y1, x2, y2], i) => expect([x1, y1, x2, y2]).toEqual([100 - left[i][0], left[i][1], 100 - left[i][2], left[i][3]]));
     expect(text).toMatch(/stroke-width="11"/);
     expect(text).not.toContain(LOGO_LETTER);
     expect(text).toMatch(/<circle cx="50" cy="52" r="15" fill="#(FF7A45|EA580C)"\/>/);

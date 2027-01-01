@@ -13,16 +13,16 @@ import Animated, {
   withSequence,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Path } from 'react-native-svg';
 import {
   type Feather,
+  LOGO_ASPECT,
   LOGO_BADGE,
+  LOGO_BOUNDS,
   LOGO_FEATHER_STROKE,
   LOGO_FEATHERS,
-  LOGO_GRID,
   LOGO_LETTER,
   LOGO_LETTER_STROKE,
-  LOGO_PLACEMENT,
   logoFrame,
 } from '@/components/ui/logo-motion';
 import { motion } from '@/theme/tokens';
@@ -52,16 +52,20 @@ function WingFeather({ feather, index, progress, color }: { feather: Feather; in
 }
 
 type Props = {
-  size?: number;
+  /** How wide the mark is; its height follows. */
+  width?: number;
+  /** What it sits on: the page (wings in the theme's colours) or the brand gradient (white wings). */
+  on?: 'page' | 'hero';
   /** Keep spreading the wings again, for waiting screens. Otherwise it plays once and rests. */
   loop?: boolean;
 };
 
 /**
- * The app mark: pilot's wings, white feathers spreading from an orange badge with an A.
- * The badge arrives, then the wings grow out from behind it. With Reduce Motion on it is simply the finished logo.
+ * The app mark: pilot's wings spreading from an orange badge with an A, drawn straight on the
+ * screen with no tile round it. The badge arrives, then the wings grow out from behind it.
+ * With Reduce Motion on it is simply the finished logo.
  */
-export function Logo({ size = 72, loop = false }: Props) {
+export function Logo({ width = 120, on = 'page', loop = false }: Props) {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const reduceMotion = useReducedMotion();
@@ -83,27 +87,27 @@ export function Logo({ size = 72, loop = false }: Props) {
   const badge = useAnimatedProps(() => ({ r: LOGO_BADGE.r * Math.max(0, logoFrame(progress.value).badge) }));
   const letter = useAnimatedProps(() => ({ strokeOpacity: logoFrame(progress.value).letter }));
 
+  const height = width / LOGO_ASPECT;
+  const wings = on === 'hero' ? colors.onHero : colors.logoWings;
+  const badgeFill = on === 'hero' ? colors.logoOnHeroBadge : colors.logoBadge;
+
   return (
-    <View accessible accessibilityRole="image" accessibilityLabel={t('logoLabel')} testID="logo" style={{ width: size, height: size }}>
-      <Svg width={size} height={size} viewBox={`0 0 ${LOGO_GRID} ${LOGO_GRID}`}>
-        <Rect width={LOGO_GRID} height={LOGO_GRID} rx={LOGO_GRID * 0.2237} fill={colors.logoTile} />
-        {/* A fine edge, so the tile stands out on the welcome gradient. */}
-        <Rect x={0.5} y={0.5} width={LOGO_GRID - 1} height={LOGO_GRID - 1} rx={LOGO_GRID * 0.2237 - 0.5} fill="none" stroke={colors.heroGlassBorder} strokeWidth={1} />
-        <G transform={LOGO_PLACEMENT}>
-          {LOGO_FEATHERS.map((f, i) => (
-            <WingFeather key={f.d} feather={f} index={i} progress={progress} color={colors.onHero} />
-          ))}
-          <AnimatedCircle cx={LOGO_BADGE.cx} cy={LOGO_BADGE.cy} fill={colors.logoDot} animatedProps={badge} />
-          <AnimatedPath
-            d={LOGO_LETTER}
-            fill="none"
-            stroke={colors.onHero}
-            strokeWidth={LOGO_LETTER_STROKE}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            animatedProps={letter}
-          />
-        </G>
+    <View accessible accessibilityRole="image" accessibilityLabel={t('logoLabel')} testID="logo" style={{ width, height }}>
+      {/* Only the mark's own area: it sits on the screen with nothing round it. */}
+      <Svg width={width} height={height} viewBox={`${LOGO_BOUNDS.x} ${LOGO_BOUNDS.y} ${LOGO_BOUNDS.width} ${LOGO_BOUNDS.height}`}>
+        {LOGO_FEATHERS.map((f, i) => (
+          <WingFeather key={f.d} feather={f} index={i} progress={progress} color={wings} />
+        ))}
+        <AnimatedCircle cx={LOGO_BADGE.cx} cy={LOGO_BADGE.cy} fill={badgeFill} animatedProps={badge} />
+        <AnimatedPath
+          d={LOGO_LETTER}
+          fill="none"
+          stroke={colors.logoLetter}
+          strokeWidth={LOGO_LETTER_STROKE}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          animatedProps={letter}
+        />
       </Svg>
     </View>
   );

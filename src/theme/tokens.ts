@@ -27,6 +27,8 @@ export const palette = {
   orange50: '#FFF4ED',
   orange400: '#FF9A62',
   orange500: '#FF7A45',
+  /** The brand kit's deep orange: the logo's badge on light backgrounds, where plain orange is too faint. */
+  orange600: '#EA580C',
   orange700: '#C2410C',
   orange950: '#3B1A0A',
   green50: '#E7F5EC',
@@ -107,11 +109,14 @@ export type ColorTokens = {
   /** Brand gradient, deep navy to blue (welcome hero, Home’s hero card, AI-working). White text on it is AA. */
   heroGradient: [string, string, string];
   /**
-   * The logo's tile and its orange badge, in the brand kit's colours (assets/brand/aspirole), the
-   * same as the app icon. The same in light and dark: it is the brand.
+   * The logo, drawn straight on the screen in the brand kit's colours (assets/brand/aspirole):
+   * its wings and badge on the page (indigo and deep orange on light, white and orange on dark),
+   * its badge on the brand gradient (the wings are onHero there), and the A on the badge.
    */
-  logoTile: string;
-  logoDot: string;
+  logoWings: string;
+  logoBadge: string;
+  logoOnHeroBadge: string;
+  logoLetter: string;
   onHero: string;
   onHeroMuted: string;
   /** Blue text on a white (onHero) button that sits on the hero gradient. */
@@ -149,8 +154,10 @@ export const lightColors: ColorTokens = {
   skeletonHighlight: palette.paperSoft,
   scrim: 'rgba(0, 0, 0, 0.5)',
   heroGradient: [palette.blue900, palette.blue700, palette.blue600],
-  logoTile: palette.brandIndigo,
-  logoDot: palette.orange500,
+  logoWings: palette.brandIndigo,
+  logoBadge: palette.orange600,
+  logoOnHeroBadge: palette.orange500,
+  logoLetter: palette.white,
   onHero: palette.white,
   onHeroMuted: 'rgba(255, 255, 255, 0.96)',
   heroActionText: palette.blue600,
@@ -185,8 +192,10 @@ export const darkColors: ColorTokens = {
   skeletonHighlight: palette.nightLine,
   scrim: 'rgba(0, 0, 0, 0.6)',
   heroGradient: [palette.blue950, palette.blue900, palette.blue700],
-  logoTile: palette.brandIndigo,
-  logoDot: palette.orange500,
+  logoWings: palette.white,
+  logoBadge: palette.orange500,
+  logoOnHeroBadge: palette.orange500,
+  logoLetter: palette.white,
   onHero: palette.white,
   onHeroMuted: 'rgba(255, 255, 255, 0.96)',
   heroActionText: palette.blue700,

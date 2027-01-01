@@ -44,7 +44,7 @@ export function BuildingProfile({ name }: { name: string }) {
   return (
     <View style={styles.wrap} accessibilityRole="progressbar" accessibilityLabel={t('building.a11y')} accessibilityLiveRegion="polite">
       <Animated.View entering={FadeIn.duration(motion.slow)} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-        <Logo size={96} loop />
+        <Logo width={160} loop />
       </Animated.View>
       <Animated.View entering={FadeInDown.delay(motion.stagger * 3).duration(motion.slow)} style={styles.texts}>
         <Text variant="title" center accessibilityRole="header">

@@ -1,13 +1,14 @@
 import { darkColors, lightColors } from '@/theme/tokens';
 import { contrast } from '@/theme/tokens.test-utils';
 import {
+  LOGO_ASPECT,
   LOGO_AT_REST,
   LOGO_BADGE,
+  LOGO_BOUNDS,
   LOGO_FEATHER_PATH,
   LOGO_FEATHER_STROKE,
   LOGO_FEATHERS,
   LOGO_GRID,
-  LOGO_PLACEMENT,
   LOGO_ROWS,
   logoFrame,
 } from './logo-motion';
@@ -91,26 +92,39 @@ describe('the shape', () => {
     }
   });
 
-  it('sits on the tile with room all round, as on the app icon', () => {
-    const [, tx, ty, k] = LOGO_PLACEMENT.match(/^translate\(([\d.]+) ([\d.]+)\) scale\(([\d.]+)\)$/)!.map(Number);
-    expect(tx).toBe(ty);
+  it('is drawn in exactly its own area, edge to edge, with room for the badge as it pops in', () => {
     const half = LOGO_FEATHER_STROKE / 2;
-    for (const f of LOGO_FEATHERS) {
-      for (const [x, y] of Object.values(ends(f.d))) {
-        for (const v of [tx + k * (x - half), tx + k * (x + half), ty + k * (y - half), ty + k * (y + half)]) {
-          expect(v).toBeGreaterThanOrEqual(5);
-          expect(v).toBeLessThanOrEqual(LOGO_GRID - 5);
-        }
-      }
+    const [x0, y0] = [LOGO_BOUNDS.x, LOGO_BOUNDS.y];
+    const [x1, y1] = [x0 + LOGO_BOUNDS.width, y0 + LOGO_BOUNDS.height];
+    const all = LOGO_FEATHERS.flatMap((f) => Object.values(ends(f.d)));
+    for (const [x, y] of all) {
+      expect(x - half).toBeGreaterThanOrEqual(x0);
+      expect(x + half).toBeLessThanOrEqual(x1);
+      expect(y - half).toBeGreaterThanOrEqual(y0);
+      expect(y + half).toBeLessThanOrEqual(y1);
     }
+    // Edge to edge: the outermost tips touch the sides, so nothing pads it on screen.
+    expect(Math.min(...all.map(([x]) => x)) - half).toBe(x0);
+    expect(Math.max(...all.map(([x]) => x)) + half).toBe(x1);
+    // The badge overshoots a little as it arrives, and still stays inside.
+    const biggest = Math.max(...STEPS.map((p) => logoFrame(p).badge)) * LOGO_BADGE.r;
+    expect(biggest).toBeGreaterThan(LOGO_BADGE.r);
+    expect(LOGO_BADGE.cy - biggest).toBeGreaterThanOrEqual(y0);
+    expect(LOGO_BADGE.cy + biggest).toBeLessThanOrEqual(y1);
+    expect(LOGO_ASPECT).toBeCloseTo(95 / 37, 6);
   });
 
-  it('the wings and the badge stand out on the tile (3:1 for graphics)', () => {
-    // The white A on the orange badge is about 2.6:1. It is part of the logo's artwork, which
-    // WCAG exempts, and the screen reader hears the logo's name ("Aspirole logo"), not the letter.
+  it('stands out on the page in light and dark, and at the top of the brand gradient (3:1 for graphics)', () => {
+    // The white A on the badge is 2.6:1 on orange and 3.6:1 on deep orange. It is part of the
+    // logo's artwork, which WCAG exempts, and screen readers hear the logo's name ("Aspirole logo").
     for (const c of [lightColors, darkColors]) {
-      expect(contrast(c.onHero, c.logoTile)).toBeGreaterThanOrEqual(3);
-      expect(contrast(c.logoDot, c.logoTile)).toBeGreaterThanOrEqual(3);
+      expect(contrast(c.logoWings, c.background)).toBeGreaterThanOrEqual(3);
+      expect(contrast(c.logoBadge, c.background)).toBeGreaterThanOrEqual(3);
+      // The welcome screen shows it at the top of the gradient, where it runs between its first two colours.
+      for (const stop of c.heroGradient.slice(0, 2)) {
+        expect(contrast(c.onHero, stop)).toBeGreaterThanOrEqual(3);
+        expect(contrast(c.logoOnHeroBadge, stop)).toBeGreaterThanOrEqual(3);
+      }
     }
   });
 });

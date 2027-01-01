@@ -1,15 +1,13 @@
 // The Aspirole mark and its motion. "Pilot's wings": the badge a co-pilot earns. Four
 // feathers a side spread from an orange badge that carries an A, because Aspirole is the
-// co-pilot beside you in your career. The badge arrives first, then the wings grow out from
-// behind it, top feather first. Kept apart from the component so tests can check each moment.
+// co-pilot beside you in your career. In the app it sits straight on the screen, with no tile
+// round it (the tile is only for the app icon). The badge arrives first, then the wings grow out
+// from behind it, top feather first. Kept apart from the component so tests can check each moment.
 // The still artwork (assets/brand, web/public, assets/images, marketing) is drawn from the
 // same numbers; src/components/ui/logo-artwork.test.ts checks every copy matches.
 
-/** Side of the square the mark is drawn in (the app icon's 100-unit tile). */
+/** The grid the mark is drawn on: 100 units square, the same as the app icon's tile. */
 export const LOGO_GRID = 100;
-
-/** Where the mark sits on the tile: the same placement as the app icon. */
-export const LOGO_PLACEMENT = 'translate(8 8) scale(0.84)';
 
 type Point = readonly [number, number];
 
@@ -54,6 +52,25 @@ export const LOGO_BADGE = { cx: 50, cy: 52, r: 14 } as const;
 /** The A on the badge, drawn as a line in white. */
 export const LOGO_LETTER = 'M43.6 60.5L50 43.5L56.4 60.5M46 55H54';
 export const LOGO_LETTER_STROKE = 4;
+
+/**
+ * The part of the grid the finished mark covers, edge to edge: the wings' rounded tips and the
+ * badge. The app draws only this, straight on the screen, with no tile round it.
+ */
+export const LOGO_BOUNDS = (() => {
+  const half = LOGO_FEATHER_STROKE / 2;
+  const points = LOGO_FEATHERS.flatMap((f) => {
+    const [x1, y1, x2, y2] = f.d.match(/[\d.]+/g)!.map(Number);
+    return [[x1, y1], [x2, y2]];
+  });
+  const x = Math.min(...points.map(([px]) => px)) - half;
+  const y = Math.min(LOGO_BADGE.cy - LOGO_BADGE.r, ...points.map(([, py]) => py - half));
+  const right = Math.max(...points.map(([px]) => px)) + half;
+  const bottom = Math.max(LOGO_BADGE.cy + LOGO_BADGE.r, ...points.map(([, py]) => py + half));
+  return { x, y, width: right - x, height: bottom - y };
+})();
+/** How much wider the mark is than it is tall. */
+export const LOGO_ASPECT = LOGO_BOUNDS.width / LOGO_BOUNDS.height;
 
 export type LogoFrame = {
   /** The badge's size: 0 = not there, 1 = in place; goes a little past 1 before settling. */

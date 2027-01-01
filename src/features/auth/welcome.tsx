@@ -48,7 +48,7 @@ export function Welcome() {
       <LinearGradient colors={colors.heroGradient} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.hero}>
         <SafeAreaView edges={['top']} style={styles.heroInner}>
           <Animated.View entering={FadeInDown.duration(motion.slow)}>
-            <Logo size={96} />
+            <Logo width={168} on="hero" />
           </Animated.View>
           <Animated.View entering={FadeInDown.delay(motion.stagger * 3).duration(motion.slow)} style={styles.heroText}>
             <Text variant="display" color={colors.onHero} center accessibilityRole="header">

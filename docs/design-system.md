@@ -58,11 +58,12 @@ Lint (`eslint.config.js`) and tests (`src/theme/*.test.ts`) enforce the rules be
 
 ## Logo
 
-Pilot's wings: four white feathers a side spread from an orange badge that carries an A, the wings a co-pilot earns (owner, 2027-01-01).
+Pilot's wings: four feathers a side spread from an orange badge that carries an A, the wings a co-pilot earns (owner, 2027-01-01). It sits straight on the screen with no tile round it; the tile is only for the app icon and favicons.
 
+- `<Logo width={…} />` on the page: indigo wings and the deep orange badge in light mode, white wings and orange in dark (`logoWings`, `logoBadge`). `<Logo on="hero" />` on the brand gradient: white wings (`onHero`) and the orange badge (`logoOnHeroBadge`). Its height follows its width (the mark is 95 × 37).
 - Only on the welcome and "building your profile" screens; the signed-in tabs don't show it (they have the banner space, `docs/banners.md`). `<Logo />` plays its story once, then rests: the badge arrives, then the wings grow out from behind it, top feather first. `<Logo loop />` is only for waiting screens. With Reduce Motion it is the finished logo, still.
-- Shapes and timing: `src/components/ui/logo-motion.ts`. Still artwork: the brand kit (`assets/brand/aspirole`, its README says which file goes where), `assets/brand/logo.svg` (the tile and the name) and `logo-mark.svg` (the mark alone, for the logo's indigo backgrounds). The logo keeps the brand kit's indigo tile while the app around it is blue: change the kit, the app icon and `palette.brandIndigo` together if that ever changes. The app icon, splash image and favicon in `assets/images`, the website's icons and the marketing pages are drawn from the same shapes, and `src/components/ui/logo-artwork.test.ts` checks every copy matches.
-- Don't recolour, stretch or tilt it, and don't put the white wings on a light background (use the tile).
+- Shapes and timing: `src/components/ui/logo-motion.ts`. Still artwork: the brand kit (`assets/brand/aspirole`, its README says which file goes where), `assets/brand/logo.svg` (the mark and the name) and `logo-mark.svg` (the mark alone, white wings, for dark and brand backgrounds). The logo keeps the brand kit's indigo while the app around it is blue: change the kit, the app icon and `palette.brandIndigo` together if that ever changes. The app icon, splash image and favicon in `assets/images`, the website's icons and the marketing pages are drawn from the same shapes, and `src/components/ui/logo-artwork.test.ts` checks every copy matches.
+- Don't put it in a box or tile, recolour, stretch or tilt it, and don't put the white wings on a light background.
 
 ## Pictures (`Art`)
 
