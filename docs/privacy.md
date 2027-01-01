@@ -97,9 +97,10 @@ What the app does today, and what the owner still has to do before launch.
    do, once a company
    is registered, its name and registered address (then bump the policy version). Check the backup
    and reply periods (30 days each in the draft).
-2. Have a lawyer review `src/i18n/locales/en/legal.ts` (both documents and the consent text),
-   including crash reports and usage stats being on by default (the switches start on) and the
-   18+ age limit.
-3. After review, set `LEGAL_REVIEWED = true` in `src/features/legal/version.ts` (removes the
-   "Draft" note) and bump the policy version if the text changed.
+2. ~~Have a lawyer review `src/i18n/locales/en/legal.ts`~~ Done (owner, 2027-01-01): reviewed by a
+   lawyer.
+3. ~~After review, set `LEGAL_REVIEWED = true`~~ Done: the "Draft" note is gone from the app and the
+   website. The text didn't change, so the policy version stays. After any later change to what the
+   documents mean, set `LEGAL_REVIEWED` back to `false` until the lawyer has seen it, and bump the
+   policy version.
 4. Store privacy labels (App Store "App Privacy", Play "Data safety") must match the notice.

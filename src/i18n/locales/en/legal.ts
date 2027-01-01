@@ -1,6 +1,7 @@
 /**
  * English strings for the consent screen, privacy notice and terms.
- * DRAFTS written in plain language, to be reviewed by a lawyer before launch (owner decision 7).
+ * Written in plain language and reviewed by a lawyer (owner decision 7; reviewed 2027-01-01). After a
+ * change to their meaning, set LEGAL_REVIEWED back to false until the lawyer has seen it.
  * Company details come from src/features/legal/entity.ts through {{placeholders}}.
  * When a document's meaning changes, bump POLICY_VERSION so everyone is asked again.
  */

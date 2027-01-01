@@ -118,6 +118,6 @@ The open questions waiting on the owner are at the end.
 | 4 | Real-API eval budget | **Up to about ₹1,000 a month.** Offline checks on every push; real-AI checks nightly or before releases, capped. The Anthropic key is stored as a GitHub secret by the owner. |
 | 5 | Second language and review | First answer: Hinglish instead of Hindi. **Changed the same day: English only, no second language for now.** |
 | 6 | SMS provider for launch | **MSG91**, with DLT registration before launch. Twilio stays for testing. |
-| 7 | Privacy notice and terms | **Claude drafts them in plain language; a lawyer reviews** before launch. |
+| 7 | Privacy notice and terms | **Claude drafts them in plain language; a lawyer reviews** before launch. **Reviewed 2027-01-01** (owner): the "Draft" note is gone from the app and the website (`LEGAL_REVIEWED`). The text didn't change, so the policy version stays. |
 | 8 | Analytics | **PostHog**, EU data region. No résumé content or personal details are sent. First answer: opt-in only. **Changed 2026-12-19: on by default**, with a visible switch to turn it off on the consent screen and in Settings. The lawyer should confirm this meets the DPDP consent rules. |
 | 9 | ATS grade colours | **Orange for "Good"**, green for "ATS-ready", red for "Needs work". |
