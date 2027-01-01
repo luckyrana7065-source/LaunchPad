@@ -1,4 +1,4 @@
-import { columnsFor, tileRows } from './tile-grid';
+import { columnsFor, sideBySide, tileRows } from './tile-grid';
 
 describe('tileRows', () => {
   it('fills every row to the edge', () => {
@@ -31,4 +31,31 @@ describe('columnsFor', () => {
   });
 
   it('never goes below one', () => expect(columnsFor(3, 3, 200)).toBe(1));
+});
+
+describe('sideBySide', () => {
+  const last = (count: number, columns: number) => tileRows(count, columns).flat().at(-1)!;
+
+  it('puts the picture beside the words only on a tile across the whole row', () => {
+    // 13 fields and "Something else" in three columns: the last shares its row, over two columns.
+    expect(sideBySide(last(14, 3), 3)).toBe(false);
+    // Alone in its row: the whole width.
+    expect(sideBySide(last(13, 3), 3)).toBe(true);
+    expect(sideBySide(last(5, 2), 2)).toBe(true);
+  });
+
+  it('keeps every ordinary tile stacked, and every tile in one column beside its words', () => {
+    for (let count = 1; count <= 20; count++) {
+      for (const columns of [2, 3]) {
+        for (const slot of tileRows(count, columns).flat()) expect(sideBySide(slot, columns)).toBe(slot.span === columns);
+      }
+      expect(tileRows(count, 1).flat().every((slot) => sideBySide(slot, 1))).toBe(true);
+    }
+  });
+
+  it('never lays a tile over part of a row side by side', () => {
+    for (let count = 1; count <= 20; count++) {
+      for (const slot of tileRows(count, 3).flat()) if (slot.span === 2) expect(sideBySide(slot, 3)).toBe(false);
+    }
+  });
 });

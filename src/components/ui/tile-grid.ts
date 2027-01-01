@@ -18,6 +18,16 @@ export function tileRows(count: number, columns: number): TileSlot[][] {
   return rows;
 }
 
+/**
+ * Whether a tile lays its picture beside its words instead of above them: only when it covers the
+ * whole row. A last tile stretched over part of a row (two of three columns, about 224 pt on a 390 pt
+ * phone) has no room for both side by side: its words got some 40 pt and broke mid-word ("Somet /
+ * hing"). It stays stacked like the tiles beside it, just wider.
+ */
+export function sideBySide(slot: TileSlot, columns: number): boolean {
+  return slot.span === columns;
+}
+
 /** The space between tiles. */
 export const TILE_GAP = spacing.md;
 
