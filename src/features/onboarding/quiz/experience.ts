@@ -34,6 +34,25 @@ export function splitMonths(months: number): { years: number; months: number } {
   return { years: Math.floor(m / 12), months: m % 12 };
 }
 
+/** The picker's two units, each with its own − and + buttons. */
+export type ExperienceUnit = 'year' | 'month';
+
+/**
+ * One press of a − or + button: a year or a month more or less, with the other unit left as it is.
+ * Years go from 0 to MAX_EXPERIENCE_YEARS and months from 0 to 11, so a months button never changes
+ * the years (7 years 0 months, months −, is not 6 years 11 months). Null past either end: the button
+ * is off there.
+ */
+export function stepExperience(months: number, unit: ExperienceUnit, by: 1 | -1): number | null {
+  const { years, months: extra } = splitMonths(months);
+  if (unit === 'year') {
+    const next = years + by;
+    return next < 0 || next > MAX_EXPERIENCE_YEARS ? null : next * 12 + extra;
+  }
+  const next = extra + by;
+  return next < 0 || next > 11 ? null : years * 12 + next;
+}
+
 /** Keeps a total inside what the picker offers. */
 export function clampMonths(months: number): number {
   return Math.min(MAX_PICKER_MONTHS, Math.max(0, Math.round(months)));

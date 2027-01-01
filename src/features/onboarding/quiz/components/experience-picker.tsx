@@ -8,7 +8,7 @@ import { haptic } from '@/components/ui/haptics';
 import { Text } from '@/components/ui/text';
 import { iconSize, minTouch, motion, radius, spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
-import { clampMonths, experienceStage, growthFor, MAX_EXPERIENCE_YEARS, splitMonths } from '../experience';
+import { clampMonths, experienceStage, type ExperienceUnit, growthFor, MAX_EXPERIENCE_YEARS, splitMonths, stepExperience } from '../experience';
 import { GrowingPlant } from '../scenes/growth';
 import { Chip, ChipGroup } from './chip';
 import { ToggleRow } from './toggle-row';
@@ -30,6 +30,10 @@ type Props = {
 /**
  * Exact work experience: a ruler of years to slide or tap, a months stepper, quick picks, and a
  * plant that grows with the amount. Under a year, a switch says whether it was all internships.
+ *
+ * The years row and the months row are laid out alike, − on the left, + on the right, so both
+ * minus buttons sit in one column and both plus buttons in another. Each button changes only its
+ * own unit, and goes off at that unit's end (stepExperience).
  */
 export function ExperiencePicker({ months, internshipsOnly, onChange }: Props) {
   const { colors } = useTheme();
@@ -56,6 +60,12 @@ export function ExperiencePicker({ months, internshipsOnly, onChange }: Props) {
   const set = (next: number) => {
     const m = clampMonths(next);
     onChange(m, internshipsOnly && m > 0 && m < 12);
+  };
+  /** A − or + button: null when the step goes past the unit's end, and the button is off. */
+  const step = (unit: ExperienceUnit, by: 1 | -1) => stepExperience(total, unit, by);
+  const press = (unit: ExperienceUnit, by: 1 | -1) => {
+    const next = step(unit, by);
+    if (next !== null) set(next);
   };
 
   const amount =
@@ -114,39 +124,37 @@ export function ExperiencePicker({ months, internshipsOnly, onChange }: Props) {
           </Text>
         </View>
         <View style={styles.rulerRow}>
-          <Step icon="remove" label={t('experience.lessYear')} disabled={years === 0} onPress={() => set(total - 12)} testID="experience-year-less" />
+          <Step icon="remove" label={t('experience.lessYear')} disabled={step('year', -1) === null} onPress={() => press('year', -1)} testID="experience-year-less" />
           <YearRuler years={years} picked={picked} onYears={(y) => set(y * 12 + extra)} />
-          <Step icon="add" label={t('experience.moreYear')} disabled={years >= MAX_EXPERIENCE_YEARS} onPress={() => set(total + 12)} testID="experience-year-more" />
+          <Step icon="add" label={t('experience.moreYear')} disabled={step('year', 1) === null} onPress={() => press('year', 1)} testID="experience-year-more" />
         </View>
       </View>
 
-      <View style={[styles.monthRow, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Text variant="label" style={styles.flex}>
-          {t('experience.monthsLabel')}
-        </Text>
-        <Step icon="remove" label={t('experience.lessMonth')} disabled={total === 0} onPress={() => set(total - 1)} testID="experience-month-less" />
-        <View
-          style={styles.monthValue}
-          accessible
-          accessibilityRole="adjustable"
-          accessibilityLabel={t('experience.monthsA11y')}
-          accessibilityValue={{
-            text: t('experience.months', { count: extra }),
-          }}
-          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
-          onAccessibilityAction={(e) => set(total + (e.nativeEvent.actionName === 'increment' ? 1 : -1))}
-        >
-          <Text variant="heading" center>
-            {String(extra)}
+      <View style={styles.block}>
+        <View style={styles.labelRow}>
+          <Text variant="label">{t('experience.monthsLabel')}</Text>
+          <Text variant="caption" muted>
+            {t('experience.monthsHint')}
           </Text>
         </View>
-        <Step
-          icon="add"
-          label={t('experience.moreMonth')}
-          disabled={splitMonths(total + 1).years > MAX_EXPERIENCE_YEARS}
-          onPress={() => set(total + 1)}
-          testID="experience-month-more"
-        />
+        <View style={styles.rulerRow}>
+          <Step icon="remove" label={t('experience.lessMonth')} disabled={step('month', -1) === null} onPress={() => press('month', -1)} testID="experience-month-less" />
+          <View
+            style={[styles.field, { backgroundColor: colors.surface, borderColor: colors.border }]}
+            accessible
+            accessibilityRole="adjustable"
+            accessibilityLabel={t('experience.monthsA11y')}
+            accessibilityValue={{ text: t('experience.months', { count: extra }) }}
+            accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+            onAccessibilityAction={(e) => press('month', e.nativeEvent.actionName === 'increment' ? 1 : -1)}
+            testID="experience-months"
+          >
+            <Text variant="heading" center color={picked ? colors.primary : colors.text}>
+              {t('experience.months', { count: extra })}
+            </Text>
+          </View>
+          <Step icon="add" label={t('experience.moreMonth')} disabled={step('month', 1) === null} onPress={() => press('month', 1)} testID="experience-month-more" />
+        </View>
       </View>
 
       <ChipGroup label={t('experience.quickA11y')}>
@@ -209,6 +217,10 @@ function Step({ icon, label, disabled, onPress, testID }: { icon: 'add' | 'remov
 /**
  * Years on a ruler that scrolls under a fixed marker, a tick a year and a number every five. Sliding
  * stops on whole years; tapping a year moves there. One adjustable control for screen readers.
+ *
+ * When the year changes from outside (a − or + button, a tap, a quick pick), the ruler slides to it,
+ * and that slide passes other years on the way. Those are not choices: only a slide the person makes
+ * picks a year, or a tap on 7 → 8 would flick back to 7 and a quick second tap would be lost.
  */
 function YearRuler({ years, picked, onYears }: { years: number; picked: boolean; onYears: (years: number) => void }) {
   const { colors } = useTheme();
@@ -217,15 +229,26 @@ function YearRuler({ years, picked, onYears }: { years: number; picked: boolean;
   const [width, setWidth] = useState(0);
   /** The year the ruler was last scrolled to by hand, so moving it from outside doesn't fight the finger. */
   const shown = useRef(years);
+  /** Where the ruler's own slide is going, until it gets there or the person takes hold of it. */
+  const sliding = useRef<number | null>(null);
+  const slideTo = (y: number, animated: boolean) => {
+    sliding.current = y * YEAR;
+    ref.current?.scrollTo({ x: y * YEAR, animated });
+  };
 
   useEffect(() => {
     if (!width || shown.current === years) return;
     shown.current = years;
-    ref.current?.scrollTo({ x: years * YEAR, animated: true });
+    slideTo(years, true);
   }, [years, width]);
 
   const onScroll = (e: NativeSyntheticEvent<NativeScrollEvent>) => {
-    const y = Math.min(MAX_EXPERIENCE_YEARS, Math.max(0, Math.round(e.nativeEvent.contentOffset.x / YEAR)));
+    const x = e.nativeEvent.contentOffset.x;
+    if (sliding.current !== null) {
+      if (Math.abs(x - sliding.current) < 1) sliding.current = null;
+      return;
+    }
+    const y = Math.min(MAX_EXPERIENCE_YEARS, Math.max(0, Math.round(x / YEAR)));
     if (y === shown.current) return;
     shown.current = y;
     haptic.select();
@@ -241,7 +264,7 @@ function YearRuler({ years, picked, onYears }: { years: number; picked: boolean;
         if (w !== width) {
           setWidth(w);
           // Start on the current year without scrolling there.
-          requestAnimationFrame(() => ref.current?.scrollTo({ x: years * YEAR, animated: false }));
+          requestAnimationFrame(() => slideTo(years, false));
         }
       }}
       accessible
@@ -259,7 +282,15 @@ function YearRuler({ years, picked, onYears }: { years: number; picked: boolean;
         snapToInterval={YEAR}
         decelerationRate="fast"
         onScroll={onScroll}
+        // The person takes hold: from here the years it passes are theirs.
+        onScrollBeginDrag={() => {
+          sliding.current = null;
+        }}
+        onMomentumScrollEnd={() => {
+          sliding.current = null;
+        }}
         scrollEventThrottle={16}
+        testID="experience-ruler-scroll"
         contentContainerStyle={{ paddingHorizontal: side }}
         importantForAccessibility="no-hide-descendants"
       >
@@ -379,17 +410,15 @@ const styles = StyleSheet.create({
     borderBottomLeftRadius: 6,
     borderBottomRightRadius: 6,
   },
-  monthRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingLeft: spacing.lg,
-    paddingRight: spacing.sm,
-    paddingVertical: spacing.sm,
+  // The months value: the ruler's size and frame, so the two rows match.
+  field: {
+    flex: 1,
+    height: 60,
     borderRadius: radius.lg,
     borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
-  monthValue: { minWidth: minTouch, alignItems: 'center' },
   step: {
     width: minTouch,
     height: minTouch,
@@ -398,5 +427,4 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  flex: { flex: 1 },
 });

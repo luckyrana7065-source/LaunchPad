@@ -1,5 +1,5 @@
 import { EXPERIENCE_LEVELS } from '../types';
-import { clampMonths, experienceLevelFor, experienceStage, growthFor, MAX_PICKER_MONTHS, monthsForLevel, splitMonths } from './experience';
+import { clampMonths, experienceLevelFor, experienceStage, growthFor, MAX_EXPERIENCE_YEARS, MAX_PICKER_MONTHS, monthsForLevel, splitMonths, stepExperience } from './experience';
 
 describe('experienceLevelFor', () => {
   it('puts exact amounts on the existing levels', () => {
@@ -62,5 +62,45 @@ describe('growthFor', () => {
     expect(growthFor(60)).toBeGreaterThan(growthFor(12));
     expect(growthFor(15 * 12)).toBeCloseTo(1);
     expect(growthFor(40 * 12)).toBe(1);
+  });
+});
+
+describe('stepExperience', () => {
+  const ym = (years: number, months: number) => years * 12 + months;
+
+  it('a years button moves a year and keeps the months', () => {
+    expect(stepExperience(ym(7, 0), 'year', 1)).toBe(ym(8, 0));
+    expect(stepExperience(ym(7, 4), 'year', 1)).toBe(ym(8, 4));
+    expect(stepExperience(ym(7, 4), 'year', -1)).toBe(ym(6, 4));
+    expect(stepExperience(ym(1, 3), 'year', -1)).toBe(ym(0, 3));
+  });
+
+  it('a months button moves a month and never changes the years', () => {
+    expect(stepExperience(ym(7, 0), 'month', 1)).toBe(ym(7, 1));
+    expect(stepExperience(ym(7, 10), 'month', 1)).toBe(ym(7, 11));
+    expect(stepExperience(ym(7, 1), 'month', -1)).toBe(ym(7, 0));
+    // The old picker carried over: 7 years 0 months, months −, became 6 years 11 months.
+    expect(stepExperience(ym(7, 0), 'month', -1)).toBeNull();
+    expect(stepExperience(ym(7, 11), 'month', 1)).toBeNull();
+  });
+
+  it('is off past either end of its own unit', () => {
+    expect(stepExperience(0, 'year', -1)).toBeNull();
+    expect(stepExperience(ym(0, 5), 'year', -1)).toBeNull();
+    expect(stepExperience(0, 'month', -1)).toBeNull();
+    expect(stepExperience(ym(MAX_EXPERIENCE_YEARS, 0), 'year', 1)).toBeNull();
+    expect(stepExperience(ym(MAX_EXPERIENCE_YEARS - 1, 11), 'year', 1)).toBe(MAX_PICKER_MONTHS);
+    expect(stepExperience(MAX_PICKER_MONTHS, 'month', 1)).toBeNull();
+  });
+
+  it('every step it allows stays inside what the picker offers', () => {
+    for (let m = 0; m <= MAX_PICKER_MONTHS; m += 7) {
+      for (const unit of ['year', 'month'] as const) {
+        for (const by of [1, -1] as const) {
+          const next = stepExperience(m, unit, by);
+          if (next !== null) expect(clampMonths(next)).toBe(next);
+        }
+      }
+    }
   });
 });

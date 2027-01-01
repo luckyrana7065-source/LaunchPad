@@ -55,6 +55,7 @@ const onboarding = {
     lessMonth: 'One month less',
     moreMonth: 'One month more',
     rulerHint: 'Slide, or tap a year',
+    monthsHint: 'On top of the years',
     noneYet: 'None yet',
     quickA11y: 'Quick picks',
     quickYears_one: '{{count}} yr',
