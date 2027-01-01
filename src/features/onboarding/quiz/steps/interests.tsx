@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { Art } from '@/components/ui/art';
 import { markIn, settle } from '@/components/ui/calm-motion';
 import { ErrorBanner } from '@/components/ui/error-banner';
-import type { InputRef } from '@/components/ui/input';
 import { PictureTiles } from '@/components/ui/picture-tile';
 import { Skeleton, SkeletonBlock } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
@@ -109,9 +108,11 @@ export function RolesStep({ answers, dispatch }: StepProps) {
   const { colors } = useTheme();
   const { t } = useTranslation(['onboarding', 'common']);
   const { height } = useWindowDimensions();
-  const search = useRef<InputRef>(null);
   const [family, setFamily] = useState<string | null>(null);
-  /** The open sheet shows the form for their own role instead of the list. */
+  /**
+   * The sheet shows the form for their own role instead of a field's list: from a field's "Not here?"
+   * (Back returns to its list), or from "Something else" (no field: Back closes the sheet).
+   */
   const [adding, setAdding] = useState(false);
   const [query, setQuery] = useState('');
   const { data: roles, error, loading, reload } = useResource(roleCatalog);
@@ -190,7 +191,6 @@ export function RolesStep({ answers, dispatch }: StepProps) {
   return (
     <View style={styles.section}>
       <TextField
-        ref={search}
         label={t('roles.searchLabel')}
         value={query}
         onChangeText={setQuery}
@@ -256,7 +256,10 @@ export function RolesStep({ answers, dispatch }: StepProps) {
                 label: t('roles.somethingElse'),
                 note: t('roles.somethingElseNote'),
                 selected: false,
-                onPress: () => search.current?.focus(),
+                // The form in a sheet, above the keyboard. Not the search box: that is at the top of the
+                // question, out of sight once they have scrolled down to this tile, and on an iPhone
+                // the page doesn't scroll to it, so they typed without seeing where.
+                onPress: () => setAdding(true),
                 testID: 'family-own',
               },
             ]}
@@ -283,13 +286,13 @@ export function RolesStep({ answers, dispatch }: StepProps) {
       {count}
 
       <Sheet
-        visible={!!open}
+        visible={!!open || adding}
         onClose={closeSheet}
         title={adding ? t('roles.addTitle') : open ? familyLabel(open.family) : undefined}
         subtitle={adding ? undefined : t('roles.sheetSubtitle')}
       >
         {adding ? (
-          // Added: close the sheet, so the role shows where their picks are. Back: the field's roles again.
+          // Added: close the sheet, so the role shows where their picks are. Back: the field's roles again, or out.
           <AddRole answers={answers} roles={roles} dispatch={dispatch} onAdded={closeSheet} onDone={() => setAdding(false)} />
         ) : (
           <>

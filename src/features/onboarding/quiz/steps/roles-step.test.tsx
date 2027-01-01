@@ -180,12 +180,86 @@ describe('RolesStep: the fields as tiles, on a phone', () => {
     expect(screen.getByText('Type your own role')).toBeOnTheScreen();
   });
 
-  it('“Something else” still takes them to the search, to type their own role', async () => {
+  it('“Something else” opens the form to add their own role, in a sheet, not the search box out of sight', async () => {
     const user = userEvent.setup();
     await renderScreen(<Quiz />);
     await screen.findByRole('button', { name: /^Software\b/ });
     await user.press(screen.getByRole('button', { name: 'Something else. Type your own role' }));
-    await addFromSearch(user, 'Ceo');
+    expect(await screen.findByText('Add your role')).toBeOnTheScreen();
+    expect(screen.getByTestId('add-role-input')).toBeOnTheScreen();
+    // The search box at the top is left alone.
+    expect(screen.getByLabelText('Search roles')).toHaveDisplayValue('');
+  });
+});
+
+describe('RolesStep: “Something else”', () => {
+  /** Opens the form from the tile, and gives its sheet a height, as a phone lays it out (see openField). */
+  const openSomethingElse = async (user: ReturnType<typeof userEvent.setup>) => {
+    await user.press(screen.getByRole('button', { name: 'Something else. Type your own role' }));
+    await fireEvent(await screen.findByTestId('add-role-back'), 'layout', { nativeEvent: { layout: { x: 0, y: 0, width: 390, height: 360 } } });
+  };
+  const formGone = () => waitFor(() => expect(screen.queryByTestId('add-role-input')).toBeNull());
+
+  it('typing a role and Add role adds it: the sheet closes and it shows with their picks, in no field', async () => {
+    const user = userEvent.setup();
+    await renderScreen(<Quiz />);
+    await screen.findByRole('button', { name: /^Data\b/ });
+    await openSomethingElse(user);
+    await user.type(screen.getByLabelText('Role'), 'Chief of Staff');
+    await user.press(screen.getByRole('button', { name: 'Add role' }));
+    expect(saved()).toHaveTextContent('Chief of Staff -');
+    await formGone();
+    expect(chipTitles(picks())).toEqual(['Chief of Staff']);
+    expect(screen.getAllByText('1 of 10 picked in all').length).toBeGreaterThan(0);
+
+    await openField(user, 'Data');
+    expect(chipTitles(fieldList('Data'))).toEqual(['BI Developer', 'Data Analyst']);
+    expect(screen.getAllByRole('checkbox', { name: 'Chief of Staff' })).toHaveLength(1);
+  });
+
+  it('the keyboard’s Done adds it too', async () => {
+    const user = userEvent.setup();
+    await renderScreen(<Quiz />);
+    await screen.findByRole('button', { name: /^Data\b/ });
+    await openSomethingElse(user);
+    await user.type(screen.getByLabelText('Role'), 'Ceo', { submitEditing: true });
+    expect(saved()).toHaveTextContent('Ceo -');
+    await formGone();
+    expect(chipTitles(picks())).toEqual(['Ceo']);
+  });
+
+  it('a role we list is offered as they type, and a tap picks it, not a copy of their own', async () => {
+    const user = userEvent.setup();
+    await renderScreen(<Quiz />);
+    await screen.findByRole('button', { name: /^Data\b/ });
+    await openSomethingElse(user);
+    await user.type(screen.getByLabelText('Role'), 'Frontend');
+    await user.press(screen.getByRole('checkbox', { name: 'Frontend Developer' }));
+    expect(saved()).toHaveTextContent('- frontend-developer');
+    await formGone();
+    expect(chipTitles(picks())).toEqual(['Frontend Developer']);
+  });
+
+  it('Back closes the sheet and adds nothing; the tile opens an empty form again', async () => {
+    const user = userEvent.setup();
+    await renderScreen(<Quiz />);
+    await screen.findByRole('button', { name: /^Data\b/ });
+    await openSomethingElse(user);
+    await user.type(screen.getByLabelText('Role'), 'Chief of Staff');
+    await user.press(screen.getByRole('button', { name: 'Back' }));
+    await formGone();
+    expect(saved()).toHaveTextContent('- -');
+    await openSomethingElse(user);
+    expect(screen.getByLabelText('Role')).toHaveDisplayValue('');
+  });
+
+  it('a role they already added is not added twice', async () => {
+    const user = userEvent.setup();
+    await renderScreen(<Quiz answers={{ customRoles: ['Ceo'] }} />);
+    await screen.findByRole('button', { name: /^Data\b/ });
+    await openSomethingElse(user);
+    await user.type(screen.getByLabelText('Role'), 'ceo');
+    expect(screen.getByRole('button', { name: 'Add role' })).toBeDisabled();
     expect(saved()).toHaveTextContent('Ceo -');
   });
 });
