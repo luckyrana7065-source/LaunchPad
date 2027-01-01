@@ -27,6 +27,7 @@ psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/mobile_number_test.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/aspirole_name_test.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/aspirole_domain_test.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/job_descriptions_test.sql
+psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/review_account_test.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/insights_test.sql
 DB="$DB" bash tests/concurrency_test.sh
 # With every migration applied, check-applied.sql must find them all (add a line for each new one).

@@ -126,11 +126,13 @@ Save.
 
 **1.9 You. The stores' review account.** Authentication → **Users** → **Add user** → **Create new
 user**:
-- Email: `review@aspirole.com`
+- Email: `admin@aspirole.com`
 - Password: a long one. Keep it in your password manager; you give it to Google and Apple later.
 - **Auto Confirm User:** ticked.
 
-Click **Create user**. This account signs in with its password, so it needs no mailbox.
+Click **Create user**. Use this account only for the stores: Google and Apple get its password,
+so don't sign in to the employer portal with it or make it an admin. Use `luckyrana@aspirole.com`
+for those.
 
 ## Stage 2. Email that lands in the inbox (20 minutes, then a day of waiting)
 
@@ -417,7 +419,7 @@ It ends with a link to an `.aab` file. Download it.
 - **App access:**
   - Choose "All or some functionality is restricted" → **Add instructions**.
   - Name: "Review account".
-  - Username: `review@aspirole.com`; password: from 1.9.
+  - Username: `admin@aspirole.com`; password: from 1.9.
   - Instructions: "Tap Continue with email, type the email, a password field appears, enter the
     password, tap Sign in."
 - **Ads:** No. If you ever run a banner of kind `ad`, change this to Yes.
@@ -525,7 +527,7 @@ about 15 minutes Apple emails "processing complete".
      the résumé grade and a mock interview."
    - Feedback email: `admin@aspirole.com`
    - Privacy Policy URL: `https://aspirole.com/privacy/`
-   - Sign-in information: review@ and its password
+   - Sign-in information: `admin@aspirole.com` and its password (from 1.9)
    - Your contact details
 2. **Internal Testing** → add yourself and anyone with App Store Connect access (up to 100). This
    needs no review, so try it here first.

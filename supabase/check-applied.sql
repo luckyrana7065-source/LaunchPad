@@ -61,7 +61,8 @@ with facts as (
     ('20270118000001', 'aspirole_name', exists (select 1 from public.organizations where finds_jobs and name = 'Aspirole')),
     ('20270120000001', 'job_descriptions', not exists (select 1 from public.jobs where description_text ~* '^[[:space:][:punct:]]*placeholder[[:space:][:punct:]]*$')),
     ('20270121000001', 'aspirole_domain', exists (select 1 from public.organizations where website_domain = 'aspirole.com' and finds_jobs)
-      and pg_get_functiondef(to_regprocedure('public.admin_insights(integer)')) like '%review@aspirole.com%')
+      and obj_description(to_regprocedure('public.admin_insights(integer)'), 'pg_proc') like '%aspirole.com/admin%'),
+    ('20270122000001', 'review_account_admin', pg_get_functiondef(to_regprocedure('public.admin_insights(integer)')) like '%''admin@aspirole.com''%')
   ) as v
 )
 select version, name, case when coalesce(found, false) then 'yes' else 'MISSING' end as applied from checks order by version;
