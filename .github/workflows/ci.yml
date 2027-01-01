@@ -37,7 +37,7 @@ jobs:
           CI: '1'
 
   website:
-    name: Website (naukriswitch.com + employer portal)
+    name: Website (aspirole.com + employer portal)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     defaults:

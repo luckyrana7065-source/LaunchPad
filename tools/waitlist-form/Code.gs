@@ -19,7 +19,7 @@ const FORM_DESCRIPTION = [
     'Job Fit score from 0 to 100 for any job, and helps you tailor your résumé, learn ' +
     'the skills you are missing and practise the interview before you apply.',
   'Join the waitlist and we will email you as soon as it is ready.',
-  'Privacy policy: https://naukriswitch.com/privacy',
+  'Privacy policy: https://aspirole.com/privacy',
 ].join('\n\n');
 const CONFIRMATION =
   'You are on the Aspirole waitlist. We will email you when it is ready. ' +

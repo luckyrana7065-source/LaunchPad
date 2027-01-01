@@ -24,6 +24,7 @@ import {
   type Tone,
 } from '@/lib/insights';
 import { sampleInsights } from '@/lib/insights-sample';
+import { SITE_HOST } from '@/lib/site';
 import { isConfigured } from '@/lib/supabase';
 import { Icon, type IconName } from '../icon';
 import { CodeSignIn } from '../portal/code-sign-in';
@@ -38,7 +39,7 @@ const PERIODS: { days: number | null; label: string }[] = [
   { days: null, label: 'All time' },
 ];
 
-/** naukriswitch.com/admin: sign in, then the dashboard for admins only. The database refuses everyone else. */
+/** The admin page (/admin): sign in, then the dashboard for admins only. The database refuses everyone else. */
 export function AdminDashboard() {
   const { loading, email, admin, error } = useAdmin();
   const [message, setMessage] = useState<string | null>(null);
@@ -65,7 +66,7 @@ export function AdminDashboard() {
         <h1 className="mt-3 text-xl font-semibold">This page is for admins</h1>
         <p className="mt-2 text-muted">{email} isn’t an admin account.</p>
         <Link href="/" className="btn-ghost mt-6">
-          Go to naukriswitch.com
+          Go to {SITE_HOST}
         </Link>
       </div>
     );

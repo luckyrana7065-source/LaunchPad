@@ -1,4 +1,4 @@
-// Pro passes bought on naukriswitch.com/pro. docs/payments.md has the setup and the flow:
+// Pro passes bought on aspirole.com/pro. docs/payments.md has the setup and the flow:
 //   1. { action: 'order', plan, phone }  signed in: makes a gateway order at the plan's price.
 //   2. the gateway's checkout runs in the browser.
 //   3. { action: 'confirm', orderId, … }  signed in: asks the gateway whether the order was paid

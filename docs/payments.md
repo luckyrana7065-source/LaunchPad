@@ -1,7 +1,7 @@
 # Pro payments (website, Cashfree)
 
 Pro is a **pass**: ₹499 for 1 month or ₹2,499 for 6 months, paid once on
-`naukriswitch.com/pro`. It never renews by itself, and buying again adds the time on after the
+`aspirole.com/pro`. It never renews by itself, and buying again adds the time on after the
 current Pro ends. **Payments are final**: the policy at `/refunds` says no refunds, and that a
 failed payment that took money is returned by the bank on its own.
 
@@ -50,7 +50,7 @@ session id. The keys live only in Supabase.
 The short version:
 
 1. merchant.cashfree.com → sign up. Business type **Individual / Unregistered**: PAN, bank account,
-   Aadhaar. Website `https://naukriswitch.com`.
+   Aadhaar. Website `https://aspirole.com`.
 2. **Test mode** → Developers → API Keys → generate. Then add these in Supabase → Edge Functions →
    Secrets:
    - `CASHFREE_APP_ID`

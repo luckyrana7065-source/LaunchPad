@@ -1,4 +1,4 @@
-// The Open jobs feed: the same job list the website serves from its CDN (naukriswitch.com/api/open-jobs/),
+// The Open jobs feed: the same job list the website serves from its CDN (aspirole.com/api/open-jobs/),
 // rebuilt there at most every 5 minutes. Reading it instead of the database means 100,000 people
 // opening Jobs at once cost the database nothing (docs/website-scale.md).
 //

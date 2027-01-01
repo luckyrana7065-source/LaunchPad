@@ -25,6 +25,7 @@ psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/ai_limits_test.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/free_use_after_delete_test.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/mobile_number_test.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/aspirole_name_test.sql
+psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/aspirole_domain_test.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/job_descriptions_test.sql
 psql -v ON_ERROR_STOP=1 -q -d "$DB" -f tests/insights_test.sql
 DB="$DB" bash tests/concurrency_test.sh

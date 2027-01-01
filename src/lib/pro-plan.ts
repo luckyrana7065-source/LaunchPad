@@ -1,6 +1,6 @@
 /**
  * Pro plan facts (DECISIONS: ₹499 for a month or ₹2,499 for 6 months). Pro is bought on the
- * website (naukriswitch.com/pro); the app shows what Pro allows but never links to buying it or
+ * website (aspirole.com/pro); the app shows what Pro allows but never links to buying it or
  * sells it (App Store and Google Play rules), so PRO_SOLD_IN_APP stays false until in-app
  * purchases exist.
  */

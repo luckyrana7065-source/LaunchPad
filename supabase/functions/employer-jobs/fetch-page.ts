@@ -1,5 +1,6 @@
 // Fetches a job posting's page: https only, public hosts only (checked again after every
 // redirect), at most 2 MB, within 12 seconds. Nothing is sent but a plain GET.
+import { BOT_USER_AGENT as USER_AGENT } from '../_shared/site.ts';
 import { fetchableUrl } from './page.ts';
 
 export type PageResult =
@@ -10,7 +11,6 @@ export type PageResult =
 export const MAX_PAGE_BYTES = 2 * 1024 * 1024;
 const TIMEOUT_MS = 12_000;
 const MAX_REDIRECTS = 4;
-const USER_AGENT = 'Mozilla/5.0 (compatible; AspiroleBot/1.0; +https://naukriswitch.com/bot)';
 
 export async function fetchPage(link: string, fetcher: typeof fetch = fetch): Promise<PageResult> {
   let url = fetchableUrl(link);

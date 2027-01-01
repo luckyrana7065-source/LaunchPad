@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { PRICES, SITE } from '@/lib/site';
+import { PRICES, SITE, SITE_HOST } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'Payments, cancellation and refunds',
@@ -13,7 +13,7 @@ const SECTIONS: { heading: string; paragraphs: string[] }[] = [
     heading: 'What you pay for',
     paragraphs: [
       `Aspirole Pro is a pass: ₹${PRICES.proMonthly} for 1 month or ₹${PRICES.proSixMonths.toLocaleString('en-IN')} for 6 months. Prices are in Indian rupees and include any tax due.`,
-      'You pay once, on naukriswitch.com/pro, by UPI, card or net banking through our payment service, Cashfree Payments. We never see your card, bank or UPI details.',
+      `You pay once, on ${SITE_HOST}/pro, by UPI, card or net banking through our payment service, Cashfree Payments. We never see your card, bank or UPI details.`,
     ],
   },
   {

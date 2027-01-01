@@ -16,11 +16,12 @@ import {
 } from '../_shared/employer-otp.ts';
 import type { User } from 'npm:@supabase/supabase-js@2';
 import { errorResponse, json, preflight, requireFreshUser } from '../_shared/http.ts';
+import { DEFAULT_EMAIL_FROM } from '../_shared/site.ts';
 
 const admin = adminClient();
 const OTP_SECRET = Deno.env.get('EMPLOYER_OTP_SECRET')!;
 const RESEND_API_KEY = Deno.env.get('RESEND_API_KEY')!;
-const FROM = Deno.env.get('EMAIL_FROM') ?? 'Aspirole <verify@naukriswitch.com>';
+const FROM = Deno.env.get('EMAIL_FROM') ?? DEFAULT_EMAIL_FROM;
 
 Deno.serve(async (req) => {
   try {

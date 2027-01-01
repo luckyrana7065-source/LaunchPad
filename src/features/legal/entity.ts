@@ -11,7 +11,7 @@ export const LEGAL_ENTITY = {
   operator: 'its founder, as an individual',
   operatorNote: 'Aspirole is not yet a registered company; when it becomes one, we’ll update this document and tell you.',
   officer: 'the founder of Aspirole',
-  email: 'luckyrana@naukriswitch.com',
+  email: 'luckyrana@aspirole.com',
   city: 'India',
   region: 'Mumbai, India',
   backupDays: '30',

@@ -29,7 +29,7 @@ const job = (id: string, overrides: Partial<JobSummary> = {}): JobSummary => ({
   ...overrides,
 });
 
-const FEED = 'https://naukriswitch.com/api/open-jobs/';
+const FEED = 'https://aspirole.com/api/open-jobs/';
 const realFetch = global.fetch;
 
 beforeEach(async () => {
@@ -196,7 +196,7 @@ describe('listOpenJobs with the website feed', () => {
   });
 
   it('ignores a feed address that is not https', async () => {
-    process.env.EXPO_PUBLIC_JOBS_FEED_URL = 'http://naukriswitch.com/api/open-jobs/';
+    process.env.EXPO_PUBLIC_JOBS_FEED_URL = 'http://aspirole.com/api/open-jobs/';
     const sent = feedAnswers();
     answerWith(({ on }) => (on === 'jobs' ? ({ data: [{ ...job('db') }], error: null } as never) : undefined));
     expect(ids((await listOpenJobs()).jobs)).toEqual(['db']);

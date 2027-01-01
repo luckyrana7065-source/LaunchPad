@@ -223,7 +223,7 @@ Deno.test('fetch: says who is reading, as AspiroleBot with a page about it', asy
     return Promise.resolve(new Response('{}', json));
   }) as typeof fetch;
   await fetchJson('https://api.lever.co/v0/postings/x?mode=json', fetcher);
-  assertEquals(sent?.get('user-agent'), 'Mozilla/5.0 (compatible; AspiroleBot/1.0; +https://naukriswitch.com/bot)');
+  assertEquals(sent?.get('user-agent'), 'Mozilla/5.0 (compatible; AspiroleBot/1.0; +https://aspirole.com/bot)');
   assertEquals(sent?.get('accept'), 'application/json');
 });
 

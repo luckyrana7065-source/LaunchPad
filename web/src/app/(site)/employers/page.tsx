@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { FaqList, type Faq } from '@/components/faq';
 import { Icon, type IconName } from '@/components/icon';
 import { SectionHeading } from '@/components/section-heading';
-import { SITE } from '@/lib/site';
+import { SITE, SITE_HOST } from '@/lib/site';
 
 export const metadata: Metadata = {
   title: 'Post jobs free: for employers',
@@ -24,7 +24,7 @@ const BENEFITS: { icon: IconName; title: string; body: string }[] = [
   { icon: 'building', title: 'Nothing new to learn', body: 'No job form to fill in and no new inbox. Your careers page stays the source of truth.' },
   { icon: 'refresh', title: 'Stays up to date by itself', body: 'Jobs past their deadline close on their own, and we check every day that each job page is still open.' },
   { icon: 'shield', title: 'Only real companies', body: 'Every employer is verified by a work email at the company’s domain, and new jobs are reviewed before they go live.' },
-  { icon: 'search', title: 'Found on the web too', body: 'Each job gets its own page on naukriswitch.com, marked up so search engines can list it in job results.' },
+  { icon: 'search', title: 'Found on the web too', body: `Each job gets its own page on ${SITE_HOST}, marked up so search engines can list it in job results.` },
   { icon: 'rupee', title: 'Free', body: 'Posting jobs costs nothing. There’s no limit on how many people can see or apply to them.' },
 ];
 

@@ -10,6 +10,7 @@
 // and the top 300 in India whose boards are worth reading (notWorthReading in match.ts), and writes
 //   supabase/migrations/20270113000002_seed_job_sources.sql   the list, for the database
 //   docs/job-board-companies.md                              the list, for people
+import { BOT_USER_AGENT as USER_AGENT } from '../../_shared/site.ts';
 import { type Board, type FeedEntry, parseFeed, type Source } from '../../employer-jobs/feeds.ts';
 import { type Candidate, type Found, notWorthReading, parseCandidates, pickTop, postsNameCompany, sameCompany, seedSql, slugVariants, smartRecruitersVariants } from './match.ts';
 
@@ -17,7 +18,6 @@ const HERE = new URL('.', import.meta.url);
 const ROOT = new URL('../../../../', HERE);
 const LIMITS = { top_global: 500, top_india: 300 } as const;
 const AT_ONCE = 12;
-const USER_AGENT = 'Mozilla/5.0 (compatible; AspiroleBot/1.0; +https://naukriswitch.com/bot)';
 
 type Answer = { status: number; data: unknown };
 

@@ -2,11 +2,11 @@
 // within 20 seconds. A big company's whole board is a few megabytes; the biggest read, OpenAI's, is
 // 15 MB and takes about 230 MB while it is read, of the 256 MB a function has. So the text is
 // decoded as it arrives rather than kept twice, and a bigger feed is not read.
+import { BOT_USER_AGENT as USER_AGENT } from '../_shared/site.ts';
 import { FEED_HOSTS, type JsonResult } from './feeds.ts';
 
 export const MAX_FEED_BYTES = 20 * 1024 * 1024;
 const TIMEOUT_MS = 20_000;
-const USER_AGENT = 'Mozilla/5.0 (compatible; AspiroleBot/1.0; +https://naukriswitch.com/bot)';
 
 /**
  * A board that says it is busy (429: Greenhouse does when one address asks too fast, and Supabase's
