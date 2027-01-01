@@ -18,7 +18,7 @@ Built with **React Native + Expo** (iOS, Android, web from one codebase) and **S
 
 ## Website and employer portal
 
-`web/` is naukriswitch.com: the home page, a public job board, a page for employers, and the **employer portal**, where verified companies post jobs by pasting links. Those jobs appear on the app's Jobs page with each candidate's Job Fit. How it works and how to set it up: [docs/employer-portal.md](docs/employer-portal.md); running and deploying the site: [web/README.md](web/README.md).
+`web/` is aspirole.com: the home page, a public job board, a page for employers, and the **employer portal**, where verified companies post jobs by pasting links. Those jobs appear on the app's Jobs page with each candidate's Job Fit. How it works and how to set it up: [docs/employer-portal.md](docs/employer-portal.md); running and deploying the site: [web/README.md](web/README.md).
 
 ## Security
 

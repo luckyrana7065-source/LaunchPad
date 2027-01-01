@@ -118,7 +118,7 @@ To change the numbers, a new migration redefines `found_jobs_per_day()` or `foun
   jobs says how many are live, shows 50, and 50 more on each Load more, all the way to the oldest.
   For you shows 20 picks and 20 more on each Show more; when the jobs loaded have no more picks, it
   looks through older ones (up to 150 a tap).
-- **Website:** `naukriswitch.com/jobs/`, with a page per job and Google JobPosting markup.
+- **Website:** `aspirole.com/jobs/`, with a page per job and Google JobPosting markup.
 
 ## Where things are
 

@@ -2,14 +2,15 @@ import assert from 'node:assert/strict';
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { SITE } from './site.ts';
+import { SITE, SITE_HOST } from './site.ts';
 
-// The product is called Aspirole (owner, 2026-12-31; docs/DECISIONS.md). The site still lives at
-// naukriswitch.com, so the address, its emails and the database's found_by_naukriswitch stay.
+// The product is called Aspirole (owner, 2026-12-31; docs/DECISIONS.md), and the site moved to
+// aspirole.com (owner, 2027-01-01; docs/domain-move.md). The database's found_by_naukriswitch and the
+// browser's storage keys keep the old lowercase id: renaming them would change nothing anyone reads.
 const web = new URL('../../', import.meta.url).pathname;
 const read = (path: string) => readFileSync(join(web, path), 'utf8');
-/** The old names as a person reads them. Lowercase naukriswitch is the address and ids, kept. */
-const OLD_NAME = /Naukri ?Switch|LaunchPad|Workalta/;
+/** The old names as a person reads them, and the old address. Lowercase naukriswitch alone is an id, kept. */
+const OLD_NAME = /Naukri ?Switch|LaunchPad|Workalta|naukriswitch\.com/;
 
 function files(dir: string): string[] {
   return readdirSync(join(web, dir)).flatMap((name) => {
@@ -18,10 +19,12 @@ function files(dir: string): string[] {
   });
 }
 
-test('the site calls itself Aspirole, at its present address', () => {
+test('the site calls itself Aspirole, at aspirole.com', () => {
   assert.equal(SITE.name, 'Aspirole');
   assert.match(SITE.description, /^Aspirole reads any job post/);
-  assert.equal(SITE.url, 'https://naukriswitch.com');
+  assert.equal(SITE.url, 'https://aspirole.com');
+  assert.equal(SITE_HOST, 'aspirole.com');
+  assert.equal(SITE.email, 'admin@aspirole.com');
   const manifest = JSON.parse(read('public/site.webmanifest'));
   assert.equal(manifest.name, 'Aspirole');
   assert.equal(manifest.short_name, 'Aspirole');
@@ -31,6 +34,17 @@ test('no page, component or message uses an old name', () => {
   const sources = files('src').filter((f) => /\.(tsx?|css)$/.test(f) && !f.endsWith('brand.test.ts'));
   assert.ok(sources.length > 40);
   for (const f of sources) assert.doesNotMatch(read(f), OLD_NAME, f);
+  // The old lowercase id only where it's a stored name, never as text: the job's flag and three storage keys.
+  const ids = sources.flatMap((f) => [...read(f).matchAll(/\w*naukriswitch(?:[.:]\w+)*/gi)].map((m) => m[0]));
+  assert.deepEqual([...new Set(ids)].sort(), ['found_by_naukriswitch', 'naukriswitch.employer.org', 'naukriswitch.web.auth', 'naukriswitch:filters']);
+});
+
+test('the address people see is the site’s own, not a copy of it', () => {
+  // The employer header, the admin page's way back, the employers page and the refunds page all read SITE_HOST.
+  for (const path of ['src/components/portal/portal-header.tsx', 'src/components/admin/dashboard.tsx', 'src/app/(site)/employers/page.tsx', 'src/app/(site)/refunds/page.tsx']) {
+    assert.match(read(path), /SITE_HOST/, path);
+    assert.doesNotMatch(read(path), /aspirole\.com/, path);
+  }
 });
 
 test('every logo is named Aspirole for screen readers, and is drawn whole', () => {

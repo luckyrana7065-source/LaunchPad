@@ -11,8 +11,11 @@ type Tree = { readonly [k: string]: string | Tree };
 const leaves = (tree: Tree, prefix = ''): [string, string][] =>
   Object.entries(tree).flatMap(([k, v]) => (typeof v === 'string' ? [[`${prefix}${k}`, v] as [string, string]] : leaves(v, `${prefix}${k}.`)));
 
-/** The old names. "Naukri" alone is the job portal, which the copy names on purpose; naukriswitch.com is still the site's address. */
-const OLD_NAME = /naukri ?switch(?!\.com)|launch ?pad|workalta/i;
+/**
+ * The old names, and the old address: the site moved to aspirole.com (owner, 2027-01-01;
+ * docs/domain-move.md). "Naukri" alone is the job portal, which the copy names on purpose.
+ */
+const OLD_NAME = /naukri ?switch|launch ?pad|workalta/i;
 
 type Section = { heading: string; paragraphs: string[] };
 const doc = (name: 'privacy' | 'terms') => JSON.stringify(i18n.t(`legal:${name}.sections`, { returnObjects: true, ...LEGAL_ENTITY }) as unknown as Section[]);
@@ -37,6 +40,24 @@ describe('the name Aspirole', () => {
     expect(LEGAL_ENTITY.officer).toBe('the founder of Aspirole');
     expect(LEGAL_ENTITY.operatorNote.startsWith('Aspirole is not yet a registered company')).toBe(true);
     expect(i18n.t('legal:export.fileName')).toBe('aspirole-my-data');
+  });
+
+  it('is the address people write to, in the privacy notice and the terms', () => {
+    expect(LEGAL_ENTITY.email).toBe('luckyrana@aspirole.com');
+    expect(doc('privacy')).toContain('at luckyrana@aspirole.com');
+    expect(doc('terms')).toContain('luckyrana@aspirole.com');
+  });
+
+  it('is where every build reads its job list, and the stores’ review account', () => {
+    const { build } = JSON.parse(readFileSync(join(__dirname, '../../eas.json'), 'utf8')) as { build: Record<string, { extends?: string; env?: Record<string, string> }> };
+    const env = (name: string): Record<string, string> => ({ ...(build[name].extends ? env(build[name].extends!) : {}), ...build[name].env });
+    const profiles = Object.keys(build).filter((name) => name !== 'base');
+    expect(profiles.length).toBeGreaterThan(0);
+    for (const name of profiles) {
+      expect([name, env(name).EXPO_PUBLIC_JOBS_FEED_URL]).toEqual([name, 'https://aspirole.com/api/open-jobs/']);
+      expect([name, env(name).EXPO_PUBLIC_REVIEW_EMAIL]).toEqual([name, 'review@aspirole.com']);
+    }
+    expect(OLD_NAME.test(JSON.stringify(build))).toBe(false);
   });
 
   it('is the name under the icon and in the photo permission, while the scheme and store ids stay', () => {

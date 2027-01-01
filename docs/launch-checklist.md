@@ -45,9 +45,9 @@ says.
 yes. Vercel then updates the website by itself in about 2 minutes.
 
 **0.2 You. Check the website.** Open these pages:
-- https://naukriswitch.com/pro: it should say **"Pro opens soon"**.
-- https://naukriswitch.com/refunds: it should say **"Payments are final"**.
-- https://naukriswitch.com/delete-account: it should open.
+- https://aspirole.com/pro: it should say **"Pro opens soon"**.
+- https://aspirole.com/refunds: it should say **"Payments are final"**.
+- https://aspirole.com/delete-account: it should open.
 
 **0.3 You. Update the copy on your computer.** Open the terminal in the Aspirole folder, the
 same place you ran `npx supabase db push` before. Run:
@@ -112,7 +112,7 @@ Body (replace everything that's there):
 Click **Save** on each.
 
 **1.7 You. Who the emails come from.** Authentication → Emails → **SMTP Settings**:
-- Sender email: `admin@naukriswitch.com`
+- Sender email: `admin@aspirole.com`
 - Sender name: `Aspirole`
 
 The host, port and password stay as they are (Resend). Save.
@@ -120,13 +120,13 @@ The host, port and password stay as they are (Resend). Save.
 **1.8 You. The same sender for the server's emails.** Supabase → **Edge Functions** → **Secrets**
 → Add new secret:
 - Name: `EMAIL_FROM`
-- Value: `Aspirole <admin@naukriswitch.com>`
+- Value: `Aspirole <admin@aspirole.com>`
 
 Save.
 
 **1.9 You. The stores' review account.** Authentication → **Users** → **Add user** → **Create new
 user**:
-- Email: `review@naukriswitch.com`
+- Email: `review@aspirole.com`
 - Password: a long one. Keep it in your password manager; you give it to Google and Apple later.
 - **Auto Confirm User:** ticked.
 
@@ -134,14 +134,14 @@ Click **Create user**. This account signs in with its password, so it needs no m
 
 ## Stage 2. Email that lands in the inbox (20 minutes, then a day of waiting)
 
-**2.1 You. A mailbox for admin@.** At your email provider (where luckyrana@naukriswitch.com lives),
-add `admin@naukriswitch.com`, either as its own mailbox or as an alias that delivers to
+**2.1 You. A mailbox for admin@.** At your email provider (where luckyrana@aspirole.com lives),
+add `admin@aspirole.com`, either as its own mailbox or as an alias that delivers to
 luckyrana@. Send it a test email from your Gmail; it should arrive.
 
-**2.2 You. Check Resend.** resend.com → **Domains** → `naukriswitch.com`. Every record should say
+**2.2 You. Check Resend.** resend.com → **Domains** → `aspirole.com`. Every record should say
 **Verified**. If one doesn't, copy it into GoDaddy as in 2.3.
 
-**2.3 You. Check SPF at GoDaddy.** GoDaddy → **My Products** → `naukriswitch.com` → **DNS**. Look
+**2.3 You. Check SPF at GoDaddy.** GoDaddy → **My Products** → `aspirole.com` → **DNS**. Look
 at the TXT records whose Name is `@`:
 - **Exactly one** may start with `v=spf1`. It should include your email provider. The provider's
   setup page shows the value, e.g. `v=spf1 include:zoho.in ~all` for Zoho, or
@@ -153,14 +153,14 @@ at the TXT records whose Name is `@`:
 **2.4 You. Add DMARC.** Still in GoDaddy DNS → **Add New Record**:
 - Type: **TXT**
 - Name: `_dmarc`
-- Value: `v=DMARC1; p=none; rua=mailto:admin@naukriswitch.com; adkim=r; aspf=r; pct=100`
+- Value: `v=DMARC1; p=none; rua=mailto:admin@aspirole.com; adkim=r; aspf=r; pct=100`
 - TTL: **1 Hour**
 
 Save.
 
 **2.5 You. Check the next day.**
-- mxtoolbox.com → **DMARC Lookup** → `naukriswitch.com` → it shows your record with green ticks.
-- Sign in on naukriswitch.com/pro with your Gmail address. When the code arrives, open the email →
+- mxtoolbox.com → **DMARC Lookup** → `aspirole.com` → it shows your record with green ticks.
+- Sign in on aspirole.com/pro with your Gmail address. When the code arrives, open the email →
   **⋮** → **Show original**. SPF, DKIM and DMARC should each say **PASS**.
 
 **2.6 You. In 2–4 weeks:** if the daily reports to admin@ show only Resend and your email provider,
@@ -176,10 +176,10 @@ Auth Platform → Clients** shows that same ID.
 - App name: `Aspirole`
 - User support email: your Gmail, or admin@ if it's a Google account
 - App logo: leave empty for now (a logo needs step 3.5 first)
-- Application home page: `https://naukriswitch.com`
-- Privacy policy link: `https://naukriswitch.com/privacy/`
-- Terms of service link: `https://naukriswitch.com/terms/`
-- Authorized domains: `naukriswitch.com`, and `trtxyknaszhrzqatddcr.supabase.co`
+- Application home page: `https://aspirole.com`
+- Privacy policy link: `https://aspirole.com/privacy/`
+- Terms of service link: `https://aspirole.com/terms/`
+- Authorized domains: `aspirole.com`, and `trtxyknaszhrzqatddcr.supabase.co`
 - Developer contact: your email
 
 Save.
@@ -192,7 +192,7 @@ sign in. There's no Google review, because only email, profile and openid are us
 `.../auth/userinfo.profile` and `openid`. Remove anything else.
 
 **3.5 You. Optional: your name instead of supabase.co.**
-1. search.google.com/search-console → **Add property** → **Domain** → `naukriswitch.com`.
+1. search.google.com/search-console → **Add property** → **Domain** → `aspirole.com`.
 2. It gives you a TXT record. Add it in GoDaddy DNS like 2.4: Name `@`, the value it shows.
 3. Back in Search Console, click **Verify**.
 4. Then Google Auth Platform → **Verification Center** → **Get verified** (brand verification).
@@ -266,7 +266,7 @@ choose **Payment Gateway**.
 - Business type: **Individual** / **Unregistered business**. If nothing fits a person with no
   GST, stop and tell me; we'd switch to Razorpay, which accepts that.
 - Documents: PAN, Aadhaar, your bank account (a cancelled cheque or statement).
-- Website: `https://naukriswitch.com`.
+- Website: `https://aspirole.com`.
 - What you sell: "Online career coaching app. Digital passes (1 or 6 months) for premium features."
 
 Cashfree checks the website for these pages, which are all there:
@@ -303,7 +303,7 @@ update public.feature_flags set enabled = true where key = 'web_payments';
 ```
 
 **6.6 You. Buy a test pass.**
-1. Open naukriswitch.com/pro and sign in with your app account's email.
+1. Open aspirole.com/pro and sign in with your app account's email.
 2. Choose **1 month**. Mobile number: `9999999999`. Click **Pay ₹499 securely**.
 3. In Cashfree's pop-up, choose **UPI** and enter `testsuccess@gocash`, then pay.
 
@@ -413,11 +413,11 @@ It ends with a link to an `.aab` file. Download it.
    Google asks what you learned.
 
 **8.6 You. App content** (Policy → **App content**). Answer each one:
-- **Privacy policy:** `https://naukriswitch.com/privacy/`
+- **Privacy policy:** `https://aspirole.com/privacy/`
 - **App access:**
   - Choose "All or some functionality is restricted" → **Add instructions**.
   - Name: "Review account".
-  - Username: `review@naukriswitch.com`; password: from 1.9.
+  - Username: `review@aspirole.com`; password: from 1.9.
   - Instructions: "Tap Continue with email, type the email, a password field appears, enter the
     password, tap Sign in."
 - **Ads:** No. If you ever run a banner of kind `ad`, change this to Yes.
@@ -435,7 +435,7 @@ It ends with a link to an `.aab` file. Download it.
   - Is data encrypted in transit? **Yes**.
   - Can people ask for their data to be deleted? **Yes**.
   - Account creation: "Username and other authentication" (email code), and the delete link
-    `https://naukriswitch.com/delete-account/`.
+    `https://aspirole.com/delete-account/`.
   - Shared with third parties: **No** (services that work for you, like Supabase and Sentry, don't
     count).
   - Then tick these as **Collected**:
@@ -460,7 +460,7 @@ It ends with a link to an `.aab` file. Download it.
 - App icon: 512×512 PNG. Feature graphic: 1024×500. I can make both; ask me.
 - Phone screenshots: 4–8, taken from your phone (Job Fit result, résumé grade, jobs list,
   interview).
-- Category: **Business**. Email: `admin@naukriswitch.com`. Website: `https://naukriswitch.com`.
+- Category: **Business**. Email: `admin@aspirole.com`. Website: `https://aspirole.com`.
 
 Full description to paste:
 ```
@@ -523,8 +523,8 @@ about 15 minutes Apple emails "processing complete".
 1. **Test Information:**
    - Beta App Description: "Know your fit for any job and fix your résumé. Please try Job Fit,
      the résumé grade and a mock interview."
-   - Feedback email: `admin@naukriswitch.com`
-   - Privacy Policy URL: `https://naukriswitch.com/privacy/`
+   - Feedback email: `admin@aspirole.com`
+   - Privacy Policy URL: `https://aspirole.com/privacy/`
    - Sign-in information: review@ and its password
    - Your contact details
 2. **Internal Testing** → add yourself and anyone with App Store Connect access (up to 100). This

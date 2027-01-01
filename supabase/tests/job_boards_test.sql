@@ -1,6 +1,7 @@
 -- Jobs found on companies' own job boards (docs/job-boards.md): who can see the list, which boards
 -- are due, recording a read, closing jobs that left a feed, India's share and the day's number.
--- Run after the migrations. Each block raises an exception if a rule is broken.
+-- Run after the migrations. Each block raises an exception if a rule is broken. Aspirole's own account
+-- is at aspirole.com since 20270119000001_aspirole_domain.sql (aspirole_domain_test.sql).
 \set ON_ERROR_STOP 1
 
 -- The companies the seed migration lists (job_sources_seed_test.sql) are set aside while these tests
@@ -14,7 +15,7 @@ insert into auth.users (id, email, email_confirmed_at) values
   ('0b000000-0000-4000-8000-0000000000e3', 'team@naukriswitch.example', now());   -- Aspirole's own portal member
 insert into public.admins (user_id) values ('0b000000-0000-4000-8000-0000000000e1');
 insert into public.org_members (org_id, user_id, role, work_email)
-  select id, '0b000000-0000-4000-8000-0000000000e3', 'owner', 'team@naukriswitch.com' from public.organizations where website_domain = 'naukriswitch.com';
+  select id, '0b000000-0000-4000-8000-0000000000e3', 'owner', 'team@aspirole.com' from public.organizations where website_domain = 'aspirole.com';
 
 insert into public.job_sources (id, company_name, board, board_token, list_name, rank, tried_at, enabled) values
   ('0b000000-0000-4000-8000-000000000001', 'Stripe', 'greenhouse', 'stripe', 'top_global', 1, null, true),
@@ -23,7 +24,7 @@ insert into public.job_sources (id, company_name, board, board_token, list_name,
   ('0b000000-0000-4000-8000-000000000004', 'Old Co', 'lever', 'old-co', 'top_global', 9, null, false);
 
 do $$ begin
-  assert (select finds_jobs and verified_at is not null from public.organizations where website_domain = 'naukriswitch.com'), 'Aspirole''s own account is missing';
+  assert (select finds_jobs and verified_at is not null from public.organizations where website_domain = 'aspirole.com'), 'Aspirole''s own account is missing';
   assert public.found_jobs_per_day() = 300 and public.found_jobs_india_share() = 0.75, 'the owner''s numbers changed';
 end $$;
 
@@ -113,7 +114,7 @@ begin
   assert (select bool_and(remote) from public.found_job_items where queued_at is not null and not in_india), 'remote jobs outside India go first';
   -- On the queue as a link of Aspirole's account, with the company's name and the post's text.
   select l.* into r from public.employer_job_links l join public.found_job_items i on i.link_id = l.id where i.external_id = 'a1';
-  assert r.org_id = (select id from public.organizations where website_domain = 'naukriswitch.com'), 'queued under another account';
+  assert r.org_id = (select id from public.organizations where website_domain = 'aspirole.com'), 'queued under another account';
   assert r.status = 'waiting' and r.company_name = 'Stripe' and r.source_id = '0b000000-0000-4000-8000-000000000001' and r.url = 'https://jobs.example/a1', 'the link lost its company or board';
   assert r.pasted_text like 'Job title: Job a1%', 'the link lost the post''s text';
 
@@ -138,13 +139,13 @@ create or replace function public.found_jobs_per_day() returns int language sql 
 
 -- ---- The queue: employers' own links first; board jobs skip the daily page check ----------------
 do $$
-declare ns uuid := (select id from public.organizations where website_domain = 'naukriswitch.com');
+declare ns uuid := (select id from public.organizations where website_domain = 'aspirole.com');
 begin
   insert into public.employer_job_links (org_id, url, pasted_text) values (ns, 'https://careers.epam.example/1', repeat('A job. ', 40));
 end $$;
 set role service_role;
 do $$
-declare ns uuid := (select id from public.organizations where website_domain = 'naukriswitch.com'); got text;
+declare ns uuid := (select id from public.organizations where website_domain = 'aspirole.com'); got text;
 begin
   select url into got from public.claim_job_links(ns, 1);
   assert got = 'https://careers.epam.example/1', format('a board''s job was read before a link added by hand: %s', got);
@@ -153,7 +154,7 @@ reset role;
 
 -- a1 is read and live; o1 is being read; the rest wait.
 do $$
-declare ns uuid := (select id from public.organizations where website_domain = 'naukriswitch.com');
+declare ns uuid := (select id from public.organizations where website_domain = 'aspirole.com');
 begin
   insert into public.jobs (id, source, status, is_public, organization_id, title, company_name, found_by_naukriswitch)
   values ('0b000000-0000-4000-8000-0000000000b1', 'employer_posted', 'active', true, ns, 'Job a1', 'Stripe', true);
@@ -220,7 +221,7 @@ reset role;
 
 -- ---- An employer's 50 links a day count only links people add ------------------------------------
 do $$
-declare ns uuid := (select id from public.organizations where website_domain = 'naukriswitch.com');
+declare ns uuid := (select id from public.organizations where website_domain = 'aspirole.com');
 begin
   insert into public.employer_job_links (org_id, url, pasted_text, source_id, company_name)
   select ns, 'https://jobs.example/bulk' || g, 'The post.', '0b000000-0000-4000-8000-000000000001', 'Stripe' from generate_series(1, 60) g;
@@ -228,7 +229,7 @@ end $$;
 set role authenticated;
 select set_config('request.jwt.claim.sub', '0b000000-0000-4000-8000-0000000000e3', false);
 do $$ begin
-  perform public.add_job_link((select id from public.organizations where website_domain = 'naukriswitch.com'), 'https://careers.epam.example/2');
+  perform public.add_job_link((select id from public.organizations where website_domain = 'aspirole.com'), 'https://careers.epam.example/2');
 end $$;
 reset role;
 
@@ -238,7 +239,7 @@ do $$ begin
 end $$;
 
 -- ---- Clean up -----------------------------------------------------------------------------------
-delete from public.employer_job_links where org_id = (select id from public.organizations where website_domain = 'naukriswitch.com')
+delete from public.employer_job_links where org_id = (select id from public.organizations where website_domain = 'aspirole.com')
   and (source_id::text like '0b000000-%' or url like 'https://careers.epam.example/%' or url like 'https://jobs.example/%');
 delete from public.jobs where id = '0b000000-0000-4000-8000-0000000000b1';
 delete from public.job_sources where id::text like '0b000000-%';

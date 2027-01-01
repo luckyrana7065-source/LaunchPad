@@ -1,6 +1,6 @@
 # The website at a million users
 
-Goal (owner, 2026-12-25): naukriswitch.com, the employer portal and the app's Open jobs stay fast and up with 1 million users, 100,000 of them at once.
+Goal (owner, 2026-12-25): aspirole.com, the employer portal and the app's Open jobs stay fast and up with 1 million users, 100,000 of them at once.
 
 ## How it is built for that
 
@@ -12,7 +12,7 @@ Goal (owner, 2026-12-25): naukriswitch.com, the employer portal and the app's Op
 
 **Typing in search never waits for a server.** The board sends its jobs (card fields only, no descriptions) with the page, and searches and filters them in the browser. Filters stay in the address, so a search can be shared.
 
-**Light pages.** Compressed: home 26 KB, job board 33 KB with 500 jobs, a job page 10 KB. A first visit downloads about 400 KB in all (fonts, scripts, logo), after which scripts and fonts come from the browser's cache. Fonts are served from naukriswitch.com itself (no request to Google), Latin letters only, with a size-matched fallback so nothing jumps.
+**Light pages.** Compressed: home 26 KB, job board 33 KB with 500 jobs, a job page 10 KB. A first visit downloads about 400 KB in all (fonts, scripts, logo), after which scripts and fonts come from the browser's cache. Fonts are served from aspirole.com itself (no request to Google), Latin letters only, with a size-matched fallback so nothing jumps.
 
 **The employer portal** is a ready-made page from the CDN. What it does (sign-in, links, Publish) goes to Supabase with the database's own access rules, as the app does. Employers are few compared with candidates, so it adds little load.
 
@@ -40,7 +40,7 @@ On one 4-core test machine, with no CDN in front and the load tester on the same
 
 ## The app's Open jobs
 
-The app reads the same cached list as the website, from `naukriswitch.com/api/open-jobs/` (the newest 100 live jobs, with descriptions, because Job Fit reads the post's text, and `total`, how many jobs are live in all). It is rebuilt at most every 5 minutes and served from the CDN, so **100,000 people opening Jobs at once make no database query**.
+The app reads the same cached list as the website, from `aspirole.com/api/open-jobs/` (the newest 100 live jobs, with descriptions, because Job Fit reads the post's text, and `total`, how many jobs are live in all). It is rebuilt at most every 5 minutes and served from the CDN, so **100,000 people opening Jobs at once make no database query**.
 
 - The phone keeps the last feed. Each refresh first reads `…/api/open-jobs/version/` (70 bytes) and downloads the feed again only when the jobs or the count changed.
 - Open jobs shows 50 jobs, and each **Load more** 50 more: the first 100 come with the feed. Past them, each Load more reads the next 50 from the database (`public_jobs_after`, after the last job shown, newest first, then by id). Only people who scroll past 100 jobs ask the database, one small read per tap.

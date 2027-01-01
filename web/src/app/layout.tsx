@@ -5,7 +5,7 @@ import type { ReactNode } from 'react';
 import { jsonLdScript } from '@/lib/jobs';
 import { SITE } from '@/lib/site';
 
-// One font, Inter, as in the app. Fonts are downloaded at build time and served from naukriswitch.com itself: no request to Google,
+// One font, Inter, as in the app. Fonts are downloaded at build time and served from aspirole.com itself: no request to Google,
 // only the Latin letters, preloaded, with a size-matched fallback so text doesn't jump when they arrive.
 const inter = Inter({ subsets: ['latin'], display: 'swap', variable: '--font-inter' });
 

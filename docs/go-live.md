@@ -4,7 +4,7 @@ In two parts, each in order. **You** marks what only you can do (your accounts, 
 **Claude** marks code changes in this repository. You are launching as an individual for now, not a
 company: everything in Part 1 works that way.
 
-- **Part 1: the website and the employer portal** (naukriswitch.com): about one weekend.
+- **Part 1: the website and the employer portal** (aspirole.com): about one weekend.
 - **Part 2: the app and payments.** Updated 25 December 2026: Pro is sold on the website as a pass
   (`docs/payments.md`). The steps for the stores and the launch are in **`docs/launch-checklist.md`**,
   which replaces steps 20–32 below where they differ.
@@ -19,7 +19,7 @@ company: everything in Part 1 works that way.
    until filled in they show `[brackets]` and a "draft" note. Send Claude:
    - the name that runs it: your own name (e.g. "Your Name, trading as Aspirole")
    - the address to show (it is public: a business or virtual-office address keeps your home private)
-   - the Grievance Officer (you can be it) and an email for it, e.g. `grievance@naukriswitch.com`
+   - the Grievance Officer (you can be it) and an email for it, e.g. `grievance@aspirole.com`
    - your city (for the courts clause) and the Supabase region you will pick (e.g. Mumbai)
 2. **Claude.** Fills in `src/features/legal/entity.ts`, so the website's legal pages are complete.
    A lawyer's review is still wise before many people sign up.
@@ -33,10 +33,10 @@ company: everything in Part 1 works that way.
    - Production branch: `claude/sharp-planck-1gaofn` (your main)
 4. **You. Two variables** in Vercel → Settings → Environment Variables, from Supabase → Project
    Settings → API: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Then Deploy.
-5. **You. Your domain.** Vercel → Settings → Domains: add `naukriswitch.com` and
-   `www.naukriswitch.com`. At your domain registrar, add the records Vercel shows (an `A` record for the
+5. **You. Your domain.** Vercel → Settings → Domains: add `aspirole.com` and
+   `www.aspirole.com`. At your domain registrar, add the records Vercel shows (an `A` record for the
    root, a `CNAME` for `www`). HTTPS turns on by itself within minutes to an hour.
-6. **You. Check** that https://naukriswitch.com opens, and https://naukriswitch.com/api/open-jobs/version/
+6. **You. Check** that https://aspirole.com opens, and https://aspirole.com/api/open-jobs/version/
    shows a short line of text. The job board says "no jobs yet" until employers post.
 
 ### The database and server (one evening)
@@ -55,11 +55,11 @@ company: everything in Part 1 works that way.
    printed a "not scheduled" notice, open those two migrations
    (`20270106000001_employer_job_links.sql`, `20270107000002_daily_job_check.sql`), copy their
    `do $$ … cron.schedule … $$` block into the SQL editor and run it.
-10. **You. Email sending.** At resend.com (free to start), add the domain `naukriswitch.com` and add
+10. **You. Email sending.** At resend.com (free to start), add the domain `aspirole.com` and add
     the DNS records it shows at your registrar. Create an API key.
 11. **You. Secrets.** Make two long random values (`openssl rand -hex 32`, twice). Then:
     ```bash
-    npx supabase secrets set EMPLOYER_JOBS_CRON_SECRET=<first> EMPLOYER_OTP_SECRET=<second> RESEND_API_KEY=<from Resend> EMAIL_FROM="Aspirole <admin@naukriswitch.com>"
+    npx supabase secrets set EMPLOYER_JOBS_CRON_SECRET=<first> EMPLOYER_OTP_SECRET=<second> RESEND_API_KEY=<from Resend> EMAIL_FROM="Aspirole <admin@aspirole.com>"
     ```
     In the SQL editor, for the daily 05:00 job check:
     ```sql
@@ -75,16 +75,16 @@ company: everything in Part 1 works that way.
       allows only a few an hour)
     - Providers → Email: on
     - Email Templates → Magic Link: add `<p>Your code: {{ .Token }}</p>`
-    - URL Configuration: Site URL `https://naukriswitch.com`; Redirect URLs: add
-      `https://naukriswitch.com/employer/` and `https://naukriswitch.com/admin/`
-14. **You. Mailbox** people will write to: `admin@naukriswitch.com` (the one address on the site,
+    - URL Configuration: Site URL `https://aspirole.com`; Redirect URLs: add
+      `https://aspirole.com/**` (the portal, the admin page and /pro all send people back to their own page)
+14. **You. Mailbox** people will write to: `admin@aspirole.com` (the one address on the site,
     the portal and the legal pages), through your email host or your registrar's free forwarding.
 15. **You. Make yourself admin.** Sign in once in the app (any email) or at
-    naukriswitch.com/employer (work email), then in the SQL editor:
+    aspirole.com/employer (work email), then in the SQL editor:
     ```sql
     insert into public.admins (user_id) select id from auth.users where email = '<your email>';
     ```
-    Then naukriswitch.com/admin shows the dashboard (`docs/insights.md`) and links to job review.
+    Then aspirole.com/admin shows the dashboard (`docs/insights.md`) and links to job review.
 
 ### Reading employers' job links (AI)
 
@@ -114,11 +114,11 @@ AI call goes to Anthropic's API. Without it, calls go through your own Claude pl
 
 ### Open the portal
 
-18. **You. Try it end to end.** Post one real job link at naukriswitch.com/employer and publish it.
-    Within 5 minutes it is on naukriswitch.com/jobs. In the SQL editor,
+18. **You. Try it end to end.** Post one real job link at aspirole.com/employer and publish it.
+    Within 5 minutes it is on aspirole.com/jobs. In the SQL editor,
     `select public.run_job_checks();` should run without an error.
 19. **You. Invite your first companies.** Each verifies its work email. Their jobs wait for your
-    approval at naukriswitch.com/employer/admin; "Trust company" lets their later jobs go live straight away.
+    approval at aspirole.com/employer/admin; "Trust company" lets their later jobs go live straight away.
 
 **What runs by itself from now on:** job lists refresh every 5 minutes at most; waiting job links are
 published every hour; every live job's link is checked daily from 05:00 IST and removed if it's gone,
@@ -140,7 +140,7 @@ Payments come once the app is in the stores, so this part starts with the app.
 
 | Where | How | You get from ₹499 (before GST) |
 |---|---|---|
-| **Website** naukriswitch.com/pro | Razorpay Subscriptions (UPI Autopay, cards) | about ₹481 (2% + about 1% for Subscriptions, plus GST on that fee) |
+| **Website** aspirole.com/pro | Razorpay Subscriptions (UPI Autopay, cards) | about ₹481 (2% + about 1% for Subscriptions, plus GST on that fee) |
 | **Android app** | Google Play billing **and** Razorpay; the person picks (Google's user choice billing, India) | Play about ₹424 (15%); Razorpay about ₹427 (Google keeps 11%, plus Razorpay) |
 | **iPhone app** | Apple In-App Purchase only (Apple requires it for subscriptions) | about ₹424 (15%) |
 
@@ -165,7 +165,7 @@ forbid it), so website sales come from your own marketing. Suggested: Android fi
 24. **You. Choose the app id**, e.g. `com.naukriswitch.app`. It can never change after the first
     upload (`app.json` still says `launchpad`).
 25. **Claude. Store builds:** the app id, `eas.json`, production settings
-    (`EXPO_PUBLIC_JOBS_FEED_URL=https://naukriswitch.com/api/open-jobs/` and the rest), SMS through
+    (`EXPO_PUBLIC_JOBS_FEED_URL=https://aspirole.com/api/open-jobs/` and the rest), SMS through
     MSG91, and launch checks (security, start-up time on a low-end Android, accessibility, a load test).
 26. **You.** Sentry and PostHog (EU) projects for crash reports and usage; give Claude the public keys.
 27. **You.** The Play listing: description, screenshots, the Data safety form (Claude drafts the text).

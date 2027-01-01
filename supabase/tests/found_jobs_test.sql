@@ -1,5 +1,5 @@
 -- Jobs found by Aspirole: shown under the company's own name, marked found, with no company
--- domain (naukriswitch.com isn't the company's site). Run after the migrations.
+-- domain (aspirole.com isn't the company's site). Run after the migrations.
 \set ON_ERROR_STOP 1
 
 insert into public.organizations (id, name, website_domain, verified_at, verification_method, finds_jobs) values

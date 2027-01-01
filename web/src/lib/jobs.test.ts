@@ -36,7 +36,7 @@ test('rows from the database become jobs; numbers arrive as strings', () => {
 });
 
 test('JobPosting markup has what Google needs, and only what the post says', () => {
-  const ld = jobPostingJsonLd(toPublicJob(row)!, 'https://naukriswitch.com');
+  const ld = jobPostingJsonLd(toPublicJob(row)!, 'https://aspirole.com');
   assert.equal(ld['@type'], 'JobPosting');
   assert.equal(ld.datePosted, '2027-01-10');
   assert.equal(ld.validThrough, '2027-02-28T23:59:59+05:30');
@@ -45,7 +45,7 @@ test('JobPosting markup has what Google needs, and only what the post says', () 
   assert.equal((ld.jobLocation as { address: { addressLocality: string } }).address.addressLocality, 'Pune');
   assert.deepEqual((ld.baseSalary as { value: unknown }).value, { '@type': 'QuantitativeValue', unitText: 'YEAR', minValue: 600000, maxValue: 900000 });
   assert.equal(ld.description, '<p>Build dashboards.</p><p>Work with &lt;sales&gt;.</p>');
-  assert.equal(ld.url, 'https://naukriswitch.com/jobs/0b7c3c1e-1111-4222-8333-444455556666/');
+  assert.equal(ld.url, 'https://aspirole.com/jobs/0b7c3c1e-1111-4222-8333-444455556666/');
 
   const bare = jobPostingJsonLd(toPublicJob({ ...row, salary_min: null, salary_max: null, location: null, deadline: null, work_mode: 'remote' })!, 'https://x');
   assert.equal(bare.baseSalary, undefined);

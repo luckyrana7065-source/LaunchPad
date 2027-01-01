@@ -93,7 +93,7 @@ What the app does today, and what the owner still has to do before launch.
 
 1. `src/features/legal/entity.ts` is filled in for now (2026-12-25): Aspirole is run by its
    founder as an individual, not yet a registered company; Grievance contact
-   luckyrana@naukriswitch.com; disputes "the courts of India"; hosting "Mumbai, India" (the Supabase project's region). Still to
+   luckyrana@aspirole.com; disputes "the courts of India"; hosting "Mumbai, India" (the Supabase project's region). Still to
    do, once a company
    is registered, its name and registered address (then bump the policy version). Check the backup
    and reply periods (30 days each in the draft).

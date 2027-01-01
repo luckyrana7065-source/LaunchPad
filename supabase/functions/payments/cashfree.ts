@@ -3,6 +3,7 @@
 //   POST /orders, GET /orders/{id}, GET /orders/{id}/payments; headers x-client-id, x-client-secret,
 //   x-api-version; webhooks signed base64(HMAC-SHA256(x-webhook-timestamp + raw body, secret key)).
 import type { Gateway, Paid, WebhookEvent } from './gateway.ts';
+import { siteUrl } from '../_shared/site.ts';
 import { gatewayCall, hmac, rupeesToPaise, timingSafeEqual } from './gateway.ts';
 
 export const CASHFREE_API_VERSION = '2026-01-01';
@@ -23,7 +24,7 @@ export function cashfreeFromEnv(env: Env, fetcher: typeof fetch = fetch): Gatewa
   const mode = env('CASHFREE_ENV') ?? '';
   if (!appId || secret.length < 16 || (mode !== 'sandbox' && mode !== 'production')) return null;
   const base = BASE[mode];
-  const site = (env('PUBLIC_SITE_URL') ?? 'https://naukriswitch.com').replace(/\/+$/, '');
+  const site = siteUrl(env('PUBLIC_SITE_URL'));
   const supabaseUrl = (env('SUPABASE_URL') ?? '').replace(/\/+$/, '');
   const headers = { 'x-client-id': appId, 'x-client-secret': secret, 'x-api-version': CASHFREE_API_VERSION };
   const errorCode = (d: Record<string, unknown>) => d.code;

@@ -44,7 +44,7 @@ Deno.test('an order is made in rupees with the keys in headers; the browser gets
     order_amount: 499,
     order_currency: 'INR',
     customer_details: { customer_id: ORDER.userId, customer_phone: '9876543210', customer_email: 'asha@example.com' },
-    order_meta: { return_url: `https://naukriswitch.com/pro/?order=${id}`, notify_url: 'https://trtxyknaszhrzqatddcr.supabase.co/functions/v1/payments/webhook' },
+    order_meta: { return_url: `https://aspirole.com/pro/?order=${id}`, notify_url: 'https://trtxyknaszhrzqatddcr.supabase.co/functions/v1/payments/webhook' },
     order_note: 'Aspirole pro_monthly',
     order_tags: { plan: 'pro_monthly', payment: ORDER.id },
   });

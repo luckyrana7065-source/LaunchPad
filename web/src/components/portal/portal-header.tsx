@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import { SITE_HOST } from '@/lib/site';
 import { Logo } from '../logo';
 import { useAdmin } from '../admin/use-admin';
 import { signOut } from './use-session';
@@ -30,7 +31,7 @@ export function PortalHeader() {
             </>
           ) : (
             <Link href="/" className="btn-ghost hidden min-h-9 px-4 text-sm sm:inline-flex">
-              naukriswitch.com
+              {SITE_HOST}
             </Link>
           )}
         </div>

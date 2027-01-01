@@ -1,4 +1,4 @@
-# The admin dashboard (naukriswitch.com/admin)
+# The admin dashboard (aspirole.com/admin)
 
 How the product is doing, for Aspirole admins only. It opens with a sign-in code sent to the admin's email.
 
