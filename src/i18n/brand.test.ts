@@ -55,7 +55,7 @@ describe('the name Aspirole', () => {
     expect(profiles.length).toBeGreaterThan(0);
     for (const name of profiles) {
       expect([name, env(name).EXPO_PUBLIC_JOBS_FEED_URL]).toEqual([name, 'https://aspirole.com/api/open-jobs/']);
-      expect([name, env(name).EXPO_PUBLIC_REVIEW_EMAIL]).toEqual([name, 'review@aspirole.com']);
+      expect([name, env(name).EXPO_PUBLIC_REVIEW_EMAIL]).toEqual([name, 'admin@aspirole.com']);
     }
     expect(OLD_NAME.test(JSON.stringify(build))).toBe(false);
   });

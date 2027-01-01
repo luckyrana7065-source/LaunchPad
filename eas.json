@@ -8,7 +8,7 @@
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://trtxyknaszhrzqatddcr.supabase.co",
         "EXPO_PUBLIC_JOBS_FEED_URL": "https://aspirole.com/api/open-jobs/",
-        "EXPO_PUBLIC_REVIEW_EMAIL": "review@aspirole.com"
+        "EXPO_PUBLIC_REVIEW_EMAIL": "admin@aspirole.com"
       }
     },
     "preview": {

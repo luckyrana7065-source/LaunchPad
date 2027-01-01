@@ -39,9 +39,9 @@ Nothing changes for anyone in this part. Don't touch naukriswitch.com yet.
 
 The product uses these addresses:
 - `admin@aspirole.com`: on the site and portal, the sender of sign-in and server emails, and where
-  DMARC reports go.
+  DMARC reports go. It is also the stores' review account: Apple's and Google's reviewers sign in
+  to the app with it and a password (step 10).
 - `luckyrana@aspirole.com`: the privacy and grievance contact in the privacy notice and terms.
-- `review@aspirole.com`: the stores' review account. It signs in with a password, so it needs no mailbox.
 
 1. **Mailboxes.** In your email provider's admin (wherever luckyrana@naukriswitch.com lives now), add
    `aspirole.com` as an **alias domain** (Google Workspace and Zoho both offer this). Then every
@@ -125,8 +125,10 @@ Start only when all of these hold:
    → **Edit** → **Redirect to** `aspirole.com`, **308 Permanent Redirect**. Save. Do the same for
    `www.naukriswitch.com`. Keep both domains in the project: the redirect only works while they're there.
 10. **The stores' review account.** Supabase → **Authentication** → **Users** → **Add user** →
-    **Create new user**: `review@aspirole.com`, a long password (keep it in your password manager),
+    **Create new user**: `admin@aspirole.com`, a long password (keep it in your password manager),
     **Auto Confirm User** ticked. If `review@naukriswitch.com` exists, delete it: no store has it yet.
+    Use this account only for the stores: Google and Apple get its password, so don't sign in to
+    the employer portal with it or make it an admin. Use `luckyrana@aspirole.com` for those.
 11. **Google.**
     - **Sign-in screen:** console.cloud.google.com → **Google Auth Platform** → **Branding**: home page
       `https://aspirole.com`, privacy policy `https://aspirole.com/privacy/`, terms
@@ -139,7 +141,8 @@ Start only when all of these hold:
 12. **Check (10 minutes).**
     - https://naukriswitch.com/jobs/ lands on https://aspirole.com/jobs/, with the path kept.
     - https://aspirole.com/api/open-jobs/version/ shows a short line of text.
-    - On aspirole.com/employer, sign in with your work email. The code's email comes from
+    - On aspirole.com/employer, sign in with `luckyrana@aspirole.com` (not admin@, the stores'
+      review account). The code's email comes from
       `admin@aspirole.com`. In Gmail, open it → **⋮** → **Show original**: SPF, DKIM and DMARC say **PASS**.
     - In the app you have installed, **Jobs** → **Open jobs** still loads (it follows the redirect).
     - If Pro payments are on: a test payment at aspirole.com/pro comes back to aspirole.com/pro.
@@ -156,11 +159,11 @@ insert into public.admins (user_id) select id from auth.users where email = 'luc
 
 ## Part 3. Afterwards
 
-- **The app.** Its next build reads the job list from aspirole.com and uses `review@aspirole.com`
+- **The app.** Its next build reads the job list from aspirole.com and uses `admin@aspirole.com`
   (`eas.json`). Builds people already have keep working through the redirect.
 - **Store listings**, when you submit: privacy policy `https://aspirole.com/privacy/`, account
   deletion `https://aspirole.com/delete-account/`, support `admin@aspirole.com`, review account
-  `review@aspirole.com` (`docs/launch-checklist.md` already says so).
+  `admin@aspirole.com` (`docs/launch-checklist.md` already says so).
 - **The waitlist form:** in Google Forms, change the privacy link in the form's description to
   `https://aspirole.com/privacy`. (`tools/waitlist-form/Code.gs` already says so, for a new form.)
 - **In 2–4 weeks:** if the DMARC reports to admin@ show only Resend and your email provider, change
@@ -189,14 +192,15 @@ insert into public.admins (user_id) select id from auth.users where email = 'luc
   page, the employers page and the refunds page show `SITE_HOST` (`aspirole.com`), not a typed copy.
 - **App:** the legal contact is `luckyrana@aspirole.com` (`src/features/legal/entity.ts`); the builds
   read the job list from `https://aspirole.com/api/open-jobs/` and the review account is
-  `review@aspirole.com` (`eas.json`). The policy version stays: as at the renames, only an address
+  `admin@aspirole.com` (`eas.json`). The policy version stays: as at the renames, only an address
   changed, so no one is asked to agree again.
 - **Server functions:** `supabase/functions/_shared/site.ts` holds the site address (where Cashfree
   sends people back after paying, unless `PUBLIC_SITE_URL` says otherwise), the job readers' name
   `AspiroleBot` with `https://aspirole.com/bot`, and the default sender `Aspirole <admin@aspirole.com>`.
 - **Database** (`20270121000001_aspirole_domain.sql`): the house account moves to the domain
   aspirole.com, keeping its id, so its jobs and members stay with it; the admin dashboard leaves out
-  `review@aspirole.com` as well as the old review address.
+  the review account. `20270122000001_review_account_admin.sql` makes that `admin@aspirole.com`, as
+  well as the old review address.
 - **Kept on purpose:** the app's URL scheme `naukriswitch://` and the store ids `com.naukriswitch.app`
   (they change together before the first store release: DECISIONS 2026-12-31); the
   `found_by_naukriswitch` column; the browser's storage keys; applied migrations.
