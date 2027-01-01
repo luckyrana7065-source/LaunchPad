@@ -9,7 +9,7 @@ import type { ArtName } from './art-images';
 import { markIn, PRESSED_SCALE, pressTiming, riseIn } from './calm-motion';
 import { haptic } from './haptics';
 import { Text } from './text';
-import { TILE_GAP, tileRows, useColumns } from './tile-grid';
+import { sideBySide, TILE_GAP, tileRows, useColumns } from './tile-grid';
 
 const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 const BADGE = 24;
@@ -97,7 +97,10 @@ function Tile({ art, visual, label, note, selected, onPress, role = 'radio', bad
   );
 }
 
-/** Picture choices side by side. The last one stretches to fill its row; large text gets fewer columns. */
+/**
+ * Picture choices side by side. The last one stretches to fill its row; large text gets fewer columns.
+ * A tile across a whole row puts its picture beside its words (sideBySide); every other tile stacks them.
+ */
 export function PictureTiles({ tiles, columns, label, radio = true }: { tiles: (TileProps & { id: string })[]; columns: 2 | 3; label?: string; radio?: boolean }) {
   const cols = useColumns(columns);
   return (
@@ -108,7 +111,7 @@ export function PictureTiles({ tiles, columns, label, radio = true }: { tiles: (
             const { id, ...tile } = tiles[index];
             return (
               <Arrive key={id} index={index} span={span}>
-                <Tile {...tile} index={index} wide={span > 1 || cols === 1} small={cols > 2} />
+                <Tile {...tile} index={index} wide={sideBySide({ index, span }, cols)} small={cols > 2} />
               </Arrive>
             );
           })}

@@ -4,7 +4,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { fireEvent, screen, userEvent, waitFor, within } from '@testing-library/react-native';
 import { useReducer } from 'react';
-import { Text } from 'react-native';
+import { Dimensions, StyleSheet, Text } from 'react-native';
 import { roleCatalog } from '@/features/career/api';
 import { answerWith, resetFake } from '@/lib/testing/fake-supabase';
 import { renderScreen } from '@/lib/testing/render-screen';
@@ -153,5 +153,39 @@ describe('RolesStep: their own roles', () => {
     await sheetGone();
     await user.press(within(picks()).getByRole('checkbox', { name: 'Ceo' }));
     expect(saved()).toHaveTextContent('- bi-developer');
+  });
+});
+
+describe('RolesStep: the fields as tiles, on a phone', () => {
+  /** A 390 pt phone at normal text size, where the fields sit in three columns. */
+  const PHONE = { width: 390, height: 844, scale: 3, fontScale: 1 };
+  const JEST_WINDOW = Dimensions.get('window');
+  /** The catalog's 13 fields, one role each. */
+  const FIELDS = ['software', 'data', 'ai', 'design', 'marketing', 'finance', 'business', 'operations', 'people', 'healthcare', 'engineering', 'education', 'legal'];
+  const layout = (testID: string) => (StyleSheet.flatten(screen.getByTestId(testID).props.style).flexDirection === 'row' ? 'beside' : 'stacked');
+
+  beforeEach(() => {
+    Dimensions.set({ window: PHONE, screen: PHONE });
+    answerWith(({ on }) => (on === 'roles' ? { data: FIELDS.map((f) => row(`${f}-role`, `${f} role`, f)) } : undefined));
+  });
+  afterEach(() => Dimensions.set({ window: JEST_WINDOW, screen: JEST_WINDOW }));
+
+  it('“Something else” shares the last row with a field and stacks its words under its picture, whole', async () => {
+    await renderScreen(<Quiz />);
+    await screen.findByRole('button', { name: /^Software\b/ });
+    expect(layout('family-own')).toBe('stacked');
+    expect(layout('family-legal')).toBe('stacked');
+    // Before, it laid the picture beside the words in about 224 pt, and "Something" broke in two.
+    expect(screen.getByText('Something else')).toBeOnTheScreen();
+    expect(screen.getByText('Type your own role')).toBeOnTheScreen();
+  });
+
+  it('“Something else” still takes them to the search, to type their own role', async () => {
+    const user = userEvent.setup();
+    await renderScreen(<Quiz />);
+    await screen.findByRole('button', { name: /^Software\b/ });
+    await user.press(screen.getByRole('button', { name: 'Something else. Type your own role' }));
+    await addFromSearch(user, 'Ceo');
+    expect(saved()).toHaveTextContent('Ceo -');
   });
 });
