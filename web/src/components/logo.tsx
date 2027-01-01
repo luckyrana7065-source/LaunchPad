@@ -19,7 +19,7 @@ export function Logo({
   return (
     <Link href={href} aria-label={label} className="inline-flex shrink-0 items-center rounded-md">
       {/* eslint-disable-next-line @next/next/no-img-element -- an SVG needs no resizing */}
-      <img src={src} alt={employers ? 'Aspirole Employers' : 'Aspirole'} width={employers ? 294 : 186} height={employers ? 29 : 35} className={className} />
+      <img src={src} alt={employers ? 'Aspirole Employers' : 'Aspirole'} width={employers ? 286 : 175} height={employers ? 29 : 35} className={className} />
     </Link>
   );
 }

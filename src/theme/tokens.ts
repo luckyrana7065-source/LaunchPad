@@ -7,7 +7,7 @@ import { Platform } from 'react-native';
 
 /**
  * Brand palette. Professional blue (trust, the colour people know from job sites) on warm paper grey,
- * with orange kept for the logo's dot, badges and streaks. Only theme code reads this.
+ * with orange kept for the logo, badges and streaks. Only theme code reads this.
  */
 export const palette = {
   blue50: '#EAF3FC',
@@ -107,7 +107,7 @@ export type ColorTokens = {
   /** Brand gradient, deep navy to blue (welcome hero, Home’s hero card, AI-working). White text on it is AA. */
   heroGradient: [string, string, string];
   /**
-   * The logo's tile and its orange dot, in the brand kit's colours (assets/brand/aspirole), the
+   * The logo's tile and its orange badge, in the brand kit's colours (assets/brand/aspirole), the
    * same as the app icon. The same in light and dark: it is the brand.
    */
   logoTile: string;

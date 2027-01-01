@@ -58,11 +58,11 @@ Lint (`eslint.config.js`) and tests (`src/theme/*.test.ts`) enforce the rules be
 
 ## Logo
 
-A magnifying glass (the hunt) whose lens is a briefcase (the job), with a tick in it (success).
+Pilot's wings: four white feathers a side spread from an orange badge that carries an A, the wings a co-pilot earns (owner, 2027-01-01).
 
-- Only on the welcome and "building your profile" screens; the signed-in tabs don't show it (they have the banner space, `docs/banners.md`). `<Logo />` plays its story once, then rests. `<Logo loop />` is only for waiting screens. With Reduce Motion it is the finished logo, still.
-- Shapes and timing: `src/components/ui/logo-motion.ts`. Still artwork: `assets/brand/logo.svg` (tile) and `logo-mark.svg` (no tile, for the logo's indigo backgrounds). The logo keeps the brand kit's indigo tile (`assets/brand/aspirole`) while the app around it is blue: change the kit, the app icon and `palette.brandIndigo` together if that ever changes. The app icon, splash image and favicon in `assets/images` are drawn from the same shapes: change them together.
-- Don't recolour, stretch or tilt it, and don't put the white mark on a light background.
+- Only on the welcome and "building your profile" screens; the signed-in tabs don't show it (they have the banner space, `docs/banners.md`). `<Logo />` plays its story once, then rests: the badge arrives, then the wings grow out from behind it, top feather first. `<Logo loop />` is only for waiting screens. With Reduce Motion it is the finished logo, still.
+- Shapes and timing: `src/components/ui/logo-motion.ts`. Still artwork: the brand kit (`assets/brand/aspirole`, its README says which file goes where), `assets/brand/logo.svg` (the tile and the name) and `logo-mark.svg` (the mark alone, for the logo's indigo backgrounds). The logo keeps the brand kit's indigo tile while the app around it is blue: change the kit, the app icon and `palette.brandIndigo` together if that ever changes. The app icon, splash image and favicon in `assets/images`, the website's icons and the marketing pages are drawn from the same shapes, and `src/components/ui/logo-artwork.test.ts` checks every copy matches.
+- Don't recolour, stretch or tilt it, and don't put the white wings on a light background (use the tile).
 
 ## Pictures (`Art`)
 

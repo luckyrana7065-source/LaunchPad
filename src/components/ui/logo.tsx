@@ -4,6 +4,7 @@ import { View } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
+  type SharedValue,
   useAnimatedProps,
   useReducedMotion,
   useSharedValue,
@@ -13,22 +14,52 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
-import { LOGO_DOT, LOGO_GRID, LOGO_LINE, LOGO_LINE_LENGTH, LOGO_PLACEMENT, LOGO_STROKE, logoFrame } from '@/components/ui/logo-motion';
+import {
+  type Feather,
+  LOGO_BADGE,
+  LOGO_FEATHER_STROKE,
+  LOGO_FEATHERS,
+  LOGO_GRID,
+  LOGO_LETTER,
+  LOGO_LETTER_STROKE,
+  LOGO_PLACEMENT,
+  logoFrame,
+} from '@/components/ui/logo-motion';
 import { motion } from '@/theme/tokens';
 import { useTheme } from '@/theme/use-theme';
 
 const AnimatedPath = Animated.createAnimatedComponent(Path);
 const AnimatedCircle = Animated.createAnimatedComponent(Circle);
 
+/** One feather, drawn outward from under the badge with a dash. */
+function WingFeather({ feather, index, progress, color }: { feather: Feather; index: number; progress: SharedValue<number>; color: string }) {
+  const drawn = useAnimatedProps(() => {
+    const f = logoFrame(progress.value).feathers[index];
+    // Hidden until it starts, or its round end would show as a dot before it is drawn.
+    return { strokeDashoffset: feather.length * (1 - f), strokeOpacity: f > 0 ? 1 : 0 };
+  });
+  return (
+    <AnimatedPath
+      d={feather.d}
+      fill="none"
+      stroke={color}
+      strokeWidth={LOGO_FEATHER_STROKE}
+      strokeLinecap="round"
+      strokeDasharray={[feather.length, feather.length]}
+      animatedProps={drawn}
+    />
+  );
+}
+
 type Props = {
   size?: number;
-  /** Keep drawing the line again, for waiting screens. Otherwise it plays once and rests. */
+  /** Keep spreading the wings again, for waiting screens. Otherwise it plays once and rests. */
   loop?: boolean;
 };
 
 /**
- * The app mark: the n flows into the s in one line that ends in an orange dot.
- * The line draws itself, then the dot arrives. With Reduce Motion on it is simply the finished logo.
+ * The app mark: pilot's wings, white feathers spreading from an orange badge with an A.
+ * The badge arrives, then the wings grow out from behind it. With Reduce Motion on it is simply the finished logo.
  */
 export function Logo({ size = 72, loop = false }: Props) {
   const { t } = useTranslation();
@@ -49,8 +80,8 @@ export function Logo({ size = 72, loop = false }: Props) {
     return () => cancelAnimation(progress);
   }, [progress, reduceMotion, loop]);
 
-  const line = useAnimatedProps(() => ({ strokeDashoffset: LOGO_LINE_LENGTH * (1 - logoFrame(progress.value).line) }));
-  const dot = useAnimatedProps(() => ({ r: LOGO_DOT.r * Math.max(0, logoFrame(progress.value).dot) }));
+  const badge = useAnimatedProps(() => ({ r: LOGO_BADGE.r * Math.max(0, logoFrame(progress.value).badge) }));
+  const letter = useAnimatedProps(() => ({ strokeOpacity: logoFrame(progress.value).letter }));
 
   return (
     <View accessible accessibilityRole="image" accessibilityLabel={t('logoLabel')} testID="logo" style={{ width: size, height: size }}>
@@ -59,17 +90,19 @@ export function Logo({ size = 72, loop = false }: Props) {
         {/* A fine edge, so the tile stands out on the welcome gradient. */}
         <Rect x={0.5} y={0.5} width={LOGO_GRID - 1} height={LOGO_GRID - 1} rx={LOGO_GRID * 0.2237 - 0.5} fill="none" stroke={colors.heroGlassBorder} strokeWidth={1} />
         <G transform={LOGO_PLACEMENT}>
+          {LOGO_FEATHERS.map((f, i) => (
+            <WingFeather key={f.d} feather={f} index={i} progress={progress} color={colors.onHero} />
+          ))}
+          <AnimatedCircle cx={LOGO_BADGE.cx} cy={LOGO_BADGE.cy} fill={colors.logoDot} animatedProps={badge} />
           <AnimatedPath
-            d={LOGO_LINE}
+            d={LOGO_LETTER}
             fill="none"
             stroke={colors.onHero}
-            strokeWidth={LOGO_STROKE}
+            strokeWidth={LOGO_LETTER_STROKE}
             strokeLinecap="round"
             strokeLinejoin="round"
-            strokeDasharray={[LOGO_LINE_LENGTH, LOGO_LINE_LENGTH]}
-            animatedProps={line}
+            animatedProps={letter}
           />
-          <AnimatedCircle cx={LOGO_DOT.cx} cy={LOGO_DOT.cy} fill={colors.logoDot} animatedProps={dot} />
         </G>
       </Svg>
     </View>

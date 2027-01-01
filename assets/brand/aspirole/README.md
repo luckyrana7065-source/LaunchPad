@@ -1,75 +1,59 @@
 # Aspirole logo
 
-**The One Line.** The n flows into the s in one unbroken line that ends in an orange dot moving forward: one continuous career, not a restart.
-
-**Renamed to Aspirole (2026-12-31).** The name (wordmark, lockups, employer lockups) now reads "aspirole". The mark is still the n-and-s line drawn for NaukriSwitch: a new mark for Aspirole is a separate design change.
+**Pilot's wings.** Four white feathers a side spread from an orange badge that carries an A: the
+wings a co-pilot earns. Aspirole is the co-pilot beside you in your career, and the wings are
+where it takes you. Chosen by the owner on 2027-01-01 (`docs/DECISIONS.md`); it replaced the
+n-and-s line drawn for NaukriSwitch.
 
 ![All logo files at a glance](preview.png)
 
-These files are not used by the app yet. The app still uses `assets/images/` and `assets/brand/logo.svg`.
+The wings are white, so the logo lives on the indigo tile (or a dark background). On white, use
+the tile or the lockup, which carries it. The app draws the same shapes (`src/components/ui/logo-motion.ts`)
+and a test checks every copy matches (`src/components/ui/logo-artwork.test.ts`).
 
 ## Which file to use
 
 | Where | File |
 |---|---|
-| Instagram profile picture | `social/instagram-profile.png` (1080 × 1080; the mark stays inside the circle crop) |
-| Website header, light background | `web/logo.svg` |
-| Website header, dark background | `web/logo-on-dark.svg` |
-| Browser tab | `web/favicon.ico`, `web/favicon.svg` |
-| iPhone home screen bookmark | `web/apple-touch-icon.png` |
-| Installable web app | `web/site.webmanifest`, `web/icon-192.png`, `web/icon-512.png`, `web/icon-maskable-512.png` |
-| Employer portal header | `employer/logo.svg` (light) or `employer/logo-on-dark.svg` (dark); PNGs alongside |
-| Employer portal browser tab | `employer/favicon.ico` (the same icon as the main site) |
-| Mobile app (same names and sizes as `assets/images/`) | everything in `app/` |
-| Google Play listing | `app/play-store-icon.png` |
+| Instagram profile picture | `social/instagram-profile.png` (1080 × 1080; the wings stay inside the circle crop) |
+| Website header | `web/public/logo.svg` (light) or `web/public/logo-on-dark.svg` (dark) |
+| Browser tab | `web/public/favicon.ico`, `web/public/favicon.svg` |
+| iPhone home screen bookmark | `web/public/apple-touch-icon.png` |
+| Installable web app | `web/public/site.webmanifest`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` |
+| Employer portal header | `web/public/brand/employer-logo.svg` (light) or `employer-logo-on-dark.svg` (dark) |
+| Mobile app: icon, Android adaptive icon, splash, favicon | `assets/images/` (named in `app.json`) |
+| Google Play listing | `png/play-store-icon.png` |
 | Documents, slides, press | `svg/` (vector) or `png/` (transparent PNG) |
-
-## Website: the lines for the page's `<head>`
-
-Put the contents of `web/` at the root of the site, then:
-
-```html
-<link rel="icon" href="/favicon.ico" sizes="any">
-<link rel="icon" href="/favicon.svg" type="image/svg+xml">
-<link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="manifest" href="/site.webmanifest">
-<meta name="theme-color" content="#4338CA">
-```
-
-And in the header: `<img src="/logo.svg" alt="Aspirole" height="32">`
-
-## Mobile app, when you're ready to switch
-
-Copy the files in `app/` over the ones with the same names in `assets/images/`. They're the same sizes, and the Android icon background and splash background stay `#4338CA`, so `app.json` needs no colour change. Renaming the app itself (its name, scheme and bundle ID) is a separate change.
 
 ## The parts
 
 | File | What it is |
 |---|---|
-| `svg/mark.svg` | The mark on light backgrounds |
-| `svg/mark-on-dark.svg` | The mark on indigo or dark backgrounds |
-| `svg/mark-black.svg`, `svg/mark-white.svg` | One colour: printing, stamps, embroidery, watermarks |
-| `svg/mark-small.svg`, `svg/mark-small-on-dark.svg` | The small cut (the n's arch and the dot) for 24 px and below |
-| `svg/app-icon.svg`, `svg/app-icon-small.svg` | The mark on its rounded indigo tile |
+| `svg/app-icon.svg` | The mark on its rounded indigo tile: the logo in its usual form |
+| `svg/mark-on-dark.svg` | The mark alone, for indigo or dark backgrounds |
+| `svg/mark.svg` | The mark alone for white, where the tile can't be used: indigo wings, deep orange badge |
+| `svg/mark-black.svg`, `svg/mark-white.svg` | One colour, the A cut out of the badge: printing, stamps, embroidery, watermarks |
+| `svg/app-icon-small.svg`, `svg/mark-small.svg`, `svg/mark-small-on-dark.svg` | The small cut for 32 px and below: three thicker feathers a side and a plain badge (an A that small is a smudge) |
 | `svg/wordmark.svg`, `svg/wordmark-on-dark.svg` | The name alone |
-| `svg/lockup.svg`, `svg/lockup-on-dark.svg` | The mark and the name side by side |
+| `svg/lockup.svg`, `svg/lockup-on-dark.svg` | The tile and the name side by side |
 
 ## Colours
 
 | Name | Hex | Used for |
 |---|---|---|
-| Indigo | `#4338CA` | The tile, the mark on light backgrounds, "role" |
+| Indigo | `#4338CA` | The tile, the wings on white, "role" |
+| White | `#FFFFFF` | The wings and the A, on the tile or dark backgrounds |
+| Orange | `#FF7A45` | The badge on the tile or dark backgrounds |
+| Deep orange | `#EA580C` | The badge on white (plain orange is too faint there) |
 | Ink | `#1E1B4B` | "aspi", dark backgrounds |
-| Orange | `#FF7A45` | The dot on indigo or dark backgrounds |
-| Deep orange | `#EA580C` | The dot on white (plain orange is too faint there) |
 | Lilac | `#C7CBFF` | "aspi" on dark backgrounds |
 
 ## Rules
 
-- **Minimum size:** the full mark down to 32 px; below that, use the small cut. The lockup no smaller than 100 px wide.
-- **Clear space:** keep empty space around the logo at least as wide as the dot is tall, twice that is better.
-- **Keep the dot orange** whenever you use colour. In one-colour versions it takes the same colour as the line.
-- **Don't** stretch it, rotate it, add shadows or outlines, recolour the line, or set the name in another font.
+- **Minimum size:** the full mark down to 48 px; at 32 px and below, the small cut. The lockup no smaller than 100 px wide.
+- **Clear space:** keep empty space around the logo at least as wide as the badge, twice that is better.
+- **Keep the badge orange** whenever you use colour. In one-colour versions it takes the wings' colour and the A is cut out.
+- **Don't** put the white wings on a light background, stretch or rotate the logo, add shadows or outlines, recolour the wings or the badge, or set the name in another font.
 
 ## Type
 
