@@ -2,6 +2,8 @@
 import './src/i18n';
 // FlashList measures the screen natively: its own stand-in gives it a phone-sized one.
 import '@shopify/flash-list/jestSetup';
+// Gestures (the interest swipe cards) need a native module too: the library's own stand-in.
+import 'react-native-gesture-handler/jestSetup';
 
 // AsyncStorage has no native module under Jest: use the library's in-memory mock.
 // (jest.mock is hoisted above the import, so i18n loads with the mock in place.)

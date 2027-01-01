@@ -11,8 +11,17 @@ import { LIMITS } from '../schema';
 import type { StepProps } from '../steps/types';
 import { Chip, ChipGroup } from './chip';
 
-/** The form for a role we don't list. Kept short so it stays above the keyboard on small phones. */
-export function AddRole({ answers, roles, dispatch, onDone }: Pick<StepProps, 'answers' | 'dispatch'> & { roles: Role[]; onDone: () => void }) {
+/**
+ * The form for a role we don't list. Kept short so it stays above the keyboard on small phones.
+ * onDone: Back. onAdded: a role was added or picked (onDone when not given).
+ */
+export function AddRole({
+  answers,
+  roles,
+  dispatch,
+  onDone,
+  onAdded = onDone,
+}: Pick<StepProps, 'answers' | 'dispatch'> & { roles: Role[]; onDone: () => void; onAdded?: () => void }) {
   const { t } = useTranslation(['onboarding', 'common']);
   const [text, setText] = useState('');
   const [tried, setTried] = useState(false);
@@ -29,7 +38,7 @@ export function AddRole({ answers, roles, dispatch, onDone }: Pick<StepProps, 'a
     if (own.kind === 'add') dispatch({ type: 'addCustomRole', name: own.name });
     else if (own.kind === 'pick') dispatch({ type: 'toggleRole', id: own.id });
     else return setTried(true);
-    onDone();
+    onAdded();
   };
 
   return (
@@ -68,7 +77,7 @@ export function AddRole({ answers, roles, dispatch, onDone }: Pick<StepProps, 'a
                 disabled={answers.customRoles.length + answers.interestedRoleIds.length >= LIMITS.roles}
                 onPress={() => {
                   dispatch({ type: 'toggleRole', id: r.id });
-                  onDone();
+                  onAdded();
                 }}
                 testID={`similar-${r.id}`}
               />
